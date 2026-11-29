@@ -1,4 +1,16 @@
-## Part 87 — START HERE (28 Nov 00:55 IST, chat), qa @ this commit, main @ 052bcc9 (PROD LIVE)
+## Part 88 — START HERE (29 Nov 12:20 IST, chat)
+Read order: **88 → 87 → 86**. main @ 60312f8 (= qa @ 339912e, #790 live). 1 open PR: #792.
+- **#792** feat/loadtest-email-suppress head 6fb7d21: pure `src/lib/email-suppress.ts` (loadtest.aforaudience.qa / aforaudience.qa / example.com, exact match) + early return in all 4 send fns in email.ts; test scripts/email-suppress.test.ts. E2E ✅. **Design Token Check 46141491792 action_required → Hitesh approves**, then squash-merge (pinned head). QA-only; ask before prod.
+- **Next after merge:** trigger dispatch `docs/cc-dispatches/cc-prompt-loadtest-2a-accounts.md` (organic API runner: register → verify via DB token → roles apply → lt-admin approves → profile; guards; --scale; JSONL/CSV/summary; loadtest.yml workflow; smoke 0.001 only if QA smsOtpEnabled=false). Then write 2b (venues/events/venue bookings/artist apply-accept/pay-at-entry tickets/check-in) and 2c (Playwright journeys ~20/role at 390+1440).
+- **Load-test plan (Hitesh "go" 28 Nov 15:12):** 1000 artists / 100 venue owners / 100 organisers / 10000 audience, organic via API. Test window: snapshot QA PlatformSettings → set paidBookingsEnabled=false, smsOtpEnabled=false, all 4 waves true → run → restore snapshot (nightly e2e needs current values). 1% trial (~112) + interim report → Hitesh OK → full run. Keep tagged data. No stress test. Report = Docs artifact (→PDF, incl. Hitesh manual step-by-step) + Sheets (→Excel) + Feedback tickets.
+- **Rules:** ask Hitesh before EVERY prod release (28 Nov). E2E jobs share concurrency group `e2e-qa-shared-fixtures` (cancel-in-progress false; a newer pending replaces an older pending) → start one E2E at a time. CC-autopilot pushes need Hitesh to approve Design Token Check. Chat can't delete branches (proxy) or approve runs.
+- Health check task trig_01A5s6dVMLr3EZsmRyJLQhLr runs 05:00 IST daily, green so far. Nightly E2E (QA) green 28 Nov.
+- Prod data: 1 user (admin), 0 events/venues, 0 email tokens.
+
+### Open for Hitesh
+Approve run 46141491792 · prod /register phone check (no OTP hint) · email sign-up on prod · QA test findings · 3–5 real events/venues · DLT/MSG91 later · delete 9 merged branches (incl. fix/prod-nits-2711, release/sync-2811) · Anthropic key 31 Dec · Google OAuth prod · payments decision.
+
+## Part 87 — superseded by 88, (28 Nov 00:55 IST, chat), qa @ this commit, main @ 052bcc9 (PROD LIVE)
 Read order: **87 → 86**. **main @ 60312f8 = qa @ 339912e (#790 on prod, 28 Nov 18:40 IST; #791 merge commit; prod deploy dpl_BWdPKiYvyp75kJFFsMcGkYi4WGKu READY, 0 errors).** Open: #792 (email suppression for test domains, load-test step 1; NOT for prod without asking).
 - Load test (Hitesh go 28 Nov 15:12; defaults: full-launch prod settings for test window then restore; keep tagged data; no stress test; 1% trial first). Dispatches: loadtest-1 (#792), 1b (pure module fix), 2a (accounts runner — trigger after #792 merges). E2E jobs share concurrency group: never run two at once (pending runs replace each other).
 - **STANDING RULE (Hitesh, 28 Nov 14:36): always ask Hitesh before every prod release (qa→main). No auto-release.**
