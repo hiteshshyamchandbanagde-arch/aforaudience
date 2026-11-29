@@ -263,3 +263,11 @@ export function renderCorporateInquiryEmailHtml(artistName: string, inquiry: Cor
       <p>This is a direct lead, not a platform booking - reach out to them directly to discuss and confirm. You can also view all your inquiries from your AforAudience dashboard.</p>
     `
 }
+
+// The verification mail greets by first name: the first word of
+// displayName, falling back to the username (the app-wide
+// displayName ?? name rule, design.md L4). Null when neither has one.
+export function emailFirstName(displayName: string | null | undefined, name?: string | null): string | null {
+  const source = displayName?.trim() || name?.trim() || ""
+  return source.split(/\s+/)[0] || null
+}

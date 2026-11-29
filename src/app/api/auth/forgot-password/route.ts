@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { generateResetToken } from "@/lib/tokens"
 import { sendPasswordResetEmail } from "@/lib/email"
+import { emailLinkUrl } from "@/lib/email-layout"
 
 // Always the same response whether or not the email exists, so this
 // endpoint can't be used to enumerate registered accounts.
@@ -29,8 +30,7 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-      const resetUrl = `${appUrl}/reset-password?token=${rawToken}`
+      const resetUrl = emailLinkUrl("reset-password", { token: rawToken })
       await sendPasswordResetEmail(user.email, resetUrl)
     }
 

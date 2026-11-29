@@ -5,6 +5,7 @@ import { isUsernameAvailable } from "@/lib/auth-helpers"
 import { generateAndSendOtp } from "@/lib/otp"
 import { generateResetToken } from "@/lib/tokens" // generic sha256 token - reused for email verification too
 import { sendEmailVerificationEmail } from "@/lib/email"
+import { emailFirstName, emailLinkUrl } from "@/lib/email-layout"
 import { registerUser } from "@/lib/register-core"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
@@ -31,17 +32,20 @@ export async function POST(req: NextRequest) {
     if (w1) return NextResponse.json(w1.body, { status: w1.status })
 
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+    let firstName: string | null = null
     const result = await registerUser(body ?? {}, {
       smsOtpEnabled: (await getPlatformSettings()).smsOtpEnabled,
       isUsernameAvailable,
       emailTaken: async (email) => !!(await prisma.user.findUnique({ where: { email } })),
       phoneTaken: async (phone) => !!(await prisma.user.findFirst({ where: { phone } })),
       hashPassword: (password) => bcrypt.hash(password, 12),
-      createUser: (data) =>
-        prisma.user.create({
+      createUser: (data) => {
+        firstName = emailFirstName(data.displayName, data.name)
+        return prisma.user.create({
           data: { ...data, role: "AUDIENCE", isVerified: false, isApproved: true },
           select: { id: true, email: true, phone: true, code: true },
-        }),
+        })
+      },
       sendSignupOtp: (phone) => generateAndSendOtp(phone, "SIGNUP_VERIFY"),
     })
 
@@ -49,7 +53,7 @@ export async function POST(req: NextRequest) {
       // Fire-and-forget - does not block signup completion. See email.ts for
       // why this stays separate from the phone-OTP verification gate.
       const { id, email } = result.user
-      sendVerificationEmailAsync(id, email).catch((err) =>
+      sendVerificationEmailAsync(id, email, firstName).catch((err) =>
         console.error("Email verification send failed:", err)
       )
     }
@@ -63,7 +67,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-async function sendVerificationEmailAsync(userId: string, email: string) {
+async function sendVerificationEmailAsync(userId: string, email: string, firstName: string | null) {
   const { rawToken, tokenHash } = generateResetToken()
   await prisma.emailVerificationToken.create({
     data: {
@@ -73,7 +77,6 @@ async function sendVerificationEmailAsync(userId: string, email: string) {
     },
   })
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  const verifyUrl = `${appUrl}/verify-email?token=${rawToken}`
-  await sendEmailVerificationEmail(email, verifyUrl)
+  const verifyUrl = emailLinkUrl("verify-email", { token: rawToken })
+  await sendEmailVerificationEmail(email, verifyUrl, firstName)
 }
