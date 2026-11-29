@@ -3,11 +3,14 @@
 // own browser as far as the server can tell. Retries only network errors
 // and 5xx (max 2, reported back as `retried`); never retries 4xx.
 
+/** Parsed JSON body; fields are read defensively by callers. */
+export type Json = Record<string, unknown> | null
+
 export interface HttpResult {
   status: number | null // null = network error after retries
   ms: number
   retried: number
-  json: any
+  json: Json
   text: string
   error: string | null
 }
@@ -71,9 +74,10 @@ export class Client {
         })
         this.storeCookies(res)
         const text = await res.text()
-        let json: any = null
+        let json: Json = null
         try {
-          json = text ? JSON.parse(text) : null
+          const parsed: unknown = text ? JSON.parse(text) : null
+          json = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null
         } catch {
           /* HTML / empty */
         }
@@ -97,14 +101,14 @@ export class Client {
   /** next-auth credentials sign-in exactly as the login form does it. */
   async signIn(identifier: string, password: string): Promise<HttpResult> {
     const csrf = await this.request("GET", "/api/auth/csrf")
-    const csrfToken = csrf.json?.csrfToken
+    const csrfToken = typeof csrf.json?.csrfToken === "string" ? csrf.json.csrfToken : ""
     if (!csrfToken) return { ...csrf, error: csrf.error ?? "no csrfToken" }
     const cb = await this.request("POST", "/api/auth/callback/credentials", {
       form: { csrfToken, identifier, password, json: "true", callbackUrl: this.baseUrl + "/" },
     })
     const loggedIn = this.hasCookie((n) => n.endsWith("next-auth.session-token") || n.includes("next-auth.session-token."))
     if (!loggedIn) {
-      const url: string = cb.json?.url ?? ""
+      const url = typeof cb.json?.url === "string" ? cb.json.url : ""
       const m = /[?&]error=([^&]+)/.exec(url)
       return { ...cb, status: cb.status ?? 0, error: `sign-in failed${m ? `: ${decodeURIComponent(m[1])}` : ""}` }
     }

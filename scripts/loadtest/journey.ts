@@ -85,7 +85,7 @@ export async function runJourney(id: Identity, ctx: JourneyCtx): Promise<boolean
     rec("sms-otp", "BLOCKED", { error: "BLOCKED_SMS_ON: register asked for OTP" })
     return finish(false)
   }
-  const userId: string | null = reg.r.json?.userId ?? (await ctx.db.userIdByEmail(id.email))
+  const userId = typeof reg.r.json?.userId === "string" ? reg.r.json.userId : await ctx.db.userIdByEmail(id.email)
 
   // b. email verification (allowed exception 1: read-only)
   if (userId && reg.r.status === 201) {
@@ -126,7 +126,8 @@ export async function runJourney(id: Identity, ctx: JourneyCtx): Promise<boolean
     const fd = new FormData()
     fd.append("file", new Blob([TEST_PNG], { type: "image/png" }), `lt-${id.role}.png`)
     const up = await http("photo", "POST", "/api/upload/avatar", { body: fd })
-    if (up.pass && up.r.json?.url) await http("photo-save", "PATCH", "/api/users/me", { json: { avatar: up.r.json.url } })
+    const url = up.r.json?.url
+    if (up.pass && typeof url === "string") await http("photo-save", "PATCH", "/api/users/me", { json: { avatar: url } })
   } else rec("photo", "SKIPPED", { note: "skipped-by-design" })
 
   return finish(ok)
@@ -137,13 +138,15 @@ export async function runJourney(id: Identity, ctx: JourneyCtx): Promise<boolean
   }
 }
 
-async function approve(id: Identity, ctx: JourneyCtx, rec: (step: string, status: StepStatus, res?: any) => void) {
+async function approve(id: Identity, ctx: JourneyCtx, rec: (step: string, status: StepStatus, res?: Partial<HttpResult> & { endpoint?: string; note?: string }) => void) {
   if (!ctx.admin) return rec("approval", "BLOCKED", { error: "no admin session" })
   const type = ENDPOINT_TYPE[id.role as "organiser" | "venue"]
   const list = await ctx.admin.request("GET", "/api/admin/approvals")
   if (list.status !== 200) return rec("approval-list", "FAIL", { ...list, endpoint: "GET /api/admin/approvals" })
   rec("approval-list", "PASS", { ...list, endpoint: "GET /api/admin/approvals" })
-  const rows: any[] = (type === "organiser" ? list.json?.organisers : list.json?.venueOwners) ?? []
+  type Pending = { id: string; user?: { email?: string } }
+  const raw = type === "organiser" ? list.json?.organisers : list.json?.venueOwners
+  const rows = (Array.isArray(raw) ? raw : []) as Pending[]
   const pending = rows.find((r) => r?.user?.email === id.email)
   if (!pending) return rec("approval", ctx.resume ? "SKIPPED" : "FAIL", { error: "application not in pending list", note: ctx.resume ? "not pending (resume)" : undefined })
   const r = await ctx.admin.request("PATCH", "/api/admin/approvals", { json: { type, id: pending.id, action: "approve" } })
