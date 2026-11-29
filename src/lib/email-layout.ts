@@ -230,3 +230,36 @@ export function renderPasswordResetEmail(to: string, resetUrl: string, c: EmailL
   }
   return { subject: content.subject, html: renderEmailLayout(content, c), text: renderEmailText(content) }
 }
+
+// FEAT-2608-046 corporate inquiry mail, unchanged look. Every value in it is
+// user input from the public inquiry form, so each one is escaped
+// (29 Nov 2026: it was interpolated raw, letting a sender inject HTML into
+// the artist's inbox). The subject is plain text and needs no escaping.
+export type CorporateInquiry = {
+  companyName: string
+  contactName: string
+  contactEmail: string
+  contactPhone: string | null
+  eventType: string | null
+  city: string | null
+  message: string | null
+}
+
+export function corporateInquirySubject(inquiry: CorporateInquiry): string {
+  return `New corporate booking inquiry from ${inquiry.companyName}`
+}
+
+export function renderCorporateInquiryEmailHtml(artistName: string, inquiry: CorporateInquiry): string {
+  const e = escapeHtml
+  return `
+      <p>Hi ${e(artistName)},</p>
+      <p><strong>${e(inquiry.companyName)}</strong> is interested in booking you for a private/corporate event.</p>
+      <ul>
+        <li><strong>Contact:</strong> ${e(inquiry.contactName)} (${e(inquiry.contactEmail)}${inquiry.contactPhone ? `, ${e(inquiry.contactPhone)}` : ""})</li>
+        ${inquiry.eventType ? `<li><strong>Event type:</strong> ${e(inquiry.eventType)}</li>` : ""}
+        ${inquiry.city ? `<li><strong>City:</strong> ${e(inquiry.city)}</li>` : ""}
+        ${inquiry.message ? `<li><strong>Message:</strong> ${e(inquiry.message)}</li>` : ""}
+      </ul>
+      <p>This is a direct lead, not a platform booking - reach out to them directly to discuss and confirm. You can also view all your inquiries from your AforAudience dashboard.</p>
+    `
+}

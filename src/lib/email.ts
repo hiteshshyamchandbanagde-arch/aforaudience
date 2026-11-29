@@ -2,6 +2,17 @@ import { Resend } from "resend"
 import { resolveDesignColors } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
 import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
+import {
+  EMAIL_LAYOUT_TOKENS,
+  LOGO_A,
+  corporateInquirySubject,
+  emailLayoutColorsFrom,
+  escapeHtml,
+  renderCorporateInquiryEmailHtml,
+  renderPasswordResetEmail,
+  renderVerificationEmail,
+  type CorporateInquiry,
+} from "@/lib/email-layout"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
@@ -24,39 +35,35 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
     return
   }
 
+  const mail = renderPasswordResetEmail(to, resetUrl, await emailLayoutColors())
   await resend.emails.send({
     from: FROM,
     to,
     replyTo: "info@aforaudience.com",
-    subject: "Reset your AforAudience password",
-    html: `
-      <p>We received a request to reset your AforAudience password.</p>
-      <p><a href="${resetUrl}">Reset your password</a></p>
-      <p>This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
-    `,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
   })
 }
 
 // Fire-and-forget from register/route.ts - deliberately does not block
 // signup completion. Phone OTP is the one mandatory verification gate;
 // email verification is a background nudge, not a login requirement.
-export async function sendEmailVerificationEmail(to: string, verifyUrl: string) {
+export async function sendEmailVerificationEmail(to: string, verifyUrl: string, firstName?: string | null) {
   if (suppressTestRecipient("email-verification", to)) return
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set, skipping send. Verify URL:", verifyUrl)
     return
   }
 
+  const mail = renderVerificationEmail(to, verifyUrl, firstName, await emailLayoutColors())
   await resend.emails.send({
     from: FROM,
     to,
     replyTo: "info@aforaudience.com",
-    subject: "Verify your AforAudience email",
-    html: `
-      <p>Welcome to AforAudience! Confirm this is your email address.</p>
-      <p><a href="${verifyUrl}">Verify your email</a></p>
-      <p>This link expires in 24 hours. You can keep using your account either way - this is just a confirmation.</p>
-    `,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
   })
 }
 
@@ -68,7 +75,7 @@ export async function sendEmailVerificationEmail(to: string, verifyUrl: string) 
 export async function sendCorporateInquiryEmail(
   to: string,
   artistName: string,
-  inquiry: { companyName: string; contactName: string; contactEmail: string; contactPhone: string | null; eventType: string | null; city: string | null; message: string | null }
+  inquiry: CorporateInquiry
 ) {
   if (suppressTestRecipient("corporate-inquiry", to)) return
   if (!resend) {
@@ -80,18 +87,8 @@ export async function sendCorporateInquiryEmail(
     from: FROM,
     to,
     replyTo: inquiry.contactEmail,
-    subject: `New corporate booking inquiry from ${inquiry.companyName}`,
-    html: `
-      <p>Hi ${artistName},</p>
-      <p><strong>${inquiry.companyName}</strong> is interested in booking you for a private/corporate event.</p>
-      <ul>
-        <li><strong>Contact:</strong> ${inquiry.contactName} (${inquiry.contactEmail}${inquiry.contactPhone ? `, ${inquiry.contactPhone}` : ""})</li>
-        ${inquiry.eventType ? `<li><strong>Event type:</strong> ${inquiry.eventType}</li>` : ""}
-        ${inquiry.city ? `<li><strong>City:</strong> ${inquiry.city}</li>` : ""}
-        ${inquiry.message ? `<li><strong>Message:</strong> ${inquiry.message}</li>` : ""}
-      </ul>
-      <p>This is a direct lead, not a platform booking - reach out to them directly to discuss and confirm. You can also view all your inquiries from your AforAudience dashboard.</p>
-    `,
+    subject: corporateInquirySubject(inquiry),
+    html: renderCorporateInquiryEmailHtml(artistName, inquiry),
   })
 }
 
@@ -147,8 +144,12 @@ export async function emailColors() {
 }
 export type EmailColors = ReturnType<typeof emailColorsFrom>
 
-// The coloured "A" of the wordmark is the logo and keeps its own value.
-const LOGO_A = "#C8441A" // token-ok(hex-color-literal): logo, fixed by design
+// The branded layout (verify, reset) reads its own token set; see email-layout.ts.
+export async function emailLayoutColors() {
+  return emailLayoutColorsFrom(await resolveDesignColors(EMAIL_LAYOUT_TOKENS))
+}
+
+// LOGO_A (the wordmark's fixed-colour "A") now lives in email-layout.ts.
 
 const TICKETS_FROM =
   process.env.EMAIL_FROM_TICKETS ||
@@ -279,13 +280,4 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
         </p>
       </div>
     `
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
 }
