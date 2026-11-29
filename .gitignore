@@ -56,3 +56,6 @@ qa-init.sql
 /blob-report/
 # Playwright saved logins (written by e2e/global-setup.ts on every run)
 /e2e/.auth/
+
+# load-test runner output (step 2a)
+scripts/loadtest/out/
