@@ -15,6 +15,18 @@ export interface HttpResult {
   error: string | null
 }
 
+/**
+ * next.config has trailingSlash: true, so /api/x answers 308 -> /api/x/.
+ * The client never follows redirects (it would turn a POST into a GET), so
+ * every path gets its trailing slash here, before any query string.
+ */
+export function withTrailingSlash(path: string): string {
+  const q = path.search(/[?#]/)
+  const p = q < 0 ? path : path.slice(0, q)
+  const rest = q < 0 ? "" : path.slice(q)
+  return (p.endsWith("/") ? p : p + "/") + rest
+}
+
 const RETRYABLE = (s: number | null) => s === null || s >= 500
 export const MAX_RETRIES = 2
 
@@ -65,7 +77,7 @@ export class Client {
       const t0 = Date.now()
       try {
         if (this.jar.size) headers.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ")
-        const res = await fetch(this.baseUrl + path, {
+        const res = await fetch(this.baseUrl + withTrailingSlash(path), {
           method,
           headers,
           body,
