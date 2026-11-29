@@ -626,12 +626,17 @@ function isExemptFile(file) {
 
 const COLOUR_RULE_NAMES = new Set(['hex-color-literal', 'rgb-rgba-literal'])
 
+// src/lib/email-layout.ts (29 Nov 2026) is the branded email shell split
+// out of email.ts so it renders without a DB; same email-client reason.
+const EMAIL_FILES = new Set(['src/lib/email.ts', 'src/lib/email-layout.ts'])
+
 function isSizingExemptFile(file) {
-  return file === 'src/lib/email.ts' || file.startsWith('src/app/api/posters/')
+  return EMAIL_FILES.has(file) || file.startsWith('src/app/api/posters/')
 }
 
 const NO_VAR_FILES = new Set([
   'src/lib/email.ts',
+  'src/lib/email-layout.ts',
   'src/lib/ticket-pdf.ts',
   'src/app/manifest.ts',
   'src/lib/poster-colors.ts',

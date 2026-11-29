@@ -442,6 +442,7 @@ t('GEN-2609-119: a logo literal carrying token-ok passes and is listed', () => {
 })
 t('GEN-2609-119: px sizes stay allowed in email.ts and the poster routes, where var() cannot render', () => {
   assert.equal(isSizingExemptFile('src/lib/email.ts'), true)
+  assert.equal(isSizingExemptFile('src/lib/email-layout.ts'), true)
   assert.equal(isSizingExemptFile('src/app/api/posters/artist/[performanceId]/route.tsx'), true)
   assert.equal(isSizingExemptFile('src/lib/ticket-pdf.ts'), false)
   assert.equal(isSizingExemptFile('src/app/manifest.ts'), false)
