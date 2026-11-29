@@ -1,4 +1,10 @@
-## Part 88 — START HERE (29 Nov 12:20 IST, chat)
+## Part 89 — START HERE (29 Nov 12:30 IST, chat)
+Read order: **89 → 88 → 87**. 0 open PRs.
+- **#792 MERGED** 12:25 IST: squash `b51e133` (pinned head 6fb7d21; Hitesh approved Design Token Check 46141491792; e2e-preview + design-tokens green). Files: src/lib/email-suppress.ts, src/lib/email.ts, scripts/email-suppress.test.ts. QA deploy dpl_GNc1SLML1kr2kKaaZPi5cVVvVqfC (building at merge). Branch `feat/loadtest-email-suppress` not deleted (proxy) → Hitesh cleanup list now 10. NOT on prod (QA-only; ask before release).
+- **2a autopilot TRIGGERED** run 46235532326 on qa @ b51e133 (dispatch cc-prompt-loadtest-2a-accounts.md → branch `feat/loadtest-runner`). On finish: read status annotations → chat opens PR → Hitesh approves Design Token Check → merge.
+- Next (chat): write 2b dispatch (venues/events/venue bookings/artist apply-accept/pay-at-entry tickets/check-in) while 2a runs; then 2c.
+
+## Part 88 — superseded by 89, (29 Nov 12:20 IST, chat)
 Read order: **88 → 87 → 86**. main @ 60312f8 (= qa @ 339912e, #790 live). 1 open PR: #792.
 - **#792** feat/loadtest-email-suppress head 6fb7d21: pure `src/lib/email-suppress.ts` (loadtest.aforaudience.qa / aforaudience.qa / example.com, exact match) + early return in all 4 send fns in email.ts; test scripts/email-suppress.test.ts. E2E ✅. **Design Token Check 46141491792 action_required → Hitesh approves**, then squash-merge (pinned head). QA-only; ask before prod.
 - **Next after merge:** trigger dispatch `docs/cc-dispatches/cc-prompt-loadtest-2a-accounts.md` (organic API runner: register → verify via DB token → roles apply → lt-admin approves → profile; guards; --scale; JSONL/CSV/summary; loadtest.yml workflow; smoke 0.001 only if QA smsOtpEnabled=false). Then write 2b (venues/events/venue bookings/artist apply-accept/pay-at-entry tickets/check-in) and 2c (Playwright journeys ~20/role at 390+1440).
