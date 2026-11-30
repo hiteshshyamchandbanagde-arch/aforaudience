@@ -221,6 +221,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [celebrityVoteWeight, setCelebrityVoteWeight] = useState('')
   const [voteWeightSaving, setVoteWeightSaving] = useState(false)
   const [plusOnesRequired, setPlusOnesRequired] = useState('0')
+  // 30 Nov 2026 - a +1 is a supporter's reservation, so it can't happen while W3 (tickets) is closed.
+  const ticketsOpenForPlusOnes = useLaunchWaves().W3
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
   // S1b-b2 - launch wave W4 (paid B2B) closed: attaching a venue with an
   // amount > 0 is blocked, and PAID / BUY_IN can't be newly picked (an
@@ -1146,6 +1148,11 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {ed.plusOnesHint}
                 </p>
+                {!ticketsOpenForPlusOnes && (
+                  <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
+                    <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
+                  </div>
+                )}
               </div>
 
               <PaymentModePicker value={paymentMode} onChange={setPaymentMode} paidEnabled={paidBookingsEnabled === true} />
