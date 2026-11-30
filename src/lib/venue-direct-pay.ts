@@ -44,6 +44,17 @@ export function shouldUseDirectPay(paidEnabled: boolean, requested?: unknown): b
   return !paidEnabled || requested === 'DIRECT'
 }
 
+/**
+ * QA walkthrough 30 Nov 2026 - a ₹0 deal has nothing to pay, so accepting it
+ * confirms straight away: no UPI ID / cash-only step, no "awaiting payment",
+ * no "I've paid" / "Confirm payment received", no 48h payment expiry.
+ * Only an amount above 0 goes through the direct-payment flow.
+ */
+export function hasAmountToPay(amount: unknown): boolean {
+  const n = typeof amount === 'number' ? amount : Number(amount)
+  return Number.isFinite(n) && n > 0
+}
+
 export function directPayExpiresAt(now: number = Date.now()): Date {
   return new Date(now + DIRECT_PAY_EXPIRY_MS)
 }
