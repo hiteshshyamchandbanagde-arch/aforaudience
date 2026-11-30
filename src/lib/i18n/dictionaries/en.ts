@@ -1547,7 +1547,8 @@ const en = {
       maxSeatsPerBooking: "Max Seats Per Booking",
       maxSeatsHint: "1–10, applies across all sections combined per booking.",
       plusOnes: "Require a \"+1\" per artist",
-      plusOnesHint: "Each artist in the lineup must have this many audience members confirm they're coming to support them - included in the artist's spot fee, no extra charge. Set to 0 if not required.",
+      // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
+      plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
       paymentTerms: "Artist Payment Terms",
       paymentTermsHint: "Shown to Artists before they apply, so it's clear upfront - you can still negotiate a different amount with a specific artist when approving their application.",
       compFree: "Free / Exposure",
@@ -1608,7 +1609,8 @@ const en = {
       saving: "Saving...",
       saveOverride: "Save override",
       usePlatformDefault: "Use platform default",
-      plusOnesHint: "Each artist in the lineup must have this many audience members confirm support - included in their spot fee. Set to 0 if not required.",
+      // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
+      plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
       paymentTermsHint: "Shown to Artists before they apply. You can still negotiate a different amount with a specific artist when approving their application.",
       changeVenueHint: "Changing the venue sends a new booking request.",
       saveChanges: "Save Changes",
