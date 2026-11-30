@@ -97,10 +97,12 @@ test.describe("admin", () => {
       ["W1", "Discovery + sign-up"],
       ["W2", "Onboarding"],
       ["W3", "Tickets"],
-      ["W4", "Direct bookings"],
     ] as const) {
       await expect(card.locator("label").filter({ has: page.locator(`[data-afa-wave-toggle="${wave}"]`) })).toContainText(label);
     }
+
+    // W4 retired 30 Nov 2026 (paid direct bookings follow W2): no switch.
+    await expect(card.locator('[data-afa-wave-toggle="W4"]')).toHaveCount(0);
 
     // The card sits directly above Paid bookings.
     const next = card.locator("xpath=following-sibling::div[1]");
@@ -108,7 +110,7 @@ test.describe("admin", () => {
 
     const save = card.getByRole("button", { name: "Save", exact: true });
     await expect(save).toBeDisabled();
-    for (const wave of ["W1", "W2", "W3", "W4"] as const) {
+    for (const wave of ["W1", "W2", "W3"] as const) {
       const toggle = card.locator(`[data-afa-wave-toggle="${wave}"]`);
       if (stored[wave]) await expect(toggle, `${wave} reflects the row`).toBeChecked();
       else await expect(toggle, `${wave} reflects the row`).not.toBeChecked();
