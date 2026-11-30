@@ -1981,7 +1981,8 @@ const en = {
       // {n}: a seat count.
       seatsOne: "{n} seat",
       seatsOther: "{n} seats",
-      priceRange: "Price Range",
+      // 30 Nov 2026 - this is the audience ticket price, not the hire cost (shown as Rental Rate).
+      priceRange: "Ticket Price",
       acousticRating: "Acoustic Rating",
       notRatedYet: "Not Rated Yet",
       facilities: "Facilities",
