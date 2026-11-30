@@ -155,7 +155,8 @@ test("[D3] performance direct pay: PAID (Omkar pays Hrithik) and BUY_IN (Hrithik
       const block = card.locator("[data-afa-payee-block]");
       await expect(block.locator("[data-afa-payee-upi]")).toHaveText(opts.upi);
       await expect(block.locator("[data-afa-payee-amount]")).toHaveText(opts.amount);
-      await expect(block.locator("[data-afa-payee-note]")).toContainText("directly. AforAudience does not collect or hold this payment.");
+      // 30 Nov 2026 - the duplicate "does not collect or hold" note was dropped; the disclosure line below carries it.
+      await expect(block.locator("[data-afa-payee-note]")).toHaveCount(0);
       // S1b-c1 - direct cash/UPI only: the pay step says AFA never collects.
       await expect(block.locator("[data-afa-direct-pay-disclosure]")).toHaveText(/^Pay .+ directly by UPI or cash\. AFA doesn't collect this money\.$/);
       // 12 Nov - the direct-pay 15-day standard term sits under the disclosure line.
