@@ -118,8 +118,10 @@ test.describe("W2 profile", () => {
 });
 
 // ---------------------------------------------------------------------------
-// W4 - Paid / Buy-in look unavailable (Omkar). Nothing is submitted.
-test.describe("W4 payment options", () => {
+// Paid / Buy-in look unavailable while the direct-bookings wave is closed
+// (Omkar). Nothing is submitted. That wave is W2 since 30 Nov 2026 (W4
+// retired); screenshot file names kept so the baselines carry over.
+test.describe("paid slot options (W2)", () => {
   test.use({ storageState: authFile("omkar") });
 
   async function expectBlocked(option: Locator) {
@@ -136,9 +138,9 @@ test.describe("W4 payment options", () => {
     expect((await look(option)).opacity).toBe(1);
   }
 
-  test("[S1b-c2] W4 closed on create: Paid / Buy-in look unavailable, Free normal; screenshot @390/@1440", async ({ page, isMobile }) => {
+  test("[S1b-c2] W2 closed on create: Paid / Buy-in look unavailable, Free normal; screenshot @390/@1440", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
-    await stubHint(page, { W4: false });
+    await stubHint(page, { W2: false });
     await gotoDashboard(page, "/dashboard/organiser/events/create/");
     const main = page.getByRole("main");
     await expectBlocked(main.locator('[data-afa-comp-option="PAID"]'));
@@ -153,7 +155,7 @@ test.describe("W4 payment options", () => {
     await expect(row).toHaveScreenshot(`wave-w4-comp-options-${isMobile ? 390 : 1440}.png`, { animations: "disabled", mask: [free] });
   });
 
-  test("[S1b-c2] W4 open on create: Paid / Buy-in look normal", async ({ page, isMobile }) => {
+  test("[S1b-c2] W2 open on create: Paid / Buy-in look normal", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
     await stubHint(page, {});
     await gotoDashboard(page, "/dashboard/organiser/events/create/");
@@ -161,9 +163,9 @@ test.describe("W4 payment options", () => {
     for (const v of ["FREE", "PAID", "BUY_IN"]) await expectAvailable(main.locator(`[data-afa-comp-option="${v}"]`));
   });
 
-  test("[S1b-c2] W4 closed on edit: a blocked Paid / Buy-in option looks unavailable", async ({ page, isMobile }) => {
+  test("[S1b-c2] W2 closed on edit: a blocked Paid / Buy-in option looks unavailable", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
-    await stubHint(page, { W4: false });
+    await stubHint(page, { W2: false });
     await gotoDashboard(page, `/dashboard/organiser/events/${EDIT_EVENT_ID}/edit/`);
     const main = page.getByRole("main");
     await expect(main.locator('[data-afa-comp-option="FREE"]')).toBeVisible();
