@@ -184,3 +184,20 @@ export function onlineOptionState(
   if (paidEnabled) return 'selectable'
   return current === 'ONLINE' ? 'kept' : 'disabled'
 }
+
+/**
+ * QA walkthrough 30 Nov 2026 - what the audience still owes at the door for
+ * a booking, or null when nothing is due there (free, or paid online). Used
+ * by the post-booking "You're going" screen; the ticket email and My
+ * Tickets use the same rule (AT_ENTRY with an amount above 0).
+ */
+export function dueAtEntryAmount(paymentMethod: unknown, totalAmount: unknown): number | null {
+  if (paymentMethod !== 'AT_ENTRY') return null
+  const n = typeof totalAmount === 'number' ? totalAmount : Number(totalAmount)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** The line shown with a pay-at-entry amount (English; the screens that use it are English-only today). */
+export function dueAtEntryLine(amount: number): string {
+  return `Pay ₹${amount.toLocaleString('en-IN')} at entry — cash or UPI to the organiser. AforAudience doesn't collect this money.`
+}
