@@ -92,3 +92,21 @@ export function venueAmountBlocked(amount: unknown, w4Open: boolean): boolean {
   const n = typeof amount === "number" ? amount : Number(amount)
   return Number.isFinite(n) && n > 0
 }
+
+/**
+ * QA walkthrough 30 Nov 2026 - while booking is closed ("Tickets open
+ * soon" / "Booking opens soon") a tiered event's box only said "Choose your
+ * section", so the audience could not see what it costs. Returns the
+ * cheapest tier price to show as "From ₹X", or null when the existing label
+ * already shows a price (free, pay at entry, single price) or there is none.
+ */
+export function priceHintWhileClosed(input: {
+  bookingPaused: boolean
+  isFree: boolean
+  isPayAtEntry: boolean
+  tierPrices: number[]
+}): number | null {
+  if (!input.bookingPaused || input.isFree || input.isPayAtEntry) return null
+  const prices = input.tierPrices.filter((p) => Number.isFinite(p) && p > 0)
+  return prices.length > 0 ? Math.min(...prices) : null
+}
