@@ -742,7 +742,8 @@ export default function AdminSettingsPage() {
             </span>
           </label>
           <p data-afa-paid-bookings-warning style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-error-bright)', lineHeight: 'round(1.5em, 1px)', marginBottom: 'var(--afa-space-5)' }}>
-            Turns on real payments. Needs Razorpay live keys + GST/compliance sign-off.
+            {/* 30 Nov 2026 - say where the money goes (CA-flagged collect-and-payout model). */}
+            {"Turns on real online payments: ticket money is collected into AFA's own Razorpay account and paid out later. Your CA rated that model high risk — keep this OFF until the Razorpay Technology Partner setup (payments straight to organisers) is live. Also needs Razorpay live keys + GST/compliance sign-off."}
           </p>
           <Button data-afa-action-row variant="solid" size="lg" fullWidth={false} onClick={savePaidBookings} disabled={paidBookingsSaving || paidBookingsEnabled === initialPaidBookingsEnabled}>
             {paidBookingsSaving ? 'Saving…' : 'Save'}
