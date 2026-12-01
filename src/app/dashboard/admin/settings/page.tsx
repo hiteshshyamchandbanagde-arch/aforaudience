@@ -19,11 +19,14 @@ import { WAVES, WAVE_FLAG, launchWaveHint, type Wave } from '@/lib/launch-waves'
 // S1b-b1 - the four launch wave switches, shown above Paid bookings.
 const WAVE_TOGGLE_COPY: Record<Wave, { label: string; help: string }> = {
   W1: { label: 'W1 · Discovery + sign-up', help: 'Public pages and new accounts.' },
-  W2: { label: 'W2 · Onboarding', help: 'Organiser, venue owner and artist applications.' },
+  W2: { label: 'W2 · Onboarding', help: 'Organiser, venue owner and artist applications, and bookings between them (free or paid directly by UPI/cash).' },
   W3: { label: 'W3 · Tickets', help: 'Free and pay-at-entry reservations.' },
   W4: { label: 'W4 · Direct bookings', help: 'Paid venue hire and paid/buy-in artist slots.' },
 }
 const ALL_WAVES_CLOSED: Record<Wave, boolean> = { W1: false, W2: false, W3: false, W4: false }
+// W4 retired 30 Nov 2026 (paid direct bookings follow W2): its switch is no
+// longer shown. Its stored value is still sent back unchanged on save.
+const SHOWN_WAVES = WAVES.filter((w) => w !== 'W4')
 
 // /dashboard/admin/settings
 //
@@ -677,9 +680,9 @@ export default function AdminSettingsPage() {
             Launch waves
           </h2>
           <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', lineHeight: 'round(1.6em, 1px)', marginBottom: 'var(--afa-space-4)' }}>
-            Go-live is staged in four waves. A closed wave is refused on the server. Turn them on one at a time.
+            Go-live is staged in three waves. A closed wave is refused on the server. Turn them on one at a time.
           </p>
-          {WAVES.map((w) => (
+          {SHOWN_WAVES.map((w) => (
             <label key={w} style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-3)', cursor: 'pointer' }}>
               <input
                 type="checkbox"

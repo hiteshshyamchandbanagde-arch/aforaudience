@@ -252,8 +252,8 @@ export default function CreateEventPage() {
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
   // S1b-b2 - launch wave W4 (paid B2B) closed: a venue booking amount > 0
   // and PAID / BUY_IN artist slots are blocked (admin bypasses).
-  const w4Open = useLaunchWaves().W4
-  const venueAmountW4Blocked = !!venueId && venueAmountBlocked(bookingAmount, w4Open)
+  const directOpen = useLaunchWaves().W2 // paid direct bookings follow W2 (W4 retired 30 Nov)
+  const venueAmountBlockedByWave = !!venueId && venueAmountBlocked(bookingAmount, directOpen)
   const [defaultFeeAmount, setDefaultFeeAmount] = useState('')
   const [defaultBuyInAmount, setDefaultBuyInAmount] = useState('')
   // Same clamp-on-change discipline as maxSeatsPerBooking/maxPerformers
@@ -480,12 +480,12 @@ export default function CreateEventPage() {
       setSaving(false)
       return
     }
-    if (venueAmountW4Blocked) {
+    if (venueAmountBlockedByWave) {
       fail(tr.launchWaves.paidVenueSoonNote)
       setSaving(false)
       return
     }
-    if (paymentTypeBlocked(defaultCompensationType, w4Open)) {
+    if (paymentTypeBlocked(defaultCompensationType, directOpen)) {
       fail(tr.launchWaves.paidSlotsSoon)
       setSaving(false)
       return
@@ -824,9 +824,9 @@ export default function CreateEventPage() {
                       <input data-afa-venue-amount type="number" value={bookingAmount} onChange={(e) => setBookingAmount(e.target.value)} min="0" max="10000000" placeholder={f.offerPlaceholder} style={inputStyle} />
                     </>
                   )}
-                  {venueAmountW4Blocked && (
+                  {venueAmountBlockedByWave && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
-                      <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
+                      <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
                     </div>
                   )}
                 </div>
@@ -947,9 +947,9 @@ export default function CreateEventPage() {
                       fullWidth={false}
                       selected={defaultCompensationType === opt.value}
                       type="button"
-                      disabled={paymentTypeBlocked(opt.value, w4Open)}
-                      aria-disabled={paymentTypeBlocked(opt.value, w4Open) || undefined}
-                      style={paymentTypeBlocked(opt.value, w4Open) ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
+                      disabled={paymentTypeBlocked(opt.value, directOpen)}
+                      aria-disabled={paymentTypeBlocked(opt.value, directOpen) || undefined}
+                      style={paymentTypeBlocked(opt.value, directOpen) ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
                       data-afa-comp-option={opt.value}
                       onClick={() => setDefaultCompensationType(opt.value)}
                     >
@@ -957,9 +957,9 @@ export default function CreateEventPage() {
                     </Button>
                   ))}
                 </div>
-                {!w4Open && (
+                {!directOpen && (
                   <div style={{ marginBottom: 'var(--afa-space-10px)' }}>
-                    <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
+                    <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
                   </div>
                 )}
                 {defaultCompensationType === 'PAID' && (
