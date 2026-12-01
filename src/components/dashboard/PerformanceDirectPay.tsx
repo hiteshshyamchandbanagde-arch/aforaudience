@@ -17,7 +17,7 @@ import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
-import { hasBookingStarted, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
+import { hasBookingStarted, payeeQrToShow, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
 
@@ -229,17 +229,17 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                   ) : (
                     <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
                   )}
-                  {p.payeeBlock.upiQrUrl && (
+                  {payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) && (
                     // The payee's own UPI QR (never AFA's). Plain img: Blob URL, no next/image domain config.
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       data-afa-payee-qr
-                      src={p.payeeBlock.upiQrUrl}
+                      src={payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) as string}
                       alt={v.upiQrAlt.replace('{payee}', p.payeeBlock.name)}
                       style={{ width: '160px', height: '160px', objectFit: 'contain', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)' }}
                     />
                   )}
-                  <div data-afa-payee-note style={muted}>{v.payNote.replace('{payee}', p.payeeBlock.name)}</div>
+                  {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
                   {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
                   <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>
                   {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}

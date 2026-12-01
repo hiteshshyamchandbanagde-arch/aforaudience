@@ -105,7 +105,7 @@ export default function ArtistProfilePage({
   const [organiserEvents, setOrganiserEvents] = useState<any[]>([])
   const [selectedInviteEventId, setSelectedInviteEventId] = useState("")
   const [inviting, setInviting] = useState(false)
-  const w4Open = useLaunchWaves().W4
+  const directOpen = useLaunchWaves().W2 // paid direct bookings follow W2 (W4 retired 30 Nov)
   const [inviteResult, setInviteResult] = useState<{ ok: boolean; message: string } | null>(null)
 
   useEffect(() => {
@@ -808,8 +808,8 @@ export default function ArtistProfilePage({
                       {invitableEvents.map((e) => (
                         // S1b-b2 - W4 closed: an event whose slots are PAID/BUY_IN can't
                         // take a new invite yet; FREE ones stay selectable.
-                        <option key={e.id} value={e.id} disabled={paymentTypeBlocked(e.defaultCompensationType, w4Open)} data-afa-comp={e.defaultCompensationType} style={{ color: "black" }}>
-                          {e.title} · {formatDate(e.date, 'medium', locale)}{paymentTypeBlocked(e.defaultCompensationType, w4Open) ? ` · ${tr.launchWaves.paidSlotsSoon}` : ""}
+                        <option key={e.id} value={e.id} disabled={paymentTypeBlocked(e.defaultCompensationType, directOpen)} data-afa-comp={e.defaultCompensationType} style={{ color: "black" }}>
+                          {e.title} · {formatDate(e.date, 'medium', locale)}{paymentTypeBlocked(e.defaultCompensationType, directOpen) ? ` · ${tr.launchWaves.paidSlotsSoon}` : ""}
                         </option>
                       ))}
                     </select>

@@ -12,8 +12,9 @@ import {
   isAdminRole,
   isWaveOpen,
   launchWaveHint,
-  performanceNeedsW4,
-  venueBookingNeedsW4,
+  DIRECT_BOOKINGS_WAVE,
+  isPaidPerformance,
+  isPaidVenueBooking,
   waveBlock,
   type LaunchWaveFlags,
 } from '../src/lib/launch-waves'
@@ -107,23 +108,38 @@ test('admin role check is exact', () => {
   }
 })
 
-test('W4 venue booking: amount > 0 needs W4, 0 / junk does not', () => {
-  assert.equal(venueBookingNeedsW4(1), true)
-  assert.equal(venueBookingNeedsW4(500000), true)
-  assert.equal(venueBookingNeedsW4('2500'), true)
-  assert.equal(venueBookingNeedsW4(0), false)
-  assert.equal(venueBookingNeedsW4(-5), false)
-  assert.equal(venueBookingNeedsW4(undefined), false)
-  assert.equal(venueBookingNeedsW4(null), false)
-  assert.equal(venueBookingNeedsW4('abc'), false)
+// 30 Nov 2026 (Hitesh, QA walkthrough) - W4 retired. Paid direct bookings
+// follow W2, so W1+W2 alone let an organiser book a priced venue and offer
+// a paid / buy-in artist slot. Regression: on origin/qa DIRECT_BOOKINGS_WAVE
+// does not exist and paid bookings were gated on W4, so this fails there.
+test('paid direct bookings are gated by W2 (W4 retired)', () => {
+  assert.equal(DIRECT_BOOKINGS_WAVE, 'W2')
+  const w1w2Only = { ...ALL_OFF, waveDiscoveryOpen: true, waveOnboardingOpen: true }
+  assert.equal(isWaveOpen(w1w2Only, DIRECT_BOOKINGS_WAVE), true)
+  assert.equal(waveBlock(DIRECT_BOOKINGS_WAVE, isWaveOpen(w1w2Only, DIRECT_BOOKINGS_WAVE), false), null)
+  // W2 closed still refuses a non-admin, and names W2 (not W4).
+  const refused = waveBlock(DIRECT_BOOKINGS_WAVE, isWaveOpen(ALL_OFF, DIRECT_BOOKINGS_WAVE), false)
+  assert.equal(refused?.status, 403)
+  assert.equal(refused?.body.wave, 'W2')
 })
 
-test('W4 performance: PAID / BUY_IN need W4, FREE does not', () => {
-  assert.equal(performanceNeedsW4('PAID'), true)
-  assert.equal(performanceNeedsW4('BUY_IN'), true)
-  assert.equal(performanceNeedsW4('FREE'), false)
-  assert.equal(performanceNeedsW4(undefined), false)
-  assert.equal(performanceNeedsW4('paid'), false)
+test('paid venue booking: amount > 0 is paid, 0 / junk is not', () => {
+  assert.equal(isPaidVenueBooking(1), true)
+  assert.equal(isPaidVenueBooking(500000), true)
+  assert.equal(isPaidVenueBooking('2500'), true)
+  assert.equal(isPaidVenueBooking(0), false)
+  assert.equal(isPaidVenueBooking(-5), false)
+  assert.equal(isPaidVenueBooking(undefined), false)
+  assert.equal(isPaidVenueBooking(null), false)
+  assert.equal(isPaidVenueBooking('abc'), false)
+})
+
+test('paid performance: PAID / BUY_IN are paid, FREE is not', () => {
+  assert.equal(isPaidPerformance('PAID'), true)
+  assert.equal(isPaidPerformance('BUY_IN'), true)
+  assert.equal(isPaidPerformance('FREE'), false)
+  assert.equal(isPaidPerformance(undefined), false)
+  assert.equal(isPaidPerformance('paid'), false)
 })
 
 console.log(`\n${passed} passed`)
