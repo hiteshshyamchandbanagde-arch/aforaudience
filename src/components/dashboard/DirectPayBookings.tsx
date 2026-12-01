@@ -18,6 +18,7 @@ import {
   venueBookingChip,
   cancelConfirmedOutcome,
   hasBookingStarted,
+  payeeQrToShow,
   type VenueBookingChip,
   type DirectPayAction,
 } from '@/lib/venue-direct-pay'
@@ -233,17 +234,17 @@ export default function DirectPayBookings({ side }: { side: 'ORGANISER' | 'VENUE
                   ) : (
                     <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
                   )}
-                  {b.payee.upiQrUrl && (
+                  {payeeQrToShow(b.payee.upiId, b.payee.upiQrUrl) && (
                     // D2b - the owner's own UPI QR (never AFA's). Plain img: Blob URL, no next/image domain config.
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       data-afa-payee-qr
-                      src={b.payee.upiQrUrl}
+                      src={payeeQrToShow(b.payee.upiId, b.payee.upiQrUrl) as string}
                       alt={s.upiQrAlt.replace('{payee}', b.payee.venueName)}
                       style={{ width: '160px', height: '160px', objectFit: 'contain', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)' }}
                     />
                   )}
-                  <div data-afa-payee-note style={muted}>{s.payNote.replace('{payee}', b.payee.venueName)}</div>
+                  {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
                   {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
                   <div data-afa-direct-pay-disclosure style={muted}>{s.payDirectLine.replace('{name}', b.payee.venueName)}</div>
                   {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}

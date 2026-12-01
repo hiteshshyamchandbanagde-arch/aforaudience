@@ -225,7 +225,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   // S1b-b2 - launch wave W4 (paid B2B) closed: attaching a venue with an
   // amount > 0 is blocked, and PAID / BUY_IN can't be newly picked (an
   // event already saved that way keeps its value). Admin bypasses.
-  const w4Open = useLaunchWaves().W4
+  const directOpen = useLaunchWaves().W2 // paid direct bookings follow W2 (W4 retired 30 Nov)
   const [defaultFeeAmount, setDefaultFeeAmount] = useState('')
   const [defaultBuyInAmount, setDefaultBuyInAmount] = useState('')
   const [venueId, setVenueId] = useState('')
@@ -248,7 +248,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   // owner's mere starting suggestion.
   const [existingTierPrices, setExistingTierPrices] = useState<Record<string, string>>({})
   const originalVenueId = event?.venue?.id || ''
-  const venueAmountW4Blocked = !!venueId && venueId !== originalVenueId && venueAmountBlocked(bookingAmount, w4Open)
+  const venueAmountBlockedByWave = !!venueId && venueId !== originalVenueId && venueAmountBlocked(bookingAmount, directOpen)
 
   const selectedVenue = venues.find((v) => v.id === venueId)
   // Level-aware (28 Jul): grouped by (level, zoneName) so a same-named
@@ -436,7 +436,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       showToast(f.offerBeforePublish, 'error')
       return
     }
-    if (venueAmountW4Blocked) {
+    if (venueAmountBlockedByWave) {
       showToast(tr.launchWaves.paidVenueSoonNote, 'error')
       return
     }
@@ -1178,9 +1178,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     fullWidth={false}
                     selected={defaultCompensationType === opt.value}
                     type="button"
-                    disabled={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value}
-                    aria-disabled={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value || undefined}
-                    style={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
+                    disabled={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value}
+                    aria-disabled={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value || undefined}
+                    style={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
                     data-afa-comp-option={opt.value}
                     onClick={() => setDefaultCompensationType(opt.value)}
                   >
@@ -1188,9 +1188,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   </Button>
                 ))}
               </div>
-              {!w4Open && (
+              {!directOpen && (
                 <div style={{ marginBottom: 'var(--afa-space-10px)' }}>
-                  <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
+                  <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
                 </div>
               )}
               {defaultCompensationType === 'PAID' && (
@@ -1234,9 +1234,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   )}
                   <label style={labelStyle}>{f.offerAmount} {venueId !== originalVenueId && <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.offerAmountPrefilledHint}</span>}</label>
                   <input type="number" value={bookingAmount} onChange={(e) => setBookingAmount(e.target.value)} min="0" max="10000000" style={inputStyle} />
-                  {venueAmountW4Blocked && (
+                  {venueAmountBlockedByWave && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
-                      <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
+                      <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
                     </div>
                   )}
                 </div>

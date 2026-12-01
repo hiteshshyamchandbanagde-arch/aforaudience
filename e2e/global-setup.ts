@@ -119,7 +119,7 @@ async function checkLaunchWaves(baseURL: string) {
   }
   const message = launchWavesPreflightMessage(body);
   if (message) throw new Error(message);
-  console.log("[e2e setup] launch waves W1-W4 all open");
+  console.log("[e2e setup] launch waves W1-W3 open");
 }
 
 async function signIn(
