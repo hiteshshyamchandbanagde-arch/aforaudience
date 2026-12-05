@@ -3,6 +3,7 @@ import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile, type PersonaKey } from "./helpers/personas";
 import { PHONE } from "./helpers/viewports";
 import { ADMIN_AUTH_FILE } from "./helpers/temp-admin";
+import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 
 /**
  * BUG-2609-068 / BUG-2609-081 - the floating support-chat button sat on
@@ -28,8 +29,9 @@ const PAGES: Target[] = [
   { name: "organiser event create", url: "/dashboard/organiser/events/create/", persona: "omkar", dashboard: true },
   // Omkar's seeded "full" organiser event (scripts/qa-seed.ts).
   { name: "organiser event edit", url: "/dashboard/organiser/events/qa-demo-event-full-9/edit/", persona: "omkar", dashboard: true },
-  // Jaipur Mic Gala 100's seat page (scripts/qa-seed.ts jaipurEventId).
-  { name: "seat selection", url: "/events/qa-jaipur-event-0001/seats/", persona: "atul", dashboard: false },
+  // The numbered-seat pay-at-entry fixture's seat page (helpers/pay-at-entry-fixture.ts):
+  // Paid bookings is OFF on QA, so the online-paid Jaipur seat page redirects away.
+  { name: "seat selection", url: `/events/${PAE_SEATS_EVENT_ID}/seats/`, persona: "atul", dashboard: false },
   { name: "profile", url: "/profile/", persona: "atul", dashboard: true },
   // Vinayak's seeded Koregaon Park Lounge: where 068 was first seen.
   { name: "venue edit", url: "/dashboard/venue/qa-demo-venue-full-1/edit/", persona: "vinayak", dashboard: true },
