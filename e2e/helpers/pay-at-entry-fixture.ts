@@ -13,8 +13,10 @@ import type { ClientBase } from "pg";
  * Jaipur itself is left as it is for the specs that need an online-paid
  * event (ticket-tier, ticket-actions, unfinished-checkout).
  *
- * Owned by the e2e fixture organiser, so it never collides with the manual
- * test events on QA (BOMBAMBUM0001, TUTARUPART001) or a persona's tickets.
+ * Owned by the e2e fixture organiser, so it never collides with Hitesh's
+ * manual test events on QA or a persona's tickets. (Don't name those events
+ * here: seed-health's BUG-2610-034 check reads every e2e file and would
+ * count a mention as a spec relying on them.)
  *
  * Two seats are always held (FIXTURE_HELD_SEATS, a CONFIRMED pay-at-entry
  * booking by the fixture organiser's user), so the seat-availability check
