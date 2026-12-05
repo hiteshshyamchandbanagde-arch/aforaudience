@@ -11,7 +11,7 @@ import WelcomeSequence from "@/components/WelcomeSequence";
 import SupportWidget from "@/components/SupportWidget";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
 import MobileTopBar from "@/components/mobile/MobileTopBar";
-import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEAD_RING_WIDTH, LOGO_HEADS } from "@/lib/brand-logo";
+import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -390,9 +390,9 @@ export default async function RootLayout({
                   #intro-cursor { display: inline-block; width: 3px; height: 0.85em; vertical-align: -0.1em; margin-left: 3px; background: var(--afa-surface-raised); opacity: 0; } /* // token-ok(spacing-literal): 3px odd value, no exact token (GEN-2609-107) */
                   #intro-tagline { font-family: var(--font-display); font-style: italic; font-size: clamp(13px, 2.2vw, 17px); color: var(--afa-amber); opacity: 0; margin-top: var(--afa-space-14px); letter-spacing: 0.02em; }
                 </style>
-                <svg viewBox="0 0 64 64">
-                  <path d="${LOGO_BEAM_PATH}" fill="${LOGO_COLORS.beam}" style="transform-origin:32px 8px;animation:intro-beam-in 380ms ease-out 0ms both"></path>
-                  ${LOGO_HEADS.map((h, i) => `<circle cx="${h.cx}" cy="${h.cy}" r="${h.r}" fill="${h.fill}" stroke="${LOGO_COLORS.tile}" stroke-width="${LOGO_HEAD_RING_WIDTH}" style="animation:intro-head-in 220ms ease-out ${300 + i * 70}ms both"></circle>`).join('')}
+                <svg viewBox="0 0 ${LOGO_VIEWBOX} ${LOGO_VIEWBOX}">
+                  <path d="${LOGO_BEAM_PATH}" fill="${LOGO_COLORS.beam}" style="transform-origin:256px 64px;animation:intro-beam-in 380ms ease-out 0ms both"></path>
+                  ${LOGO_HEADS.map((h, i) => `<circle cx="${h.cx}" cy="${h.cy}" r="${h.r}" fill="${h.fill}" style="animation:intro-head-in 200ms ease-out ${280 + i * 35}ms both"></circle>`).join('')}
                 </svg>
                 <div id="intro-wordmark">
                   <span id="intro-letters"></span>
