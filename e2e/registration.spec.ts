@@ -3,15 +3,16 @@
 // first-visit state pre-set (see helpers/first-visit.ts).
 import { test, expect } from "@playwright/test";
 import { registerTestAudience } from "./helpers/auth";
-import { JAIPUR_EVENT_TITLE, openEventFromListing, pickAvailableSeat } from "./helpers/events";
+import { openEventFromListing, pickAvailableSeat } from "./helpers/events";
+import { PAE_SEATS_EVENT_TITLE } from "./helpers/pay-at-entry-fixture";
 import { deleteRegisteredTestUsers } from "./helpers/cleanup";
 
 /**
  * A brand-new visitor's whole first run, on a NUMBERED venue event
- * ("Jaipur Mic Gala 100"):
+ * (the pay-at-entry fixture, helpers/pay-at-entry-fixture.ts):
  *
  *   intro splash -> register -> phone OTP (signs in, run C item 2) ->
- *   welcome sequence -> browse -> pick a seat -> checkout.
+ *   welcome sequence -> browse -> pick a seat -> reserve (pay at entry).
  *
  * Auth + phone verification use the real on-screen QA dev-OTP mechanism
  * (OTP_PROVIDER=mock) - the actual code the app generated, read off the DOM
@@ -20,10 +21,12 @@ import { deleteRegisteredTestUsers } from "./helpers/cleanup";
  * This is the only spec that registers an account. Every account it creates
  * is deleted in afterAll, by its unique email (helpers/cleanup.ts).
  *
- * STILL OPEN: completing the real Razorpay payment. This event is paid, so
- * a full round trip has to click through Razorpay's hosted checkout, whose
- * iframe selectors can't be guessed blind. The flow stops at the checkout
- * page with the right seat and amount.
+ * 5 Dec 2026: Paid bookings is OFF on QA (QA mirrors prod, decision 1 Dec),
+ * so the online-paid "Jaipur Mic Gala 100" has no seat link and no
+ * checkout. The run now ends the way a booking ends on prod today: the seat
+ * and its amount are on the seat page, Reserve confirms it, and the
+ * "You're going" screen names the seat. The booking goes with the account
+ * in afterAll; global-setup also sweeps the fixture's stray bookings.
  */
 
 const registeredEmails: string[] = [];
@@ -45,7 +48,7 @@ test("first visit: the intro splash plays once, then gets out of the way", async
   await expect(splash).toBeHidden();
 });
 
-test("new audience member registers, verifies (signed in by the code), passes the welcome sequence, picks a seat and reaches checkout", async ({
+test("new audience member registers, verifies (signed in by the code), passes the welcome sequence, picks a seat and reserves it", async ({
   page,
   isMobile,
 }) => {
@@ -81,12 +84,12 @@ test("new audience member registers, verifies (signed in by the code), passes th
   });
 
   const seat = await test.step("Open the numbered-seat event and pick a seat", async () => {
-    await openEventFromListing(page, JAIPUR_EVENT_TITLE, isMobile);
+    await openEventFromListing(page, PAE_SEATS_EVENT_TITLE, isMobile);
 
     // The seat map is its own page since Mobile Phase 2 (GEN-2609-004); the
     // detail page links to it. Mobile renders the link twice (in the page
-    // and in the sticky bar), both to the same place.
-    await page.getByRole("link", { name: /select tickets/i }).first().click();
+    // and in the sticky bar), both to the same place. Pay at entry: "Reserve".
+    await page.getByRole("link", { name: "Reserve", exact: true }).first().click();
     await expect(page).toHaveURL(/\/events\/[^/]+\/seats\/?/);
 
     // GEN-2610-001 item 3 - the seat comes from the seats API's
@@ -95,19 +98,21 @@ test("new audience member registers, verifies (signed in by the code), passes th
     return await pickAvailableSeat(page);
   });
 
-  await test.step("Continue to checkout: seat and amount carried over", async () => {
+  await test.step("Reserve (pay at entry): seat and amount on the seat page, then the booking is confirmed for that seat", async () => {
+    // The amount the visitor will pay at the venue, before they commit.
+    await expect(page.getByText(`₹${seat.price}`, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+
     // The button reads "Loading..." (and is disabled) until NextAuth's
     // useSession() resolves past "loading"; a click before that used to be
     // misrouted to the sign-in sheet.
-    const continueButton = page.getByRole("button", { name: /continue to checkout/i });
-    await expect(continueButton).toBeEnabled({ timeout: 15_000 });
-    await continueButton.click();
+    const reserveButton = page.getByRole("button", { name: /^reserve$/i });
+    await expect(reserveButton).toBeEnabled({ timeout: 15_000 });
+    await reserveButton.click();
 
-    await expect(page).toHaveURL(/\/checkout\//,{ timeout: 15_000 });
-    // Numbered bookings show the seat label + per-tier amount (PR #157), not
-    // just a bare fee + total.
-    const main = page.locator("main");
-    await expect(main).toContainText(seat.label);
-    await expect(main).toContainText(`₹${seat.price}`);
+    // No checkout for pay at entry: the booking is CONFIRMED straight away
+    // and the "You're going" screen names the numbered seat.
+    await expect(page.getByRole("heading", { name: /you.re going/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(`SEAT ${seat.label} · ROW`).first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/checkout\//);
   });
 });
