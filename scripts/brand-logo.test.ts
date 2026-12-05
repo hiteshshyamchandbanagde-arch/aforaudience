@@ -1,5 +1,5 @@
-// AFA logo: every place that draws the logo mark uses the Audience A
-// (chosen by Hitesh, 5 Dec 2026, for the trademark filing) from
+// AFA logo: every place that draws the logo mark uses "Crowd in the light"
+// (Option 1, locked by Hitesh on 5 Dec 2026 for the trademark filing) from
 // src/lib/brand-logo.ts, and none still draws the old three bars. Run with tsx:
 //
 //   npx tsx scripts/brand-logo.test.ts
@@ -11,10 +11,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
-  LOGO_A_PATH,
-  LOGO_A_STROKE_WIDTH,
+  LOGO_BEAM_PATH,
   LOGO_COLORS,
-  LOGO_HEAD_RADIUS,
+  LOGO_HEAD_RING_WIDTH,
   LOGO_HEADS,
   logoIconSvg,
 } from '../src/lib/brand-logo'
@@ -50,17 +49,21 @@ const OLD_BARS = [
   /BAR1|BAR2|BAR3/,
 ]
 
-test('the mark is an A plus three separate heads that fit inside it', () => {
-  assert.equal(LOGO_HEADS.length, 3)
-  const xs = LOGO_HEADS.map((h) => h.cx)
-  for (let i = 1; i < xs.length; i++) {
-    // heads never touch, so the B&W filing version still shows three
-    assert.ok(xs[i] - xs[i - 1] > 2 * LOGO_HEAD_RADIUS, 'heads overlap')
-  }
-  // the middle head is amber, the side heads cream; colours are fixed
-  assert.equal(LOGO_HEADS[1].fill, LOGO_COLORS.headMiddle)
-  assert.equal(LOGO_HEADS[0].fill, LOGO_COLORS.headSide)
-  assert.equal(LOGO_HEADS[2].fill, LOGO_COLORS.headSide)
+test('the mark is an A-shaped beam plus six separate heads', () => {
+  assert.equal(LOGO_HEADS.length, 6)
+  // the visible discs (radius minus half the ring) stay at least one ring
+  // width apart, so the B&W filing version still shows six separate heads
+  const w = LOGO_HEAD_RING_WIDTH
+  for (let i = 0; i < LOGO_HEADS.length; i++)
+    for (let j = i + 1; j < LOGO_HEADS.length; j++) {
+      const a = LOGO_HEADS[i], b = LOGO_HEADS[j]
+      const d = Math.hypot(a.cx - b.cx, a.cy - b.cy)
+      assert.ok(d >= a.r - w / 2 + (b.r - w / 2) + w, `heads ${i} and ${j} touch`)
+    }
+  // exactly one accent (amber) head, in the front row; colours are fixed
+  assert.deepEqual(LOGO_HEADS.filter((h) => h.fill === LOGO_COLORS.headAccent).length, 1)
+  assert.equal(LOGO_HEADS[4].fill, LOGO_COLORS.headAccent)
+  assert.match(LOGO_BEAM_PATH, /^M32 \d+ L\d+ \d+ L\d+ \d+ Z$/, 'beam is a triangle with its apex on the centre line')
 })
 
 test('src/app/icon.svg is exactly the generated icon', () => {
@@ -79,7 +82,7 @@ test('loader, splash and poster logo draw from brand-logo.ts', () => {
   for (const file of [SURFACES.loader, SURFACES.splash, SURFACES.posterLogo]) {
     const src = read(file)
     assert.match(src, /from ['"]@\/lib\/brand-logo['"]/, `${file} does not import brand-logo`)
-    assert.match(src, /LOGO_A_PATH/, `${file} does not use LOGO_A_PATH`)
+    assert.match(src, /LOGO_BEAM_PATH/, `${file} does not use LOGO_BEAM_PATH`)
     assert.match(src, /LOGO_HEADS/, `${file} does not use LOGO_HEADS`)
   }
 })
@@ -87,23 +90,22 @@ test('loader, splash and poster logo draw from brand-logo.ts', () => {
 test('offline page (template and built file) carries the same geometry', () => {
   for (const file of [SURFACES.offlineTemplate, SURFACES.offlinePage]) {
     const src = read(file)
-    assert.ok(src.includes(`d="${LOGO_A_PATH}"`), `${file}: A path differs`)
-    assert.ok(src.includes(`stroke="${LOGO_COLORS.a}" stroke-width="${LOGO_A_STROKE_WIDTH}"`), `${file}: A stroke differs`)
+    assert.ok(src.includes(`<path d="${LOGO_BEAM_PATH}" fill="${LOGO_COLORS.beam}"/>`), `${file}: beam differs`)
     for (const h of LOGO_HEADS) {
-      assert.ok(src.includes(`<circle cx="${h.cx}" cy="${h.cy}" r="${LOGO_HEAD_RADIUS}" fill="${h.fill}"/>`), `${file}: head at ${h.cx} differs`)
+      const circle = `<circle cx="${h.cx}" cy="${h.cy}" r="${h.r}" fill="${h.fill}" stroke="${LOGO_COLORS.tile}" stroke-width="${LOGO_HEAD_RING_WIDTH}"/>`
+      assert.ok(src.includes(circle), `${file}: head at ${h.cx},${h.cy} differs`)
     }
   }
 })
 
 test('PWA icon generator mirrors brand-logo.ts', () => {
   const py = read(SURFACES.pwaIcons)
-  const pts = [...LOGO_A_PATH.matchAll(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g)].map((m) => `(${m[1]}, ${m[2]})`)
-  assert.ok(py.includes(`A_POINTS = [${pts.join(', ')}]`), 'A_POINTS differ from LOGO_A_PATH')
-  assert.ok(py.includes(`A_STROKE = ${LOGO_A_STROKE_WIDTH}`), 'A_STROKE differs')
-  assert.ok(py.includes(`HEAD_R = ${LOGO_HEAD_RADIUS}`), 'HEAD_R differs')
-  const heads = LOGO_HEADS.map((h) => `(${h.cx}, ${h.cy}, ${h.fill === LOGO_COLORS.headMiddle ? 'HEAD_MIDDLE' : 'HEAD_SIDE'})`)
+  const pts = [...LOGO_BEAM_PATH.matchAll(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g)].map((m) => `(${m[1]}, ${m[2]})`)
+  assert.ok(py.includes(`BEAM_POINTS = [${pts.join(', ')}]`), 'BEAM_POINTS differ from LOGO_BEAM_PATH')
+  assert.ok(py.includes(`HEAD_RING = ${LOGO_HEAD_RING_WIDTH}`), 'HEAD_RING differs')
+  const heads = LOGO_HEADS.map((h) => `(${h.cx}, ${h.cy}, ${h.r}, ${h.fill === LOGO_COLORS.headAccent ? 'HEAD_ACCENT' : 'HEAD'})`)
   assert.ok(py.includes(`HEADS = [${heads.join(', ')}]`), 'HEADS differ')
-  for (const [k, v] of [['BG', LOGO_COLORS.tile], ['A_COLOR', LOGO_COLORS.a], ['HEAD_SIDE', LOGO_COLORS.headSide], ['HEAD_MIDDLE', LOGO_COLORS.headMiddle]]) {
+  for (const [k, v] of [['BG', LOGO_COLORS.tile], ['BEAM', LOGO_COLORS.beam], ['HEAD', LOGO_COLORS.head], ['HEAD_ACCENT', LOGO_COLORS.headAccent]]) {
     assert.match(py, new RegExp(`^${k} = "${v}"`, 'm'), `${k} differs`)
   }
 })
