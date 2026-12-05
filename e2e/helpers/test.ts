@@ -53,7 +53,7 @@ export { expect };
 export const AFTER_WRITE = { timeout: 25_000 };
 
 // BrandLoader.tsx: a 56px copy of the app icon whose audience heads pulse.
-const BRAND_LOADER = 'svg[width="56"][viewBox="0 0 64 64"]:has(animate)';
+const BRAND_LOADER = '[data-testid="brand-loader-mark"]:has(animate)';
 
 /**
  * Opens a dashboard page and waits for its own data to arrive.
