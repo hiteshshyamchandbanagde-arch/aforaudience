@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/test";
-import { JAIPUR_EVENT_TITLE, openEventFromListing } from "./helpers/events";
+import { openEventFromListing } from "./helpers/events";
+import { PAE_SEATS_EVENT_TITLE } from "./helpers/pay-at-entry-fixture";
 import { CLOCK_FORWARD_DAYS, HRITHIK_ARTIST_ID } from "./helpers/upcoming-fixtures";
 
 /**
@@ -18,10 +19,12 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.now() + CLOCK_FORWARD_DAYS * 24 * 60 * 60 * 1000));
 });
 
-test("[BUG-2610-013] 30 days on: Jaipur Mic Gala 100 is still reachable from /events and offers seat selection", async ({ page, isMobile }) => {
-  await openEventFromListing(page, JAIPUR_EVENT_TITLE, isMobile);
-  await expect(page.getByRole("heading", { level: 1, name: JAIPUR_EVENT_TITLE })).toBeVisible();
-  await expect(page.getByRole("link", { name: /select tickets/i }).first()).toHaveAttribute("href", /\/events\/[^/]+\/seats\/?$/);
+// The numbered-seat pay-at-entry fixture: Paid bookings is OFF on QA, so an
+// online-paid event has no seat link (helpers/pay-at-entry-fixture.ts).
+test("[BUG-2610-013] 30 days on: the numbered-seat fixture is still reachable from /events and offers seat selection", async ({ page, isMobile }) => {
+  await openEventFromListing(page, PAE_SEATS_EVENT_TITLE, isMobile);
+  await expect(page.getByRole("heading", { level: 1, name: PAE_SEATS_EVENT_TITLE })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reserve", exact: true }).first()).toHaveAttribute("href", /\/events\/[^/]+\/seats\/?$/);
 });
 
 test("[BUG-2610-013] 30 days on: Hrithik still has an upcoming show with a Book link", async ({ page }) => {
