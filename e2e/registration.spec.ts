@@ -112,7 +112,8 @@ test("new audience member registers, verifies (signed in by the code), passes th
     // No checkout for pay at entry: the booking is CONFIRMED straight away
     // and the "You're going" screen names the numbered seat.
     await expect(page.getByRole("heading", { name: /you.re going/i })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(`SEAT ${seat.label} · ROW`).first()).toBeVisible();
+    // The screen is rendered once per layout (one copy hidden at 1440): take the visible one.
+    await expect(page.getByText(`SEAT ${seat.label} · ROW`).filter({ visible: true }).first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/checkout\//);
   });
 });
