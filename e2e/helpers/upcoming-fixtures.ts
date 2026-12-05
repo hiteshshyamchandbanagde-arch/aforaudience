@@ -28,7 +28,7 @@ export const CLOCK_FORWARD_DAYS = 30;
 export type UpcomingFixture = { id: string; title: string; usedBy: string };
 
 export const UPCOMING_FIXTURES: UpcomingFixture[] = [
-  { id: "qa-jaipur-event-0001", title: "Jaipur Mic Gala 100", usedBy: "smoke, seat-availability, seat-legend, seat-total, ticket-tier, ticket-actions (Atul's ticket), registration, fonts, chat-bubble" },
+  { id: "qa-jaipur-event-0001", title: "Jaipur Mic Gala 100", usedBy: "ticket-tier, ticket-actions (Atul's ticket), unfinished-checkout, fonts, language-rollout, event-card-price, saved-events, confirm-dialog, artist-browse-events, events-listing-helper (the seat-map specs moved to the pay-at-entry fixture below, 5 Dec 2026: Paid bookings OFF on QA)" },
   { id: "qa-demo-event-full-5", title: "Mixed Bag Comedy Lineup", usedBy: "colour-rules (Hrithik's upcoming show: he has an APPROVED performance on it), ticket-actions (Atul's ticket)" },
   { id: "qa-demo-event-full-9", title: "Improv Theatre Jam", usedBy: "contrast, organiser-tab-bar, chat-bubble (Omkar's event), events-search (an upcoming event outside Atul's city), event-card-price (the flat-priced card)" },
   { id: "e2efixtureevt00001", title: "E2E Fixture: Waitlist/Wallet Flow", usedBy: "waitlist-wallet-credit" },
