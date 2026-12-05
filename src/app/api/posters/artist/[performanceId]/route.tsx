@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
+import { PosterLogoTile } from '@/lib/poster-logo'
 import QRCode from 'qrcode'
 import { formatDate } from '@/lib/format-date'
 
@@ -65,11 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ performa
             rendered as three stray solid rectangles (dark red, brown,
             grey) over the bottom right of the artist poster: removed. */}
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '56px' }}>
-          <div style={{ display: 'flex', width: '48px', height: '48px', borderRadius: '12px', background: POSTER_LOGO.tile, marginRight: '16px', flexDirection: 'column', padding: '8px' }}>
-            <div style={{ display: 'flex', width: '32px', height: '8px', background: POSTER_LOGO.barTop, marginBottom: '4px' }} />
-            <div style={{ display: 'flex', width: '24px', height: '8px', background: POSTER_LOGO.barMiddle, marginBottom: '4px' }} />
-            <div style={{ display: 'flex', width: '16px', height: '8px', background: POSTER_LOGO.barBottom }} />
-          </div>
+          <PosterLogoTile />
           <div style={{ display: 'flex', fontSize: '22px', fontWeight: 700, color: POSTER_LOGO.wordmark }}>AforAudience</div>
           {envLabel && (
             <div style={{ display: 'flex', marginLeft: '10px', padding: '3px 10px', fontSize: '13px', fontWeight: 700, color: envBadge.color, background: envBadge.background, borderRadius: '999px' }}>
