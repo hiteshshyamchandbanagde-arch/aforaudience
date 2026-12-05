@@ -1,4 +1,7 @@
 import { LOGO_A_PATH, LOGO_A_STROKE_WIDTH, LOGO_COLORS, LOGO_HEAD_RADIUS, LOGO_HEADS } from '@/lib/brand-logo'
+// Lives under src/app/api/posters/ with the routes it serves: Satori can't
+// read CSS custom properties, so pixel sizes here are exempt from the
+// design-token rules like the rest of this folder (check-design-tokens.js).
 
 // The AFA logo mark for the share posters (next/og / Satori), drawn from
 // src/lib/brand-logo.ts so both poster routes match the app icon.

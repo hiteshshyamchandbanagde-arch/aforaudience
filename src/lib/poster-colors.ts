@@ -37,7 +37,7 @@ export async function loadPosterColors() {
 export type PosterColors = Awaited<ReturnType<typeof loadPosterColors>>
 
 // The logo is fixed by design (Hitesh, 29 Sep): the mark (drawn by
-// src/lib/poster-logo.tsx from src/lib/brand-logo.ts) and the wordmark
+// src/app/api/posters/poster-logo.tsx from src/lib/brand-logo.ts) and the wordmark
 // keep these values whatever the tokens say.
 export const POSTER_LOGO = {
   wordmark: LOGO_COLORS.headSide,

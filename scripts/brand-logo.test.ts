@@ -36,7 +36,7 @@ const SURFACES = {
   splash: 'src/app/layout.tsx',
   offlineTemplate: 'scripts/offline-page/offline.template.html',
   offlinePage: 'public/offline.html',
-  posterLogo: 'src/lib/poster-logo.tsx',
+  posterLogo: 'src/app/api/posters/poster-logo.tsx',
   pwaIcons: 'scripts/gen-pwa-icons.py',
 } as const
 

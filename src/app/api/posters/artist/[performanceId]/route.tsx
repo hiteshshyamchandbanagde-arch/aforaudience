@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
-import { PosterLogoTile } from '@/lib/poster-logo'
+import { PosterLogoTile } from '../../poster-logo'
 import QRCode from 'qrcode'
 import { formatDate } from '@/lib/format-date'
 
