@@ -11,7 +11,7 @@ import WelcomeSequence from "@/components/WelcomeSequence";
 import SupportWidget from "@/components/SupportWidget";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
 import MobileTopBar from "@/components/mobile/MobileTopBar";
-import { LOGO_A_PATH, LOGO_A_STROKE_WIDTH, LOGO_COLORS, LOGO_HEAD_RADIUS, LOGO_HEADS } from "@/lib/brand-logo";
+import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEAD_RING_WIDTH, LOGO_HEADS } from "@/lib/brand-logo";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -372,7 +372,7 @@ export default async function RootLayout({
             __html: `
               <div id="intro-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:var(--afa-surface-inverse);display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;">
                 <style>
-                  @keyframes intro-a-draw { 0% { stroke-dashoffset: 90; } 100% { stroke-dashoffset: 0; } }
+                  @keyframes intro-beam-in { 0% { opacity: 0; transform: scaleY(0.2); } 100% { opacity: 1; transform: scaleY(1); } }
                   @keyframes intro-head-in { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
                   @keyframes intro-icon-shrink { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.3); } }
                   @keyframes intro-fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
@@ -391,8 +391,8 @@ export default async function RootLayout({
                   #intro-tagline { font-family: var(--font-display); font-style: italic; font-size: clamp(13px, 2.2vw, 17px); color: var(--afa-amber); opacity: 0; margin-top: var(--afa-space-14px); letter-spacing: 0.02em; }
                 </style>
                 <svg viewBox="0 0 64 64">
-                  <path d="${LOGO_A_PATH}" fill="none" stroke="${LOGO_COLORS.a}" stroke-width="${LOGO_A_STROKE_WIDTH}" stroke-linejoin="miter" style="stroke-dasharray:90;stroke-dashoffset:90;animation:intro-a-draw 380ms ease-out 0ms both"></path>
-                  ${LOGO_HEADS.map((h, i) => `<circle cx="${h.cx}" cy="${h.cy}" r="${LOGO_HEAD_RADIUS}" fill="${h.fill}" style="animation:intro-head-in 220ms ease-out ${300 + i * 120}ms both"></circle>`).join('')}
+                  <path d="${LOGO_BEAM_PATH}" fill="${LOGO_COLORS.beam}" style="transform-origin:32px 8px;animation:intro-beam-in 380ms ease-out 0ms both"></path>
+                  ${LOGO_HEADS.map((h, i) => `<circle cx="${h.cx}" cy="${h.cy}" r="${h.r}" fill="${h.fill}" stroke="${LOGO_COLORS.tile}" stroke-width="${LOGO_HEAD_RING_WIDTH}" style="animation:intro-head-in 220ms ease-out ${300 + i * 70}ms both"></circle>`).join('')}
                 </svg>
                 <div id="intro-wordmark">
                   <span id="intro-letters"></span>
