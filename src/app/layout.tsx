@@ -11,6 +11,7 @@ import WelcomeSequence from "@/components/WelcomeSequence";
 import SupportWidget from "@/components/SupportWidget";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
 import MobileTopBar from "@/components/mobile/MobileTopBar";
+import { LOGO_A_PATH, LOGO_A_STROKE_WIDTH, LOGO_COLORS, LOGO_HEAD_RADIUS, LOGO_HEADS } from "@/lib/brand-logo";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -355,7 +356,7 @@ export default async function RootLayout({
           milliseconds. Fast enough to look like a flash on desktop, fast
           enough to look like nothing happened at all on mobile.
 
-          Fix: the entire splash (style, svg bars, wordmark, tagline, and
+          Fix: the entire splash (style, logo svg, wordmark, tagline, and
           the script that animates them) is now one single
           dangerouslySetInnerHTML block. React treats that as an opaque
           string it sets once and never diffs into - hydration leaves
@@ -371,7 +372,8 @@ export default async function RootLayout({
             __html: `
               <div id="intro-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:var(--afa-surface-inverse);display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;">
                 <style>
-                  @keyframes intro-bar-in { 0% { opacity: 0; transform: translateX(-10px); } 100% { opacity: 1; transform: translateX(0); } }
+                  @keyframes intro-a-draw { 0% { stroke-dashoffset: 90; } 100% { stroke-dashoffset: 0; } }
+                  @keyframes intro-head-in { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
                   @keyframes intro-icon-shrink { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.3); } }
                   @keyframes intro-fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
                   @keyframes intro-cursor-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
@@ -389,9 +391,8 @@ export default async function RootLayout({
                   #intro-tagline { font-family: var(--font-display); font-style: italic; font-size: clamp(13px, 2.2vw, 17px); color: var(--afa-amber); opacity: 0; margin-top: var(--afa-space-14px); letter-spacing: 0.02em; }
                 </style>
                 <svg viewBox="0 0 64 64">
-                  <rect x="18" y="42" width="14" height="8" style="fill:var(--afa-cream);animation:intro-bar-in 260ms ease-out 0ms both"></rect>
-                  <rect x="18" y="30" width="20" height="8" style="fill:var(--afa-amber);animation:intro-bar-in 260ms ease-out 150ms both"></rect>
-                  <rect x="18" y="18" width="28" height="8" style="fill:var(--afa-brand-mark);animation:intro-bar-in 260ms ease-out 300ms both"></rect>
+                  <path d="${LOGO_A_PATH}" fill="none" stroke="${LOGO_COLORS.a}" stroke-width="${LOGO_A_STROKE_WIDTH}" stroke-linejoin="miter" style="stroke-dasharray:90;stroke-dashoffset:90;animation:intro-a-draw 380ms ease-out 0ms both"></path>
+                  ${LOGO_HEADS.map((h, i) => `<circle cx="${h.cx}" cy="${h.cy}" r="${LOGO_HEAD_RADIUS}" fill="${h.fill}" style="animation:intro-head-in 220ms ease-out ${300 + i * 120}ms both"></circle>`).join('')}
                 </svg>
                 <div id="intro-wordmark">
                   <span id="intro-letters"></span>
