@@ -6,6 +6,7 @@ import { keepFixturesUpcoming } from "./helpers/upcoming-fixtures";
 import { keepPersonaCities, keepPersonaLocales } from "./helpers/persona-cities";
 import { ADMIN_AUTH_FILE, createTempAdmin, deleteTempAdmin } from "./helpers/temp-admin";
 import { launchWavesPreflightMessage } from "./helpers/launch-waves-preflight";
+import { paidBookingsPreflightMessage } from "./helpers/paid-bookings-preflight";
 
 /**
  * Runs once before the suite.
@@ -34,7 +35,8 @@ import { launchWavesPreflightMessage } from "./helpers/launch-waves-preflight";
  *
  * Between 1 and 2, the launch-wave pre-flight (HANDOFF Part 71): all four
  * waves must be open on QA, or the run stops with one message naming the
- * closed wave (helpers/launch-waves-preflight.ts). Read-only.
+ * closed wave (helpers/launch-waves-preflight.ts). Then Paid bookings must
+ * be OFF on QA (helpers/paid-bookings-preflight.ts). Both read-only.
  */
 const WARM_UP_BUDGET_MS = 60_000;
 
@@ -60,6 +62,7 @@ export default async function globalSetup(config: FullConfig) {
   }
 
   await checkLaunchWaves(baseURL);
+  await checkPaidBookingsOff(baseURL);
 
   if (!hasQaDatabase()) {
     warn(
@@ -120,6 +123,30 @@ async function checkLaunchWaves(baseURL: string) {
   const message = launchWavesPreflightMessage(body);
   if (message) throw new Error(message);
   console.log("[e2e setup] launch waves W1-W3 open");
+}
+
+/**
+ * Same idea for the Paid bookings switch: QA mirrors prod with it OFF
+ * (decision 1 Dec 2026) and the specs run on pay-at-entry and free events.
+ * Throws one clear message if it is ON (helpers/paid-bookings-preflight.ts).
+ */
+async function checkPaidBookingsOff(baseURL: string) {
+  const ctx = await request.newContext({ baseURL });
+  let body: unknown;
+  try {
+    const res = await ctx.get("/api/platform-settings/paid-bookings/");
+    if (!res.ok()) throw new Error(`HTTP ${res.status()} ${res.statusText()}`);
+    body = await res.json();
+  } catch (err) {
+    throw new Error(
+      `QA pre-flight: could not read the Paid bookings switch from ${baseURL}/api/platform-settings/paid-bookings/ (${(err as Error).message}). No tests were run.`
+    );
+  } finally {
+    await ctx.dispose();
+  }
+  const message = paidBookingsPreflightMessage(body);
+  if (message) throw new Error(message);
+  console.log("[e2e setup] Paid bookings OFF (QA mirrors prod)");
 }
 
 async function signIn(
