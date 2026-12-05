@@ -3,6 +3,7 @@ import { request, type FullConfig } from "@playwright/test";
 import { AUTH_DIR, PERSONAS, authFile, type PersonaKey } from "./helpers/personas";
 import { hasQaDatabase, warn, withQaDb } from "./helpers/qa-db";
 import { keepFixturesUpcoming } from "./helpers/upcoming-fixtures";
+import { ensurePayAtEntrySeatsFixture } from "./helpers/pay-at-entry-fixture";
 import { keepPersonaCities, keepPersonaLocales } from "./helpers/persona-cities";
 import { ADMIN_AUTH_FILE, createTempAdmin, deleteTempAdmin } from "./helpers/temp-admin";
 import { launchWavesPreflightMessage } from "./helpers/launch-waves-preflight";
@@ -77,6 +78,8 @@ export default async function globalSetup(config: FullConfig) {
   }
 
   if (hasQaDatabase()) {
+    // Before keepFixturesUpcoming, so a first-time create is dated by it too.
+    await withQaDb(ensurePayAtEntrySeatsFixture);
     const moved = await withQaDb(keepFixturesUpcoming);
     for (const m of moved) {
       console.log(`[e2e setup] upcoming fixture "${m.title}" moved from ${m.from.toISOString()} to ${m.to.toISOString()}`);
