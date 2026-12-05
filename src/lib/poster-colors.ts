@@ -40,7 +40,7 @@ export type PosterColors = Awaited<ReturnType<typeof loadPosterColors>>
 // src/app/api/posters/poster-logo.tsx from src/lib/brand-logo.ts) and the wordmark
 // keep these values whatever the tokens say.
 export const POSTER_LOGO = {
-  wordmark: LOGO_COLORS.headSide,
+  wordmark: LOGO_COLORS.head,
 } as const
 
 // The QR and the plate it sits on are fixed too: a scanner needs dark
