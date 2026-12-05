@@ -59,12 +59,14 @@ jobs:
           repo="${{ github.repository }}"
           git fetch --quiet --no-tags origin +refs/heads/qa:refs/remotes/origin/qa
           # Open, non-draft PRs whose head is exactly this commit.
-          open_prs=$(gh api "repos/$repo/commits/$sha/pulls" --jq "[.[] | select(.state == \"open\" and .draft == false and .head.sha == \"$sha\")] | length")
+          open_prs=$(gh api "repos/$repo/commits/$sha/pulls" --jq "[.[] | select(.state == \"open\" and .draft == false and .head.sha == \"$sha\")] | length" 2>/dev/null || echo 1)
+          case "$open_prs" in ''|*[!0-9]*) open_prs=1 ;; esac  # unknown: run rather than skip
           # State of this commit's latest non-production deployment.
           dep_state=""
-          dep_id=$(gh api "repos/$repo/deployments?sha=$sha&per_page=20" --jq '[.[] | select((.environment // "") | test("^production"; "i") | not)] | .[0].id // empty')
+          dep_id=$(gh api "repos/$repo/deployments?sha=$sha&per_page=20" --jq '[.[] | select((.environment // "") | test("^production"; "i") | not)] | .[0].id // empty' 2>/dev/null || true)
+          case "$dep_id" in ''|*[!0-9]*) dep_id="" ;; esac
           if [ -n "$dep_id" ]; then
-            dep_state=$(gh api "repos/$repo/deployments/$dep_id/statuses?per_page=1" --jq '.[0].state // ""')
+            dep_state=$(gh api "repos/$repo/deployments/$dep_id/statuses?per_page=1" --jq '.[0].state // ""' 2>/dev/null || true)
           fi
 
           if git merge-base --is-ancestor "$sha" refs/remotes/origin/qa 2>/dev/null; then
@@ -77,7 +79,7 @@ jobs:
             # opening the PR (or marking it ready) tests its current head.
             echo "::notice title=e2e-preview::Not the head of an open, ready PR - not run (CI minutes). Open the PR or mark it ready to test."
             echo "run=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "pull_request" ] && [ "$dep_state" != "success" ]; then
+          elif [ "${{ github.event_name }}" = "pull_request" ] && { [ "$dep_state" = "pending" ] || [ "$dep_state" = "in_progress" ] || [ "$dep_state" = "queued" ]; }; then
             # PR opened before its preview finished: the deployment_status
             # event for that preview runs the suite (the PR is open by then),
             # so running here too would only duplicate it.
