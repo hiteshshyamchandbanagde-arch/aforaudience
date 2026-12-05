@@ -1,15 +1,11 @@
-"""Generate PWA icons from the AforAudience brand palette.
+"""Generate PWA icons from the AforAudience logo mark.
 
 Icons are drawn programmatically (not from the SVG) so we control
-each size exactly — no scaling artifacts. Design is a stylised "A"
-formed by three horizontal bars in the brand palette on a dark
-background, matching src/app/icon.svg.
-
-Palette (from manifest.ts and design doc):
-  bg   = #0E0C0A   (near-black)
-  bar1 = #C8441A   (saffron/vermillion — theme_color)
-  bar2 = #C9973A   (amber)
-  bar3 = #F7F3EE   (off-white — background_color)
+each size exactly. The mark is the "Audience A" (chosen 5 Dec 2026):
+an orange A whose crossbar is three audience heads, on a dark
+background, matching src/app/icon.svg. Geometry and colours mirror
+src/lib/brand-logo.ts (64-unit box); scripts/brand-logo.test.ts
+checks they still match. Drawn at 4x and downsampled for smooth edges.
 
 Generated:
   public/icon-192x192.png       (any-purpose, primary Android)
@@ -19,54 +15,79 @@ Generated:
   public/apple-touch-icon.png   (180x180, iOS home-screen)
   public/favicon-32x32.png      (browser tab)
   public/favicon-16x16.png      (browser tab)
+  src/app/favicon.ico           (16 + 32, browser tab fallback)
 """
 from PIL import Image, ImageDraw
-import os
+import math
 
-BG   = "#0E0C0A"
-BAR1 = "#C8441A"
-BAR2 = "#C9973A"
-BAR3 = "#F7F3EE"
+# --- mirrors src/lib/brand-logo.ts ---------------------------------
+BG = "#0E0C0A"          # LOGO_COLORS.tile
+A_COLOR = "#C8441A"     # LOGO_COLORS.a
+HEAD_SIDE = "#F7F3EE"   # LOGO_COLORS.headSide
+HEAD_MIDDLE = "#C9973A" # LOGO_COLORS.headMiddle
+A_POINTS = [(13, 53), (32, 13), (51, 53)]  # LOGO_A_PATH
+A_STROKE = 6                               # LOGO_A_STROKE_WIDTH
+HEAD_R = 3.4                               # LOGO_HEAD_RADIUS
+HEADS = [(24, 47.5, HEAD_SIDE), (32, 44.5, HEAD_MIDDLE), (40, 47.5, HEAD_SIDE)]  # LOGO_HEADS
+# --------------------------------------------------------------------
+
+SS = 4  # supersampling factor
+
+
+def _a_outline():
+    """Polygon of the stroked A (butt ends, miter apex), 64-unit box."""
+    (x0, y0), (x1, y1), (x2, y2) = A_POINTS
+    w = A_STROKE / 2
+
+    def normal(ax, ay, bx, by):
+        dx, dy = bx - ax, by - ay
+        L = math.hypot(dx, dy)
+        return (-dy / L, dx / L)
+
+    def intersect(p, d, q, e):
+        # p + t*d = q + s*e
+        den = d[0] * e[1] - d[1] * e[0]
+        t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
+        return (p[0] + t * d[0], p[1] + t * d[1])
+
+    nA = normal(x0, y0, x1, y1)
+    nB = normal(x1, y1, x2, y2)
+    dA = (x1 - x0, y1 - y0)
+    dB = (x2 - x1, y2 - y1)
+    pts = []
+    for sgn in (1, -1):
+        a0 = (x0 + sgn * nA[0] * w, y0 + sgn * nA[1] * w)
+        b0 = (x1 + sgn * nB[0] * w, y1 + sgn * nB[1] * w)
+        apex = intersect(a0, dA, b0, dB)
+        b2 = (x2 + sgn * nB[0] * w, y2 + sgn * nB[1] * w)
+        pts.append((a0, apex, b2))
+    (o0, oapex, o2), (i0, iapex, i2) = pts
+    return [o0, oapex, o2, i2, iapex, i0]
+
 
 def draw_icon(size, maskable=False):
-    """Draw the A icon at the given size.
+    """Draw the mark at the given size.
 
-    For maskable icons, PWA specification reserves an outer safe-zone
-    of ~10% on each side — the visible logo must fit inside the inner
-    80% because Android may crop to circle/squircle/etc. We accomplish
-    that by drawing the whole logo at 80% scale, centered, on a solid
-    background that fills the full canvas.
+    For maskable icons, the PWA spec reserves an outer safe zone of
+    ~10% on each side (Android may crop to a circle/squircle), so the
+    mark is drawn inside the inner 80%.
     """
-    img = Image.new("RGB", (size, size), BG)
+    big = size * SS
+    img = Image.new("RGB", (big, big), BG)
     draw = ImageDraw.Draw(img)
+    inset = big * (0.10 if maskable else 0.05)
+    unit = (big - 2 * inset) / 64.0
 
-    if maskable:
-        # Reserve 10% safe-zone on each side; logo lives in inner 80%.
-        inset = int(size * 0.10)
-    else:
-        # Non-maskable: match the SVG's 64-unit viewbox with 16-unit
-        # corner-radius equivalent inset. Roughly 5%.
-        inset = int(size * 0.05)
+    def tx(p):
+        return (inset + p[0] * unit, inset + p[1] * unit)
 
-    inner = size - 2 * inset
+    draw.polygon([tx(p) for p in _a_outline()], fill=A_COLOR)
+    for cx, cy, col in HEADS:
+        x, y = tx((cx, cy))
+        r = HEAD_R * unit
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=col)
+    return img.resize((size, size), Image.LANCZOS)
 
-    # The SVG has bars at y=18-26, 30-38, 42-50 in a 64-unit box.
-    # Widths: 28, 20, 14 (going down). x-start = 18.
-    # Rescale to the inner size.
-    unit = inner / 64.0
-    x0 = inset + 18 * unit
-
-    # Bar 1: y 18-26, w 28
-    y = inset + 18 * unit
-    draw.rectangle([x0, y, x0 + 28 * unit, y + 8 * unit], fill=BAR1)
-    # Bar 2: y 30-38, w 20
-    y = inset + 30 * unit
-    draw.rectangle([x0, y, x0 + 20 * unit, y + 8 * unit], fill=BAR2)
-    # Bar 3: y 42-50, w 14
-    y = inset + 42 * unit
-    draw.rectangle([x0, y, x0 + 14 * unit, y + 8 * unit], fill=BAR3)
-
-    return img
 
 out_dir = "public"
 
@@ -93,3 +114,7 @@ for size in (192, 512):
     name = f"icon-maskable-{size}.png"
     img.save(f"{out_dir}/{name}", "PNG", optimize=True)
     print(f"  wrote {out_dir}/{name}")
+
+# favicon.ico fallback (16 + 32), used by browsers that ask for /favicon.ico
+draw_icon(32).save("src/app/favicon.ico", sizes=[(16, 16), (32, 32)])
+print("  wrote src/app/favicon.ico")
