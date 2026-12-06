@@ -182,8 +182,7 @@
       "name": "audience dashboard and messages",
       "paths": [
         "src/app/dashboard/audience/**",
-        "src/app/dashboard/messages/**",
-        "src/app/dashboard/page.tsx"
+        "src/app/dashboard/messages/**"
       ],
       "specs": [
         "e2e/role-menu-ssr.spec.ts",
