@@ -121,3 +121,21 @@ test("[GEN-2609-002] Register fits a 1440x864 window (phone layout unchanged at 
   await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 20_000 });
   expect(await page.locator("main > div").first().evaluate((el) => getComputedStyle(el).paddingTop), "Login unchanged").toBe("64px");
 });
+
+// Regression for the nightly red above: hold the real /api/auth/sms-otp
+// response back ~3 s (a cold function) and check that openRegister()
+// returns only once the hint is on screen. The check is instantaneous
+// (isVisible, no retry), so a helper that returned on inputs + fonts alone
+// would hand back a card 24 px short and this would fail.
+test("[GEN-2609-002] the card is measured only after the SMS OTP flag arrives", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? PHONE : LAPTOP);
+  await page.route("**/api/auth/sms-otp", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.fulfill({ response });
+  });
+  const enabled = await openRegister(page);
+  test.info().annotations.push({ type: "sms otp enabled", description: String(enabled) });
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  expect(await hint.isVisible(), enabled ? "hint already shown when openRegister returns" : "no hint while SMS OTP is off").toBe(enabled);
+});
