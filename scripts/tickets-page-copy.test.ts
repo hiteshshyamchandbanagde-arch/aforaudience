@@ -17,11 +17,14 @@ function test(name: string, fn: () => void) {
 
 const src = readFileSync('src/app/tickets/page.tsx', 'utf8')
 
-test('"Reserved bookings need to be paid" shows only with a live unpaid reservation', () => {
+test('"Reserved bookings need to be paid" is visible only with a live unpaid reservation', () => {
   const at = src.indexOf('{tr.ticketsPage.pageSubtitle}')
   assert.ok(at > 0)
-  const before = src.slice(Math.max(0, at - 400), at)
-  assert.match(before, /bookings\.some\(\(b\) => effectiveStatus\(b\) === 'PENDING'\) \?/)
+  const before = src.slice(Math.max(0, at - 700), at)
+  assert.match(before, /const hasUnpaidHold = bookings\.some\(\(b\) => effectiveStatus\(b\) === 'PENDING'\)/)
+  // Hidden (not removed) otherwise, so the layout below never moves.
+  assert.match(before, /visibility: hasUnpaidHold \? 'visible' : 'hidden'/)
+  assert.match(before, /aria-hidden=\{hasUnpaidHold \? undefined : true\}/)
 })
 
 test('pay-at-entry ticket has one "AFA doesn\'t collect" line, not two', () => {

@@ -548,14 +548,21 @@ export default function MyTicketsPage() {
           </h1>
           {/* QA walkthrough 30 Nov 2026 - "Reserved bookings need to be paid..." is
               about online checkout holds; it contradicted confirmed pay-at-entry
-              tickets, so it shows only while an unpaid online reservation is live. */}
-          {bookings.some((b) => effectiveStatus(b) === 'PENDING') ? (
-            <p data-afa-tickets-subtitle style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-32px)' }}>
-              {tr.ticketsPage.pageSubtitle}
-            </p>
-          ) : (
-            <div style={{ marginBottom: 'var(--afa-space-32px)' }} />
-          )}
+              tickets, so it is visible only while an unpaid online reservation is
+              live. Otherwise it keeps its space (visibility hidden, aria-hidden) so
+              the page layout - and the ticket screenshot baselines - never shift. */}
+          {(() => {
+            const hasUnpaidHold = bookings.some((b) => effectiveStatus(b) === 'PENDING')
+            return (
+              <p
+                data-afa-tickets-subtitle
+                aria-hidden={hasUnpaidHold ? undefined : true}
+                style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-32px)', visibility: hasUnpaidHold ? 'visible' : 'hidden' }}
+              >
+                {tr.ticketsPage.pageSubtitle}
+              </p>
+            )
+          })()}
 
           {error && (
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
