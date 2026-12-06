@@ -6,6 +6,7 @@
 //
 // Fails on origin/qa (src/lib/new-logo-preview.ts does not exist there).
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   NEW_LOGO_COOKIE,
   NEW_LOGO_MAX_AGE_S,
@@ -97,6 +98,16 @@ test('intro: webdriver guard, unless intro=force', () => {
   assert.equal(shouldShowLogoIntro({ on: true, seenThisSession: true, webdriver: true, search: '?intro=force' }), true)
   // but never with the preview OFF, even when forced
   assert.equal(shouldShowLogoIntro({ on: false, seenThisSession: false, webdriver: true, search: '?intro=force' }), false)
+})
+
+test('round 2: header mark ~23% larger (1.6em) without growing the line box', () => {
+  const src = readFileSync('src/components/brand/NewLogoMark.tsx', 'utf8')
+  assert.ok(src.includes('height: "1.6em"'), 'mark must be 1.6em tall (was 1.3em)')
+  assert.ok(!src.includes('height: "1.3em"'))
+  // -0.15em top and bottom keep the margin box at the old 1.3em, so the
+  // header height and the wordmark baseline do not move.
+  assert.ok(src.includes('marginBlock: "-0.15em"'), 'negative block margin keeps the header height')
+  assert.ok(src.includes('verticalAlign: "-0.3em"'))
 })
 
 console.log(`\n${passed} passed`)
