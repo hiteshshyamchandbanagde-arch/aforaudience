@@ -35,6 +35,9 @@ interface Venue {
   seatingMode?: 'GENERAL_ADMISSION' | 'NUMBERED'
   seats?: { tierLabel: string; level: string }[]
   zonePrices?: { level: string; zoneName: string; suggestedPrice: number | null }[]
+  rateType?: 'HOURLY' | 'DAILY' | 'FLEXIBLE' | null
+  hourlyRate?: number | null
+  dailyRate?: number | null
   isApproved: boolean
   createdAt: string
 }
@@ -185,6 +188,18 @@ export default function VenueDetailPage({ params }: { params: Promise<{ id: stri
                 <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginBottom: 'var(--afa-space-1)' }}>{v.priceRange}</p>
                 <p style={{ fontSize: 'var(--afa-text-heading)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>
                   {minPrice !== null ? (minPrice === maxPrice ? formatINR(minPrice) : `${formatINR(minPrice)}–${formatINR(maxPrice!)}`) : '—'}
+                </p>
+              </div>
+              {/* QA walkthrough 30 Nov 2026 - the price above is the audience's
+                  ticket price; show what organisers pay to hire the space too. */}
+              <div data-afa-venue-rental-rate>
+                <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginBottom: 'var(--afa-space-1)' }}>{tr.venueDashboard.venueEdit.rentalRate}</p>
+                <p style={{ fontSize: 'var(--afa-text-heading)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>
+                  {venue.rateType === 'HOURLY' && venue.hourlyRate
+                    ? statusText.hourlyRate.replace('{amount}', formatINR(venue.hourlyRate))
+                    : venue.rateType === 'DAILY' && venue.dailyRate
+                    ? statusText.dailyRate.replace('{amount}', formatINR(venue.dailyRate))
+                    : statusText.flexibleRate}
                 </p>
               </div>
               <div>

@@ -249,6 +249,8 @@ export default function CreateEventPage() {
     setMaxPerformers(String(Math.max(1, Math.min(num, MAX_PERFORMERS))))
   }
   const [plusOnesRequired, setPlusOnesRequired] = useState('0')
+  // 30 Nov 2026 - a +1 is a supporter's reservation, so it can't happen while W3 (tickets) is closed.
+  const ticketsOpenForPlusOnes = useLaunchWaves().W3
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
   // S1b-b2 - launch wave W4 (paid B2B) closed: a venue booking amount > 0
   // and PAID / BUY_IN artist slots are blocked (admin bypasses).
@@ -927,6 +929,11 @@ export default function CreateEventPage() {
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {f.plusOnesHint}
                 </p>
+                {!ticketsOpenForPlusOnes && (
+                  <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
+                    <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
+                  </div>
+                )}
               </div>
 
               <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
