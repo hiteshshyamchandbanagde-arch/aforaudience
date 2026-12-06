@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "./helpers/test";
 
 /**
@@ -71,5 +72,49 @@ test.describe("new-logo preview switch", () => {
     await page.goto("/events?newlogo=0");
     await expect(page.locator(mark)).toHaveCount(0);
     await expect.poll(async () => (await context.cookies()).find((c) => c.name === "afa_newlogo")).toBeUndefined();
+  });
+
+  // Round 2 (Hitesh, 6 Dec): footer + auth spots, server-side favicon.
+  test("?newlogo=1: the footer shows the v2 mark", async ({ page }) => {
+    await page.goto("/?newlogo=1");
+    const footerMark = page.locator(`${mark}[data-spot="footer"]`);
+    await footerMark.scrollIntoViewIfNeeded();
+    await expect(footerMark).toBeVisible();
+    await expect(footerMark).toHaveAttribute("src", "/brand/v2/mark-96.png");
+  });
+
+  test("?newlogo=1: login and register show the v2 mark (form at 390, brand panel at 1440)", async ({ page }) => {
+    for (const [path, spot] of [["/login", "login"], ["/register", "register"]] as const) {
+      await page.goto(`${path}?newlogo=1`);
+      // 390: the mark above the form; 1440: the form's wordmark is lg:hidden, the brand panel shows it.
+      const shown = page.locator(`${mark}[data-spot="${spot}"]:visible, ${mark}[data-spot="auth-panel"]:visible`).first();
+      await expect(shown, path).toBeVisible();
+      await expect(shown, path).toHaveAttribute("src", "/brand/v2/mark-96.png");
+    }
+  });
+
+  test("with no flag, footer and login show no v2 mark", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(mark)).toHaveCount(0);
+    await page.goto("/login");
+    await expect(page.locator(mark)).toHaveCount(0);
+  });
+
+  test("/favicon-32x32.png: v2 bytes (no-store) with the cookie, the current icon without it", async ({ page, context, baseURL }) => {
+    const v2 = readFileSync("public/brand/v2/favicon-32.png");
+    const current = readFileSync("public/favicon-32x32.png");
+
+    const off = await page.request.get("/favicon-32x32.png");
+    expect(off.ok()).toBeTruthy();
+    expect(Buffer.compare(await off.body(), current)).toBe(0);
+
+    const url = new URL(baseURL ?? "http://localhost:3000");
+    await context.addCookies([{ name: "afa_newlogo", value: "1", domain: url.hostname, path: "/" }]);
+    for (const [path, file] of [["/favicon-32x32.png", v2], ["/favicon-16x16.png", readFileSync("public/brand/v2/favicon-16.png")], ["/apple-touch-icon.png", readFileSync("public/brand/v2/apple-touch-180.png")]] as const) {
+      const on = await page.request.get(path);
+      expect(on.ok(), path).toBeTruthy();
+      expect(Buffer.compare(await on.body(), file), path).toBe(0);
+      expect(on.headers()["cache-control"], path).toContain("no-store");
+    }
   });
 });
