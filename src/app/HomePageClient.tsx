@@ -9,6 +9,7 @@ import Ledger from "@/components/Ledger";
 import { TYPE_META, LineupChips, CompetitionBadge, eventPriceLabel, type EventItem } from "@/components/EventCard";
 import Photo from "@/components/Photo";
 import { useLocale } from "@/lib/i18n/translate";
+import NewLogoMark from "@/components/brand/NewLogoMark";
 
 // Real Unsplash photos (Unsplash License, verified per-photo - see
 // public/images/event-fallbacks/ for the source IDs) standing in for a
@@ -209,6 +210,7 @@ export default function HomePageClient({ liveCities }: { liveCities: string[] })
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "var(--afa-space-48px)", marginBottom: "var(--afa-space-48px)" }}>
             <div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", fontWeight: 700, color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-3)" }}>
+                <NewLogoMark spot="footer" />
                 <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
               </div>
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-muted)", lineHeight: 1.65, maxWidth: "280px" }}>

@@ -15,7 +15,9 @@
 import { useNewLogo } from "@/components/brand/NewLogoProvider"
 import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"
 
-export default function NewLogoMark() {
+// `spot` names where the mark sits (header, footer, login, ...) as
+// data-spot, so tests can find one spot when a page shows several.
+export default function NewLogoMark({ spot }: { spot?: string } = {}) {
   const on = useNewLogo()
   if (!on) return null
   return (
@@ -24,6 +26,7 @@ export default function NewLogoMark() {
       src={NEW_LOGO_ASSETS.mark96}
       alt=""
       data-testid="new-logo-mark"
+      data-spot={spot}
       width={96}
       height={96}
       style={{ display: "inline-block", height: "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}
