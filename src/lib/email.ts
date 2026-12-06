@@ -2,6 +2,7 @@ import { Resend } from "resend"
 import { resolveDesignColors } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
 import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
+import { dueAtEntryAmount } from "@/lib/pay-at-entry"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
@@ -118,6 +119,9 @@ export type TicketEmailInput = {
   // only if assignment failed; the raw booking id is shown instead.
   ticketCode: string | null
   ticketPdf: Uint8Array
+  // QA walkthrough 30 Nov 2026 - a pay-at-entry booking has not been paid:
+  // the amount row says "Due at entry", never "Amount paid".
+  payAtEntry?: boolean
 }
 
 // GEN-2609-119 - email clients can't read CSS custom properties, so the
@@ -208,6 +212,16 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
         <td style="padding: 8px 0; border-top: 1px solid ${c.rule};">
           <div style="${label}">TOTAL PAID</div>
           <div style="font-size: 14px; font-weight: 600;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
+        </td>
+      </tr>
+    `
+    : input.payAtEntry && dueAtEntryAmount('AT_ENTRY', input.totalAmount) !== null
+    ? `
+      <tr>
+        <td style="padding: 8px 0;">
+          <div style="${label}">DUE AT ENTRY</div>
+          <div style="font-size: 14px;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
+          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">Pay the organiser at the venue, cash or UPI. AforAudience doesn't collect this money.</div>
         </td>
       </tr>
     `

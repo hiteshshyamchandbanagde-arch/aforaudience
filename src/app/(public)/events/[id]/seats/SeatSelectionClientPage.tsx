@@ -13,6 +13,7 @@ import { SeatStateDot } from "@/components/EventCard"
 import { TicketIcon } from "@/components/icons/EventIcons"
 import { useLocale } from "@/lib/i18n/translate"
 import { waveErrorMessage } from "@/lib/launch-waves-ui"
+import { dueAtEntryAmount } from "@/lib/pay-at-entry"
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the interactive booking panel
 // (seat/tier picker, fee slider, Book button), relocated out of
@@ -86,6 +87,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
     venueLabel: string
     supporterCount: number
     artistName: string
+    dueAtEntry: number | null
   } | null>(null)
 
   // Audience-adjustable booking fee (28 Jul) - unchanged from EventDetail,
@@ -194,6 +196,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
               venueLabel: b.event.venue ? `${b.event.venue.name}, ${b.event.venue.city}` : b.event.title,
               supporterCount: b.event.supporterCount,
               artistName: b.event.artistName,
+              dueAtEntry: dueAtEntryAmount(b.paymentMethod, b.totalAmount),
             })
           }
         } catch {
@@ -447,6 +450,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
           venueLabel={contributionMoment.venueLabel}
           supporterCount={contributionMoment.supporterCount}
           artistName={contributionMoment.artistName}
+          dueAtEntry={contributionMoment.dueAtEntry}
           onClose={() => router.push("/events")}
           onViewTicket={() => router.push("/tickets")}
         />
