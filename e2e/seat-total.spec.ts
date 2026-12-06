@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 import { useRuleViewport } from "./helpers/viewports";
 import { withQaDb } from "./helpers/qa-db";
+import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 
 /**
  * Seat page price summary with no seats chosen (4 Oct visual check,
@@ -10,8 +11,9 @@ import { withQaDb } from "./helpers/qa-db";
  * only. At 390 and 1440, signed out, nothing chosen or written.
  */
 
-// scripts/qa-seed.ts jaipurEventId: paid, numbered seats.
-const JAIPUR = "qa-jaipur-event-0001";
+// Paid (₹250, pay at entry), numbered seats: helpers/pay-at-entry-fixture.ts.
+// Paid bookings is OFF on QA, so the online-paid Jaipur seat page redirects away.
+const PAID_EVENT = PAE_SEATS_EVENT_ID;
 
 /** The summary row under the seat choice: "<n> seats" and its amount. */
 function summaryRow(page: Page) {
@@ -27,7 +29,7 @@ test.beforeEach(async ({ page, isMobile }) => {
 });
 
 test("seat page (dispatch C item 6): paid event, no seats chosen: the total shows '—', not 'Free'", async ({ page }) => {
-  await page.goto(`/events/${JAIPUR}/seats/`);
+  await page.goto(`/events/${PAID_EVENT}/seats/`);
   const row = summaryRow(page);
   await expect(row).toBeVisible({ timeout: 20_000 });
   await expect(row.locator("> span").last()).toHaveText("—");

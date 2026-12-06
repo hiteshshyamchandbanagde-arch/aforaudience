@@ -11,10 +11,17 @@ name: E2E (preview)
 # Previews share the QA database, so this is QA data, never production.
 on:
   deployment_status:
+  # Opening a PR (or marking a draft ready) does not redeploy, so these
+  # test the PR's current head too (its preview already exists).
+  pull_request:
+    types: [opened, ready_for_review]
+    branches: [qa, main]
 
 
 permissions:
   contents: read
+  pull-requests: read
+  deployments: read
 
 jobs:
   # Decides OUTSIDE the shared queue whether this deployment needs testing,
@@ -22,19 +29,19 @@ jobs:
   # then being cancelled as superseded pending runs (noise seen 3 Oct).
   target:
     if: >-
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+      (github.event_name == 'deployment_status' &&
       github.event.deployment_status.state == 'success' &&
       github.event.deployment.environment != 'Production' &&
-      !startsWith(github.event.deployment.environment, 'Production')
+      !startsWith(github.event.deployment.environment, 'Production'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       run: ${{ steps.target.outputs.run }}
-    env:
-      PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.deployment.sha }}
+          ref: ${{ github.event.deployment.sha || github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       # The qa branch's own deployments are "Preview" to Vercel too. Those
@@ -43,16 +50,47 @@ jobs:
       # Skip any commit already CONTAINED in qa, not only its tip: a merge
       # commit stops being the tip as soon as anything (e.g. a docs-only
       # handoff) lands on top, and must still not be tested twice at once.
-      - name: Is this commit already in qa?
+      - name: Is this commit already in qa, or not a PR head?
         id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sha="${{ github.event.deployment.sha }}"
+          sha="${{ github.event.deployment.sha || github.event.pull_request.head.sha }}"
+          repo="${{ github.repository }}"
           git fetch --quiet --no-tags origin +refs/heads/qa:refs/remotes/origin/qa
+          # Open, non-draft PRs whose head is exactly this commit.
+          open_prs=$(gh api "repos/$repo/commits/$sha/pulls" --jq "[.[] | select(.state == \"open\" and .draft == false and .head.sha == \"$sha\")] | length" 2>/dev/null || echo 1)
+          case "$open_prs" in ''|*[!0-9]*) open_prs=1 ;; esac  # unknown: run rather than skip
+          # State of this commit's latest non-production deployment.
+          #   none     = no deployment yet (just pushed; its event will come)
+          #   unknown  = the lookup failed (then run rather than skip)
+          dep_state="unknown"
+          if dep_id=$(gh api "repos/$repo/deployments?sha=$sha&per_page=20" --jq '[.[] | select((.environment // "") | test("^production"; "i") | not)] | .[0].id // ""' 2>/dev/null); then
+            if [ -z "$dep_id" ]; then
+              dep_state="none"
+            elif st=$(gh api "repos/$repo/deployments/$dep_id/statuses?per_page=1" --jq '.[0].state // "pending"' 2>/dev/null); then
+              dep_state="$st"
+            fi
+          fi
+
           if git merge-base --is-ancestor "$sha" refs/remotes/origin/qa 2>/dev/null; then
             echo "::notice title=e2e-preview::This commit is already in qa - covered by the e2e-qa check; nothing run here."
             echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$open_prs" = "0" ]; then
+            # Free CI minutes (repo private, Hitesh 5 Dec 2026): the full
+            # suite runs only on the head of an open, non-draft PR. Pushes to
+            # a branch with no PR (or a draft) deploy but are not tested;
+            # opening the PR (or marking it ready) tests its current head.
+            echo "::notice title=e2e-preview::Not the head of an open, ready PR - not run (CI minutes). Open the PR or mark it ready to test."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ] && { [ "$dep_state" = "none" ] || [ "$dep_state" = "pending" ] || [ "$dep_state" = "in_progress" ] || [ "$dep_state" = "queued" ]; }; then
+            # PR opened before its preview finished: the deployment_status
+            # event for that preview runs the suite (the PR is open by then),
+            # so running here too would only duplicate it.
+            echo "::notice title=e2e-preview::Preview of $sha not ready yet ($dep_state) - the deployment event will run the suite."
+            echo "run=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Testing $PLAYWRIGHT_BASE_URL"
+            echo "Testing $sha (${{ github.event_name }})"
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -65,12 +103,22 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 110
-    env:
-      PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.deployment.sha }}
+          ref: ${{ github.event.deployment.sha || github.event.pull_request.head.sha }}
+
+      # The preview URL: from the deployment event, or (PR opened / ready)
+      # looked up for the PR's head commit.
+      - name: Preview URL (deployment event)
+        if: github.event_name == 'deployment_status'
+        run: echo "PLAYWRIGHT_BASE_URL=${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}" >> "$GITHUB_ENV"
+
+      - name: Preview URL (PR opened / ready)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node e2e/ci-wait-for-deployment.mjs "${{ github.repository }}" "${{ github.event.pull_request.head.sha }}"
 
       - uses: actions/setup-node@v5
         with:
