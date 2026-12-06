@@ -140,6 +140,7 @@ export async function deliverTicket(bookingId: string): Promise<void> {
     try {
       await sendTicketEmail({
         to: booking.user.email,
+        payAtEntry: booking.paymentMethod === 'AT_ENTRY',
         attendeeName: ticketData.attendeeName,
         eventTitle: ticketData.eventTitle,
         eventDateHuman: formatDateHuman(
