@@ -134,4 +134,15 @@ test('round 2: everything else is not rewritten (PWA icons, pages, v2 files them
   }
 })
 
+test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, and lists them in its matcher', () => {
+  const src = readFileSync('src/proxy.ts', 'utf8')
+  assert.ok(src.includes('newLogoIconTarget(request.nextUrl.pathname)'))
+  assert.ok(src.includes('request.cookies.get(NEW_LOGO_COOKIE)?.value !== "1"'), 'no cookie -> untouched')
+  assert.ok(src.includes('"Cache-Control", "no-store"'))
+  const matcher = src.match(/matcher:\s*\[([\s\S]*?)\]/)![1]
+  for (const p of Object.keys(NEW_LOGO_ICON_REWRITES)) assert.ok(matcher.includes(`"${p}"`), p)
+  // The root layout must not read cookies (that would make every page dynamic).
+  assert.ok(!/\bcookies\(\)/.test(readFileSync('src/app/layout.tsx', 'utf8')), 'layout.tsx must not call cookies()')
+})
+
 console.log(`\n${passed} passed`)

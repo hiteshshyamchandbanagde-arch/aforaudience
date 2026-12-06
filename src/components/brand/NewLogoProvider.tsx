@@ -4,6 +4,13 @@
 // Applies ?newlogo=1 / ?newlogo=0 to the cookie and exposes useNewLogo().
 // When ON it also swaps the favicon and apple-touch icon at runtime to
 // the v2 files. When OFF it renders nothing extra and touches nothing.
+//
+// Round 2: the real favicon fix is server-side (src/proxy.ts rewrites the
+// icon URLs to the v2 files when the cookie is set). This runtime swap is
+// kept only for the very first ?newlogo=1 page: the browser asks for the
+// icon before this provider has set the cookie, so the proxy can't help
+// on that one load. The /brand/v2/ URLs are new to the browser, so its
+// favicon cache does not get in the way.
 
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react"
 import {

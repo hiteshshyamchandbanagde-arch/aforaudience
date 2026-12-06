@@ -8,6 +8,7 @@ import {
   ttlCached,
   w1ProxyAction,
 } from "@/lib/launch-waves"
+import { NEW_LOGO_COOKIE, newLogoIconTarget } from "@/lib/new-logo-preview"
 
 // S1b-b1-fix - W1 holding check. Runs only on "/" and the held discovery
 // prefixes (matcher below), so those pages stay static/ISR: the open path is
@@ -36,6 +37,21 @@ const w1Open = ttlCached(async () => {
 }, 30_000)
 
 export async function proxy(request: NextRequest) {
+  // New-logo preview, round 2 (Hitesh, 6 Dec): browser icons. Only the
+  // five icon paths at the end of the matcher reach here; they are never
+  // W1-held. Cookie afa_newlogo=1 -> serve the v2 file (no-store, so the
+  // browser does not keep the v2 icon once the preview is turned off);
+  // no cookie -> untouched. Mapping: newLogoIconTarget() (unit-tested in
+  // scripts/new-logo-preview.test.ts). The root layout stays static.
+  const iconTarget = newLogoIconTarget(request.nextUrl.pathname)
+  if (iconTarget !== null) {
+    if (request.cookies.get(NEW_LOGO_COOKIE)?.value !== "1") return NextResponse.next()
+    const res = NextResponse.rewrite(new URL(iconTarget, request.url))
+    res.headers.set("Cache-Control", "no-store")
+    res.headers.set("Vary", "Cookie")
+    return res
+  }
+
   const action = await w1ProxyAction(request.nextUrl.pathname, {
     readW1Open: () => w1Open.get(),
     readIsAdmin: async () => {
@@ -52,7 +68,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Must equal w1ProxyMatcher() (static literal - Next reads it at build).
+  // Must equal w1ProxyMatcher() then the keys of NEW_LOGO_ICON_REWRITES
+  // (static literal - Next reads it at build).
   matcher: [
     "/",
     "/events/:path*",
@@ -66,5 +83,11 @@ export const config = {
     "/livestreams/:path*",
     "/for-artists/:path*",
     "/careers/:path*",
+    // New-logo preview icons (NEW_LOGO_ICON_REWRITES, same order).
+    "/favicon.ico",
+    "/icon.svg",
+    "/favicon-16x16.png",
+    "/favicon-32x32.png",
+    "/apple-touch-icon.png",
   ],
 }
