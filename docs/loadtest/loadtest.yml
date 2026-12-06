@@ -1,0 +1,58 @@
+# Load test step 2a (29 Nov 2026) - PROPOSED .github/workflows/loadtest.yml.
+# CC cannot write .github/workflows/ (the app has no workflows permission),
+# so Hitesh copies this file there verbatim:  git mv docs/loadtest/loadtest.yml .github/workflows/loadtest.yml
+# Needs repo secrets: E2E_DATABASE_URL (existing QA DB secret) and
+# LOADTEST_PASSWORD (new: shared load-test account password, >= 8 chars).
+name: Load test (QA accounts)
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "1.0 = 1000 artists / 100 venue / 100 organiser / 10000 audience"
+        default: "0.001"
+      roles:
+        description: "comma list of artist,organiser,venue,audience (empty = all)"
+        default: ""
+      concurrency:
+        description: "1-10 (volume test, not a stress test)"
+        default: "5"
+      resume:
+        description: "runId to resume (empty = new run)"
+        default: ""
+concurrency:
+  group: loadtest
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run organic account load test
+        env:
+          LOADTEST_BASE_URL: https://qa.aforaudience.com
+          DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          LOADTEST_PASSWORD: ${{ secrets.LOADTEST_PASSWORD }}
+          IN_SCALE: ${{ inputs.scale }}
+          IN_ROLES: ${{ inputs.roles }}
+          IN_CONCURRENCY: ${{ inputs.concurrency }}
+          IN_RESUME: ${{ inputs.resume }}
+        # --deadline-min 280 stops picking new accounts 20 min before the
+        # job timeout so results.jsonl/csv/summary.json are always flushed.
+        run: |
+          args=(--scale "$IN_SCALE" --concurrency "$IN_CONCURRENCY" --deadline-min 280)
+          [ -n "$IN_ROLES" ] && args+=(--roles "$IN_ROLES")
+          [ -n "$IN_RESUME" ] && args+=(--resume "$IN_RESUME")
+          npx tsx scripts/loadtest/run.ts "${args[@]}"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loadtest-results
+          path: scripts/loadtest/out/
+          if-no-files-found: warn
