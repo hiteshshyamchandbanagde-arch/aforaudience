@@ -11,14 +11,15 @@ The goal: Hitesh never has to retest something a machine can check. Every fix le
 - **CC's verification checks are never throwaway.** Every live Playwright check a dispatch runs is committed under `e2e/` as a permanent spec. "Verified live" without a committed test does not count.
 
 ## T2. Nothing merges on red
-- Required before chat merges, all on the **pinned head SHA**: unit self-tests, the e2e suite against that head's Vercel preview, checker/ratchet, `tsc`, `next build`.
+- Required before chat merges, all on the **pinned head SHA**: unit self-tests, e2e against that head's Vercel preview matched to the PR's tier (T3), checker/ratchet, `tsc`, `next build`.
 - No `test.only` / `test.skip` / `describe.skip` committed. No assertion loosened, timeout raised or test deleted to make a run pass: any change to an existing test states why in the handoff, and chat reviews it.
 - A test that fails **2+ times** in CI is not auto-retried further: it is either a real bug (fix it) or flaky (quarantine it with `test.fixme` **and** a Feedback ticket, in the same PR). Never silently removed.
 
 ## T3. Tests run automatically
 - Unit self-tests: every push.
-- e2e: every PR, against its Vercel preview, on the head of the open, ready PR (pushes without an open PR, and draft PRs, are not run: free Actions minutes since the repo went private, Hitesh 5 Dec 2026). Bring the branch up to date with `qa` before the final run.
+- e2e: matched to the PR's tier (Tier 0 none, Tier 1 the touched area + smoke, Tier 2 full with Hitesh's OK via `e2e:approved`); unknown files → full; nightly on `qa` and every `qa`→`main` release run full (Hitesh, 6 Dec 2026; `e2e/impact-map.json`, `scripts/e2e-select.mjs`). Runs against the PR's Vercel preview, on the head of the open, ready PR (pushes without an open PR, and draft PRs, are not run: free Actions minutes since the repo went private, Hitesh 5 Dec 2026). Bring the branch up to date with `qa` before the final run.
 - Vercel previews (Hitesh, 7 Dec 2026): `vercel.json`'s `ignoreCommand` (`scripts/vercel-ignore-build.sh`) skips builds for `[wip]` commits on task branches and for docs/`*.md`-only changes on any branch; production, `main`, `e2e/` and all other changes build. So a PR head must never be a `[wip]` commit, or e2e-preview has no deployment to test.
+- If the nightly fails on something a Tier 0/1 PR let through, widen that area's mapping in `e2e/impact-map.json` in the same fix PR.
 - Full e2e + screenshots + accessibility (axe) on key pages: **nightly against QA**, and the workflow must live where GitHub actually schedules it (the default branch). The nightly skips itself when the `qa` commit already passed, or has the same code as a merged PR head that passed e2e-preview (same code, already tested). "Run workflow" on E2E (QA) always runs.
 - **A red nightly is the first item of the next session**, before any new work.
 
