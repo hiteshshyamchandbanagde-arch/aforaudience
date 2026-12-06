@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs'
 import {
   NEW_LOGO_COOKIE,
   NEW_LOGO_MAX_AGE_S,
+  NEW_LOGO_ICON_REWRITES,
+  newLogoIconTarget,
   isIntroForced,
   isNewLogoOn,
   newLogoCookieString,
@@ -108,6 +110,28 @@ test('round 2: header mark ~23% larger (1.6em) without growing the line box', ()
   // header height and the wordmark baseline do not move.
   assert.ok(src.includes('marginBlock: "-0.15em"'), 'negative block margin keeps the header height')
   assert.ok(src.includes('verticalAlign: "-0.3em"'))
+})
+
+test('round 2: browser-icon path -> v2 file mapping', () => {
+  assert.equal(newLogoIconTarget('/favicon.ico'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/icon.svg'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/favicon-16x16.png'), '/brand/v2/favicon-16.png')
+  assert.equal(newLogoIconTarget('/favicon-32x32.png'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/apple-touch-icon.png'), '/brand/v2/apple-touch-180.png')
+  // Next appends a hash query to the file-convention icons
+  assert.equal(newLogoIconTarget('/icon.svg?7a1b2c3d'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/favicon.ico?v=2'), '/brand/v2/favicon-32.png')
+})
+
+test('round 2: everything else is not rewritten (PWA icons, pages, v2 files themselves)', () => {
+  for (const p of ['/', '/events', '/icon-192x192.png', '/icon-512x512.png', '/icon-maskable-192.png',
+    '/manifest.webmanifest', '/brand/v2/favicon-32.png', '/FAVICON.ICO', '/favicon.ico/x', '/toString', '/__proto__', '', null, undefined]) {
+    assert.equal(newLogoIconTarget(p as string), null, String(p))
+  }
+  // every target is a real file in public/
+  for (const target of Object.values(NEW_LOGO_ICON_REWRITES)) {
+    assert.ok(readFileSync('public' + target).length > 0, target)
+  }
 })
 
 console.log(`\n${passed} passed`)
