@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 import { PHONE } from "./helpers/viewports";
+import en from "../src/lib/i18n/dictionaries/en";
 
 /**
  * GEN-2609-002: Register on a ~1440x864 laptop window. The form was 171 px
@@ -29,10 +30,28 @@ const FIELD_ORDER = ["fullName", "username", "email", "phoneNumber", "password",
 // is navigated away from).
 const HIDE_OVERLAYS = "header, .afa-support-chat-btn, vercel-live-feedback { visibility: hidden !important; }";
 
-async function openRegister(page: Page) {
+/**
+ * Opens Register and waits until the form is at its final height.
+ *
+ * The phone field's hint (registerPage.otpHint, 24 px with its margin) is
+ * rendered only once RegisterForm's async GET /api/auth/sms-otp resolves
+ * with `enabled: true`. Waiting for the inputs and fonts alone raced that
+ * fetch: a cold function for the route lost every time and the card was
+ * measured 24 px short (nightly red, mobile-chrome, Dec 2026). So: wait for
+ * the flag response, then for the hint itself (or its absence when off).
+ * Returns the flag so callers can tell which state they measured.
+ */
+async function openRegister(page: Page): Promise<boolean> {
+  const flag = page.waitForResponse((r) => r.url().includes("/api/auth/sms-otp"), { timeout: 20_000 });
   await page.goto("/register/");
+  const res = await flag;
+  const enabled = res.ok() && (await res.json().catch(() => null))?.enabled === true;
   await expect(page.locator('input[name="confirm"]')).toBeVisible({ timeout: 20_000 });
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  if (enabled) await expect(hint, "SMS OTP is on: the phone hint is shown").toBeVisible();
+  else await expect(hint, "SMS OTP is off: no phone hint").toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  return enabled;
 }
 
 async function fieldOrder(page: Page) {
