@@ -1,0 +1,237 @@
+{
+  "$comment": "Read by scripts/e2e-select.mjs (Hitesh, 6 Dec 2026). Rules in order: any file in tier2 (or matching tier2Keywords) -> full e2e; any file matched by nothing -> full (fail safe); all files tier0 -> no e2e; else tier 1 = matched areas' specs + smoke. tier2 entries starting with '!' carve out area-owned files from an earlier tier2 glob (only src/components used by a single area). If the nightly on qa fails on something a Tier 0/1 PR let through, widen that area's mapping in the same fix PR.",
+  "tier0": [
+    "docs/**",
+    "**/*.md",
+    "e2e/**/*.md",
+    "scripts/**/*.test.ts",
+    "scripts/**/*.test.js",
+    "scripts/**/*.test.mjs",
+    ".github/ISSUE_TEMPLATE/**",
+    "ddoc/**",
+    "android/**",
+    "ios/**",
+    "capacitor.config.ts",
+    "sync-repo.ps1"
+  ],
+  "tier2": [
+    "prisma/**",
+    "prisma.config.ts",
+    "src/proxy.ts",
+    "src/middleware*",
+    "src/lib/**",
+    "src/hooks/**",
+    "src/app/api/**",
+    "src/app/layout.tsx",
+    "src/app/globals.css",
+    "src/app/manifest.ts",
+    "src/app/dashboard/layout.tsx",
+    "src/fonts/**",
+    "src/components/**",
+    "!src/components/admin/**",
+    "!src/components/dashboard/eventFormText.ts",
+    "**/checkout/**",
+    "public/sw.js",
+    "public/offline*",
+    "package.json",
+    "package-lock.json",
+    "next.config.*",
+    "tsconfig.json",
+    "postcss.config.*",
+    "vercel.json",
+    "playwright.config.ts",
+    "e2e/helpers/**",
+    "e2e/fixtures/**",
+    "e2e/global-*.ts",
+    "e2e/ci-*.mjs",
+    ".github/workflows/**",
+    "scripts/e2e-select.*",
+    "scripts/qa-seed*.ts",
+    "scripts/build-offline-page.js",
+    "scripts/stamp-sw-version.js",
+    "e2e/impact-map.json"
+  ],
+  "selfSpecs": ["e2e/*.spec.ts", "e2e/*.spec.ts-snapshots/**"],
+  "tier2Keywords": "booking|payment|razorpay|wallet|wave|auth|otp|session|seat",
+  "areas": [
+    {
+      "name": "public: home",
+      "paths": [
+        "src/app/page.tsx",
+        "src/app/HomePageClient.tsx"
+      ],
+      "specs": [
+        "e2e/hero-emphasis.spec.ts",
+        "e2e/home-hero-live-cities.spec.ts",
+        "e2e/homepage-hindi.spec.ts",
+        "e2e/discover-carousels.mobile.spec.ts",
+        "e2e/zero-events-copy.spec.ts"
+      ]
+    },
+    {
+      "name": "public: events",
+      "paths": [
+        "src/app/(public)/events/**",
+        "src/app/saved/**",
+        "src/app/livestreams/**"
+      ],
+      "specs": [
+        "e2e/events-*.spec.ts",
+        "e2e/event-card-price.spec.ts",
+        "e2e/saved-events.spec.ts",
+        "e2e/competition-show.spec.ts",
+        "e2e/filter-sheet-focus.mobile.spec.ts"
+      ]
+    },
+    {
+      "name": "public: venues",
+      "paths": [
+        "src/app/venues/**",
+        "src/app/(public)/venue-owners/**"
+      ],
+      "specs": [
+        "e2e/venues-hindi-seats.spec.ts"
+      ]
+    },
+    {
+      "name": "public: artists, organisers, tours, wall of fame",
+      "paths": [
+        "src/app/(public)/artists/**",
+        "src/app/(public)/organisers/**",
+        "src/app/(public)/tours/**",
+        "src/app/(public)/wall-of-fame/**",
+        "src/app/organisers/**",
+        "src/app/for-artists/**"
+      ],
+      "specs": [
+        "e2e/artist-tour.mobile.spec.ts"
+      ]
+    },
+    {
+      "name": "public: static and legal pages",
+      "paths": [
+        "src/app/about/**",
+        "src/app/blog/**",
+        "src/app/careers/**",
+        "src/app/contact/**",
+        "src/app/privacy/**",
+        "src/app/terms/**",
+        "src/app/refund-policy/**",
+        "src/app/launching-soon/**",
+        "src/app/my-feedback/**"
+      ],
+      "specs": [
+        "e2e/legal-pages.spec.ts",
+        "e2e/footer-legal.spec.ts"
+      ]
+    },
+    {
+      "name": "organiser dashboard",
+      "paths": [
+        "src/app/dashboard/organiser/**",
+        "src/components/dashboard/eventFormText.ts"
+      ],
+      "specs": [
+        "e2e/organiser-*.spec.ts",
+        "e2e/dashboard-i18n-organiser.spec.ts",
+        "e2e/dashboard-page-title.spec.ts",
+        "e2e/flex-requests-badge.spec.ts"
+      ]
+    },
+    {
+      "name": "venue dashboard",
+      "paths": [
+        "src/app/dashboard/venue/**",
+        "src/app/dashboard/venue-requests/**"
+      ],
+      "specs": [
+        "e2e/venue-*.spec.ts",
+        "e2e/dashboard-i18n-venue.spec.ts",
+        "e2e/dashboard-page-title.spec.ts"
+      ]
+    },
+    {
+      "name": "artist dashboard",
+      "paths": [
+        "src/app/dashboard/artist/**"
+      ],
+      "specs": [
+        "e2e/artist-browse-events.spec.ts",
+        "e2e/artist-events-load.spec.ts",
+        "e2e/artist-nav.spec.ts",
+        "e2e/artist-tour-stop.spec.ts",
+        "e2e/application-closed.spec.ts",
+        "e2e/dashboard-i18n-artist.spec.ts"
+      ]
+    },
+    {
+      "name": "admin",
+      "paths": [
+        "src/app/dashboard/admin/**",
+        "src/components/admin/**"
+      ],
+      "specs": [
+        "e2e/admin-*.spec.ts",
+        "e2e/design-system-*.spec.ts",
+        "e2e/goal-token-lock.spec.ts",
+        "e2e/chart-tooltip.spec.ts",
+        "e2e/money-axis.spec.ts"
+      ]
+    },
+    {
+      "name": "audience dashboard and messages",
+      "paths": [
+        "src/app/dashboard/audience/**",
+        "src/app/dashboard/messages/**",
+        "src/app/dashboard/page.tsx"
+      ],
+      "specs": [
+        "e2e/role-menu-ssr.spec.ts",
+        "e2e/chat-bubble.mobile.spec.ts"
+      ]
+    },
+    {
+      "name": "tickets / my tickets",
+      "paths": [
+        "src/app/tickets/**"
+      ],
+      "specs": [
+        "e2e/ticket-*.spec.ts",
+        "e2e/offline-tickets.spec.ts",
+        "e2e/unfinished-checkout.spec.ts"
+      ]
+    },
+    {
+      "name": "profile / account",
+      "paths": [
+        "src/app/profile/**",
+        "src/app/verify-phone/**"
+      ],
+      "specs": [
+        "e2e/profile-hub.mobile.spec.ts",
+        "e2e/account-locale.spec.ts",
+        "e2e/phone-verify-nudge-i18n.spec.ts",
+        "e2e/location-chip-accounts.spec.ts"
+      ]
+    },
+    {
+      "name": "dev pages",
+      "paths": [
+        "src/app/dev/**"
+      ],
+      "specs": []
+    }
+  ],
+  "smoke": [
+    { "spec": "e2e/smoke.spec.ts", "grep": "homepage loads and shows persona value props" },
+    { "spec": "e2e/smoke.spec.ts", "grep": "events listing renders at least one published event" },
+    { "spec": "e2e/smoke.spec.ts", "grep": "numbered-seat event detail page loads and offers seat selection" },
+    { "spec": "e2e/login-code-case.spec.ts", "grep": "login accepts a valid code typed in lowercase" },
+    { "spec": "e2e/registration.spec.ts", "grep": "new audience member registers, verifies" },
+    { "spec": "e2e/ticket-qr.spec.ts", "grep": "My Tickets: each confirmed card's QR encodes its bookingId" },
+    { "spec": "e2e/organiser-events.spec.ts", "grep": "organiser dashboard dates are day-first" },
+    { "spec": "e2e/venue-revenue.spec.ts", "grep": "venue Bookings 'This month' and Sales 'Month' show the same revenue" },
+    { "spec": "e2e/artist-nav.spec.ts", "grep": "Artist bar (390) / sidebar (1440): Overview first" },
+    { "spec": "e2e/admin-paid-bookings.spec.ts", "grep": "admin Settings shows the Paid bookings toggle" }
+  ]
+}
