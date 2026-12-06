@@ -10,6 +10,7 @@ import LocationChip from "@/components/LocationChip"
 import Button from "@/components/ui/Button"
 import { useLocale } from "@/lib/i18n/translate"
 import { LOCALES } from "@/lib/i18n/locales"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 type NavLinkKey = "events" | "artists" | "venues" | "wall-of-fame"
 
@@ -152,6 +153,7 @@ export default function HomeHeader() {
       <div style={{ maxWidth: "1400px", margin: "0 auto", display: "flex", alignItems: "center", gap: "var(--afa-space-6)", padding: "var(--afa-space-5) var(--afa-space-6)" }}>
         <Link href="/" style={{ display: "flex", alignItems: "baseline", gap: "var(--afa-space-2)", textDecoration: "none", flexShrink: 0 }}>
           <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-subheading)", fontWeight: 700, color: "var(--afa-text-primary)" }}>
+            <NewLogoMark />
             <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
           </span>
           <EnvBadge />
