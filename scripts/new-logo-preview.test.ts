@@ -1,0 +1,102 @@
+// New-logo preview switch (Hitesh, 6 Dec 2026): ?newlogo=1 sets the
+// afa_newlogo cookie, ?newlogo=0 clears it, OFF by default; the intro
+// never plays under automation unless the URL has intro=force. Run with:
+//
+//   npx tsx scripts/new-logo-preview.test.ts
+//
+// Fails on origin/qa (src/lib/new-logo-preview.ts does not exist there).
+import assert from 'node:assert/strict'
+import {
+  NEW_LOGO_COOKIE,
+  NEW_LOGO_MAX_AGE_S,
+  isIntroForced,
+  isNewLogoOn,
+  newLogoCookieString,
+  parseNewLogoParam,
+  readNewLogoCookie,
+  shouldShowLogoIntro,
+} from '../src/lib/new-logo-preview'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+test('cookie name and 30-day lifetime', () => {
+  assert.equal(NEW_LOGO_COOKIE, 'afa_newlogo')
+  assert.equal(NEW_LOGO_MAX_AGE_S, 2592000)
+})
+
+test('parseNewLogoParam reads ?newlogo=1 / 0 and ignores everything else', () => {
+  assert.equal(parseNewLogoParam('?newlogo=1'), 'on')
+  assert.equal(parseNewLogoParam('?a=2&newlogo=1&b=3'), 'on')
+  assert.equal(parseNewLogoParam('https://x.test/events?newlogo=0'), 'off')
+  assert.equal(parseNewLogoParam('?newlogo=0&intro=force'), 'off')
+  for (const s of ['', '?', '?newlogo', '?newlogo=', '?newlogo=true', '?newlogo=2', '?xnewlogo=1', null, undefined]) {
+    assert.equal(parseNewLogoParam(s), null, String(s))
+  }
+})
+
+test('readNewLogoCookie needs exactly afa_newlogo=1', () => {
+  assert.equal(readNewLogoCookie('afa_newlogo=1'), true)
+  assert.equal(readNewLogoCookie('a=b; afa_newlogo=1; c=d'), true)
+  assert.equal(readNewLogoCookie('afa_newlogo=0'), false)
+  assert.equal(readNewLogoCookie('afa_newlogo='), false)
+  assert.equal(readNewLogoCookie('x_afa_newlogo=1'), false)
+  assert.equal(readNewLogoCookie('afa_newlogo=10'), false)
+  assert.equal(readNewLogoCookie(''), false)
+  assert.equal(readNewLogoCookie(null), false)
+})
+
+test('cookie strings: ?newlogo=1 sets for 30 days on path /, ?newlogo=0 clears', () => {
+  const on = newLogoCookieString('on')
+  assert.match(on, /^afa_newlogo=1;/)
+  assert.match(on, /path=\//)
+  assert.match(on, /max-age=2592000/)
+  const off = newLogoCookieString('off')
+  assert.match(off, /^afa_newlogo=;/)
+  assert.match(off, /path=\//)
+  assert.match(off, /max-age=0/)
+  assert.equal(readNewLogoCookie(off.split(';')[0]), false)
+})
+
+test('OFF by default', () => {
+  assert.equal(isNewLogoOn('', ''), false)
+  assert.equal(isNewLogoOn(null, null), false)
+  assert.equal(isNewLogoOn('session=abc', '?q=jazz'), false)
+})
+
+test('URL wins over the cookie; cookie keeps it ON across pages', () => {
+  assert.equal(isNewLogoOn('', '?newlogo=1'), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', ''), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', '?q=1'), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', '?newlogo=0'), false)
+})
+
+test('intro=force is read from the URL', () => {
+  assert.equal(isIntroForced('?newlogo=1&intro=force'), true)
+  assert.equal(isIntroForced('?intro=1'), false)
+  assert.equal(isIntroForced(''), false)
+  assert.equal(isIntroForced(null), false)
+})
+
+test('intro: only when ON, once per session', () => {
+  const base = { webdriver: false, search: '', seenThisSession: false }
+  assert.equal(shouldShowLogoIntro({ ...base, on: false }), false)
+  assert.equal(shouldShowLogoIntro({ ...base, on: true }), true)
+  assert.equal(shouldShowLogoIntro({ ...base, on: true, seenThisSession: true }), false)
+})
+
+test('intro: webdriver guard, unless intro=force', () => {
+  const base = { on: true, seenThisSession: false }
+  assert.equal(shouldShowLogoIntro({ ...base, webdriver: true, search: '?newlogo=1' }), false)
+  assert.equal(shouldShowLogoIntro({ ...base, webdriver: true, search: '?newlogo=1&intro=force' }), true)
+  // forced also replays after it was seen (so the e2e can always see it)
+  assert.equal(shouldShowLogoIntro({ on: true, seenThisSession: true, webdriver: true, search: '?intro=force' }), true)
+  // but never with the preview OFF, even when forced
+  assert.equal(shouldShowLogoIntro({ on: false, seenThisSession: false, webdriver: true, search: '?intro=force' }), false)
+})
+
+console.log(`\n${passed} passed`)
