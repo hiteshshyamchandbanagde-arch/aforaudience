@@ -145,4 +145,29 @@ test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, a
   assert.ok(!/\bcookies\(\)/.test(readFileSync('src/app/layout.tsx', 'utf8')), 'layout.tsx must not call cookies()')
 })
 
+test('round 2: every in-app wordmark carries the v2 mark (renders nothing when OFF)', () => {
+  const spots: Array<[string, string, number]> = [
+    ['src/components/SiteNav.tsx', '<NewLogoMark />', 1],
+    ['src/components/HomeHeader.tsx', '<NewLogoMark />', 1],
+    ['src/components/mobile/MobileTopBar.tsx', '<NewLogoMark />', 1],
+    ['src/app/HomePageClient.tsx', '<NewLogoMark spot="footer" />', 1],
+    ['src/app/(auth)/login/page.tsx', '<NewLogoMark spot="login" />', 1],
+    ['src/app/(auth)/register/RegisterForm.tsx', '<NewLogoMark spot="register" />', 2],
+    ['src/app/(auth)/register/SignupsSoon.tsx', '<NewLogoMark spot="register" />', 1],
+    ['src/app/(auth)/forgot-password/page.tsx', '<NewLogoMark spot="forgot-password" />', 1],
+    ['src/app/(auth)/reset-password/page.tsx', '<NewLogoMark spot="reset-password" />', 1],
+    ['src/app/(auth)/verify-email/page.tsx', '<NewLogoMark spot="verify-email" />', 1],
+    ['src/components/AuthBrandPanel.tsx', '<NewLogoMark spot="auth-panel" />', 1],
+    ['src/components/LaunchHoldingPage.tsx', '<NewLogoMark spot="launching-soon" />', 1],
+  ]
+  for (const [file, tag, n] of spots) {
+    const src = readFileSync(file, 'utf8')
+    assert.equal(src.split(tag).length - 1, n, `${file}: ${tag} x${n}`)
+    // one mark per wordmark in that file
+    assert.equal(src.split('A</span>forAudience').length - 1, n, `${file}: wordmark count`)
+  }
+  // Not now (final traced files, ~5 Jan): posters keep the current mark.
+  assert.ok(!readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8').includes('NewLogo'))
+})
+
 console.log(`\n${passed} passed`)

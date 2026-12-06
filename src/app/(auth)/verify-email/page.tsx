@@ -7,6 +7,7 @@ import EnvBadge from "@/components/EnvBadge"
 import BrandLoader from '@/components/BrandLoader'
 import AuthLayout from '@/components/AuthLayout'
 import { useLocale } from "@/lib/i18n/translate"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams()
@@ -47,6 +48,7 @@ function VerifyEmailContent() {
     <div className="w-full max-w-[440px]">
       <div className="text-center mb-8">
         <Link href="/" className="text-[length:var(--afa-text-page-title)] font-bold text-[color:var(--afa-text-primary)] no-underline lg:hidden" style={{ fontFamily: "var(--font-display)" }}>
+          <NewLogoMark spot="verify-email" />
           <span className="text-[color:var(--afa-brand-mark)]">A</span>forAudience
           <EnvBadge />
         </Link>
