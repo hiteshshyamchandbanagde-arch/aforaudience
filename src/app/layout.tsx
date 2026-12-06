@@ -12,6 +12,7 @@ import SupportWidget from "@/components/SupportWidget";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
 import MobileTopBar from "@/components/mobile/MobileTopBar";
 import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
+import NewLogoProvider from "@/components/brand/NewLogoProvider";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -406,7 +407,11 @@ export default async function RootLayout({
                     var KEY = 'introShown';
                     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                     var shown = sessionStorage.getItem(KEY);
-                    if (shown || reduced) {
+                    // New-logo preview ON (?newlogo=1 or cookie afa_newlogo=1):
+                    // LogoIntro plays instead, so this splash stays hidden.
+                    var nl = /[?&]newlogo=([01])/.exec(location.search);
+                    var newLogo = nl ? nl[1] === '1' : /(^|;\\s*)afa_newlogo=1(;|$)/.test(document.cookie);
+                    if (shown || reduced || newLogo) {
                       sessionStorage.setItem(KEY, '1');
                       return;
                     }
@@ -462,11 +467,13 @@ export default async function RootLayout({
           }}
         />
         <Providers>
-          <WelcomeSequence />
-          <NudgeStack />
-          <MobileTopBar />
-          {children}
-          <MobileTabBar />
+          <NewLogoProvider>
+            <WelcomeSequence />
+            <NudgeStack />
+            <MobileTopBar />
+            {children}
+            <MobileTabBar />
+          </NewLogoProvider>
         </Providers>
         <InstallPrompt />
         <SupportWidget />

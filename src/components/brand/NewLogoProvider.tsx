@@ -1,0 +1,61 @@
+"use client"
+
+// New-logo preview switch, client side (see src/lib/new-logo-preview.ts).
+// Applies ?newlogo=1 / ?newlogo=0 to the cookie and exposes useNewLogo().
+// When ON it also swaps the favicon and apple-touch icon at runtime to
+// the v2 files. When OFF it renders nothing extra and touches nothing.
+
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react"
+import {
+  NEW_LOGO_ASSETS,
+  isNewLogoOn,
+  newLogoCookieString,
+  parseNewLogoParam,
+} from "@/lib/new-logo-preview"
+
+const NewLogoContext = createContext(false)
+
+/** True when the new-logo preview is ON for this browser. OFF by default. */
+export function useNewLogo(): boolean {
+  return useContext(NewLogoContext)
+}
+
+const noopSubscribe = () => () => {}
+const readOn = () => isNewLogoOn(document.cookie, window.location.search)
+const serverOff = () => false
+
+function swapIcons() {
+  const head = document.head
+  const set = (rel: string, href: string, sizes?: string) => {
+    const link = document.createElement("link")
+    link.rel = rel
+    link.href = href
+    if (sizes) link.setAttribute("sizes", sizes)
+    if (rel === "icon") link.type = "image/png"
+    link.dataset.afaNewlogo = "1"
+    head.appendChild(link)
+  }
+  // Drop the current icons so the browser picks up the v2 ones.
+  head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach((l) => {
+    if (!(l as HTMLLinkElement).dataset.afaNewlogo) l.remove()
+  })
+  if (head.querySelector('link[data-afa-newlogo="1"]')) return
+  set("icon", NEW_LOGO_ASSETS.favicon32, "32x32")
+  set("icon", NEW_LOGO_ASSETS.favicon16, "16x16")
+  set("apple-touch-icon", NEW_LOGO_ASSETS.appleTouch, "180x180")
+}
+
+export default function NewLogoProvider({ children }: { children: React.ReactNode }) {
+  const on = useSyncExternalStore(noopSubscribe, readOn, serverOff)
+
+  useEffect(() => {
+    const p = parseNewLogoParam(window.location.search)
+    if (p) document.cookie = newLogoCookieString(p)
+  }, [])
+
+  useEffect(() => {
+    if (on) swapIcons()
+  }, [on])
+
+  return <NewLogoContext.Provider value={on}>{children}</NewLogoContext.Provider>
+}
