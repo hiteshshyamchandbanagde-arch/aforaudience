@@ -1,0 +1,214 @@
+// Self-tests for scripts/e2e-select.mjs + e2e/impact-map.json (smart e2e
+// selection by risk tier, Hitesh 6 Dec 2026). Run with tsx:
+//
+//   npx tsx scripts/e2e-select.test.ts
+//
+// Picked up by the unit CI's "All TypeScript self-tests" loop.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { classify, expandGlob, HITESH, listRepoFiles, matchGlob } from './e2e-select.mjs'
+
+type Label = { name: string; actor?: string }
+type Area = { name: string; paths: string[]; specs: string[] }
+type ImpactMap = {
+  tier0: string[]
+  tier2: string[]
+  tier2Keywords: string
+  tier2KeywordPaths: string[]
+  selfSpecs: string[]
+  areas: Area[]
+  smoke: { spec: string; grep: string }[]
+}
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+const map: ImpactMap = JSON.parse(readFileSync('e2e/impact-map.json', 'utf8'))
+const repoFiles: string[] = listRepoFiles()
+const pick = (files: string[], labels: Label[] = [], m: ImpactMap = map) => classify(files, m, { labels, repoFiles })
+const organiserSpecs = map.areas.find((a) => a.name === 'organiser dashboard')!.specs.flatMap((g) => expandGlob(g, repoFiles))
+const smokeSpecs = [...new Set(map.smoke.map((s) => s.spec))].sort()
+
+test('globs: ** spans dirs, * stays in one, route-group parentheses are literal', () => {
+  assert.ok(matchGlob('docs/a/b.md', 'docs/**'))
+  assert.ok(matchGlob('README.md', '**/*.md'))
+  assert.ok(!matchGlob('src/lib/a/b.ts', 'src/lib/*.ts'))
+  assert.ok(matchGlob('src/app/(public)/events/page.tsx', 'src/app/(public)/events/**'))
+  assert.ok(!matchGlob('src/app/public/events/page.tsx', 'src/app/(public)/events/**'))
+  assert.ok(matchGlob('next.config.ts', 'next.config.*'))
+})
+
+test('docs-only -> tier 0, nothing to run', () => {
+  const r = pick(['docs/design.md', 'HANDOFF.md', 'docs/cc-dispatches/x.md'])
+  assert.equal(r.tier, 0)
+  assert.deepEqual(r.specs, [])
+  assert.equal(r.reason.length, 3)
+})
+
+test('unit test only (even one about bookings) -> tier 0', () => {
+  assert.equal(pick(['scripts/booking-tiers.test.ts']).tier, 0)
+})
+
+test('one organiser-dashboard page -> tier 1 with the organiser specs + smoke', () => {
+  const r = pick(['src/app/dashboard/organiser/sales/page.tsx'])
+  assert.equal(r.tier, 1)
+  assert.ok(organiserSpecs.length > 0)
+  assert.deepEqual(r.specs, [...new Set(organiserSpecs)].sort())
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.equal(r.smokeGrep.split('|').length, map.smoke.length)
+  assert.match(r.reason[0], /tier1 \(area organiser dashboard\)/)
+})
+
+test('a locale string file owned by one area -> tier 1 for that area', () => {
+  // Today every dictionary is per language and shared by all areas
+  // (src/lib/i18n/dictionaries/*.ts: smoke only, next test). An area-owned
+  // string file, like the organiser's eventFormText.ts, is tier 1.
+  const r = pick(['src/components/dashboard/eventFormText.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, [...new Set(organiserSpecs)].sort())
+  // and a per-area locale file in a map that has one:
+  const m: ImpactMap = { ...map, areas: [...map.areas, { name: 'venue i18n', paths: ['src/i18n/venue/*.json'], specs: ['e2e/dashboard-i18n-venue.spec.ts'] }] }
+  const v = pick(['src/i18n/venue/hi.json'], [], m)
+  assert.equal(v.tier, 1)
+  assert.deepEqual(v.specs, ['e2e/dashboard-i18n-venue.spec.ts'])
+})
+
+test('a dictionary (copy only) -> tier 1, smoke only; i18n code stays tier 2', () => {
+  const r = pick(['src/lib/i18n/dictionaries/hi.ts', 'src/lib/i18n/dictionaries/en.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, [])
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.match(r.reason[0], /tier1 \(area i18n dictionaries/)
+  for (const f of ['src/lib/i18n/translate.tsx', 'src/lib/i18n/plural.ts', 'src/lib/i18n/locales.ts']) assert.equal(pick([f]).tier, 2, f)
+})
+
+test('a dictionary + an organiser page -> tier 1 with the organiser specs + smoke', () => {
+  const r = pick(['src/lib/i18n/dictionaries/en.ts', 'src/app/dashboard/organiser/sales/page.tsx'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, [...new Set(organiserSpecs)].sort())
+})
+
+test('prisma/schema.prisma -> tier 2', () => {
+  const r = pick(['prisma/schema.prisma'])
+  assert.equal(r.tier, 2)
+  assert.match(r.reason[0], /tier2 \(prisma\/\*\*\)/)
+})
+
+test('src/lib/x.ts -> tier 2', () => {
+  assert.equal(pick(['src/lib/x.ts']).tier, 2)
+})
+
+test('unknown path -> tier 2 (fail safe)', () => {
+  const r = pick(['foo/bar.txt'])
+  assert.equal(r.tier, 2)
+  assert.match(r.reason[0], /matched by no rule/)
+})
+
+test('tier 1 + tier 2 mix -> tier 2, no spec list', () => {
+  const r = pick(['src/app/dashboard/organiser/sales/page.tsx', 'src/app/api/events/route.ts'])
+  assert.equal(r.tier, 2)
+  assert.deepEqual(r.specs, [])
+})
+
+test('workflow file -> tier 2', () => {
+  assert.equal(pick(['.github/workflows/e2e-preview.yml']).tier, 2)
+})
+
+test('risky keywords -> tier 2 even inside an area', () => {
+  assert.equal(pick(['src/app/dashboard/venue/bookings/page.tsx']).tier, 2)
+  assert.equal(pick(['src/app/(auth)/login/page.tsx']).tier, 2)
+  assert.equal(pick(['src/app/dashboard/admin/settings/LaunchWavesCard.tsx']).tier, 2)
+})
+
+test('keywords apply only to src/ and prisma/: specs, docs and scripts are not risky by name', () => {
+  // #797 was a false tier 2: a changed spec with "payment" in its name.
+  const r = pick(['e2e/admin-paid-bookings.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, ['e2e/admin-paid-bookings.spec.ts'])
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.equal(pick(['docs/payment-flow.md', 'e2e/seat-map.spec.ts']).tier, 1)
+  assert.equal(pick(['docs/booking-notes.md']).tier, 0)
+  // a script with a keyword name is not matched by any area: still tier 2, but by fail safe, not keyword
+  const s = pick(['scripts/booking-report.ts'])
+  assert.equal(s.tier, 2)
+  assert.match(s.reason[0], /matched by no rule/)
+  // and src/ still trips the keyword
+  assert.match(pick(['src/app/dashboard/venue/bookings/page.tsx']).reason[0], /keyword "booking"/)
+})
+
+test('a PR changing only specs -> tier 1 (those specs + smoke)', () => {
+  const r = pick(['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, ['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'])
+})
+
+test('real PRs (7 Dec re-check): #797 and #796 file lists -> tier 1', () => {
+  // #797 fix/paid-off-safety: was tier 2 only for the keyword "booking" in a spec name
+  const a = pick(['e2e/admin-paid-bookings.spec.ts', 'scripts/paid-bookings-warning.test.ts', 'src/app/dashboard/admin/settings/page.tsx'])
+  assert.equal(a.tier, 1)
+  assert.ok(a.specs.includes('e2e/admin-paid-bookings.spec.ts'))
+  // #796 fix/partner-screens-clarity: was tier 2 only for the 12 dictionaries under src/lib/**
+  const dicts = ['bn', 'de', 'en', 'es', 'fr', 'gu', 'hi', 'kn', 'ml', 'mr', 'ta', 'te'].map((l) => `src/lib/i18n/dictionaries/${l}.ts`)
+  const b = pick([...dicts, 'scripts/plus-ones-field.test.ts', 'src/app/dashboard/artist/events/page.tsx',
+    'src/app/dashboard/organiser/events/create/page.tsx', 'src/app/dashboard/venue/[id]/page.tsx'])
+  assert.equal(b.tier, 1)
+  assert.ok(b.specs.includes('e2e/artist-nav.spec.ts'))
+  assert.ok(organiserSpecs.every((f) => b.specs.includes(f)))
+})
+
+test('a shared component -> tier 2; an admin-only component -> tier 1', () => {
+  assert.equal(pick(['src/components/EventCard.tsx']).tier, 2)
+  assert.equal(pick(['src/components/admin/FeedbackTrends.tsx']).tier, 1)
+})
+
+test('a changed spec (or its snapshot) runs itself', () => {
+  const r = pick(['e2e/footer-legal.spec.ts-snapshots/x.png', 'e2e/legal-pages.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.ok(r.specs.includes('e2e/footer-legal.spec.ts'))
+  assert.ok(r.specs.includes('e2e/legal-pages.spec.ts'))
+})
+
+test('label e2e:full -> tier 2', () => {
+  assert.equal(pick(['docs/a.md'], [{ name: 'e2e:full', actor: 'someone' }]).tier, 2)
+})
+
+test('label e2e:skip by Hitesh -> tier 0', () => {
+  assert.equal(pick(['prisma/schema.prisma'], [{ name: 'e2e:skip', actor: HITESH }]).tier, 0)
+})
+
+test('label e2e:skip by someone else -> ignored, and the reason says so', () => {
+  const r = pick(['prisma/schema.prisma'], [{ name: 'e2e:skip', actor: 'claude[bot]' }])
+  assert.equal(r.tier, 2)
+  assert.ok(r.reason.some((l: string) => /e2e:skip ignored: added by claude\[bot\]/.test(l)))
+})
+
+test('label e2e:approved is reported for the tier-2 gate', () => {
+  assert.equal(pick(['prisma/schema.prisma'], [{ name: 'e2e:approved', actor: HITESH }]).approved, true)
+  assert.equal(pick(['prisma/schema.prisma']).approved, false)
+})
+
+test('map integrity: every area spec glob matches at least one existing spec file', () => {
+  for (const a of map.areas) for (const g of a.specs) {
+    assert.ok(expandGlob(g, repoFiles).some((f: string) => f.endsWith('.spec.ts')), `${a.name}: ${g} matches no spec`)
+  }
+})
+
+test('map integrity: every smoke test exists in its spec file', () => {
+  for (const s of map.smoke) {
+    const src = readFileSync(s.spec, 'utf8')
+    assert.ok(src.includes(s.grep), `${s.spec}: no test titled "${s.grep}"`)
+  }
+})
+
+test('map integrity: every area path glob matches a real file', () => {
+  const srcFiles: string[] = listRepoFiles(undefined, 'src')
+  for (const a of map.areas) for (const g of a.paths) {
+    assert.ok(expandGlob(g, srcFiles).length > 0, `${a.name}: ${g} matches no file`)
+  }
+})
+
+console.log(`\n${passed} passed`)
