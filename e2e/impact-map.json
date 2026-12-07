@@ -54,6 +54,7 @@
   ],
   "selfSpecs": ["e2e/*.spec.ts", "e2e/*.spec.ts-snapshots/**"],
   "tier2Keywords": "booking|payment|razorpay|wallet|wave|auth|otp|session|seat",
+  "tier2KeywordPaths": ["src/**", "prisma/**"],
   "areas": [
     {
       "name": "public: home",

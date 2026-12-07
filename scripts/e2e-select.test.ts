@@ -14,6 +14,7 @@ type ImpactMap = {
   tier0: string[]
   tier2: string[]
   tier2Keywords: string
+  tier2KeywordPaths: string[]
   selfSpecs: string[]
   areas: Area[]
   smoke: { spec: string; grep: string }[]
@@ -121,6 +122,28 @@ test('risky keywords -> tier 2 even inside an area', () => {
   assert.equal(pick(['src/app/dashboard/venue/bookings/page.tsx']).tier, 2)
   assert.equal(pick(['src/app/(auth)/login/page.tsx']).tier, 2)
   assert.equal(pick(['src/app/dashboard/admin/settings/LaunchWavesCard.tsx']).tier, 2)
+})
+
+test('keywords apply only to src/ and prisma/: specs, docs and scripts are not risky by name', () => {
+  // #797 was a false tier 2: a changed spec with "payment" in its name.
+  const r = pick(['e2e/admin-paid-bookings.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, ['e2e/admin-paid-bookings.spec.ts'])
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.equal(pick(['docs/payment-flow.md', 'e2e/seat-map.spec.ts']).tier, 1)
+  assert.equal(pick(['docs/booking-notes.md']).tier, 0)
+  // a script with a keyword name is not matched by any area: still tier 2, but by fail safe, not keyword
+  const s = pick(['scripts/booking-report.ts'])
+  assert.equal(s.tier, 2)
+  assert.match(s.reason[0], /matched by no rule/)
+  // and src/ still trips the keyword
+  assert.match(pick(['src/app/dashboard/venue/bookings/page.tsx']).reason[0], /keyword "booking"/)
+})
+
+test('a PR changing only specs -> tier 1 (those specs + smoke)', () => {
+  const r = pick(['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, ['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'])
 })
 
 test('a shared component -> tier 2; an admin-only component -> tier 1', () => {

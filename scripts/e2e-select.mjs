@@ -5,7 +5,7 @@
 //   Tier 1: the touched areas' specs + the smoke tests
 //   Tier 2: the full suite (needs Hitesh's OK via the `e2e:approved` label)
 //
-// Rules, in order: any file in tier2 (glob or keyword) -> 2; any file matched by
+// Rules, in order: any file in tier2 (glob, or keyword on src/ + prisma/ paths) -> 2; any file matched by
 // nothing -> 2 (fail safe); all files tier0 -> 0; else 1.
 // Labels: `e2e:full` -> 2; `e2e:skip` -> 0 only if added by HITESH, else ignored.
 //
@@ -89,9 +89,11 @@ export function classify(changed, map, opts = {}) {
   for (const file of changed) {
     const t2 = matchList(file, map.tier2 ?? []);
     if (t2) { anyTier2 = true; allTier0 = false; reason.push(`${file}: tier2 (${t2})`); continue; }
-    // Keywords (booking|payment|...) do not apply to tier0 files: a doc or unit test about bookings runs no e2e.
+    // Keywords (booking|payment|...) apply only to app code (map.tier2KeywordPaths: src/, prisma/),
+    // never to tier0 files, specs, docs or scripts: a spec or doc about bookings is not a booking change.
     const t0 = matchList(file, map.tier0 ?? []);
-    const kw = !t0 && keywords && file.match(keywords);
+    const kwScope = !map.tier2KeywordPaths || matchList(file, map.tier2KeywordPaths);
+    const kw = !t0 && kwScope && keywords && file.match(keywords);
     if (kw) { anyTier2 = true; allTier0 = false; reason.push(`${file}: tier2 (keyword "${kw[0]}")`); continue; }
     if (t0) { reason.push(`${file}: tier0 (${t0})`); continue; }
     allTier0 = false;
