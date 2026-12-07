@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { test, expect, AFTER_WRITE } from "./helpers/test";
+import { test, expect, AFTER_WRITE, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { JAIPUR_EVENT_TITLE } from "./helpers/events";
 import { useRuleViewport } from "./helpers/viewports";
@@ -42,6 +42,13 @@ test("[GEN-2609-007] save an event with the heart, see it on /saved, unsave it t
     if (already) await page.request.post(`/api/events/${already.id}/follow`);
 
     await page.goto("/events");
+    // On a Vercel preview (QA, PR previews) the preview toolbar
+    // <vercel-live-feedback> rests mid-screen at the right edge. At 390 the
+    // card's heart sits at the right edge too, so when the click scrolls the
+    // heart to mid-screen the toolbar takes the tap, and at the other scroll
+    // positions the top bar or tab bar does: the click timed out in CI
+    // (runs 47844836669, 47864023948). The toolbar is not part of the app.
+    await hideFloatingOverlays(page);
     const card = page.getByRole("link", { name: new RegExp(JAIPUR_EVENT_TITLE, "i") }).filter({ visible: true }).first();
     // On a phone the listing may open as carousels with the full list
     // behind "See all events"; with fewer than 3 events in Atul's city it
@@ -59,6 +66,7 @@ test("[GEN-2609-007] save an event with the heart, see it on /saved, unsave it t
     await expect(page).toHaveURL(/\/events\/?(\?.*)?$/);
 
     await page.goto("/saved/");
+    await hideFloatingOverlays(page);
     const row = page.getByRole("link", { name: new RegExp(JAIPUR_EVENT_TITLE, "i") }).filter({ visible: true });
     await expect(row).toHaveCount(1, { timeout: 20_000 });
     const count = start.filter((e) => e.title !== JAIPUR_EVENT_TITLE).length + 1;
