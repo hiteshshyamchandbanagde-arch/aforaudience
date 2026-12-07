@@ -76,6 +76,11 @@ jobs:
       - name: Tab-bar route self-tests
         run: npx --yes tsx@^4.23.1 scripts/tab-bar-routes.test.ts
 
+      # Vercel ignoreCommand (Hitesh, 7 Dec 2026): which pushes skip the
+      # preview build. Production/main always build; never skip on doubt.
+      - name: Vercel ignore-build self-tests
+        run: npx --yes tsx@^4.23.1 scripts/vercel-ignore-build.test.ts
+
       # Some self-tests import app code (pdf-lib, resend, the Prisma client),
       # so install dependencies first; postinstall runs prisma generate.
       - name: Install dependencies (for self-tests that import app code)
