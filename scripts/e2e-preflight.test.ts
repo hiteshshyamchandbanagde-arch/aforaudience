@@ -7,6 +7,7 @@
 //   npx tsx scripts/e2e-preflight.test.ts
 import assert from 'node:assert/strict'
 import { closedWaves, launchWavesPreflightMessage } from '../e2e/helpers/launch-waves-preflight'
+import { paidBookingsPreflightMessage } from '../e2e/helpers/paid-bookings-preflight'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -70,6 +71,28 @@ test('missing or non-boolean values count as closed (fail safe)', () => {
   assert.equal(closedWaves(null).length, 3)
   assert.equal(closedWaves('oops').length, 3)
   assert.equal(closedWaves({}).length, 3)
+})
+
+// 5 Dec 2026 - Paid bookings pre-flight (test/e2e-paid-off). QA mirrors prod:
+// Paid bookings OFF. Regression shape: on origin/qa the helper does not
+// exist, so this file fails to load; on the branch it passes.
+test('Paid bookings OFF: no message', () => {
+  assert.equal(paidBookingsPreflightMessage({ paidBookingsEnabled: false }), null)
+})
+
+test('Paid bookings ON: one plain message saying how to fix it', () => {
+  assert.equal(
+    paidBookingsPreflightMessage({ paidBookingsEnabled: true }),
+    'QA pre-flight: Paid bookings is ON on QA. The suite expects it OFF (QA mirrors prod, decision 1 Dec 2026). ' +
+      'Turn it off in Admin → Settings → Paid bookings, then re-run.'
+  )
+})
+
+test('Paid bookings unreadable (missing, non-boolean, not an object): fails safe with a message', () => {
+  for (const body of [{}, null, 'oops', { paidBookingsEnabled: 'false' }, { paidBookingsEnabled: 0 }]) {
+    const msg = paidBookingsPreflightMessage(body)
+    assert.ok(msg && msg.startsWith('QA pre-flight: could not tell whether Paid bookings is ON or OFF'), `${JSON.stringify(body)}: ${msg}`)
+  }
 })
 
 console.log(`\n${passed} passed`)

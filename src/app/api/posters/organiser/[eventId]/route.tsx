@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
+import { PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
 import { getSceneStatusBatch } from '@/lib/scene-status'
 import QRCode from 'qrcode'
 import { formatDate } from '@/lib/format-date'
@@ -107,20 +108,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
           position: 'relative',
         }}
       >
-        {/* Faint oversized watermark of the logo's three-bar motif, fills
-            the background so the coming-soon state never reads as empty */}
-        <div style={{ display: 'flex', position: 'absolute', right: '-60px', bottom: '160px', flexDirection: 'column', opacity: 0.06 }}>
-          <div style={{ display: 'flex', width: '460px', height: '90px', background: POSTER_LOGO.barTop, marginBottom: '24px', borderRadius: '8px' }} />
-          <div style={{ display: 'flex', width: '340px', height: '90px', background: POSTER_LOGO.barMiddle, marginBottom: '24px', borderRadius: '8px' }} />
-          <div style={{ display: 'flex', width: '230px', height: '90px', background: POSTER_LOGO.barBottom, borderRadius: '8px' }} />
-        </div>
+        {/* Faint oversized logo mark in the background, so the
+            coming-soon state never reads as empty */}
+        <PosterLogoWatermark />
 
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '56px' }}>
-          <div style={{ display: 'flex', width: '48px', height: '48px', borderRadius: '12px', background: POSTER_LOGO.tile, marginRight: '16px', flexDirection: 'column', padding: '8px' }}>
-            <div style={{ display: 'flex', width: '32px', height: '8px', background: POSTER_LOGO.barTop, marginBottom: '4px' }} />
-            <div style={{ display: 'flex', width: '24px', height: '8px', background: POSTER_LOGO.barMiddle, marginBottom: '4px' }} />
-            <div style={{ display: 'flex', width: '16px', height: '8px', background: POSTER_LOGO.barBottom }} />
-          </div>
+          <PosterLogoTile />
           <div style={{ display: 'flex', fontSize: '22px', fontWeight: 700, color: POSTER_LOGO.wordmark }}>AforAudience</div>
           {envLabel && (
             <div style={{ display: 'flex', marginLeft: '10px', padding: '3px 10px', fontSize: '13px', fontWeight: 700, color: envBadge.color, background: envBadge.background, borderRadius: '999px' }}>

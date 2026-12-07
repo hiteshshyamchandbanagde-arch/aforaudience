@@ -546,9 +546,23 @@ export default function MyTicketsPage() {
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
             {tr.ticketsPage.pageTitle}
           </h1>
-          <p style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-32px)' }}>
-            {tr.ticketsPage.pageSubtitle}
-          </p>
+          {/* QA walkthrough 30 Nov 2026 - "Reserved bookings need to be paid..." is
+              about online checkout holds; it contradicted confirmed pay-at-entry
+              tickets, so it is visible only while an unpaid online reservation is
+              live. Otherwise it keeps its space (visibility hidden, aria-hidden) so
+              the page layout - and the ticket screenshot baselines - never shift. */}
+          {(() => {
+            const hasUnpaidHold = bookings.some((b) => effectiveStatus(b) === 'PENDING')
+            return (
+              <p
+                data-afa-tickets-subtitle
+                aria-hidden={hasUnpaidHold ? undefined : true}
+                style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-32px)', visibility: hasUnpaidHold ? 'visible' : 'hidden' }}
+              >
+                {tr.ticketsPage.pageSubtitle}
+              </p>
+            )
+          })()}
 
           {error && (
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
@@ -910,7 +924,7 @@ export default function MyTicketsPage() {
                                 <Badge variant="status-compact" tone={STATUS_TONE.muted} data-afa-pay-at-entry-badge>
                                   {tr.payAtEntry.badge.replace('{amount}', b.totalAmount.toLocaleString('en-IN'))}
                                 </Badge>
-                                <p style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)' }}>{tr.payAtEntry.noCollect}</p>
+                                {/* 30 Nov 2026 - the separate "does not collect this payment" line was dropped: the line below says the same. */}
                                 <p data-afa-direct-pay-disclosure style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)' }}>{tr.payAtEntry.payAtVenueLine}</p>
                               </div>
                             )}

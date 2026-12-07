@@ -80,11 +80,26 @@ test.describe("@needs-db waitlist and wallet credit", () => {
   test("artist cancellation promotes the waitlist and the freed Buy-in amount becomes usable wallet credit", async ({
     browser,
     baseURL,
+    request,
   }) => {
     // Three people, twelve page loads and seven writes, on a QA where a
     // server-rendered page takes 3-6 s: honestly longer than the 60 s
     // default. Each single wait still fails in 10-15 s.
     test.setTimeout(240_000);
+
+    // The wallet-credit half needs a Buy-in AFA actually collected, i.e. Paid
+    // bookings ON. QA keeps it OFF (decision 1 Dec 2026; global-setup's
+    // pre-flight stops the run otherwise), so that half is a documented
+    // Paid-ON-only mode: recorded as an annotation, never faked.
+    const paidRes = await request.get("/api/platform-settings/paid-bookings/");
+    expect(paidRes.ok(), `GET /api/platform-settings/paid-bookings/: HTTP ${paidRes.status()}`).toBeTruthy();
+    const paidOn = ((await paidRes.json()) as { paidBookingsEnabled?: boolean }).paidBookingsEnabled === true;
+    if (!paidOn) {
+      test.info().annotations.push({
+        type: "paid-only",
+        description: "Paid bookings is OFF: the Refunded -> wallet credit -> apply-to-platform-fee steps need an online-collected Buy-in and are not run.",
+      });
+    }
 
     const artistAPage = await openAs(browser, "hrithik", baseURL);
     const artistBPage = await openAs(browser, "shahrukh", baseURL);
@@ -151,6 +166,20 @@ test.describe("@needs-db waitlist and wallet credit", () => {
         // the upcoming list.
         await expect(slot).toBeHidden(AFTER_WRITE);
       });
+
+      if (!paidOn) {
+        // Paid bookings OFF (QA mirrors prod): approving a Buy-in slot starts
+        // the direct-payment step (the artist pays the organiser by UPI/cash),
+        // so AFA never held the ₹300. The artist's cancel records no refund
+        // and there is no wallet credit to keep or apply.
+        await test.step("Paid bookings OFF: the cancelled Buy-in slot records no refund, so there is no wallet credit to keep", async () => {
+          await gotoDashboard(organiserPage, `/dashboard/organiser/events/${FIXTURE_EVENT_ID}`);
+          await expect(organiserPage.locator('[data-afa-refund-status=""]')).toHaveCount(1);
+          await expect(organiserPage.locator('[data-afa-refund-status="REFUNDED"]')).toHaveCount(0);
+          await expect(organiserPage.locator("[data-afa-keep-wallet-credit]")).toHaveCount(0);
+        });
+        return;
+      }
 
       await test.step("Organiser sees the cancelled Buy-in slot as Refunded, converts it to wallet credit", async () => {
         await gotoDashboard(organiserPage, `/dashboard/organiser/events/${FIXTURE_EVENT_ID}`);
