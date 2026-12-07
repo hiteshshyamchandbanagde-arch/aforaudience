@@ -106,6 +106,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         seats: booking.seats,
         numberedSeats,
         totalAmount: booking.totalAmount,
+        // 30 Nov 2026 - the "You're going" screen says "pay ₹X at entry" for AT_ENTRY.
+        paymentMethod: booking.paymentMethod,
         subtotalAmount: booking.subtotalAmount,
         bookingFeeAmount: booking.bookingFeeAmount,
         expiresAt: booking.expiresAt,

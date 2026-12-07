@@ -14,6 +14,7 @@ import { formatEventTimeRange } from "@/lib/eventTime"
 import { useLocale } from "@/lib/i18n/translate"
 import { EVENT_TERMS_CHECKLIST, REFUND_POLICY_LINK } from "@/lib/event-terms"
 import { formatDate } from "@/lib/format-date"
+import { priceHintWhileClosed } from "@/lib/launch-waves-ui"
 
 interface Review {
   id: string
@@ -254,6 +255,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
   // D1 - pay at entry: the audience reserves here and pays the named
   // organiser at the venue; AFA never collects.
   const isPayAtEntry = event.paymentMode === 'PAY_AT_ENTRY' && !event.isFree
+  const closedPriceHint = priceHintWhileClosed({
+    bookingPaused,
+    isFree: event.isFree,
+    isPayAtEntry,
+    tierPrices: event.ticketTiers.map((t) => t.price),
+  })
   const payAtEntryPrice =
     event.ticketPrice ||
     (event.ticketTiers.length > 0 ? Math.min(...event.ticketTiers.map((t) => t.price)) : 0)
@@ -385,6 +392,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                     </span>
                     <SeatStateDot totalSeats={event.totalSeats} availableSeats={event.availableSeats} showCount />
                   </div>
+                  {closedPriceHint !== null && (
+                    // 30 Nov 2026 - booking closed: still say what it costs.
+                    <div data-afa-price-while-closed style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-6px)" }}>
+                      {tr.eventsPage.priceFrom.replace("{price}", closedPriceHint.toLocaleString("en-IN"))}
+                    </div>
+                  )}
                   <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", marginBottom: "var(--afa-space-4)" }}>
                     {tr.eventDetailPage.seatsAvailableSummary.replace("{available}", String(event.availableSeats)).replace("{total}", String(event.totalSeats)).replace("{max}", String(event.maxSeatsPerBooking))}
                   </div>

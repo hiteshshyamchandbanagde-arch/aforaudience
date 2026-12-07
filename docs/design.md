@@ -508,6 +508,7 @@ The original release ordering:
 - **Squash/batch commits locally before pushing** feature branches — push once when a logical unit of work is ready for Vercel-verification, not after every small commit.
 - **Batch doc-only updates** into the same push as adjacent code changes where practical, rather than a standalone push purely for a handoff/design.md note, when a code push is already imminent.
 - This is a workflow discipline change, not a technical fix — no vercel.json changes made.
+- **Update 7 Dec 2026 (Hitesh): build minutes, not quota.** The Vercel bill now shows Build CPU Minutes, so `ignoreCommand` is worth it for that reason (it still does not reduce deployment count, as above). `vercel.json` runs `scripts/vercel-ignore-build.sh`: production and `main` always build; `[wip]` commits on task branches skip; docs/`*.md`-only changes skip on any branch; everything else (including `e2e/`) builds, and any doubt builds. Task-branch commits carry `[wip]` except the last of the run (AGENTS.md).
 
 **Vercel Pro (6,000 deployments/day, no queue) was quoted and explicitly declined by Hitesh this session** — not pursued further unless he raises it again.
 
@@ -8271,3 +8272,11 @@ Feedback: all five → `BUILD_COMPLETE` / `DEPLOYED_QA`; `RESOLVED` after Hitesh
 - Venue Sales: "no platform cut on rentals" is revenue copy and lives on the Total Revenue card's sub line ("by event date · no platform cut on rentals"); the Venues count card has no sub. Key `venuesSub` kept.
 - Admin Settings → Direct payouts shows the effective state (`isDirectPayoutsEnabled()`, now in Prisma-free `src/lib/direct-payouts.ts`, re-exported from platform-settings). Flag ON past its auto-disable time → toggle OFF + "Expired on {date} — currently off." (`adminSettings.directPayoutsExpired`); the lapsed date is not put back in the date field, so re-enabling starts with no expiry.
 - "Check approval status" on organiser event detail: already fixed by #745 (6.05:1); now guarded by `e2e/organiser-check-approval.spec.ts`.
+
+## Decision 5 Dec 2026 (Hitesh): new logo mark "Spotlight & Crowd" by Gemini (trademark filing)
+- The three shrinking horizontal bars are retired: they read like the generic menu / align-left icon, which is weak for a trademark.
+- New mark, designed with Gemini at Hitesh's request (Claude's own rounds were not taken): Option 1 "The Spotlight & Crowd": an orange (`#C8441A`) spotlight cone shaped like an A with a curved base, three cream (`#F7F3EE`) heads lit inside it, and the crowd below in two rows of five (amber `#C9973A` in the middle, cream at the edges), on `#0E0C0A`. Wordmark unchanged in the app (Young Serif, orange "A").
+- Gemini's files are the source of truth and are copied exactly, not redrawn: colour master (512 box), colour on light (edge heads near-black), black & white filing master (white 6-unit gap round the 5 heads that touch the cone), cream one-colour version (dark gap rings), and a small 32 px mark (cone + 4 heads) for favicons.
+- Single source in code: `src/lib/brand-logo.ts`. Full mark: home-screen/PWA icons, `BrandLoader`, intro splash (`layout.tsx`), offline page, share posters (`src/app/api/posters/poster-logo.tsx`). Small mark: `src/app/icon.svg`, favicon PNGs, `favicon.ico` (`scripts/gen-pwa-icons.py`). Logo colours stay fixed (theme/token-invariant).
+- Guarded by `scripts/brand-logo.test.ts` (unit; asserts the geometry equals Gemini's master) and `e2e/brand-logo.spec.ts` (390 + 1440).
+- Filing (Gemini dossier, attorney to confirm): word mark "AforAudience" and the black & white device mark as separate Form TM-A applications; class 41 core, 9 / 42 / 35 candidates; ₹4,500 per class with Udyam (pending), else ₹9,000. Filing pack built from Gemini's SVGs sent to Hitesh 5 Dec.
