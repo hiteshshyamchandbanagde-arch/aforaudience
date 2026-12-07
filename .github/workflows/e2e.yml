@@ -70,7 +70,7 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # 2) Same code as a recently merged PR head that passed e2e-preview.
-          # "Same code" ignores docs: files under docs/ and *.md anywhere
+          # "Same code" ignores docs and CI config: docs/**, .github/** and *.md
           # (Hitesh, 7 Dec 2026: a docs-only dispatch commit on qa made the
           # nightly re-run 50 min on code a PR had just tested). Compared as
           # a fingerprint of every other file's path + blob sha; a truncated
@@ -78,7 +78,7 @@ jobs:
           code_fp() {
             t=$(gh api "repos/$repo/git/commits/$1" --jq '.tree.sha' 2>/dev/null) || return 0
             case "$t" in ''|*[!0-9a-f]*) return 0 ;; esac
-            gh api "repos/$repo/git/trees/$t?recursive=1" --jq 'if .truncated then empty else [.tree[] | select(.type == "blob") | select((.path | startswith("docs/") or endswith(".md")) | not) | "\(.path) \(.sha)"] | sort | join("\n") end' 2>/dev/null | sha256sum | cut -c1-64
+            gh api "repos/$repo/git/trees/$t?recursive=1" --jq 'if .truncated then empty else [.tree[] | select(.type == "blob") | select((.path | startswith("docs/") or startswith(".github/") or endswith(".md")) | not) | "\(.path) \(.sha)"] | sort | join("\n") end' 2>/dev/null | sha256sum | cut -c1-64
           }
           empty_fp=$(printf '' | sha256sum | cut -c1-64)
           fp=$(code_fp "$sha")
