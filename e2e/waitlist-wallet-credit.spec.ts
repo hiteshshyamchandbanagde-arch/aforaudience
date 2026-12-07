@@ -139,7 +139,7 @@ test.describe("@needs-db waitlist and wallet credit", () => {
         // Same badge check as Artist A - B applies while the lineup is
         // already full, so this also confirms the badge (and thus the
         // payment terms) is shown even on a "waitlist only" card.
-        await expect(card.getByText(/buy-in required: ₹300/i)).toBeVisible();
+        await expect(card.locator('[data-afa-compensation="BUY_IN"]')).toHaveText(/you pay ₹300 to perform/i);
         await card.getByRole("button", { name: /^join waitlist$/i }).click();
         await expect(card.getByRole("button", { name: /^join waitlist$/i })).toBeHidden(AFTER_WRITE);
         await expect(card.getByText(/waitlist/i).first()).toBeVisible();
