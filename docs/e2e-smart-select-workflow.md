@@ -115,3 +115,19 @@ The `target` job, the shared `e2e-qa-shared-fixtures` concurrency queue and `e2e
 - Labels needed in the repo: `e2e:full`, `e2e:approved`, `e2e:skip`.
 - `e2e:skip` counts only when added by Hitesh's account (checked through the issue events API); the job summary says so when it is ignored.
 - A label event reruns the job in the shared queue. A Tier 2 PR without `e2e:approved` fails quickly, so nothing merges untested.
+
+## Re-check on real PRs (tuning round, 7 Dec 2026)
+Two changes: `src/lib/i18n/dictionaries/*.ts` are Tier 1 (smoke + the other files' areas; i18n code stays Tier 2), and `tier2Keywords` only apply under `src/**` and `prisma/**` (`tier2KeywordPaths`). Files from `git diff --name-only` (merged PRs: the squash commit vs its parent; open ones: `origin/qa...<branch>`). Old = selector before this round.
+
+| PR | Files | Old | New | Reason (new) |
+|---|---|---|---|---|
+| #795 pay-at-entry wording | 12 | 2 | 2 | real risk: `src/app/api/bookings/**`, `src/lib/email.ts`, `src/lib/pay-at-entry.ts`, shared components, keyword `seat` in `SeatSelectionClientPage.tsx` |
+| #796 partner screens clarity (open) | 21 | 2 | **1** (19 specs) | was Tier 2 only for the 12 dictionaries; now artist + organiser + venue areas + smoke |
+| #797 paid-off safety (open) | 3 | 2 | **1** (10 specs) | was Tier 2 only for keyword `booking` in `e2e/admin-paid-bookings.spec.ts`; now admin area + that spec + smoke |
+| #799 new AFA logo | 25 | 2 | 2 | `e2e/helpers/test.ts`, `src/app/layout.tsx`, `src/lib/**`, `src/app/api/posters/**`, `src/components/BrandLoader.tsx`; also `public/*.png` icons (no rule: fail safe) |
+| #800 e2e within free minutes | 3 | 2 | 2 | `.github/workflows/**` |
+| #802 register-fit waits for OTP flag | 1 | 1 | 1 | changed spec runs itself + smoke |
+| #803 Vercel ignore build | 8 | 2 | 2 | `vercel.json`, `.github/workflows/design-tokens.yml`, `scripts/vercel-ignore-build.*` (no rule: fail safe) |
+| `feat/new-logo-preview` vs `qa` | 39 | 2 | 2 | `src/proxy.ts`, `src/app/layout.tsx`, `src/lib/new-logo-preview.ts`, shared components, keyword `auth` on `src/app/(auth)/**`; also `public/brand/v2/*` (no rule: fail safe) |
+
+Still Tier 2 and arguably too wide (not changed this round, the nightly is the backstop): static images under `public/` (icons, `public/brand/**`) hit the fail safe; they could be Tier 1 (smoke) like dictionaries. `scripts/*.ts` that aren't tests (e.g. `scripts/vercel-ignore-build.*`, `scripts/gen-pwa-icons.py`) also hit the fail safe. The others above are real Tier 2 changes.

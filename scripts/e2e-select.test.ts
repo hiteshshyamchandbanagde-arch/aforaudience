@@ -146,6 +146,20 @@ test('a PR changing only specs -> tier 1 (those specs + smoke)', () => {
   assert.deepEqual(r.specs, ['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'])
 })
 
+test('real PRs (7 Dec re-check): #797 and #796 file lists -> tier 1', () => {
+  // #797 fix/paid-off-safety: was tier 2 only for the keyword "booking" in a spec name
+  const a = pick(['e2e/admin-paid-bookings.spec.ts', 'scripts/paid-bookings-warning.test.ts', 'src/app/dashboard/admin/settings/page.tsx'])
+  assert.equal(a.tier, 1)
+  assert.ok(a.specs.includes('e2e/admin-paid-bookings.spec.ts'))
+  // #796 fix/partner-screens-clarity: was tier 2 only for the 12 dictionaries under src/lib/**
+  const dicts = ['bn', 'de', 'en', 'es', 'fr', 'gu', 'hi', 'kn', 'ml', 'mr', 'ta', 'te'].map((l) => `src/lib/i18n/dictionaries/${l}.ts`)
+  const b = pick([...dicts, 'scripts/plus-ones-field.test.ts', 'src/app/dashboard/artist/events/page.tsx',
+    'src/app/dashboard/organiser/events/create/page.tsx', 'src/app/dashboard/venue/[id]/page.tsx'])
+  assert.equal(b.tier, 1)
+  assert.ok(b.specs.includes('e2e/artist-nav.spec.ts'))
+  assert.ok(organiserSpecs.every((f) => b.specs.includes(f)))
+})
+
 test('a shared component -> tier 2; an admin-only component -> tier 1', () => {
   assert.equal(pick(['src/components/EventCard.tsx']).tier, 2)
   assert.equal(pick(['src/components/admin/FeedbackTrends.tsx']).tier, 1)
