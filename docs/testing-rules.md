@@ -18,6 +18,7 @@ The goal: Hitesh never has to retest something a machine can check. Every fix le
 ## T3. Tests run automatically
 - Unit self-tests: every push.
 - e2e: every PR, against its Vercel preview, on the head of the open, ready PR (pushes without an open PR, and draft PRs, are not run: free Actions minutes since the repo went private, Hitesh 5 Dec 2026). Bring the branch up to date with `qa` before the final run.
+- Vercel previews (Hitesh, 7 Dec 2026): `vercel.json`'s `ignoreCommand` (`scripts/vercel-ignore-build.sh`) skips builds for `[wip]` commits on task branches and for docs/`*.md`-only changes on any branch; production, `main`, `e2e/` and all other changes build. So a PR head must never be a `[wip]` commit, or e2e-preview has no deployment to test.
 - Full e2e + screenshots + accessibility (axe) on key pages: **nightly against QA**, and the workflow must live where GitHub actually schedules it (the default branch). The nightly skips itself when the `qa` commit already passed, or has the same code as a merged PR head that passed e2e-preview (same code, already tested). "Run workflow" on E2E (QA) always runs.
 - **A red nightly is the first item of the next session**, before any new work.
 

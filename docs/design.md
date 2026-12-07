@@ -508,6 +508,7 @@ The original release ordering:
 - **Squash/batch commits locally before pushing** feature branches — push once when a logical unit of work is ready for Vercel-verification, not after every small commit.
 - **Batch doc-only updates** into the same push as adjacent code changes where practical, rather than a standalone push purely for a handoff/design.md note, when a code push is already imminent.
 - This is a workflow discipline change, not a technical fix — no vercel.json changes made.
+- **Update 7 Dec 2026 (Hitesh): build minutes, not quota.** The Vercel bill now shows Build CPU Minutes, so `ignoreCommand` is worth it for that reason (it still does not reduce deployment count, as above). `vercel.json` runs `scripts/vercel-ignore-build.sh`: production and `main` always build; `[wip]` commits on task branches skip; docs/`*.md`-only changes skip on any branch; everything else (including `e2e/`) builds, and any doubt builds. Task-branch commits carry `[wip]` except the last of the run (AGENTS.md).
 
 **Vercel Pro (6,000 deployments/day, no queue) was quoted and explicitly declined by Hitesh this session** — not pursued further unless he raises it again.
 
