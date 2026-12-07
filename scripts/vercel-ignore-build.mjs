@@ -69,7 +69,11 @@ function gitRun(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 }
 
-/** Returns the process exit code: 0 = skip, 1 = build. */
+/**
+ * Returns the process exit code: 0 = skip, 1 = build.
+ * @param {Record<string, string | undefined>} [e]
+ * @param {(args: string[]) => string} [run]
+ */
 export function main(e = process.env, run = gitRun) {
   let result
   try {
