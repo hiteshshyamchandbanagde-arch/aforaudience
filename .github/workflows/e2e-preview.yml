@@ -13,14 +13,16 @@ on:
   deployment_status:
   # Opening a PR (or marking a draft ready) does not redeploy, so these
   # test the PR's current head too (its preview already exists).
+  # labeled: e2e:full / e2e:approved / e2e:skip re-decide the tier.
   pull_request:
-    types: [opened, ready_for_review]
+    types: [opened, ready_for_review, labeled]
     branches: [qa, main]
 
 
 permissions:
   contents: read
   pull-requests: read
+  issues: read   # e2e-select.mjs reads PR labels + who added them (issue events)
   deployments: read
 
 jobs:
@@ -107,34 +109,101 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.deployment.sha || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      # Tier 0: nothing. Tier 1: touched areas + smoke. Tier 2: six shards,
+      # only with label e2e:approved. A qa->main release is always full.
+      - name: Select e2e tier
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sha="${{ github.event.deployment.sha || github.event.pull_request.head.sha }}"
+          repo="${{ github.repository }}"
+          git fetch --quiet --no-tags origin +refs/heads/qa:refs/remotes/origin/qa
+          pr="${{ github.event.pull_request.number }}"
+          base="${{ github.event.pull_request.base.ref }}"
+          if [ -z "$pr" ]; then   # deployment_status: find the open PR for this head
+            pr=$(gh api "repos/$repo/commits/$sha/pulls" --jq "[.[] | select(.state == \"open\" and .head.sha == \"$sha\")][0].number // \"\"" 2>/dev/null || echo "")
+            base=$(gh api "repos/$repo/pulls/$pr" --jq '.base.ref' 2>/dev/null || echo "")
+          fi
+          if [ "$base" = "main" ]; then
+            printf 'tier=2\napproved=true\nspecs=\nsmoke_specs=\nsmoke_grep=\nreason=qa->main release: always the full suite\n' >> "$GITHUB_OUTPUT"
+          else
+            PR_NUMBER="$pr" node scripts/e2e-select.mjs --base origin/qa --head "$sha"
+          fi
+
+      - name: Tier summary
+        env:
+          TIER: ${{ steps.select.outputs.tier }}
+          REASON: ${{ steps.select.outputs.reason }}
+        run: |
+          { echo "### e2e tier $TIER"; echo '```'; echo "$REASON"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TIER" = "0" ]; then
+            echo "::notice title=e2e-preview::Tier 0: no e2e needed - $(echo "$REASON" | tr '\n' ';')"
+          else
+            echo "::notice title=e2e-preview::Tier $TIER - $(echo "$REASON" | head -5 | tr '\n' ';')"
+          fi
+
+      - name: Tier 2 needs Hitesh's OK
+        if: steps.select.outputs.tier == '2' && steps.select.outputs.approved != 'true'
+        run: |
+          echo "::error::Tier 2: full e2e needs Hitesh's OK - add label e2e:approved"
+          exit 1
 
       # The preview URL: from the deployment event, or (PR opened / ready)
       # looked up for the PR's head commit.
       - name: Preview URL (deployment event)
-        if: github.event_name == 'deployment_status'
+        if: github.event_name == 'deployment_status' && steps.select.outputs.tier != '0'
         run: echo "PLAYWRIGHT_BASE_URL=${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}" >> "$GITHUB_ENV"
 
-      - name: Preview URL (PR opened / ready)
-        if: github.event_name == 'pull_request'
+      - name: Preview URL (PR opened / ready / labeled)
+        if: github.event_name == 'pull_request' && steps.select.outputs.tier != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node e2e/ci-wait-for-deployment.mjs "${{ github.repository }}" "${{ github.event.pull_request.head.sha }}"
 
       - uses: actions/setup-node@v5
+        if: steps.select.outputs.tier != '0'
         with:
           node-version: 20
           cache: npm
 
       - name: Install dependencies
+        if: steps.select.outputs.tier != '0'
         run: npm ci
 
       - name: Install Playwright browser (chromium only - matches playwright.config.ts projects)
+        if: steps.select.outputs.tier != '0'
         run: npx playwright install --with-deps chromium
 
-      # Small chunks (Hitesh, 11 Oct 2026): six sequential shards, 15 min
+      # Two runs: --grep would otherwise also filter the area specs.
+      - name: e2e tier 1 - touched areas against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs }}
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-areas.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas
+
+      - name: e2e tier 1 - smoke against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.smoke_specs }} --grep "$SMOKE_GREP"
+        env:
+          CI: true
+          SMOKE_GREP: ${{ steps.select.outputs.smoke_grep }}
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-smoke.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-smoke
+
+      # Tier 2. Small chunks (Hitesh, 11 Oct 2026): six sequential shards, 15 min
       # each, same as e2e.yml. Never parallel - shared QA fixtures.
       - name: e2e shard 1/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=1/6
         env:
@@ -144,7 +213,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-1
 
       - name: e2e shard 2/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=2/6
         env:
@@ -154,7 +223,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-2
 
       - name: e2e shard 3/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=3/6
         env:
@@ -164,7 +233,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-3
 
       - name: e2e shard 4/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=4/6
         env:
@@ -174,7 +243,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-4
 
       - name: e2e shard 5/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=5/6
         env:
@@ -184,7 +253,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-5
 
       - name: e2e shard 6/6 against the preview
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
         run: npx playwright test --shard=6/6
         env:
@@ -193,11 +262,21 @@ jobs:
           E2E_JSON_OUT: e2e-results/shard-6.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-6
 
-      - name: Summary annotation (pass/fail counts, all shards)
+      - name: Summary annotation (pass/fail counts)
         if: always()
         env:
           E2E_SUMMARY_LABEL: e2e-preview
-        run: node e2e/ci-summary.mjs e2e-results/shard-1.json e2e-results/shard-2.json e2e-results/shard-3.json e2e-results/shard-4.json e2e-results/shard-5.json e2e-results/shard-6.json
+          TIER: ${{ steps.select.outputs.tier }}
+          APPROVED: ${{ steps.select.outputs.approved }}
+          AREA_SPECS: ${{ steps.select.outputs.specs }}
+        run: |
+          case "$TIER" in
+            1) files="e2e-results/tier1-smoke.json"; [ -n "$AREA_SPECS" ] && files="e2e-results/tier1-areas.json $files"
+               node e2e/ci-summary.mjs $files ;;
+            2) [ "$APPROVED" = "true" ] || exit 0
+               node e2e/ci-summary.mjs e2e-results/shard-{1,2,3,4,5,6}.json ;;
+            *) echo "Tier $TIER: no e2e ran" ;;
+          esac
 
       - name: Upload Playwright report and shard results
         if: always()
