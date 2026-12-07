@@ -60,7 +60,9 @@ async function openAs(browser: Browser, persona: PersonaKey, baseURL: string | u
 function fixtureCard(page: Page) {
   return page
     .getByRole("heading", { level: 3, name: FIXTURE_EVENT_TITLE })
-    .locator('xpath=ancestor::div[contains(., "Buy-in required")][1]');
+    // 7 Dec 2026 - matched on the badge's data attribute, not its label: the
+    // label changed from "Buy-in required: ₹X" to "You pay ₹X to perform" (#796).
+    .locator('xpath=ancestor::div[.//*[@data-afa-compensation="BUY_IN"]][1]');
 }
 
 /** The artist's "Browse Events" page, every city showing, the fixture card loaded. */
@@ -113,7 +115,8 @@ test.describe("@needs-db waitlist and wallet credit", () => {
         // this is the actual product requirement (Hitesh, 23 Jul): an
         // artist must know what they'd owe/earn before applying, not just
         // after. Fixture event is Buy-in/₹300.
-        await expect(card.getByText(/buy-in required: ₹300/i)).toBeVisible();
+        // Label is "You pay ₹300 to perform" since #796 (was "Buy-in required: ₹300").
+        await expect(card.locator('[data-afa-compensation="BUY_IN"]')).toHaveText(/you pay ₹300 to perform/i);
         await card.getByRole("button", { name: /^apply to perform$/i }).click();
         await expect(card.getByText(/pending/i)).toBeVisible(AFTER_WRITE);
       });
