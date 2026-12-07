@@ -64,7 +64,7 @@ test('one organiser-dashboard page -> tier 1 with the organiser specs + smoke', 
 
 test('a locale string file owned by one area -> tier 1 for that area', () => {
   // Today every dictionary is per language and shared by all areas
-  // (src/lib/i18n/dictionaries/*.ts, so tier 2: next test). An area-owned
+  // (src/lib/i18n/dictionaries/*.ts: smoke only, next test). An area-owned
   // string file, like the organiser's eventFormText.ts, is tier 1.
   const r = pick(['src/components/dashboard/eventFormText.ts'])
   assert.equal(r.tier, 1)
@@ -76,8 +76,19 @@ test('a locale string file owned by one area -> tier 1 for that area', () => {
   assert.deepEqual(v.specs, ['e2e/dashboard-i18n-venue.spec.ts'])
 })
 
-test('a shared dictionary -> tier 2', () => {
-  assert.equal(pick(['src/lib/i18n/dictionaries/hi.ts']).tier, 2)
+test('a dictionary (copy only) -> tier 1, smoke only; i18n code stays tier 2', () => {
+  const r = pick(['src/lib/i18n/dictionaries/hi.ts', 'src/lib/i18n/dictionaries/en.ts'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, [])
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.match(r.reason[0], /tier1 \(area i18n dictionaries/)
+  for (const f of ['src/lib/i18n/translate.tsx', 'src/lib/i18n/plural.ts', 'src/lib/i18n/locales.ts']) assert.equal(pick([f]).tier, 2, f)
+})
+
+test('a dictionary + an organiser page -> tier 1 with the organiser specs + smoke', () => {
+  const r = pick(['src/lib/i18n/dictionaries/en.ts', 'src/app/dashboard/organiser/sales/page.tsx'])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.specs, [...new Set(organiserSpecs)].sort())
 })
 
 test('prisma/schema.prisma -> tier 2', () => {

@@ -20,6 +20,7 @@
     "src/proxy.ts",
     "src/middleware*",
     "src/lib/**",
+    "!src/lib/i18n/dictionaries/*.ts",
     "src/hooks/**",
     "src/app/api/**",
     "src/app/layout.tsx",
@@ -212,6 +213,14 @@
         "e2e/phone-verify-nudge-i18n.spec.ts",
         "e2e/location-chip-accounts.spec.ts"
       ]
+    },
+    {
+      "name": "i18n dictionaries (copy only)",
+      "$comment": "Dictionary files are data (key -> string), not code: a copy change can't break a flow, so it runs Tier 1 = smoke + the areas of the other changed files (Hitesh OK, 7 Dec 2026). The map can't tell which spec asserts a touched key (specs look up copy by text, not key), so no extra specs here. i18n code (translate.tsx, plural.ts, locales.ts) stays Tier 2 under src/lib/**. The nightly full run on qa is the backstop.",
+      "paths": [
+        "src/lib/i18n/dictionaries/*.ts"
+      ],
+      "specs": []
     },
     {
       "name": "dev pages",
