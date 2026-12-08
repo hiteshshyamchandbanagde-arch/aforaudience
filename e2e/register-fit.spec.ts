@@ -40,9 +40,17 @@ const HIDE_OVERLAYS = "header, .afa-support-chat-btn, vercel-live-feedback { vis
  * measured 24 px short (nightly red, mobile-chrome, Dec 2026). So: wait for
  * the flag response, then for the hint itself (or its absence when off).
  * Returns the flag so callers can tell which state they measured.
+ *
+ * The form fetches "/api/auth/sms-otp" and trailingSlash answers that with a
+ * 308 to "/api/auth/sms-otp/": that redirect is not the flag. Taking it as
+ * the flag read "off", passed "no hint" at once and shot the card 24 px
+ * short (register-fit:73, mobile-chrome, 8 Dec). Wait for the final answer.
  */
 async function openRegister(page: Page): Promise<boolean> {
-  const flag = page.waitForResponse((r) => r.url().includes("/api/auth/sms-otp"), { timeout: 20_000 });
+  const flag = page.waitForResponse(
+    (r) => /\/api\/auth\/sms-otp\/?$/.test(new URL(r.url()).pathname) && !(r.status() >= 300 && r.status() < 400),
+    { timeout: 20_000 }
+  );
   await page.goto("/register/");
   const res = await flag;
   const enabled = res.ok() && (await res.json().catch(() => null))?.enabled === true;
