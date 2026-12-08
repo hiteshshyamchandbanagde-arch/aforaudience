@@ -179,15 +179,27 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Two runs: --grep would otherwise also filter the area specs.
-      - name: e2e tier 1 - touched areas against the preview
+      # Small chunks (Hitesh, 11 Oct): area specs in two 15-min halves, like the
+      # six full-suite shards (one run of 19 specs x 2 projects timed out, #796).
+      - name: e2e tier 1 - touched areas 1/2 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs }}
+        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=1/2
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-          E2E_JSON_OUT: e2e-results/tier1-areas.json
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas
+          E2E_JSON_OUT: e2e-results/tier1-areas-1.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-1
+
+      - name: e2e tier 1 - touched areas 2/2 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=2/2
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-areas-2.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-2
 
       - name: e2e tier 1 - smoke against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' }}
@@ -271,7 +283,7 @@ jobs:
           AREA_SPECS: ${{ steps.select.outputs.specs }}
         run: |
           case "$TIER" in
-            1) files="e2e-results/tier1-smoke.json"; [ -n "$AREA_SPECS" ] && files="e2e-results/tier1-areas.json $files"
+            1) files="e2e-results/tier1-smoke.json"; [ -n "$AREA_SPECS" ] && files="e2e-results/tier1-areas-1.json e2e-results/tier1-areas-2.json $files"
                node e2e/ci-summary.mjs $files ;;
             2) [ "$APPROVED" = "true" ] || exit 0
                node e2e/ci-summary.mjs e2e-results/shard-{1,2,3,4,5,6}.json ;;
