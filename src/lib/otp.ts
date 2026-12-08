@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
+import { toMsg91Mobile } from "@/lib/msg91"
 
 const OTP_LENGTH = 6
 const OTP_EXPIRY_MINUTES = 5
@@ -43,7 +44,7 @@ class Msg91OtpProvider implements OtpProvider {
       headers: { "Content-Type": "application/json", authkey: authKey },
       body: JSON.stringify({
         template_id: templateId,
-        mobile: phone.startsWith("+") ? phone : `+91${phone}`,
+        mobile: toMsg91Mobile(phone),
         otp: code,
         otp_expiry: OTP_EXPIRY_MINUTES,
       }),
