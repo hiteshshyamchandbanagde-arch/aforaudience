@@ -1,0 +1,173 @@
+// New-logo preview switch (Hitesh, 6 Dec 2026): ?newlogo=1 sets the
+// afa_newlogo cookie, ?newlogo=0 clears it, OFF by default; the intro
+// never plays under automation unless the URL has intro=force. Run with:
+//
+//   npx tsx scripts/new-logo-preview.test.ts
+//
+// Fails on origin/qa (src/lib/new-logo-preview.ts does not exist there).
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  NEW_LOGO_COOKIE,
+  NEW_LOGO_MAX_AGE_S,
+  NEW_LOGO_ICON_REWRITES,
+  newLogoIconTarget,
+  isIntroForced,
+  isNewLogoOn,
+  newLogoCookieString,
+  parseNewLogoParam,
+  readNewLogoCookie,
+  shouldShowLogoIntro,
+} from '../src/lib/new-logo-preview'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+test('cookie name and 30-day lifetime', () => {
+  assert.equal(NEW_LOGO_COOKIE, 'afa_newlogo')
+  assert.equal(NEW_LOGO_MAX_AGE_S, 2592000)
+})
+
+test('parseNewLogoParam reads ?newlogo=1 / 0 and ignores everything else', () => {
+  assert.equal(parseNewLogoParam('?newlogo=1'), 'on')
+  assert.equal(parseNewLogoParam('?a=2&newlogo=1&b=3'), 'on')
+  assert.equal(parseNewLogoParam('https://x.test/events?newlogo=0'), 'off')
+  assert.equal(parseNewLogoParam('?newlogo=0&intro=force'), 'off')
+  for (const s of ['', '?', '?newlogo', '?newlogo=', '?newlogo=true', '?newlogo=2', '?xnewlogo=1', null, undefined]) {
+    assert.equal(parseNewLogoParam(s), null, String(s))
+  }
+})
+
+test('readNewLogoCookie needs exactly afa_newlogo=1', () => {
+  assert.equal(readNewLogoCookie('afa_newlogo=1'), true)
+  assert.equal(readNewLogoCookie('a=b; afa_newlogo=1; c=d'), true)
+  assert.equal(readNewLogoCookie('afa_newlogo=0'), false)
+  assert.equal(readNewLogoCookie('afa_newlogo='), false)
+  assert.equal(readNewLogoCookie('x_afa_newlogo=1'), false)
+  assert.equal(readNewLogoCookie('afa_newlogo=10'), false)
+  assert.equal(readNewLogoCookie(''), false)
+  assert.equal(readNewLogoCookie(null), false)
+})
+
+test('cookie strings: ?newlogo=1 sets for 30 days on path /, ?newlogo=0 clears', () => {
+  const on = newLogoCookieString('on')
+  assert.match(on, /^afa_newlogo=1;/)
+  assert.match(on, /path=\//)
+  assert.match(on, /max-age=2592000/)
+  const off = newLogoCookieString('off')
+  assert.match(off, /^afa_newlogo=;/)
+  assert.match(off, /path=\//)
+  assert.match(off, /max-age=0/)
+  assert.equal(readNewLogoCookie(off.split(';')[0]), false)
+})
+
+test('OFF by default', () => {
+  assert.equal(isNewLogoOn('', ''), false)
+  assert.equal(isNewLogoOn(null, null), false)
+  assert.equal(isNewLogoOn('session=abc', '?q=jazz'), false)
+})
+
+test('URL wins over the cookie; cookie keeps it ON across pages', () => {
+  assert.equal(isNewLogoOn('', '?newlogo=1'), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', ''), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', '?q=1'), true)
+  assert.equal(isNewLogoOn('afa_newlogo=1', '?newlogo=0'), false)
+})
+
+test('intro=force is read from the URL', () => {
+  assert.equal(isIntroForced('?newlogo=1&intro=force'), true)
+  assert.equal(isIntroForced('?intro=1'), false)
+  assert.equal(isIntroForced(''), false)
+  assert.equal(isIntroForced(null), false)
+})
+
+test('intro: only when ON, once per session', () => {
+  const base = { webdriver: false, search: '', seenThisSession: false }
+  assert.equal(shouldShowLogoIntro({ ...base, on: false }), false)
+  assert.equal(shouldShowLogoIntro({ ...base, on: true }), true)
+  assert.equal(shouldShowLogoIntro({ ...base, on: true, seenThisSession: true }), false)
+})
+
+test('intro: webdriver guard, unless intro=force', () => {
+  const base = { on: true, seenThisSession: false }
+  assert.equal(shouldShowLogoIntro({ ...base, webdriver: true, search: '?newlogo=1' }), false)
+  assert.equal(shouldShowLogoIntro({ ...base, webdriver: true, search: '?newlogo=1&intro=force' }), true)
+  // forced also replays after it was seen (so the e2e can always see it)
+  assert.equal(shouldShowLogoIntro({ on: true, seenThisSession: true, webdriver: true, search: '?intro=force' }), true)
+  // but never with the preview OFF, even when forced
+  assert.equal(shouldShowLogoIntro({ on: false, seenThisSession: false, webdriver: true, search: '?intro=force' }), false)
+})
+
+test('round 2: header mark ~23% larger (1.6em) without growing the line box', () => {
+  const src = readFileSync('src/components/brand/NewLogoMark.tsx', 'utf8')
+  assert.ok(src.includes('height: "1.6em"'), 'mark must be 1.6em tall (was 1.3em)')
+  assert.ok(!src.includes('height: "1.3em"'))
+  // -0.15em top and bottom keep the margin box at the old 1.3em, so the
+  // header height and the wordmark baseline do not move.
+  assert.ok(src.includes('marginBlock: "-0.15em"'), 'negative block margin keeps the header height')
+  assert.ok(src.includes('verticalAlign: "-0.3em"'))
+})
+
+test('round 2: browser-icon path -> v2 file mapping', () => {
+  assert.equal(newLogoIconTarget('/favicon.ico'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/icon.svg'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/favicon-16x16.png'), '/brand/v2/favicon-16.png')
+  assert.equal(newLogoIconTarget('/favicon-32x32.png'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/apple-touch-icon.png'), '/brand/v2/apple-touch-180.png')
+  // Next appends a hash query to the file-convention icons
+  assert.equal(newLogoIconTarget('/icon.svg?7a1b2c3d'), '/brand/v2/favicon-32.png')
+  assert.equal(newLogoIconTarget('/favicon.ico?v=2'), '/brand/v2/favicon-32.png')
+})
+
+test('round 2: everything else is not rewritten (PWA icons, pages, v2 files themselves)', () => {
+  for (const p of ['/', '/events', '/icon-192x192.png', '/icon-512x512.png', '/icon-maskable-192.png',
+    '/manifest.webmanifest', '/brand/v2/favicon-32.png', '/FAVICON.ICO', '/favicon.ico/x', '/toString', '/__proto__', '', null, undefined]) {
+    assert.equal(newLogoIconTarget(p as string), null, String(p))
+  }
+  // every target is a real file in public/
+  for (const target of Object.values(NEW_LOGO_ICON_REWRITES)) {
+    assert.ok(readFileSync('public' + target).length > 0, target)
+  }
+})
+
+test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, and lists them in its matcher', () => {
+  const src = readFileSync('src/proxy.ts', 'utf8')
+  assert.ok(src.includes('newLogoIconTarget(request.nextUrl.pathname)'))
+  assert.ok(src.includes('request.cookies.get(NEW_LOGO_COOKIE)?.value !== "1"'), 'no cookie -> untouched')
+  assert.ok(src.includes('"Cache-Control", "no-store"'))
+  const matcher = src.match(/matcher:\s*\[([\s\S]*?)\]/)![1]
+  for (const p of Object.keys(NEW_LOGO_ICON_REWRITES)) assert.ok(matcher.includes(`"${p}"`), p)
+  // The root layout must not read cookies (that would make every page dynamic).
+  assert.ok(!/\bcookies\(\)/.test(readFileSync('src/app/layout.tsx', 'utf8')), 'layout.tsx must not call cookies()')
+})
+
+test('round 2: every in-app wordmark carries the v2 mark (renders nothing when OFF)', () => {
+  const spots: Array<[string, string, number]> = [
+    ['src/components/SiteNav.tsx', '<NewLogoMark />', 1],
+    ['src/components/HomeHeader.tsx', '<NewLogoMark />', 1],
+    ['src/components/mobile/MobileTopBar.tsx', '<NewLogoMark />', 1],
+    ['src/app/HomePageClient.tsx', '<NewLogoMark spot="footer" />', 1],
+    ['src/app/(auth)/login/page.tsx', '<NewLogoMark spot="login" />', 1],
+    ['src/app/(auth)/register/RegisterForm.tsx', '<NewLogoMark spot="register" />', 2],
+    ['src/app/(auth)/register/SignupsSoon.tsx', '<NewLogoMark spot="register" />', 1],
+    ['src/app/(auth)/forgot-password/page.tsx', '<NewLogoMark spot="forgot-password" />', 1],
+    ['src/app/(auth)/reset-password/page.tsx', '<NewLogoMark spot="reset-password" />', 1],
+    ['src/app/(auth)/verify-email/page.tsx', '<NewLogoMark spot="verify-email" />', 1],
+    ['src/components/AuthBrandPanel.tsx', '<NewLogoMark spot="auth-panel" />', 1],
+    ['src/components/LaunchHoldingPage.tsx', '<NewLogoMark spot="launching-soon" />', 1],
+  ]
+  for (const [file, tag, n] of spots) {
+    const src = readFileSync(file, 'utf8')
+    assert.equal(src.split(tag).length - 1, n, `${file}: ${tag} x${n}`)
+    // one mark per wordmark in that file
+    assert.equal(src.split('A</span>forAudience').length - 1, n, `${file}: wordmark count`)
+  }
+  // Not now (final traced files, ~5 Jan): posters keep the current mark.
+  assert.ok(!readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8').includes('NewLogo'))
+})
+
+console.log(`\n${passed} passed`)

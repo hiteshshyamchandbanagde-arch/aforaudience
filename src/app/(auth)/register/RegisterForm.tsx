@@ -8,6 +8,7 @@ import EnvBadge from "@/components/EnvBadge"
 import { useLocale } from "@/lib/i18n/translate"
 import Button from "@/components/ui/Button"
 import { isValidUsernameFormat } from "@/lib/validation"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 const inputStyle = (hasError?: boolean) => ({
   width: "100%",
@@ -427,6 +428,7 @@ export default function RegisterForm() {
         <div style={{ width: "100%", maxWidth: "480px" }}>
           <div style={{ textAlign: "center", marginBottom: "var(--afa-space-32px)" }}>
             <Link href="/" className="lg:hidden" style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-page-title)", fontWeight: 700, color: "var(--afa-text-primary)", textDecoration: "none" }}>
+              <NewLogoMark spot="register" />
               <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
               <EnvBadge />
             </Link>
@@ -483,6 +485,7 @@ export default function RegisterForm() {
       <div style={{ width: "100%", maxWidth: "480px" }}>
         <div style={{ textAlign: "center", marginBottom: "var(--afa-register-header-gap, var(--afa-space-32px))" }}>
           <Link href="/" className="lg:hidden" style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-page-title)", fontWeight: 700, color: "var(--afa-text-primary)", textDecoration: "none" }}>
+            <NewLogoMark spot="register" />
             <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
             <EnvBadge />
           </Link>

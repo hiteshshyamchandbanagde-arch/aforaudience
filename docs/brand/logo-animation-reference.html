@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFA logo animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a theatre going dark before the show: hushed, warm, then lift-off.
+   IDEA: opening night. A spotlight finds the stage, the gold arch is drawn, the curtain falls into place, light runs up the ribbon, the birds take off.
+   PICTURE: the real AFA mark in separate layers (gold, curtains, three birds), animated in a phone splash and a desktop homepage.
+   COLOUR and TYPE: obsidian #0E0C0A, gold #C9973A, terracotta #C8441A, cream #F7F3EE; Fraunces wordmark, Inter notes.
+   LAYOUT: short title and controls, then the two frames side by side; stacked on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F4EFE8,#16120F);--ink:light-dark(#1A1612,#F7F3EE);--mute:light-dark(#5E554C,#B8AFA4);--stage:#0E0C0A;--gold:#C9973A;--terra:#C8441A;--cream:#F7F3EE}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.band{padding-bottom:8px;max-width:1240px;margin:0 auto}
+h1{font:600 clamp(30px,4vw,44px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:66ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:var(--terra);color:var(--cream);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid currentColor}
+.vbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<header class="band">
+  <h1>The AFA logo, opening the show</h1>
+  <p class="lede" id="lede">A spotlight finds the stage, the gold arch draws itself, the curtain falls into place, light runs up the ribbon and the three birds take off to find their crowd. About 4.5 seconds, then the scene stays alive: dust drifting in the light, a breathing curtain, hovering birds and a slow gold shimmer.</p>
+  <div class="bar" role="group" aria-label="Version">
+    <button class="ghost vbtn" type="button" data-v="open" aria-pressed="true">Opening night</button>
+    <button class="ghost vbtn" type="button" data-v="curtain" aria-pressed="false">Curtain rise</button>
+    <button class="ghost vbtn" type="button" data-v="loader" aria-pressed="false">Loader</button>
+  </div>
+  <div class="bar">
+    <button id="replay" type="button">Replay both</button>
+    <button id="slow" class="ghost" type="button" aria-pressed="false">Slow motion</button>
+  </div>
+</header>
+
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.frames{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:760px){.frames{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:12px}
+figcaption b{color:var(--ink);font-weight:500}
+.phone{width:100%;max-width:300px;margin-inline:auto;aspect-ratio:390/844;border-radius:42px;padding:10px;background:#000;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.desk{border-radius:14px;overflow:hidden;background:#000;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.chrome{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#1C1916}
+.chrome i{width:11px;height:11px;border-radius:50%;background:#3A342E}
+.chrome span{margin-left:12px;font-size:12px;color:#A9A096;background:#0E0C0A;border-radius:6px;padding:4px 12px;flex:1;max-width:340px}
+.stage{position:relative;overflow:hidden;background:var(--stage);color:var(--cream);height:100%;border-radius:32px;display:flex;align-items:center;justify-content:center;container-type:inline-size}
+.desk .stage{border-radius:0;aspect-ratio:16/9;height:auto}
+.beam{position:absolute;left:var(--bx,50%);top:-5%;width:120cqi;height:110%;translate:-50% 0;background:linear-gradient(to bottom,rgba(255,226,170,.30),rgba(201,151,58,.10) 60%,transparent 92%);clip-path:polygon(44% 0,56% 0,82% 100%,18% 100%);filter:blur(10px);opacity:0;transform-origin:50% 0}
+.desk .beam{width:60cqi}
+.glow{position:absolute;inset:0;background:radial-gradient(ellipse 55% 40% at var(--gx,50%) var(--gy,44%),rgba(201,151,58,.22),rgba(200,68,26,.06) 55%,transparent 75%);opacity:0}
+canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lock{position:relative;display:flex;flex-direction:column;align-items:center;gap:6cqi}
+.desk .lock{flex-direction:row;gap:4.5cqi}
+.mark{--s:58cqi;position:relative;width:var(--s);aspect-ratio:740/770}
+.desk .mark{--s:24cqi}
+.mark>img,.mark>.sheen,.mark>.shimmer{position:absolute;inset:0;width:100%;height:100%}
+.gold{-webkit-mask:conic-gradient(from 236deg at 50% 80%,#000 var(--a),transparent calc(var(--a) + 14deg));mask:conic-gradient(from 236deg at 50% 80%,#000 var(--a),transparent calc(var(--a) + 14deg))}
+.cur{clip-path:inset(0 0 100% 0);transform-origin:50% 30%}
+.sheen,.shimmer{-webkit-mask:url(base.png) center/100% 100% no-repeat;mask:url(base.png) center/100% 100% no-repeat;mix-blend-mode:screen;opacity:0;background-repeat:no-repeat}
+.sheen{background-image:linear-gradient(135deg,transparent 40%,rgba(255,240,205,.95) 50%,transparent 60%);background-size:300% 300%;background-position:0% 100%}
+.shimmer{background-image:linear-gradient(100deg,transparent 42%,rgba(255,236,196,.55) 50%,transparent 58%);background-size:300% 100%;background-position:120% 0}
+.bird{position:absolute;opacity:0}
+.bird img{display:block;width:100%}
+.b1{left:54.32%;top:1.69%;width:13.65%;--dx:.200;--dy:.309;--cx:-.06;--cy:.12;--r:-24deg}
+.b2{left:57.03%;top:10.26%;width:22.84%;--dx:.127;--dy:.202;--cx:.05;--cy:.06;--r:-16deg}
+.b3{left:84.05%;top:25.97%;width:12.03%;--dx:-.089;--dy:.064;--cx:.04;--cy:-.05;--r:14deg}
+.words{text-align:center}
+.desk .words{text-align:left}
+.name{font:500 11.5cqi/1 Fraunces,Georgia,serif;letter-spacing:-.01em;white-space:nowrap}
+.desk .name{font-size:6.6cqi}
+.name span{display:inline-block;opacity:0}
+.name .t{color:var(--terra)}
+.tag{font:400 4.1cqi/1.3 Inter,sans-serif;color:#CFC8BF;margin-top:2.2cqi;opacity:0}
+.desk .tag{font-size:1.9cqi;margin-top:1.2cqi}
+.desk .menu{position:absolute;top:4cqi;right:4cqi;display:flex;gap:3cqi;font-size:1.5cqi;color:#A9A096;opacity:0}
+.desk .cta{position:absolute;left:50%;bottom:7cqi;translate:-50% 0;font:500 1.6cqi Inter,sans-serif;background:var(--terra);color:var(--cream);border-radius:99px;padding:1.1cqi 2.6cqi;opacity:0;white-space:nowrap}
+
+.play .beam{animation:beam 1.4s ease-out forwards}
+.play .glow{animation:fade 1.4s ease-out .5s forwards}
+.play .gold{animation:draw 1.3s cubic-bezier(.55,0,.25,1) .5s forwards}
+.play .cur{animation:drop .9s cubic-bezier(.3,1.25,.5,1) 1.45s forwards,sway 5s ease-in-out 3s infinite alternate}
+.play .sheen{animation:run .8s ease-in 2.2s forwards}
+.play .shimmer{animation:shim 1.4s ease-in-out 7s infinite}
+.play .bird{animation:fly 1.15s cubic-bezier(.25,.7,.25,1) forwards}
+.play .b1{animation-delay:2.75s}.play .b2{animation-delay:2.95s}.play .b3{animation-delay:3.15s}
+.play .bird img{animation:flap .14s ease-in-out 2.75s 8 alternate,bob 2.6s ease-in-out 4.2s infinite alternate}
+.play .b2 img{animation-delay:2.95s,4.5s}.play .b3 img{animation-delay:3.15s,4.8s}
+.play .name span{animation:rise .55s cubic-bezier(.2,.75,.25,1) forwards;animation-delay:calc(3.5s + var(--i) * 45ms)}
+.play .tag{animation:fade .9s ease-out 4.3s forwards}
+.play .menu{animation:fade .8s ease-out 4.5s forwards}
+.play .cta{animation:rise .7s cubic-bezier(.2,.75,.25,1) 4.7s forwards}
+@keyframes fade{to{opacity:1}}
+@keyframes beam{0%{opacity:0;transform:scaleX(.4) rotate(-8deg)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes draw{to{--a:262deg}}
+@keyframes drop{0%{clip-path:inset(0 0 100% 0);transform:translateY(-4%)}100%{clip-path:inset(-2% -2% -2% -2%);transform:none}}
+@keyframes sway{from{transform:skewX(-1.2deg)}to{transform:skewX(1.2deg) scaleY(1.008)}}
+@keyframes run{0%{opacity:1;background-position:0% 100%}100%{opacity:1;background-position:100% 0%}}
+@keyframes shim{0%{opacity:1;background-position:120% 0}100%{opacity:1;background-position:-20% 0}}
+@keyframes fly{0%{opacity:0;transform:translate(calc(var(--dx)*var(--s)),calc(var(--dy)*var(--s))) scale(.12) rotate(var(--r))}25%{opacity:1}55%{opacity:1;transform:translate(calc(var(--cx)*var(--s)),calc(var(--cy)*var(--s))) scale(.9) rotate(calc(var(--r)*-.4))}100%{opacity:1;transform:none}}
+@keyframes flap{to{transform:scaleY(.55) translateY(8%)}}
+@keyframes bob{to{transform:translateY(-6%) rotate(-3deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:none}}
+.nomask .gold{-webkit-mask:none;mask:none;opacity:0}
+.nomask.play .gold{animation:fade 1.2s ease-out .5s forwards}
+@media (prefers-reduced-motion:reduce){.gold{-webkit-mask:none!important;mask:none!important}.cur{clip-path:none!important}.beam,.glow,.bird,.tag,.menu,.cta,.name span{opacity:1!important}}
+
+/* Curtain rise */
+.drape,.valance{position:absolute;z-index:3;display:none}
+.drape{top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#7E2A10 0,#C8441A 3.5cqi,#E0602E 5cqi,#C8441A 6.5cqi,#7E2A10 9cqi);box-shadow:inset 0 -6cqi 6cqi -3cqi rgba(0,0,0,.45)}
+.drape.l{left:0;transform-origin:0 0}.drape.r{right:0;transform-origin:100% 0}
+.valance{left:0;right:0;top:0;height:9%;background:linear-gradient(#5E1E0A,#A83814);border-bottom:.8cqi solid var(--gold);box-shadow:0 1cqi 2cqi rgba(0,0,0,.5)}
+.v-curtain .drape,.v-curtain .valance{display:block}
+.v-curtain .gold{-webkit-mask:none;mask:none}
+.v-curtain .cur{clip-path:none}
+.v-curtain.play .drape.l{animation:partl 1.7s cubic-bezier(.6,0,.2,1) .4s forwards}
+.v-curtain.play .drape.r{animation:partr 1.7s cubic-bezier(.6,0,.2,1) .4s forwards}
+.v-curtain.play .valance{animation:lift 1.2s ease-in 1.5s forwards}
+.v-curtain.play .beam{animation:beam 1.2s ease-out 1.1s both}
+.v-curtain.play .glow{animation:fade 1.2s ease-out 1.1s forwards}
+.v-curtain.play .gold{animation:none}
+.v-curtain.play .cur{animation:sway 5s ease-in-out 2.5s infinite alternate}
+.v-curtain.play .sheen{animation:run .8s ease-in 1.9s forwards}
+.v-curtain.play .b1{animation-delay:2.35s}.v-curtain.play .b2{animation-delay:2.55s}.v-curtain.play .b3{animation-delay:2.75s}
+.v-curtain.play .bird img{animation:flap .14s ease-in-out 2.35s 8 alternate,bob 2.6s ease-in-out 3.8s infinite alternate}
+.v-curtain.play .name span{animation-delay:calc(3.05s + var(--i) * 45ms)}
+.v-curtain.play .tag{animation-delay:3.8s}.v-curtain.play .menu{animation-delay:4s}.v-curtain.play .cta{animation-delay:4.2s}
+@keyframes partl{0%{transform:none}100%{transform:translateX(-88%) scaleX(.35) skewY(4deg)}}
+@keyframes partr{0%{transform:none}100%{transform:translateX(88%) scaleX(.35) skewY(-4deg)}}
+@keyframes lift{to{transform:translateY(-110%)}}
+/* Loader */
+.ltxt{display:none;font:400 3.8cqi/1.3 Inter,sans-serif;color:#CFC8BF;margin-top:3cqi}
+.desk .ltxt{font-size:1.7cqi;margin-top:1.4cqi}
+.v-loader .name,.v-loader .tag,.v-loader .menu,.v-loader .cta,.v-loader .beam{display:none}
+.v-loader .ltxt{display:block}
+.v-loader .mark{--s:40cqi}.desk .v-loader .mark,.desk.v-loader .mark{--s:15cqi}
+.v-loader .lock,.desk .v-loader .lock{flex-direction:column;gap:4cqi}
+.desk .v-loader .words,.v-loader .words{text-align:center}
+.v-loader .gold{-webkit-mask:none;mask:none}
+.v-loader .cur{clip-path:none}
+.v-loader.play .gold,.v-loader.play .cur{animation:none}
+.v-loader.play .glow{animation:pulse 1.8s ease-in-out infinite alternate}
+.v-loader.play .shimmer{animation:shim 1.6s ease-in-out .4s infinite}
+.v-loader.play .bird{animation:circle 2.4s cubic-bezier(.45,0,.4,1) infinite}
+.v-loader.play .b1{animation-delay:0s}.v-loader.play .b2{animation-delay:.3s}.v-loader.play .b3{animation-delay:.6s}
+.v-loader.play .bird img{animation:flap .14s ease-in-out 0s infinite alternate}
+.v-loader.play .ltxt{animation:breathe 1.8s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.4}to{opacity:1}}
+@keyframes breathe{from{opacity:.45}to{opacity:1}}
+@keyframes circle{0%{opacity:0;transform:translate(calc(var(--dx)*var(--s)),calc(var(--dy)*var(--s))) scale(.12)}15%{opacity:1}50%{opacity:1;transform:none}75%{opacity:1;transform:translate(calc(.18*var(--s)),calc(-.22*var(--s))) scale(.7)}90%{opacity:0;transform:translate(calc(.3*var(--s)),calc(-.4*var(--s))) scale(.4)}100%{opacity:0;transform:translate(calc(var(--dx)*var(--s)),calc(var(--dy)*var(--s))) scale(.12)}}
+@media (prefers-reduced-motion:reduce){.drape,.valance{display:none!important}}
+</style>
+<section class="band" style="padding-top:20px">
+  <div class="frames" id="frames">
+    <figure>
+      <div class="phone"><div class="stage" role="img" aria-label="AFA logo animation on a phone splash screen">
+        <div class="beam"></div><div class="glow" style="--gy:36%"></div><canvas class="dust"></canvas><div class="drape l"></div><div class="drape r"></div><div class="valance"></div>
+        <div class="lock">
+          <div class="mark">
+            <img class="cur" src="curtain.png" alt="">
+            <img class="gold" src="gold.png" alt="">
+            <div class="sheen"></div><div class="shimmer"></div>
+            <div class="bird b1"><img src="bird1.png" alt=""></div>
+            <div class="bird b2"><img src="bird2.png" alt=""></div>
+            <div class="bird b3"><img src="bird3.png" alt=""></div>
+          </div>
+          <div class="words"><div class="name">AforAudience</div><div class="tag">Where Art Finds Its Crowd</div><div class="ltxt">Finding shows near you</div></div>
+        </div>
+      </div></div>
+      <figcaption><b>Phone:</b> the app's opening splash, stacked.</figcaption>
+    </figure>
+    <figure>
+      <div class="desk">
+        <div class="chrome"><i></i><i></i><i></i><span>aforaudience.com</span></div>
+        <div class="stage" role="img" aria-label="AFA logo animation on the desktop homepage" style="--bx:34%">
+          <div class="beam"></div><div class="glow" style="--gx:34%;--gy:50%"></div><canvas class="dust"></canvas><div class="drape l"></div><div class="drape r"></div><div class="valance"></div>
+          <div class="menu"><span>Events</span><span>Artists</span><span>Venues</span><span>Sign in</span></div>
+          <div class="lock">
+            <div class="mark">
+              <img class="cur" src="curtain.png" alt="">
+              <img class="gold" src="gold.png" alt="">
+              <div class="sheen"></div><div class="shimmer"></div>
+              <div class="bird b1"><img src="bird1.png" alt=""></div>
+              <div class="bird b2"><img src="bird2.png" alt=""></div>
+              <div class="bird b3"><img src="bird3.png" alt=""></div>
+            </div>
+            <div class="words"><div class="name">AforAudience</div><div class="tag">Where Art Finds Its Crowd</div><div class="ltxt">Finding shows near you</div></div>
+          </div>
+          <div class="cta">Find a show near you</div>
+        </div>
+      </div>
+      <figcaption><b>Desktop:</b> the homepage intro, side-by-side lockup. On the real site it would play once per visit, then settle into the gentle loop.</figcaption>
+    </figure>
+  </div>
+  <p class="note" style="max-width:1240px;margin:28px auto 0">Built from the Gemini artwork as a motion study. The final version uses the traced vector logo, so edges get sharper.</p>
+</section>
+
+<script>
+{
+  const stages=[...document.querySelectorAll('.stage')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasProp=typeof CSSPropertyRule!=='undefined'&&window.CSS&&CSS.supports&&(CSS.supports('mask-image','conic-gradient(#000 0deg,#000 1deg)')||CSS.supports('-webkit-mask-image','conic-gradient(#000 0deg,#000 1deg)'));
+  for(const s of stages){
+    if(!hasProp)s.classList.add('nomask');
+    const n=s.querySelector('.name'),txt=n.textContent;
+    n.textContent='';
+    [...txt].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.setProperty('--i',i);if(i===0)sp.className='t';n.appendChild(sp)});
+  }
+  const ledes={open:document.getElementById('lede').textContent,
+    curtain:'Real stage curtains part to reveal the logo already lit on stage, the valance lifts away, then light runs up the ribbon and the birds take off. Best for the phone app\'s opening splash.',
+    loader:'For waiting moments, like loading shows or confirming a booking: the logo holds still while the three birds keep taking off from the ribbon and circling back. It loops until the content is ready.'};
+  let v='open';
+  for(const b of document.querySelectorAll('.vbtn'))b.addEventListener('click',()=>{v=b.dataset.v;for(const o of document.querySelectorAll('.vbtn'))o.setAttribute('aria-pressed',o===b);for(const s of stages){s.classList.remove('v-curtain','v-loader');if(v!=='open')s.classList.add('v-'+v)}document.getElementById('lede').textContent=ledes[v];play()});
+  let rate=1;
+  const play=()=>{for(const s of stages){s.classList.remove('play');void s.offsetWidth;s.classList.add('play');s.t0=performance.now();if(s.getAnimations)for(const a of s.getAnimations({subtree:true}))a.playbackRate=rate}};
+  document.getElementById('replay').addEventListener('click',play);
+  const slow=document.getElementById('slow');
+  slow.addEventListener('click',()=>{rate=rate===1?1/3:1;const on=rate<1;slow.setAttribute('aria-pressed',on);slow.textContent=on?'Normal speed':'Slow motion';play()});
+
+  const dust=stages.map(s=>{
+    const c=s.querySelector('canvas'),x=c.getContext('2d'),bx=parseFloat(s.style.getPropertyValue('--bx'))||50;
+    const ps=Array.from({length:46},()=>({u:Math.random(),v:Math.random(),r:.4+Math.random()*1.4,sp:.012+Math.random()*.03,ph:Math.random()*6.28}));
+    return {s,c,x,bx,ps};
+  });
+  let last=performance.now();
+  const tick=now=>{
+    const dt=Math.min(.05,(now-last)/1000)*rate;last=now;
+    for(const d of dust){
+      const {c,x,s,bx,ps}=d,w=c.clientWidth,h=c.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+      if(!w||!h)continue;
+      if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+      x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+      const age=s.classList.contains('play')?(now-(s.t0||now))/1000*rate:0,fadeIn=Math.min(1,Math.max(0,(age-.4)/1.2));
+      if(!fadeIn)continue;
+      for(const p of ps){
+        p.v-=p.sp*dt;p.ph+=dt*1.3;if(p.v<0){p.v=1;p.u=Math.random()}
+        const spread=.12+p.v*.28,cx=w*bx/100+(p.u-.5)*2*spread*w*(w>h?.5:1)+Math.sin(p.ph)*4,cy=p.v*h;
+        x.globalAlpha=fadeIn*(.25+.45*Math.sin(p.ph*.7)**2)*(1-p.v*.4);
+        x.fillStyle='#E9C27A';x.beginPath();x.arc(cx,cy,p.r,0,6.283);x.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  if(!reduce)requestAnimationFrame(tick);
+  let started=false;const start=()=>{if(!started){started=true;play()}};
+  Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(start,250));
+  setTimeout(start,2500);
+}
+</script>
+</body>
+</html>

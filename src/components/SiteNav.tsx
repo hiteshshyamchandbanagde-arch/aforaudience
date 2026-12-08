@@ -12,6 +12,7 @@ import LocationChip from "@/components/LocationChip"
 import { useLocale, type Dictionary } from "@/lib/i18n/translate"
 import { LOCALES } from "@/lib/i18n/locales"
 import Button from "@/components/ui/Button"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 type NavLinkKey = "events" | "artists" | "venues" | "wall-of-fame"
 
@@ -420,6 +421,7 @@ export default function SiteNav({ active, variant = "page", backHref, backLabel 
           className="sitenav-logo"
           style={{ fontFamily: "var(--font-display)", fontSize: isHome ? "22px" : "20px", fontWeight: 700, color: "var(--afa-text-primary)", textDecoration: "none" }}
         >
+          <NewLogoMark />
           <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
           <EnvBadge />
         </Link>

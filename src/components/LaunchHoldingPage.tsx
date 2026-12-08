@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useLocale } from "@/lib/i18n/translate"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 // S1b-b1 - "AforAudience is opening soon". Rendered in place of "/" and the
 // public discovery routes while launch wave W1 is closed (see
@@ -32,6 +33,7 @@ export default function LaunchHoldingPage() {
           marginBottom: "var(--afa-space-6)",
         }}
       >
+        <NewLogoMark spot="launching-soon" />
         <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
       </p>
       <h1

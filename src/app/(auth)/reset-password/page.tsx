@@ -8,6 +8,7 @@ import BrandLoader from '@/components/BrandLoader'
 import AuthLayout from '@/components/AuthLayout'
 import Button from "@/components/ui/Button"
 import { useLocale } from "@/lib/i18n/translate"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 // Auth Pages Dark Theme Redesign (4 Sep 2026, docs/design.md) - same
 // two-path eye outline as RegisterForm.tsx, re-skinning the 🙈/👁️ emoji.
@@ -85,6 +86,7 @@ function ResetPasswordForm() {
     <div className="w-full max-w-[440px]">
       <div className="text-center mb-8">
        <Link href="/" className="text-[length:var(--afa-text-page-title)] font-bold text-[color:var(--afa-text-primary)] no-underline lg:hidden" style={{ fontFamily: "var(--font-display)" }}>
+          <NewLogoMark spot="reset-password" />
           <span className="text-[color:var(--afa-brand-mark)]">A</span>forAudience
           <EnvBadge />
         </Link>
