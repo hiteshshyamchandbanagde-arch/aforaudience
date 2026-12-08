@@ -546,18 +546,24 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             >
               <Icon name="music" size={16} style={INLINE_ICON_STYLE} /> {d.lineup}
             </Link>
-            <Link
-              href={`/dashboard/organiser/events/${event.id}/checkin`}
-              style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
-            >
-              <Icon name="ticket" size={16} style={INLINE_ICON_STYLE} /> {d.checkIn}
-            </Link>
-            <Link
-              href={`/dashboard/organiser/events/${event.id}/sales`}
-              style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
-            >
-              <Icon name="trendUp" size={16} style={INLINE_ICON_STYLE} /> {d.sales}
-            </Link>
+            {/* QA walkthrough 30 Nov 2026 - nothing to check in or sell until the
+                event is live: hidden while Draft or waiting on the venue owner. */}
+            {event.status !== 'DRAFT' && event.status !== 'PENDING_APPROVAL' && (
+              <>
+                <Link
+                  href={`/dashboard/organiser/events/${event.id}/checkin`}
+                  style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
+                >
+                  <Icon name="ticket" size={16} style={INLINE_ICON_STYLE} /> {d.checkIn}
+                </Link>
+                <Link
+                  href={`/dashboard/organiser/events/${event.id}/sales`}
+                  style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
+                >
+                  <Icon name="trendUp" size={16} style={INLINE_ICON_STYLE} /> {d.sales}
+                </Link>
+              </>
+            )}
             <Button
               variant="primary"
               size="lg"
