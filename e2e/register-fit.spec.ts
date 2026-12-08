@@ -139,3 +139,41 @@ test("[GEN-2609-002] the card is measured only after the SMS OTP flag arrives", 
   const hint = page.getByText(en.registerPage.otpHint, { exact: true });
   expect(await hint.isVisible(), enabled ? "hint already shown when openRegister returns" : "no hint while SMS OTP is off").toBe(enabled);
 });
+
+// Regression for register-fit:73 red on mobile-chrome (#804 run 48008992510,
+// 8 Dec): next.config has trailingSlash, so the form's
+// fetch("/api/auth/sms-otp") first gets a 308 to "/api/auth/sms-otp/".
+// openRegister() took that 308 as the flag response: not ok() -> "SMS OTP
+// off" -> "no hint" passed at once -> the card was shot 24 px short while
+// the real response was still pending. Here the 308 is passed through as-is
+// and the redirected request is held ~3 s, so a helper that stops at the
+// redirect returns the wrong flag before the hint is on screen.
+test("[GEN-2609-002] openRegister waits past the trailing-slash 308 for the real SMS OTP flag", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? PHONE : LAPTOP);
+  // Playwright's page.route never sees a redirect's follow-up request, so
+  // the real answer is held at the response stage over CDP (both projects
+  // are Chromium). The 308 itself goes through untouched.
+  let realFlag: boolean | null = null;
+  let redirected = false;
+  page.on("response", (r) => {
+    if (/\/api\/auth\/sms-otp$/.test(new URL(r.url()).pathname) && r.status() === 308) redirected = true;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  cdp.on("Fetch.requestPaused", async (e: { requestId: string; responseStatusCode?: number }) => {
+    if (e.responseStatusCode === 200) {
+      const body = (await cdp.send("Fetch.getResponseBody", { requestId: e.requestId })) as { body: string; base64Encoded: boolean };
+      const text = body.base64Encoded ? Buffer.from(body.body, "base64").toString() : body.body;
+      const parsed = (() => { try { return JSON.parse(text); } catch { return null; } })();
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      realFlag = parsed?.enabled === true;
+    }
+    await cdp.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  });
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/auth/sms-otp/", requestStage: "Response" }] });
+  const enabled = await openRegister(page);
+  test.info().annotations.push({ type: "sms otp", description: JSON.stringify({ redirected, realFlag, enabled }) });
+  expect(realFlag, "the real (post-redirect) flag response had arrived when openRegister returned").not.toBeNull();
+  expect(enabled, "openRegister reports the real flag, not the 308").toBe(realFlag);
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  expect(await hint.isVisible(), "hint state matches the real flag when openRegister returns").toBe(realFlag);
+});
