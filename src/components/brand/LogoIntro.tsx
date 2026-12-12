@@ -2,9 +2,11 @@
 
 // Full-screen v2 logo intro, shown only when the new-logo preview is ON
 // (?newlogo=1), once per browser session, on the first page load.
-//   Phone (< 760 px): Curtain rise, stacked lockup.
-//   Desktop:          Opening night, side-by-side lockup + tagline.
-// Fades out (~0.4 s) into the page. Skip button (44 px), Esc and a tap
+//   Phone (< 760 px): "spotlight" (House lights down), stacked lockup.
+//   Desktop:          "open", the same sequence, side-by-side lockup.
+// Lit theatre -> house lights down (lamp beam) -> gold outline -> colour +
+// ring -> wordmark/tagline -> birds lift off (Gemini reference, 12 Dec)
+// (LOGO_INTRO_SEQUENCE_MS), then fades out (~0.4 s) by ~3 s. Skip button (44 px), Esc and a tap
 // anywhere also skip. Body scroll is locked while it shows and focus is
 // returned after. Reduced motion: the finished lockup for ~1 s, then the
 // fade. Never shown under automation (navigator.webdriver) unless the
@@ -14,20 +16,21 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Button from "@/components/ui/Button"
 import LogoStage, { prefersReducedMotion } from "@/components/brand/LogoStage"
 import {
+  LOGO_INTRO_FADE_MS,
+  LOGO_INTRO_HARD_CAP_MS,
   LOGO_INTRO_SESSION_KEY,
   NEW_LOGO_ASSETS,
   isNewLogoOn,
+  logoIntroCloseAfterMs,
+  logoIntroVersion,
   shouldShowLogoIntro,
 } from "@/lib/new-logo-preview"
 import s from "./logoStage.module.css"
 
 // Fade-out length and the hard cap from mount to the start of the fade,
 // so the overlay is fully gone within 5 s whatever happens.
-const FADE_MS = 400
-const HARD_CAP_MS = 4600
-// When the fade starts, counted from the moment the animation starts.
-const END_AFTER_PLAY_MS = { open: 4400, curtain: 4200 } as const
-const REDUCED_HOLD_MS = 1000
+const FADE_MS = LOGO_INTRO_FADE_MS
+const HARD_CAP_MS = LOGO_INTRO_HARD_CAP_MS
 // Longest wait for the artwork before the animation starts anyway.
 const PRELOAD_WAIT_MS = 600
 
@@ -69,7 +72,7 @@ export default function LogoIntro() {
   const skipWrap = useRef<HTMLDivElement>(null)
   const restore = useRef<(() => void) | null>(null)
   const closing = useRef(false)
-  const version = phone ? "curtain" : "open"
+  const version = logoIntroVersion(phone)
 
   const close = useCallback(() => {
     if (closing.current) return
@@ -118,12 +121,12 @@ export default function LogoIntro() {
       if (started) return
       started = true
       setPlay(true)
-      timers.push(window.setTimeout(close, reduced ? REDUCED_HOLD_MS : END_AFTER_PLAY_MS[version]))
+      timers.push(window.setTimeout(close, logoIntroCloseAfterMs(version, reduced)))
     }
     if (reduced) {
       timers.push(window.setTimeout(start, 0))
     } else {
-      const srcs = [NEW_LOGO_ASSETS.gold, NEW_LOGO_ASSETS.curtain, NEW_LOGO_ASSETS.base, ...NEW_LOGO_ASSETS.birds]
+      const srcs = [NEW_LOGO_ASSETS.theatreLit, NEW_LOGO_ASSETS.stageDark, NEW_LOGO_ASSETS.gold, NEW_LOGO_ASSETS.curtain, NEW_LOGO_ASSETS.base, ...NEW_LOGO_ASSETS.birds]
       Promise.all(
         srcs.map(
           (src) =>

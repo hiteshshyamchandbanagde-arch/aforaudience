@@ -6,8 +6,8 @@ import { test, expect } from "./helpers/test";
  * terracotta curtains, three birds) ships behind ?newlogo=1, OFF by
  * default. Runs at 390 (mobile-chrome) and 1440 (chromium-desktop).
  * Unit side: scripts/new-logo-preview.test.ts. Read-only (the cookie is
- * per test context). No screenshot baselines: the artwork is temporary
- * until the traced vector replaces it.
+ * per test context). Screenshot baselines only for the intro's final
+ * frame (House lights down, Hitesh 12 Dec 2026), at 390 and 1440.
  *
  * Playwright sets navigator.webdriver, so the intro only plays here
  * because the URL carries intro=force.
@@ -64,6 +64,116 @@ test.describe("new-logo preview switch", () => {
     await page.goto("/events?newlogo=1&intro=force");
     await expect(page.locator('[data-testid="logo-intro"]')).toBeVisible();
     await expect(page.locator('[data-testid="logo-intro"]')).toHaveCount(0, { timeout: 6_000 });
+  });
+
+  // House lights down (Hitesh, 12 Dec 2026): the phone curtain intro is
+  // replaced by "spotlight"; desktop "open" plays the same sequence.
+  // Timing unit side: scripts/new-logo-preview.test.ts.
+  test("intro is House lights down: right version, no curtain panels, real logo layers + wordmark + tagline", async ({ page }) => {
+    await page.goto("/events?newlogo=1&intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    const phone = (page.viewportSize()?.width ?? 1440) < 760;
+    const stage = intro.locator("[data-logo-version]");
+    await expect(stage).toHaveAttribute("data-logo-version", phone ? "spotlight" : "open");
+    await expect(intro.locator('[data-logo-version="curtain"], [class*="drape"], [class*="valance"]')).toHaveCount(0);
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCount(1);
+    // The mark is built from the existing artwork files only.
+    for (const src of ["/brand/v2/curtain.webp", "/brand/v2/gold.webp", "/brand/v2/bird1.webp", "/brand/v2/bird2.webp", "/brand/v2/bird3.webp"]) {
+      await expect(intro.locator(`img[src="${src}"]`), src).toHaveCount(1);
+    }
+    await expect(intro.locator('[data-testid="logo-intro-wordmark"]')).toHaveAttribute("aria-label", "AforAudience");
+    await expect(intro.locator('[data-testid="logo-intro-tagline"]')).toHaveText("Where Art Finds Its Crowd");
+    // End state: wordmark and tagline faded in before the overlay fades out.
+    await expect(stage).toHaveClass(/play/);
+    await expect
+      .poll(() => intro.locator('[data-testid="logo-intro-tagline"]').evaluate((el) => getComputedStyle(el).opacity), { timeout: 4_000, intervals: [100] })
+      .toBe("1");
+    // Gone by about 3 s after play (fade included); 5 s is the hard limit.
+    await expect(intro).toHaveCount(0, { timeout: 5_000 });
+  });
+
+  // Gemini reference match (Hitesh, 12 Dec 16:31): lit theatre plate, then
+  // the dark stage with the lamp beam, gold ring, logo in full colour (no
+  // overlay on top), smaller wordmark: red A, gold "for", cream "Audience".
+  test("intro matches the Gemini reference: plates, ring, full-colour logo, wordmark colours", async ({ page }) => {
+    // Freeze the page's timers so the intro stays up while it is checked.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1_000));
+    await page.goto("/events?newlogo=1&intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("background-image", /intro-theatre-lit\.webp/);
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("background-image", /intro-stage-dark\.webp/);
+    const ring = intro.locator('[data-testid="logo-intro-ring"] circle');
+    await expect(ring).toHaveCount(1);
+    // Jump every animation to its end: house lights down, ring drawn.
+    await page.evaluate(() =>
+      document.getAnimations().forEach((a) => {
+        if (Number.isFinite(a.effect?.getComputedTiming().endTime as number)) a.finish();
+      }),
+    );
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("opacity", "1");
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("opacity", "0");
+    await expect(ring).toHaveCSS("stroke-dashoffset", "0px");
+    // Nothing light sits on top of the logo in the intro (it washed it out).
+    for (const cls of ["sheen", "shimmer"]) {
+      await expect(intro.locator(`[class*="${cls}"]`), cls).toHaveCSS("display", "none");
+    }
+    // Wordmark colours from the tokens.
+    const colours = await intro.locator('[data-testid="logo-intro-wordmark"] span').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+    const tok = await page.evaluate(() => {
+      const probe = document.createElement("i");
+      document.body.appendChild(probe);
+      const out = ["--afa-brand-mark", "--afa-amber", "--afa-cream"].map((v) => {
+        probe.style.color = `var(${v})`;
+        return getComputedStyle(probe).color;
+      });
+      probe.remove();
+      return out;
+    });
+    expect(colours[0], "A in brand red").toBe(tok[0]);
+    expect(colours.slice(1, 4), "for in gold").toEqual([tok[1], tok[1], tok[1]]);
+    expect(new Set(colours.slice(4)), "Audience in cream").toEqual(new Set([tok[2]]));
+    await expect(intro.locator('[data-testid="logo-intro-tagline"]')).toHaveCSS("color", tok[1]);
+    // Smaller wordmark than the first cut (was ~77% of a 390 phone).
+    const width = page.viewportSize()?.width ?? 1440;
+    const box = await intro.locator('[data-testid="logo-intro-wordmark"]').boundingBox();
+    expect(box && box.width / width, "wordmark width share").toBeLessThan(width < 760 ? 0.65 : 0.36);
+  });
+
+  test("intro final frame screenshot (logo exact, birds, lockup)", async ({ page }) => {
+    // Freeze the page's timers so the intro does not close before the
+    // screenshot; animations: "disabled" jumps the CSS to its final frame.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1_000));
+    await page.goto("/events?newlogo=1&intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // The dust is random: hide its canvas (it is frozen and empty anyway).
+    await intro.locator("canvas").evaluate((c) => ((c as HTMLElement).style.visibility = "hidden"));
+    // Local `next dev` only: its issues badge is not part of the intro.
+    await page.evaluate(() => document.querySelectorAll("nextjs-portal").forEach((el) => ((el as HTMLElement).style.display = "none")));
+    const width = page.viewportSize()?.width ?? 1440;
+    await expect(intro).toHaveScreenshot(`logo-intro-final-${width < 760 ? 390 : 1440}.png`, {
+      animations: "disabled",
+      maxDiffPixelRatio: 0.01,
+    });
+  });
+
+  test("reduced motion: finished lockup at once, then it closes by itself", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/events?newlogo=1&intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    await expect(intro.locator('[data-testid="logo-intro-tagline"]')).toHaveCSS("opacity", "1");
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("opacity", "0");
+    await expect(intro.locator('img[src="/brand/v2/bird1.webp"]').locator("..")).toHaveCSS("opacity", "1");
+    // Final frame: dark stage and the gold ring already drawn.
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("opacity", "1");
+    await expect(intro.locator('[data-testid="logo-intro-ring"] circle')).toHaveCSS("stroke-dashoffset", "0px");
+    await expect(intro).toHaveCount(0, { timeout: 3_000 });
   });
 
   test("?newlogo=0 turns it off again", async ({ page, context }) => {
