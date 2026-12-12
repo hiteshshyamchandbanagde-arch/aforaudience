@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 
 /**
@@ -255,7 +256,25 @@ test.describe("new-logo preview: header lockup", () => {
     return prev;
   }
 
-  test("ON: mark + plain wordmark, no tagline, header height unchanged", async ({ page, isMobile }) => {
+  // The wordmark's first "A" is its own span in --afa-brand-mark red.
+  async function expectRedA(header: Locator) {
+    const a = header.locator('[data-testid="brand-wordmark-a"]');
+    await expect(a).toHaveText("A");
+    await expect(a).toBeVisible();
+    expect(
+      await a.evaluate((el) => getComputedStyle(el).color),
+      "first A is --afa-brand-mark",
+    ).toBe(await a.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--afa-brand-mark)";
+      el.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }));
+  }
+
+  test("ON: mark + red-A wordmark, no tagline, header height unchanged", async ({ page, isMobile }) => {
     await page.goto("/?newlogo=0");
     const header = headerOf(page, isMobile);
     await expect(header).toBeVisible();
@@ -265,21 +284,8 @@ test.describe("new-logo preview: header lockup", () => {
     await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
     const wordmark = header.locator('[data-testid="brand-wordmark"]');
     await expect(wordmark).toHaveText("AforAudience");
-    // One plain span: no separately coloured first "A" inside it or beside it.
-    expect(await wordmark.locator("*").count(), "wordmark has no child elements").toBe(0);
-    const brandA = header.locator("a[href='/'] span").filter({ hasText: /^A$/ });
-    await expect(brandA).toHaveCount(0);
-    expect(
-      await wordmark.evaluate((el) => getComputedStyle(el).color),
-      "wordmark is --afa-text-primary",
-    ).toBe(await wordmark.evaluate((el) => {
-      const probe = document.createElement("span");
-      probe.style.color = "var(--afa-text-primary)";
-      el.appendChild(probe);
-      const c = getComputedStyle(probe).color;
-      probe.remove();
-      return c;
-    }));
+    // Red first "A" back (Hitesh, 12 Dec: "miss the red A"), same as OFF.
+    await expectRedA(header);
     await expect(header.getByText("Where Art Finds Its Crowd")).toHaveCount(0);
 
     // Larger mark: 2.1em of the wordmark's font size (15px phone, 22px desktop).
@@ -295,8 +301,8 @@ test.describe("new-logo preview: header lockup", () => {
     const header = headerOf(page, isMobile);
     await expect(header).toBeVisible();
     await expect(header.locator(mark)).toHaveCount(0);
-    await expect(header.locator('[data-testid="brand-wordmark"]')).toHaveCount(0);
-    await expect(header.locator("a[href='/'] span").filter({ hasText: /^A$/ }).first()).toBeVisible();
+    await expect(header.locator('[data-testid="brand-wordmark"]')).toHaveText("AforAudience");
+    await expectRedA(header);
     if (!isMobile) await expect(header.getByText("Where Art Finds Its Crowd")).toBeVisible();
   });
 
