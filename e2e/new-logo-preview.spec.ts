@@ -93,6 +93,55 @@ test.describe("new-logo preview switch", () => {
     await expect(intro).toHaveCount(0, { timeout: 5_000 });
   });
 
+  // Gemini reference match (Hitesh, 12 Dec 16:31): lit theatre plate, then
+  // the dark stage with the lamp beam, gold ring, logo in full colour (no
+  // overlay on top), smaller wordmark: red A, gold "for", cream "Audience".
+  test("intro matches the Gemini reference: plates, ring, full-colour logo, wordmark colours", async ({ page }) => {
+    // Freeze the page's timers so the intro stays up while it is checked.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1_000));
+    await page.goto("/events?newlogo=1&intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("background-image", /intro-theatre-lit\.webp/);
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("background-image", /intro-stage-dark\.webp/);
+    const ring = intro.locator('[data-testid="logo-intro-ring"] circle');
+    await expect(ring).toHaveCount(1);
+    // Jump every animation to its end: house lights down, ring drawn.
+    await page.evaluate(() =>
+      document.getAnimations().forEach((a) => {
+        if (Number.isFinite(a.effect?.getComputedTiming().endTime as number)) a.finish();
+      }),
+    );
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("opacity", "1");
+    await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("opacity", "0");
+    await expect(ring).toHaveCSS("stroke-dashoffset", "0px");
+    // Nothing light sits on top of the logo in the intro (it washed it out).
+    for (const cls of ["sheen", "shimmer"]) {
+      await expect(intro.locator(`[class*="${cls}"]`), cls).toHaveCSS("display", "none");
+    }
+    // Wordmark colours from the tokens.
+    const colours = await intro.locator('[data-testid="logo-intro-wordmark"] span').evaluateAll((els) => els.map((e) => getComputedStyle(e).color));
+    const tok = await page.evaluate(() => {
+      const probe = document.createElement("i");
+      document.body.appendChild(probe);
+      const out = ["--afa-brand-mark", "--afa-amber", "--afa-cream"].map((v) => {
+        probe.style.color = `var(${v})`;
+        return getComputedStyle(probe).color;
+      });
+      probe.remove();
+      return out;
+    });
+    expect(colours[0], "A in brand red").toBe(tok[0]);
+    expect(colours.slice(1, 4), "for in gold").toEqual([tok[1], tok[1], tok[1]]);
+    expect(new Set(colours.slice(4)), "Audience in cream").toEqual(new Set([tok[2]]));
+    await expect(intro.locator('[data-testid="logo-intro-tagline"]')).toHaveCSS("color", tok[1]);
+    // Smaller wordmark than the first cut (was ~77% of a 390 phone).
+    const width = page.viewportSize()?.width ?? 1440;
+    const box = await intro.locator('[data-testid="logo-intro-wordmark"]').boundingBox();
+    expect(box && box.width / width, "wordmark width share").toBeLessThan(width < 760 ? 0.65 : 0.36);
+  });
+
   test("intro final frame screenshot (logo exact, birds, lockup)", async ({ page }) => {
     // Freeze the page's timers so the intro does not close before the
     // screenshot; animations: "disabled" jumps the CSS to its final frame.
@@ -121,6 +170,9 @@ test.describe("new-logo preview switch", () => {
     await expect(intro.locator('[data-testid="logo-intro-tagline"]')).toHaveCSS("opacity", "1");
     await expect(intro.locator('[data-testid="logo-intro-haze"]')).toHaveCSS("opacity", "0");
     await expect(intro.locator('img[src="/brand/v2/bird1.webp"]').locator("..")).toHaveCSS("opacity", "1");
+    // Final frame: dark stage and the gold ring already drawn.
+    await expect(intro.locator('[data-testid="logo-intro-stage"]')).toHaveCSS("opacity", "1");
+    await expect(intro.locator('[data-testid="logo-intro-ring"] circle')).toHaveCSS("stroke-dashoffset", "0px");
     await expect(intro).toHaveCount(0, { timeout: 3_000 });
   });
 
