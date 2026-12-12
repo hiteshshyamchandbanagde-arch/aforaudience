@@ -11,6 +11,8 @@ import Button from "@/components/ui/Button"
 import { useLocale } from "@/lib/i18n/translate"
 import { LOCALES } from "@/lib/i18n/locales"
 import NewLogoMark from "@/components/brand/NewLogoMark"
+import BrandWordmark from "@/components/brand/BrandWordmark"
+import { useNewLogo } from "@/components/brand/NewLogoProvider"
 
 type NavLinkKey = "events" | "artists" | "venues" | "wall-of-fame"
 
@@ -71,6 +73,7 @@ function initials(name: string) {
 export default function HomeHeader() {
   const { data: session, status } = useSession()
   const { locale, setLocale, t } = useLocale()
+  const newLogoOn = useNewLogo()
   const user = session?.user as { name?: string | null; displayName?: string | null; email?: string | null; role?: string } | undefined
   const dashboardLink = user ? getDashboardLink(user.role) : null
 
@@ -153,13 +156,15 @@ export default function HomeHeader() {
       <div style={{ maxWidth: "1400px", margin: "0 auto", display: "flex", alignItems: "center", gap: "var(--afa-space-6)", padding: "var(--afa-space-5) var(--afa-space-6)" }}>
         <Link href="/" style={{ display: "flex", alignItems: "baseline", gap: "var(--afa-space-2)", textDecoration: "none", flexShrink: 0 }}>
           <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-subheading)", fontWeight: 700, color: "var(--afa-text-primary)" }}>
-            <NewLogoMark />
-            <span style={{ color: "var(--afa-brand-mark)" }}>A</span>forAudience
+            <NewLogoMark spot="header" />
+            <BrandWordmark />
           </span>
           <EnvBadge />
-          <span className="home-header-desktop" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-caption)", letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--afa-amber)" }}>
+          {/* Header lockup (Hitesh, 12 Dec): with the new-logo preview ON the
+              tagline leaves the header (it stays on the hero/intro/about). */}
+          {!newLogoOn && <span className="home-header-desktop" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-caption)", letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--afa-amber)" }}>
             Where Art Finds Its Crowd
-          </span>
+          </span>}
         </Link>
 
         <nav className="home-header-desktop" style={{ gap: "var(--afa-space-28px)", alignItems: "center" }}>

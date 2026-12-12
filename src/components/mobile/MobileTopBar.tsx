@@ -14,6 +14,7 @@ import { TopBarSearchIcon, TopBarGlobeIcon } from '@/components/icons/MobileTopB
 import Button from '@/components/ui/Button'
 import { MOBILE_SEARCH_EVENT, MOBILE_SEARCH_OPEN_FILTERS_EVENT, MOBILE_SEARCH_SYNC_EVENT } from '@/lib/app-events'
 import NewLogoMark from '@/components/brand/NewLogoMark'
+import BrandWordmark from '@/components/brand/BrandWordmark'
 
 // Mobile Nav v3, Phase A (GEN-2609-019) - global mobile top bar, ported
 // from the Figma Make "AFA Mobile App v3" export's TopBar.tsx (structure,
@@ -153,8 +154,8 @@ export default function MobileTopBar() {
       <div style={{ flexShrink: 0, lineHeight: 1 }}>
         <Link href="/" style={{ display: 'block', textDecoration: 'none' }}>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', display: 'block', whiteSpace: 'nowrap' }}>
-            <NewLogoMark />
-            <span style={{ color: 'var(--afa-brand-mark)' }}>A</span>forAudience
+            <NewLogoMark spot="header" />
+            <BrandWordmark collapseOnNarrow />
           </span>
         </Link>
         <LocationChip variant="topbar" />
