@@ -109,14 +109,16 @@ test('intro: webdriver guard, unless intro=force', () => {
   assert.equal(shouldShowLogoIntro({ on: false, seenThisSession: false, webdriver: true, search: '?intro=force' }), false)
 })
 
-test('round 2: header mark ~23% larger (1.6em) without growing the line box', () => {
+test('round 2: mark is 1.6em (header spot 2.1em, #811) without growing the line box', () => {
   const src = readFileSync('src/components/brand/NewLogoMark.tsx', 'utf8')
-  assert.ok(src.includes('height: "1.6em"'), 'mark must be 1.6em tall (was 1.3em)')
-  assert.ok(!src.includes('height: "1.3em"'))
-  // -0.15em top and bottom keep the margin box at the old 1.3em, so the
-  // header height and the wordmark baseline do not move.
-  assert.ok(src.includes('marginBlock: "-0.15em"'), 'negative block margin keeps the header height')
-  assert.ok(src.includes('verticalAlign: "-0.3em"'))
+  // Non-header spots keep 1.6em; spot="header" uses 2.1em (#811 header lockup).
+  assert.ok(src.includes('height: header ? "2.1em" : "1.6em"'), 'header 2.1em, other spots 1.6em')
+  assert.ok(!src.includes('"1.3em"'), 'the old 1.3em size never comes back')
+  // Negative block margins keep the margin box small, so the header height
+  // and the wordmark baseline do not move: -0.15em normally, -0.4em in the header.
+  assert.ok(src.includes('marginBlock: header ? "-0.4em" : "-0.15em"'), 'negative block margin keeps the header height')
+  assert.ok(src.includes('verticalAlign: "-0.3em"'), 'both spots keep verticalAlign -0.3em')
+  assert.ok(!/verticalAlign:\s*header/.test(src), 'verticalAlign is not split per spot')
 })
 
 test('round 2: browser-icon path -> v2 file mapping', () => {
@@ -154,9 +156,9 @@ test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, a
 
 test('round 2: every in-app wordmark carries the v2 mark (renders nothing when OFF)', () => {
   const spots: Array<[string, string, number]> = [
-    ['src/components/SiteNav.tsx', '<NewLogoMark />', 1],
-    ['src/components/HomeHeader.tsx', '<NewLogoMark />', 1],
-    ['src/components/mobile/MobileTopBar.tsx', '<NewLogoMark />', 1],
+    ['src/components/SiteNav.tsx', '<NewLogoMark spot="header" />', 1],
+    ['src/components/HomeHeader.tsx', '<NewLogoMark spot="header" />', 1],
+    ['src/components/mobile/MobileTopBar.tsx', '<NewLogoMark spot="header" />', 1],
     ['src/app/HomePageClient.tsx', '<NewLogoMark spot="footer" />', 1],
     ['src/app/(auth)/login/page.tsx', '<NewLogoMark spot="login" />', 1],
     ['src/app/(auth)/register/RegisterForm.tsx', '<NewLogoMark spot="register" />', 2],
@@ -170,9 +172,13 @@ test('round 2: every in-app wordmark carries the v2 mark (renders nothing when O
   for (const [file, tag, n] of spots) {
     const src = readFileSync(file, 'utf8')
     assert.equal(src.split(tag).length - 1, n, `${file}: ${tag} x${n}`)
-    // one mark per wordmark in that file
-    assert.equal(src.split('A</span>forAudience').length - 1, n, `${file}: wordmark count`)
+    // one mark per wordmark in that file; the three headers render the
+    // wordmark through <BrandWordmark> since #811 (header lockup).
+    const wordmark = tag.includes('spot="header"') ? '<BrandWordmark' : 'A</span>forAudience'
+    assert.equal(src.split(wordmark).length - 1, n, `${file}: wordmark count`)
   }
+  const bw = readFileSync('src/components/brand/BrandWordmark.tsx', 'utf8')
+  assert.equal(bw.split('A</span>forAudience').length - 1, 1, 'BrandWordmark renders the wordmark once')
   // Not now (final traced files, ~5 Jan): posters keep the current mark.
   assert.ok(!readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8').includes('NewLogo'))
 })
