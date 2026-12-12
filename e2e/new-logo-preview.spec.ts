@@ -330,11 +330,27 @@ test.describe("new-logo preview: header lockup", () => {
     const m = header.locator(`${mark}[data-spot="header"]`);
     await expect(m).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
+    const w = header.locator('[data-testid="brand-wordmark"]');
+    // The lockup moves 1.5 px down about 1 s after load at 1440 (the right
+    // side controls settle): take the clip only once two reads 500 ms
+    // apart agree, or the shot lands at a sub-pixel offset from the baseline.
+    let prev = "";
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify([await m.boundingBox(), await w.boundingBox()]);
+        const same = now === prev;
+        prev = now;
+        return same;
+      }, { intervals: [500], message: "lockup position settles" })
+      .toBe(true);
     const mb = (await m.boundingBox())!;
-    const wb = (await header.locator('[data-testid="brand-wordmark"]').boundingBox())!;
+    const wb = (await w.boundingBox())!;
     const x = Math.floor(Math.min(mb.x, wb.x)) - 4;
     const y = Math.floor(Math.min(mb.y, wb.y)) - 4;
     const clip = { x, y, width: Math.ceil(Math.max(mb.x + mb.width, wb.x + wb.width)) + 4 - x, height: Math.ceil(Math.max(mb.y + mb.height, wb.y + wb.height)) + 4 - y };
-    await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, maxDiffPixelRatio: 0.02 });
+    // At 390 the mark's overhang reaches the location chip's row ("…" while
+    // it loads, then "Set location ▾"): city-dependent, so it is masked.
+    const chip = header.getByRole("button", { name: /▾|…/ });
+    await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, mask: [chip], maxDiffPixelRatio: 0.02 });
   });
 });
