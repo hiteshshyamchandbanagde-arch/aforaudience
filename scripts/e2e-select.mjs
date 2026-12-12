@@ -7,7 +7,8 @@
 //
 // Rules, in order: any file in tier2 (glob, or keyword on src/ + prisma/ paths) -> 2; any file matched by
 // nothing -> 2 (fail safe); all files tier0 -> 0; else 1.
-// Labels: `e2e:full` -> 2; `e2e:skip` -> 0 only if added by HITESH, else ignored.
+// Labels: `e2e:full` -> 2; `e2e:skip` -> 0 only if added by HITESH, else ignored;
+// `e2e:preview-only` (HITESH only) -> a computed 2 becomes 1, never lowers 1/0, `e2e:full` wins.
 //
 // CLI:  node scripts/e2e-select.mjs [--base origin/qa] [--head HEAD] [--files a b ...]
 //       env PR_NUMBER + GITHUB_REPOSITORY + GITHUB_TOKEN -> reads the PR's labels.
@@ -21,6 +22,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const HITESH = "hiteshshyamchandbanagde-arch";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_MAP_PATH = join(ROOT, "e2e/impact-map.json");
+// e2e:preview-only (Hitesh, 12 Dec 2026): brand / new-logo / header changes always run these specs.
+export const BRAND_PATHS = ["src/components/brand/**", "src/lib/new-logo-preview.ts", "src/components/**/{HomeHeader,SiteNav,MobileTopBar}.tsx"];
+export const BRAND_SPECS = ["e2e/new-logo-preview.spec.ts", "e2e/brand-logo.spec.ts"];
 
 /** Glob -> RegExp. Supports **, *, ?, {a,b}; everything else is literal (so "(public)" works). */
 export function globToRegExp(glob) {
@@ -126,6 +130,20 @@ export function classify(changed, map, opts = {}) {
       else reason.push(`label e2e:skip ignored: added by ${skip.map((l) => l.actor ?? "unknown").join(", ")}, not ${HITESH}`);
     }
   }
+  // e2e:preview-only: every behaviour change is behind a preview flag (e.g. ?newlogo=1), flag-OFF unchanged.
+  // Only lowers a computed tier 2 (never 1/0) and never beats e2e:full (checked above). A qa->main release
+  // never reaches here: e2e-preview.yml forces tier 2 for base main before calling this script - keep it so.
+  let previewOnly = false;
+  const preview = labels.filter((l) => l.name === "e2e:preview-only");
+  if (preview.length && !names.has("e2e:full")) {
+    if (!preview.some((l) => l.actor === HITESH)) {
+      reason.push(`label e2e:preview-only ignored: added by ${preview.map((l) => l.actor ?? "unknown").join(", ")}, not ${HITESH}`);
+    } else if (tier === 2) {
+      tier = 1;
+      previewOnly = true;
+      reason.push(`label e2e:preview-only by ${HITESH}: tier2 -> tier1 (change is behind a preview flag)`);
+    }
+  }
 
   const specs = new Set();
   const smokeSpecs = new Set();
@@ -133,6 +151,7 @@ export function classify(changed, map, opts = {}) {
   if (tier === 1) {
     for (const g of specGlobs) for (const f of expandGlob(g, repoFiles)) specs.add(f);
     for (const s of selfSpecs) if (repoFiles.includes(s)) specs.add(s);
+    if (previewOnly && changed.some((f) => matchList(f, BRAND_PATHS))) for (const s of BRAND_SPECS) specs.add(s);
     for (const s of map.smoke ?? []) smokeSpecs.add(s.spec);
     smokeGrep = (map.smoke ?? []).map((s) => s.grep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   }
