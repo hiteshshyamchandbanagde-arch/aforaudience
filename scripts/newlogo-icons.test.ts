@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
+import { NEW_LOGO_NEWMARK_ICONS, newmarkIconFor } from '../src/lib/new-logo-preview'
 
 const ROOT = join(__dirname, '..')
 const DIR = join(ROOT, 'public', 'brand', 'newmark')
@@ -184,6 +185,45 @@ test('current default icons are unchanged (new logo is preview-only)', () => {
     const got = createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex')
     assert.equal(got, sha, `${file} changed`)
   }
+})
+
+test('newmarkIconFor maps every browser-icon link to a newmark file', () => {
+  assert.equal(newmarkIconFor('/favicon.ico?favicon.0b3bf435.ico', '48x48'), '/brand/newmark/favicon.ico')
+  assert.equal(newmarkIconFor('/favicon-16x16.png', '16x16'), '/brand/newmark/favicon-16.png')
+  assert.equal(newmarkIconFor('/favicon-32x32.png', '32x32'), '/brand/newmark/favicon-32.png')
+  assert.equal(newmarkIconFor('/icon-192x192.png', '192x192'), '/brand/newmark/icon-192.png')
+  assert.equal(newmarkIconFor('/icon-512x512.png', '512x512'), '/brand/newmark/icon-512.png')
+  assert.equal(newmarkIconFor('/icon.svg?icon.abc.svg', 'any'), '/brand/newmark/favicon-32.png')
+  assert.equal(newmarkIconFor('/x.png', null), '/brand/newmark/favicon-32.png')
+})
+
+test('every NEW_LOGO_NEWMARK_ICONS path is a generated file', () => {
+  for (const url of Object.values(NEW_LOGO_NEWMARK_ICONS)) {
+    assert.ok(url.startsWith('/brand/newmark/'), url)
+    assert.ok(existsSync(join(ROOT, 'public', url)), `missing public${url}`)
+  }
+})
+
+test('layout swaps icon links client-side, only with the preview ON', () => {
+  const src = readFileSync(join(ROOT, 'src', 'app', 'layout.tsx'), 'utf8')
+  const i = src.indexOf('id="afa-logo-cover"')
+  assert.ok(i > 0, 'new-logo cover script present')
+  const script = src.slice(i, src.indexOf('</script>', i))
+  const off = script.indexOf('if(!on)return;')
+  const swap = script.indexOf('${JSON.stringify(NEW_LOGO_NEWMARK_ICONS)}')
+  assert.ok(off > 0 && swap > off, 'icon swap runs after the OFF early-return')
+  assert.ok(script.includes(`link[rel~="icon"],link[rel="apple-touch-icon"]`), 'targets icon + apple-touch links')
+  assert.ok(script.includes("addEventListener('DOMContentLoaded',S)"), 're-runs at DOMContentLoaded')
+  // Same mapping order as newmarkIconFor.
+  const order = ['I.appleTouch', 'I.faviconIco', "'16x16'", "'192x192'", "'512x512'", 'I.favicon32']
+  let last = -1
+  for (const k of order) {
+    const at = script.indexOf(k, last + 1)
+    assert.ok(at > last, `${k} in mapping order`)
+    last = at
+  }
+  // The root layout must not read cookies on the server (stays static).
+  assert.ok(!/from ["']next\/headers["']/.test(src), 'layout does not import next/headers')
 })
 
 console.log(`\n${passed} passed`)
