@@ -228,3 +228,90 @@ test.describe("new-logo preview switch", () => {
     }
   });
 });
+
+// Header lockup clean-up (Hitesh, 12 Dec): with the preview ON the header
+// shows the arch mark (2.1em) + a plain one-colour "AforAudience" (no red
+// first "A", which read as "A AforAudience"), no tagline, same header
+// height. Preview OFF is unchanged. Home header: HomeHeader at 1440,
+// MobileTopBar below 1024 px.
+test.describe("new-logo preview: header lockup", () => {
+  const headerOf = (page: import("@playwright/test").Page, isMobile: boolean) =>
+    page.locator(isMobile ? "[data-afa-top-bar]" : "header.home-header-root").first();
+
+  async function headerHeight(page: import("@playwright/test").Page, isMobile: boolean) {
+    const box = await headerOf(page, isMobile).boundingBox();
+    expect(box, "home header is on screen").toBeTruthy();
+    return box!.height;
+  }
+
+  test("ON: mark + plain wordmark, no tagline, header height unchanged", async ({ page, isMobile }) => {
+    await page.goto("/?newlogo=0");
+    const header = headerOf(page, isMobile);
+    await expect(header).toBeVisible();
+    const offHeight = await headerHeight(page, isMobile);
+
+    await page.goto("/?newlogo=1");
+    await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
+    const wordmark = header.locator('[data-testid="brand-wordmark"]');
+    await expect(wordmark).toHaveText("AforAudience");
+    // One plain span: no separately coloured first "A" inside it or beside it.
+    expect(await wordmark.locator("*").count(), "wordmark has no child elements").toBe(0);
+    const brandA = header.locator("a[href='/'] span").filter({ hasText: /^A$/ });
+    await expect(brandA).toHaveCount(0);
+    expect(
+      await wordmark.evaluate((el) => getComputedStyle(el).color),
+      "wordmark is --afa-text-primary",
+    ).toBe(await wordmark.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--afa-text-primary)";
+      el.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }));
+    await expect(header.getByText("Where Art Finds Its Crowd")).toHaveCount(0);
+
+    // Larger mark: 2.1em of the wordmark's font size (15px phone, 22px desktop).
+    const markBox = await header.locator(`${mark}[data-spot="header"]`).boundingBox();
+    expect(markBox!.height, "mark is about 2.1em tall").toBeGreaterThan(isMobile ? 29 : 43);
+    expect(markBox!.height, "mark stays within the 96 px file's 2x range").toBeLessThanOrEqual(48);
+
+    expect(Math.abs((await headerHeight(page, isMobile)) - offHeight), "header height ON vs OFF").toBeLessThanOrEqual(1);
+  });
+
+  test("OFF: header unchanged (red first A, tagline at 1440, no v2 mark)", async ({ page, isMobile }) => {
+    await page.goto("/");
+    const header = headerOf(page, isMobile);
+    await expect(header).toBeVisible();
+    await expect(header.locator(mark)).toHaveCount(0);
+    await expect(header.locator('[data-testid="brand-wordmark"]')).toHaveCount(0);
+    await expect(header.locator("a[href='/'] span").filter({ hasText: /^A$/ }).first()).toBeVisible();
+    if (!isMobile) await expect(header.getByText("Where Art Finds Its Crowd")).toBeVisible();
+  });
+
+  // Both projects: at 320 px the phone top bar is the header in each.
+  test("ON, phone under 360 px: mark only, wordmark kept for screen readers", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/?newlogo=1");
+    const header = headerOf(page, true);
+    await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
+    const wordmark = header.locator('[data-testid="brand-wordmark"]');
+    await expect(wordmark).toHaveText("AforAudience");
+    const w = await wordmark.boundingBox();
+    expect(w ? w.width : 0, "wordmark visually hidden").toBeLessThanOrEqual(1);
+    await expect(header.getByRole("link", { name: "AforAudience" }).first()).toBeAttached();
+  });
+
+  // Baselines: the header lockup is the thing Hitesh judged by eye, so a
+  // pixel check guards it. Only the logo link is shot (no session- or
+  // city-dependent controls, no env badge), to keep it stable.
+  test("ON: header lockup screenshot", async ({ page, isMobile }) => {
+    await page.goto("/?newlogo=1");
+    const header = headerOf(page, isMobile);
+    // The lockup span (mark + wordmark), without the QA env badge.
+    const logo = header.locator("a[href='/'] > span").first();
+    await expect(logo.locator(mark)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(logo).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { maxDiffPixelRatio: 0.02 });
+  });
+});
