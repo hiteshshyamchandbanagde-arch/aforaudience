@@ -191,6 +191,50 @@ test('label e2e:approved is reported for the tier-2 gate', () => {
   assert.equal(pick(['prisma/schema.prisma']).approved, false)
 })
 
+// Label e2e:preview-only (Hitesh, 12 Dec 2026): change hidden behind a preview flag -> tier 2 becomes tier 1.
+const previewOnly = (actor: string = HITESH): Label => ({ name: 'e2e:preview-only', actor })
+const brandSpecs = ['e2e/brand-logo.spec.ts', 'e2e/new-logo-preview.spec.ts']
+
+test('label e2e:preview-only by Hitesh: tier 2 -> tier 1 (touched areas + smoke), reason says so', () => {
+  const r = pick(['src/lib/x.ts'], [previewOnly()])
+  assert.equal(r.tier, 1)
+  assert.deepEqual(r.smokeSpecs, smokeSpecs)
+  assert.ok(r.reason.includes(`label e2e:preview-only by ${HITESH}: tier2 -> tier1 (change is behind a preview flag)`))
+  // a tier-2 mix keeps the tier-1 area specs it touched
+  const m = pick(['src/app/dashboard/organiser/sales/page.tsx', 'src/app/api/events/route.ts'], [previewOnly()])
+  assert.equal(m.tier, 1)
+  assert.ok(organiserSpecs.every((f) => m.specs.includes(f)))
+})
+
+test('label e2e:preview-only by someone else -> ignored, and the reason says so', () => {
+  const r = pick(['src/lib/x.ts'], [previewOnly('claude[bot]')])
+  assert.equal(r.tier, 2)
+  assert.ok(r.reason.some((l: string) => /e2e:preview-only ignored: added by claude\[bot\]/.test(l)))
+})
+
+test('label e2e:full beats e2e:preview-only -> tier 2', () => {
+  assert.equal(pick(['src/lib/x.ts'], [previewOnly(), { name: 'e2e:full', actor: HITESH }]).tier, 2)
+  assert.equal(pick(['docs/a.md'], [{ name: 'e2e:full', actor: HITESH }, previewOnly()]).tier, 2)
+})
+
+test('label e2e:preview-only never lowers tier 1 or tier 0', () => {
+  const one = pick(['src/app/dashboard/organiser/sales/page.tsx'], [previewOnly()])
+  assert.equal(one.tier, 1)
+  assert.deepEqual(one.specs, [...new Set(organiserSpecs)].sort())
+  assert.equal(pick(['docs/a.md'], [previewOnly()]).tier, 0)
+})
+
+test('label e2e:preview-only + brand / new-logo / header files -> brand specs added', () => {
+  for (const f of ['src/components/brand/NewLogoMark.tsx', 'src/lib/new-logo-preview.ts', 'src/components/HomeHeader.tsx',
+    'src/components/SiteNav.tsx', 'src/components/mobile/MobileTopBar.tsx']) {
+    const r = pick([f], [previewOnly()])
+    assert.equal(r.tier, 1, f)
+    assert.ok(brandSpecs.every((s) => r.specs.includes(s)), f)
+  }
+  // no brand file -> no brand specs forced in
+  assert.ok(!pick(['src/lib/x.ts'], [previewOnly()]).specs.includes('e2e/new-logo-preview.spec.ts'))
+})
+
 test('map integrity: every area spec glob matches at least one existing spec file', () => {
   for (const a of map.areas) for (const g of a.specs) {
     assert.ok(expandGlob(g, repoFiles).some((f: string) => f.endsWith('.spec.ts')), `${a.name}: ${g} matches no spec`)
