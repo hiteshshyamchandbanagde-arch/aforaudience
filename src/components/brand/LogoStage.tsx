@@ -32,11 +32,12 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
 }
 
-// Dust in the beam: half the particles and half the opacity of the first
-// cut (Hitesh, 12 Dec: the logo is the hero). Fades in with the beam (0.9 s).
-const DUST_COUNT = 23
-const DUST_ALPHA = 0.5
-const DUST_FADE_IN_S = 0.9
+// Dust in the beam, matched to the Gemini reference (12 Dec): few, small,
+// slow gold specks, inside the narrow lamp beam only. Fades in as the
+// house lights go down (0.6 s).
+const DUST_COUNT = 14
+const DUST_ALPHA = 0.55
+const DUST_FADE_IN_S = 0.6
 
 /** Dust in the spotlight: a canvas loop that pauses while the tab is hidden and stops on unmount. */
 function useDust(ref: React.RefObject<HTMLCanvasElement | null>, active: boolean, beamX: number) {
@@ -49,8 +50,8 @@ function useDust(ref: React.RefObject<HTMLCanvasElement | null>, active: boolean
     const ps = Array.from({ length: DUST_COUNT }, () => ({
       u: Math.random(),
       v: Math.random(),
-      r: 0.4 + Math.random() * 1.4,
-      sp: 0.012 + Math.random() * 0.03,
+      r: 0.3 + Math.random() * 0.8,
+      sp: 0.008 + Math.random() * 0.016,
       ph: Math.random() * 6.28,
     }))
     const t0 = performance.now()
@@ -80,8 +81,10 @@ function useDust(ref: React.RefObject<HTMLCanvasElement | null>, active: boolean
               p.v = 1
               p.u = Math.random()
             }
-            const spread = 0.12 + p.v * 0.28
-            const cx = (w * beamX) / 100 + (p.u - 0.5) * 2 * spread * w * (w > h ? 0.5 : 1) + Math.sin(p.ph) * 4
+            // The beam is ~2.5% of the height wide at the lamp and ~22% at the
+            // floor (half-widths, in units of the stage height).
+            const spread = (0.012 + p.v * 0.1) * h
+            const cx = (w * beamX) / 100 + (p.u - 0.5) * 2 * spread + Math.sin(p.ph) * 2
             const cy = p.v * h
             x.globalAlpha = DUST_ALPHA * fadeIn * (0.25 + 0.45 * Math.sin(p.ph * 0.7) ** 2) * (1 - p.v * 0.4)
             x.beginPath()
@@ -150,14 +153,22 @@ export default function LogoStage({
   const vars = {
     "--bx": `${beamX}%`,
     "--afa-logo-base": `url(${NEW_LOGO_ASSETS.base})`,
+    "--afa-intro-lit": `url(${NEW_LOGO_ASSETS.theatreLit})`,
+    "--afa-intro-dark": `url(${NEW_LOGO_ASSETS.stageDark})`,
     ...style,
   } as CSSProperties
   const glowVars = (side ? { "--gx": "34%", "--gy": "50%" } : { "--gy": "36%" }) as unknown as CSSProperties
 
   return (
     <div className={cls} style={vars} data-logo-version={version}>
-      {version !== "loader" && <div className={s.haze} data-testid="logo-intro-haze" />}
-      <div className={s.beam} />
+      {version !== "loader" && (
+        <>
+          {/* Lit theatre (0-0.6 s), then the dark stage with the lamp and its narrow beam. */}
+          <div className={s.haze} data-testid="logo-intro-haze" />
+          <div className={s.dark} data-testid="logo-intro-stage" />
+          <div className={s.seats} />
+        </>
+      )}
       <div className={s.glow} style={glowVars} />
       {dust && <canvas ref={canvas} className={s.dust} />}
       <div className={s.lock}>
@@ -166,6 +177,12 @@ export default function LogoStage({
           <img className={s.cur} src={NEW_LOGO_ASSETS.curtain} alt="" />
           {/* eslint-disable-next-line @next/next/no-img-element -- layered animation artwork, temporary preview files */}
           <img className={s.gold} src={NEW_LOGO_ASSETS.gold} alt="" />
+          {version !== "loader" && (
+            // Thin gold ring, intro only (decorative; the mark itself is untouched).
+            <svg className={s.ring} viewBox="0 0 100 100" aria-hidden="true" data-testid="logo-intro-ring">
+              <circle cx="50" cy="50" r="49" pathLength="100" />
+            </svg>
+          )}
           <div className={s.sheen} />
           <div className={s.shimmer} />
           {NEW_LOGO_ASSETS.birds.map((src, i) => (
@@ -174,13 +191,18 @@ export default function LogoStage({
               <img src={src} alt="" />
             </div>
           ))}
+          {version !== "loader" &&
+            // Extra birds that fly off up-right at the end (reference frame-6).
+            [0, 2].map((i) => (
+              <div key={i} className={`${s.fly} ${i ? s.fly2 : s.fly1}`} style={{ backgroundImage: `url(${NEW_LOGO_ASSETS.birds[i]})` }} />
+            ))}
         </div>
         <div className={s.words}>
           {version !== "loader" && (
             <>
               <div className={s.name} aria-label={WORD} role="img" data-testid="logo-intro-wordmark">
                 {[...WORD].map((ch, i) => (
-                  <span key={i} className={i === 0 ? s.t : undefined} style={{ "--i": i } as CSSProperties} aria-hidden="true">
+                  <span key={i} className={i === 0 ? s.t : i < 4 ? s.f : undefined} style={{ "--i": i } as CSSProperties} aria-hidden="true">
                     {ch}
                   </span>
                 ))}

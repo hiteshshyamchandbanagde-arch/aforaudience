@@ -4,7 +4,8 @@
 // (?newlogo=1), once per browser session, on the first page load.
 //   Phone (< 760 px): "spotlight" (House lights down), stacked lockup.
 //   Desktop:          "open", the same sequence, side-by-side lockup.
-// Haze -> house lights down -> beam -> logo -> birds + wordmark/tagline
+// Lit theatre -> house lights down (lamp beam) -> gold outline -> colour +
+// ring -> wordmark/tagline -> birds lift off (Gemini reference, 12 Dec)
 // (LOGO_INTRO_SEQUENCE_MS), then fades out (~0.4 s) by ~3 s. Skip button (44 px), Esc and a tap
 // anywhere also skip. Body scroll is locked while it shows and focus is
 // returned after. Reduced motion: the finished lockup for ~1 s, then the
@@ -125,7 +126,7 @@ export default function LogoIntro() {
     if (reduced) {
       timers.push(window.setTimeout(start, 0))
     } else {
-      const srcs = [NEW_LOGO_ASSETS.gold, NEW_LOGO_ASSETS.curtain, NEW_LOGO_ASSETS.base, ...NEW_LOGO_ASSETS.birds]
+      const srcs = [NEW_LOGO_ASSETS.theatreLit, NEW_LOGO_ASSETS.stageDark, NEW_LOGO_ASSETS.gold, NEW_LOGO_ASSETS.curtain, NEW_LOGO_ASSETS.base, ...NEW_LOGO_ASSETS.birds]
       Promise.all(
         srcs.map(
           (src) =>
