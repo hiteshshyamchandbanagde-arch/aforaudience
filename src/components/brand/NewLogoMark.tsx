@@ -11,6 +11,13 @@
 // margin box exactly where the 1.3em mark's was (-0.3em..1.0em around the
 // baseline), so the line box and the header height don't change: the
 // extra 0.15em overhangs above and below.
+//
+// Header lockup (Hitesh, 12 Dec): in headers (spot="header") the mark is
+// 2.1em so the birds and curtains read. marginBlock -0.4em keeps the same
+// 1.3em margin box (-0.3em..1.0em around the baseline), so the header
+// height still doesn't change: the extra 0.4em overhangs above and below.
+// Largest header font is 22px -> ~46 CSS px, so the 96 px file stays crisp
+// at 2x.
 
 import { useNewLogo } from "@/components/brand/NewLogoProvider"
 import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"
@@ -20,6 +27,7 @@ import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"
 export default function NewLogoMark({ spot }: { spot?: string } = {}) {
   const on = useNewLogo()
   if (!on) return null
+  const header = spot === "header"
   return (
     // eslint-disable-next-line @next/next/no-img-element -- temporary preview artwork, 96 px file, no optimisation needed
     <img
@@ -29,7 +37,7 @@ export default function NewLogoMark({ spot }: { spot?: string } = {}) {
       data-spot={spot}
       width={96}
       height={96}
-      style={{ display: "inline-block", height: "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}
+      style={{ display: "inline-block", height: header ? "2.1em" : "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: header ? "-0.4em" : "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}
     />
   )
 }

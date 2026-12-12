@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 
 /**
@@ -226,5 +227,130 @@ test.describe("new-logo preview switch", () => {
       expect(Buffer.compare(await on.body(), file), path).toBe(0);
       expect(on.headers()["cache-control"], path).toContain("no-store");
     }
+  });
+});
+
+// Header lockup clean-up (Hitesh, 12 Dec): with the preview ON the header
+// shows the arch mark (2.1em) + a plain one-colour "AforAudience" (no red
+// first "A", which read as "A AforAudience"), no tagline, same header
+// height. Preview OFF is unchanged. Home header: HomeHeader at 1440,
+// MobileTopBar below 1024 px.
+test.describe("new-logo preview: header lockup", () => {
+  const headerOf = (page: import("@playwright/test").Page, isMobile: boolean) =>
+    page.locator(isMobile ? "[data-afa-top-bar]" : "header.home-header-root").first();
+
+  async function headerHeight(page: import("@playwright/test").Page, isMobile: boolean) {
+    // The right-side controls (session, account pill) settle after load:
+    // read until two reads 500 ms apart agree, so ON and OFF compare like
+    // for like. (networkidle never settles on a polling page.)
+    let prev = -1;
+    await expect
+      .poll(async () => {
+        const box = await headerOf(page, isMobile).boundingBox();
+        const h = box ? box.height : -1;
+        const same = h > 0 && h === prev;
+        prev = h;
+        return same;
+      }, { intervals: [500], message: "home header height settles" })
+      .toBe(true);
+    return prev;
+  }
+
+  // The wordmark's first "A" is its own span in --afa-brand-mark red.
+  async function expectRedA(header: Locator) {
+    const a = header.locator('[data-testid="brand-wordmark-a"]');
+    await expect(a).toHaveText("A");
+    await expect(a).toBeVisible();
+    expect(
+      await a.evaluate((el) => getComputedStyle(el).color),
+      "first A is --afa-brand-mark",
+    ).toBe(await a.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--afa-brand-mark)";
+      el.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }));
+  }
+
+  test("ON: mark + red-A wordmark, no tagline, header height unchanged", async ({ page, isMobile }) => {
+    await page.goto("/?newlogo=0");
+    const header = headerOf(page, isMobile);
+    await expect(header).toBeVisible();
+    const offHeight = await headerHeight(page, isMobile);
+
+    await page.goto("/?newlogo=1");
+    await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
+    const wordmark = header.locator('[data-testid="brand-wordmark"]');
+    await expect(wordmark).toHaveText("AforAudience");
+    // Red first "A" back (Hitesh, 12 Dec: "miss the red A"), same as OFF.
+    await expectRedA(header);
+    await expect(header.getByText("Where Art Finds Its Crowd")).toHaveCount(0);
+
+    // Larger mark: 2.1em of the wordmark's font size (15px phone, 22px desktop).
+    const markBox = await header.locator(`${mark}[data-spot="header"]`).boundingBox();
+    expect(markBox!.height, "mark is about 2.1em tall").toBeGreaterThan(isMobile ? 29 : 43);
+    expect(markBox!.height, "mark stays within the 96 px file's 2x range").toBeLessThanOrEqual(48);
+
+    expect(Math.abs((await headerHeight(page, isMobile)) - offHeight), "header height ON vs OFF").toBeLessThanOrEqual(1);
+  });
+
+  test("OFF: header unchanged (red first A, tagline at 1440, no v2 mark)", async ({ page, isMobile }) => {
+    await page.goto("/");
+    const header = headerOf(page, isMobile);
+    await expect(header).toBeVisible();
+    await expect(header.locator(mark)).toHaveCount(0);
+    await expect(header.locator('[data-testid="brand-wordmark"]')).toHaveText("AforAudience");
+    await expectRedA(header);
+    if (!isMobile) await expect(header.getByText("Where Art Finds Its Crowd")).toBeVisible();
+  });
+
+  // Both projects: at 320 px the phone top bar is the header in each.
+  test("ON, phone under 360 px: mark only, wordmark kept for screen readers", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/?newlogo=1");
+    const header = headerOf(page, true);
+    await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
+    const wordmark = header.locator('[data-testid="brand-wordmark"]');
+    await expect(wordmark).toHaveText("AforAudience");
+    const w = await wordmark.boundingBox();
+    expect(w ? w.width : 0, "wordmark visually hidden").toBeLessThanOrEqual(1);
+    await expect(header.getByRole("link", { name: "AforAudience" }).first()).toBeAttached();
+  });
+
+  // Baselines: the header lockup is the thing Hitesh judged by eye, so a
+  // pixel check guards it. Only the logo link is shot (no session- or
+  // city-dependent controls, no env badge), to keep it stable.
+  test("ON: header lockup screenshot", async ({ page, isMobile }) => {
+    await page.goto("/?newlogo=1");
+    const header = headerOf(page, isMobile);
+    // The lockup only (mark + wordmark, including the mark's overhang),
+    // without the QA env badge: a clip around both boxes.
+    const m = header.locator(`${mark}[data-spot="header"]`);
+    await expect(m).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const w = header.locator('[data-testid="brand-wordmark"]');
+    // The lockup moves 1.5 px down about 1 s after load at 1440 (the right
+    // side controls settle): take the clip only once two reads 500 ms
+    // apart agree, or the shot lands at a sub-pixel offset from the baseline.
+    let prev = "";
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify([await m.boundingBox(), await w.boundingBox()]);
+        const same = now === prev;
+        prev = now;
+        return same;
+      }, { intervals: [500], message: "lockup position settles" })
+      .toBe(true);
+    const mb = (await m.boundingBox())!;
+    const wb = (await w.boundingBox())!;
+    const x = Math.floor(Math.min(mb.x, wb.x)) - 4;
+    const y = Math.floor(Math.min(mb.y, wb.y)) - 4;
+    const clip = { x, y, width: Math.ceil(Math.max(mb.x + mb.width, wb.x + wb.width)) + 4 - x, height: Math.ceil(Math.max(mb.y + mb.height, wb.y + wb.height)) + 4 - y };
+    // At 390 the mark's overhang reaches the location chip's row ("…" while
+    // it loads, then "Set location ▾"): city-dependent, so it is masked.
+    const chip = header.getByRole("button", { name: /▾|…/ });
+    await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, mask: [chip], maxDiffPixelRatio: 0.02 });
   });
 });
