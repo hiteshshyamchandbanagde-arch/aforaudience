@@ -89,6 +89,10 @@ jobs:
       - name: All TypeScript self-tests (scripts/*.test.ts, GEN-2610-004)
         run: for f in scripts/*.test.ts; do echo "== $f"; npx --yes tsx@^4.23.1 "$f" || exit 1; done
 
+      # T6 (12 Dec) - CI deployment picker + any other plain-node self-tests.
+      - name: All Node self-tests (scripts/*.test.mjs)
+        run: for f in scripts/*.test.mjs; do echo "== $f"; node "$f" || exit 1; done
+
       - name: Check for new hardcoded design-token literals (diff-only)
         env:
           BASE_REF: origin/${{ github.base_ref }}
