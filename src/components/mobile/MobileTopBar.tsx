@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button'
 import { MOBILE_SEARCH_EVENT, MOBILE_SEARCH_OPEN_FILTERS_EVENT, MOBILE_SEARCH_SYNC_EVENT } from '@/lib/app-events'
 import NewLogoMark from '@/components/brand/NewLogoMark'
 import BrandWordmark from '@/components/brand/BrandWordmark'
+import { useNewLogo } from '@/components/brand/NewLogoProvider'
 
 // Mobile Nav v3, Phase A (GEN-2609-019) - global mobile top bar, ported
 // from the Figma Make "AFA Mobile App v3" export's TopBar.tsx (structure,
@@ -55,6 +56,7 @@ export { MOBILE_SEARCH_EVENT, MOBILE_SEARCH_OPEN_FILTERS_EVENT }
 
 export default function MobileTopBar() {
   const pathname = usePathname()
+  const newLogoOn = useNewLogo()
   const router = useRouter()
   const { data: session, status } = useSession()
   const { locale, setLocale, t } = useLocale()
@@ -158,7 +160,19 @@ export default function MobileTopBar() {
             <BrandWordmark collapseOnNarrow />
           </span>
         </Link>
-        <LocationChip variant="topbar" />
+        {/* Header lockup (Hitesh, 12 Dec): with the preview ON the 2.1em mark
+            overhangs below the wordmark line; indent the chip by the mark's
+            width (2.1em of the wordmark size + its gap) so the overhang
+            sits beside the chip, not on it. OFF: no wrapper, as before. */}
+        {newLogoOn ? (
+          // Only from 360 px: below that the wordmark is hidden (mark only)
+          // and the indent would squeeze the search box into the icons.
+          <div className="min-[360px]:ps-[calc(2.1*var(--afa-text-body-lg)+var(--afa-space-2))]">
+            <LocationChip variant="topbar" />
+          </div>
+        ) : (
+          <LocationChip variant="topbar" />
+        )}
       </div>
 
       <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>

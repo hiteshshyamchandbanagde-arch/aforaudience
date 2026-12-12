@@ -239,9 +239,20 @@ test.describe("new-logo preview: header lockup", () => {
     page.locator(isMobile ? "[data-afa-top-bar]" : "header.home-header-root").first();
 
   async function headerHeight(page: import("@playwright/test").Page, isMobile: boolean) {
-    const box = await headerOf(page, isMobile).boundingBox();
-    expect(box, "home header is on screen").toBeTruthy();
-    return box!.height;
+    // The right-side controls (session, account pill) settle after load:
+    // read until two reads 500 ms apart agree, so ON and OFF compare like
+    // for like. (networkidle never settles on a polling page.)
+    let prev = -1;
+    await expect
+      .poll(async () => {
+        const box = await headerOf(page, isMobile).boundingBox();
+        const h = box ? box.height : -1;
+        const same = h > 0 && h === prev;
+        prev = h;
+        return same;
+      }, { intervals: [500], message: "home header height settles" })
+      .toBe(true);
+    return prev;
   }
 
   test("ON: mark + plain wordmark, no tagline, header height unchanged", async ({ page, isMobile }) => {
@@ -308,10 +319,16 @@ test.describe("new-logo preview: header lockup", () => {
   test("ON: header lockup screenshot", async ({ page, isMobile }) => {
     await page.goto("/?newlogo=1");
     const header = headerOf(page, isMobile);
-    // The lockup span (mark + wordmark), without the QA env badge.
-    const logo = header.locator("a[href='/'] > span").first();
-    await expect(logo.locator(mark)).toBeVisible();
+    // The lockup only (mark + wordmark, including the mark's overhang),
+    // without the QA env badge: a clip around both boxes.
+    const m = header.locator(`${mark}[data-spot="header"]`);
+    await expect(m).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await expect(logo).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { maxDiffPixelRatio: 0.02 });
+    const mb = (await m.boundingBox())!;
+    const wb = (await header.locator('[data-testid="brand-wordmark"]').boundingBox())!;
+    const x = Math.floor(Math.min(mb.x, wb.x)) - 4;
+    const y = Math.floor(Math.min(mb.y, wb.y)) - 4;
+    const clip = { x, y, width: Math.ceil(Math.max(mb.x + mb.width, wb.x + wb.width)) + 4 - x, height: Math.ceil(Math.max(mb.y + mb.height, wb.y + wb.height)) + 4 - y };
+    await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, maxDiffPixelRatio: 0.02 });
   });
 });
