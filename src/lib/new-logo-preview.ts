@@ -126,3 +126,39 @@ export function newLogoIconTarget(pathname: string | null | undefined): string |
   const path = pathname.split('?')[0].split('#')[0]
   return Object.prototype.hasOwnProperty.call(NEW_LOGO_ICON_REWRITES, path) ? NEW_LOGO_ICON_REWRITES[path] : null
 }
+
+// Intro timing (Hitesh, 12 Dec: "House lights down" replaces the phone
+// curtain). Phone ("spotlight") and desktop ("open") share one sequence,
+// in ms from the moment the animation starts:
+//   0-500 warm haze, 500-900 house lights down, 900-1200 beam on,
+//   1200-2000 logo assembles (gold trace, then the colours settle),
+//   2000-2600 birds lift off + wordmark and tagline, then the fade.
+// The CSS keyframes in src/components/brand/logoStage.module.css follow
+// these numbers; scripts/new-logo-preview.test.ts checks the budget.
+export type LogoIntroVersion = 'spotlight' | 'open'
+export const LOGO_INTRO_SEQUENCE_MS = {
+  hazeDim: 500,
+  beamOn: 900,
+  logoStart: 1200,
+  birds: 2000,
+  lockupDone: 2600,
+} as const
+export const LOGO_INTRO_FADE_MS = 400
+/** From mount to the start of the fade, whatever happens (preload stalls). */
+export const LOGO_INTRO_HARD_CAP_MS = 4600
+export const LOGO_INTRO_REDUCED_HOLD_MS = 1000
+/** When the fade starts, counted from the moment the animation starts. */
+export const LOGO_INTRO_END_AFTER_PLAY_MS: Readonly<Record<LogoIntroVersion, number>> = {
+  spotlight: LOGO_INTRO_SEQUENCE_MS.lockupDone,
+  open: LOGO_INTRO_SEQUENCE_MS.lockupDone,
+}
+
+/** Which intro version plays: phone (< 760 px) or desktop. */
+export function logoIntroVersion(phone: boolean): LogoIntroVersion {
+  return phone ? 'spotlight' : 'open'
+}
+
+/** Ms from the animation start until the fade begins. */
+export function logoIntroCloseAfterMs(version: LogoIntroVersion, reducedMotion: boolean): number {
+  return reducedMotion ? LOGO_INTRO_REDUCED_HOLD_MS : LOGO_INTRO_END_AFTER_PLAY_MS[version]
+}

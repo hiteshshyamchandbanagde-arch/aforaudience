@@ -18,6 +18,12 @@ import {
   parseNewLogoParam,
   readNewLogoCookie,
   shouldShowLogoIntro,
+  LOGO_INTRO_SEQUENCE_MS,
+  LOGO_INTRO_FADE_MS,
+  LOGO_INTRO_HARD_CAP_MS,
+  LOGO_INTRO_REDUCED_HOLD_MS,
+  logoIntroVersion,
+  logoIntroCloseAfterMs,
 } from '../src/lib/new-logo-preview'
 
 let passed = 0
@@ -168,6 +174,35 @@ test('round 2: every in-app wordmark carries the v2 mark (renders nothing when O
   }
   // Not now (final traced files, ~5 Jan): posters keep the current mark.
   assert.ok(!readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8').includes('NewLogo'))
+})
+
+// House lights down (Hitesh, 12 Dec): the phone curtain is gone.
+test('intro versions: phone plays spotlight, desktop plays open (no curtain)', () => {
+  assert.equal(logoIntroVersion(true), 'spotlight')
+  assert.equal(logoIntroVersion(false), 'open')
+})
+
+test('intro sequence is in order: haze, lights down, beam, logo, birds, lockup', () => {
+  const q = LOGO_INTRO_SEQUENCE_MS
+  const steps = [0, q.hazeDim, q.beamOn, q.logoStart, q.birds, q.lockupDone]
+  for (let i = 1; i < steps.length; i++) assert.ok(steps[i] > steps[i - 1], `step ${i} after step ${i - 1}`)
+  assert.deepEqual(steps, [0, 500, 900, 1200, 2000, 2600])
+})
+
+test('intro is gone by about 3 s on both versions, hard cap stays <= 4.6 s', () => {
+  for (const v of ['spotlight', 'open'] as const) {
+    const gone = logoIntroCloseAfterMs(v, false) + LOGO_INTRO_FADE_MS
+    assert.ok(gone <= 3000, `${v}: overlay gone at ${gone} ms`)
+    assert.ok(logoIntroCloseAfterMs(v, false) >= LOGO_INTRO_SEQUENCE_MS.lockupDone, `${v}: lockup finished before the fade`)
+  }
+  assert.ok(LOGO_INTRO_HARD_CAP_MS <= 4600)
+  assert.ok(LOGO_INTRO_HARD_CAP_MS + LOGO_INTRO_FADE_MS <= 5000, 'never blocks the page for more than 5 s')
+})
+
+test('reduced motion: the finished lockup for ~1 s on both versions', () => {
+  assert.equal(LOGO_INTRO_REDUCED_HOLD_MS, 1000)
+  assert.equal(logoIntroCloseAfterMs('spotlight', true), 1000)
+  assert.equal(logoIntroCloseAfterMs('open', true), 1000)
 })
 
 console.log(`\n${passed} passed`)
