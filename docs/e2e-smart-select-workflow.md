@@ -112,8 +112,9 @@ The `target` job, the shared `e2e-qa-shared-fixtures` concurrency queue and `e2e
 ```
 
 ## Notes
-- Labels needed in the repo: `e2e:full`, `e2e:approved`, `e2e:skip`.
+- Labels needed in the repo: `e2e:full`, `e2e:approved`, `e2e:skip`, `e2e:preview-only`.
 - `e2e:skip` counts only when added by Hitesh's account (checked through the issue events API); the job summary says so when it is ignored.
+- `e2e:preview-only` (Hitesh, 12 Dec 2026; Hitesh's account only, like `e2e:skip`): a computed Tier 2 becomes Tier 1 (touched areas + smoke; `e2e/new-logo-preview.spec.ts` and `e2e/brand-logo.spec.ts` are added when `src/components/brand/**`, `src/lib/new-logo-preview.ts`, `HomeHeader`, `SiteNav` or `MobileTopBar` changed). Use it only when every behaviour change is behind a preview flag (e.g. `?newlogo=1`) and the flag-OFF render is unchanged and asserted by a spec; the full suite still runs nightly and on every qa→main release. It never lowers Tier 1/0 and `e2e:full` wins.
 - A label event reruns the job in the shared queue. A Tier 2 PR without `e2e:approved` fails quickly, so nothing merges untested.
 
 ## Re-check on real PRs (tuning round, 7 Dec 2026)
