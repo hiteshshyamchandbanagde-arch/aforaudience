@@ -42,8 +42,8 @@ test.describe("new-logo preview switch", () => {
     await expect(page.locator(mark).first()).toHaveAttribute("src", "/brand/v2/mark-96.png");
     await expect(page.locator(mark).first()).toHaveAttribute("alt", "");
 
-    // Favicon swapped to the v2 file.
-    await expect(page.locator('link[rel="icon"][data-afa-newlogo="1"]').first()).toHaveAttribute("href", /\/brand\/v2\/favicon-/);
+    // Favicon swapped to the small-mark file (public/brand/newmark/, 13 Dec).
+    await expect(page.locator('link[rel="icon"][data-afa-newlogo="1"]').first()).toHaveAttribute("href", /\/brand\/newmark\/favicon-/);
 
     // The cookie keeps it ON for the next page, without the flag.
     await expect.poll(async () => (await context.cookies()).find((c) => c.name === "afa_newlogo")?.value).toBe("1");
