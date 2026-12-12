@@ -193,7 +193,7 @@ test('label e2e:approved is reported for the tier-2 gate', () => {
 
 // Label e2e:preview-only (Hitesh, 12 Dec 2026): change hidden behind a preview flag -> tier 2 becomes tier 1.
 const previewOnly = (actor: string = HITESH): Label => ({ name: 'e2e:preview-only', actor })
-const brandSpecs = ['e2e/brand-logo.spec.ts', 'e2e/new-logo-preview.spec.ts']
+const brandSpecs = ['e2e/brand-logo.spec.ts', 'e2e/new-logo-preview.spec.ts', 'e2e/newlogo-icons.spec.ts']
 
 test('label e2e:preview-only by Hitesh: tier 2 -> tier 1 (touched areas + smoke), reason says so', () => {
   const r = pick(['src/lib/x.ts'], [previewOnly()])
