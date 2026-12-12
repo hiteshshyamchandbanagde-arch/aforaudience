@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
 import { toMsg91Mobile } from "@/lib/msg91"
+import { isProductionEnv } from "@/lib/env-guard"
 
 const OTP_LENGTH = 6
 const OTP_EXPIRY_MINUTES = 5
@@ -15,10 +16,11 @@ interface OtpProvider {
   send(phone: string, code: string): Promise<void>
 }
 
-// QA only. Never calls a real SMS gateway - the code is returned to the
-// caller (see devCode below) so the QA UI can display it directly. Selected
-// via OTP_PROVIDER=mock, which must only ever be set in the Preview/qa
-// scope in Vercel, never Production.
+// Never calls a real SMS gateway - the code is returned to the caller (see
+// devCode below) so the QA UI can display it directly. Used everywhere
+// outside Production (preview, development, local) unless the number is in
+// SMS_TEST_ALLOWLIST, and in Production only with an explicit
+// OTP_PROVIDER=mock. See resolveOtpProviderName.
 class MockOtpProvider implements OtpProvider {
   name = "mock"
   async send(phone: string, code: string): Promise<void> {
@@ -57,11 +59,47 @@ class Msg91OtpProvider implements OtpProvider {
   }
 }
 
-function getProvider(): OtpProvider {
-  // Fail-safe default: a missing/misconfigured env var in prod must never
-  // silently fall back to mock. Only an explicit "mock" enables it.
-  const name = process.env.OTP_PROVIDER ?? "msg91"
-  return name === "mock" ? new MockOtpProvider() : new Msg91OtpProvider()
+/** Digits only, Indian numbers as 91XXXXXXXXXX; null if not a valid number. */
+function normalisePhoneForAllowlist(phone: string): string | null {
+  try {
+    return toMsg91Mobile(phone.trim())
+  } catch {
+    return null
+  }
+}
+
+function isInSmsTestAllowlist(phone: string): boolean {
+  const target = normalisePhoneForAllowlist(phone)
+  if (!target) return false
+  return (process.env.SMS_TEST_ALLOWLIST ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .some((entry) => normalisePhoneForAllowlist(entry) === target)
+}
+
+/**
+ * The one place that decides whether an OTP goes out as a real SMS (T6 -
+ * tests must never text a real number; on 11 Dec a branch deploy with
+ * OTP_PROVIDER unset did exactly that).
+ *
+ * - Production (VERCEL_ENV=production): fail-safe `OTP_PROVIDER ?? "msg91"`.
+ *   A missing env var must never silently fall back to mock; only an
+ *   explicit "mock" enables it.
+ * - Anywhere else (preview, development, local): always "mock", except when
+ *   OTP_PROVIDER=msg91 AND `phone` is listed in SMS_TEST_ALLOWLIST
+ *   (comma-separated, e.g. +919890831785; compared normalised). No phone
+ *   (the route's LOGIN no-user branch) means mock.
+ */
+export function resolveOtpProviderName(phone?: string): "msg91" | "mock" {
+  const configured = process.env.OTP_PROVIDER
+  if (isProductionEnv()) return configured === "mock" ? "mock" : "msg91"
+  if (configured === "msg91" && phone && isInSmsTestAllowlist(phone)) return "msg91"
+  return "mock"
+}
+
+export function getProvider(phone?: string): OtpProvider {
+  return resolveOtpProviderName(phone) === "msg91" ? new Msg91OtpProvider() : new MockOtpProvider()
 }
 
 function generateNumericCode(length: number): string {
@@ -75,7 +113,7 @@ function hashCode(code: string): string {
 
 export interface GenerateAndSendResult {
   ok: true
-  /** Only populated when using the mock provider (QA). Always undefined in prod. */
+  /** Only populated when using the mock provider (never for a real MSG91 send). */
   devCode?: string
 }
 
@@ -88,7 +126,7 @@ export async function generateAndSendOtp(phone: string, purpose: OtpPurpose): Pr
     throw new Error("Too many OTP requests. Please wait a few minutes and try again.")
   }
 
-  const provider = getProvider()
+  const provider = getProvider(phone)
   const code = generateNumericCode(OTP_LENGTH)
   const codeHash = hashCode(code)
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60_000)
