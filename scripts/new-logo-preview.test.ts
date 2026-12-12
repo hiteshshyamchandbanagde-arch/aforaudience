@@ -6,8 +6,9 @@
 //
 // Fails on origin/qa (src/lib/new-logo-preview.ts does not exist there).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
+  NEW_LOGO_ASSETS,
   NEW_LOGO_COOKIE,
   NEW_LOGO_MAX_AGE_S,
   NEW_LOGO_ICON_REWRITES,
@@ -182,11 +183,20 @@ test('intro versions: phone plays spotlight, desktop plays open (no curtain)', (
   assert.equal(logoIntroVersion(false), 'open')
 })
 
-test('intro sequence is in order: haze, lights down, beam, logo, birds, lockup', () => {
+// Gemini reference match (Hitesh, 12 Dec 16:31): lit theatre, lights down,
+// gold outline, fill, ring, wordmark, birds.
+test('intro sequence is in order: lit theatre, dark stage, outline, ring, fill, words, birds, lockup', () => {
   const q = LOGO_INTRO_SEQUENCE_MS
-  const steps = [0, q.hazeDim, q.beamOn, q.logoStart, q.birds, q.lockupDone]
+  const steps = [0, q.litEnd, q.darkDone, q.outlineDone, q.ringStart, q.colourDone, q.wordsStart, q.birds, q.lockupDone]
   for (let i = 1; i < steps.length; i++) assert.ok(steps[i] > steps[i - 1], `step ${i} after step ${i - 1}`)
-  assert.deepEqual(steps, [0, 500, 900, 1200, 2000, 2600])
+  assert.deepEqual(steps, [0, 600, 1000, 1300, 1400, 1600, 1800, 2200, 2600])
+})
+
+test('intro backdrops are the reference clean plates, shipped under public/brand/v2', () => {
+  for (const src of [NEW_LOGO_ASSETS.theatreLit, NEW_LOGO_ASSETS.stageDark]) {
+    assert.match(src, /^\/brand\/v2\/intro-.+\.webp$/)
+    assert.ok(existsSync(`public${src}`), `${src} exists`)
+  }
 })
 
 test('intro is gone by about 3 s on both versions, hard cap stays <= 4.6 s', () => {

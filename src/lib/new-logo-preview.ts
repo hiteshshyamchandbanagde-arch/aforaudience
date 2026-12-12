@@ -28,6 +28,10 @@ export const NEW_LOGO_ASSETS = {
   favicon16: '/brand/v2/favicon-16.png',
   favicon32: '/brand/v2/favicon-32.png',
   appleTouch: '/brand/v2/apple-touch-180.png',
+  // Intro backdrops (Gemini reference clean plates, watermark-free, 12 Dec):
+  // the lit theatre, then the dark stage with the lamp + narrow beam.
+  theatreLit: '/brand/v2/intro-theatre-lit.webp',
+  stageDark: '/brand/v2/intro-stage-dark.webp',
 } as const
 
 function searchOf(search: string): URLSearchParams {
@@ -127,20 +131,24 @@ export function newLogoIconTarget(pathname: string | null | undefined): string |
   return Object.prototype.hasOwnProperty.call(NEW_LOGO_ICON_REWRITES, path) ? NEW_LOGO_ICON_REWRITES[path] : null
 }
 
-// Intro timing (Hitesh, 12 Dec: "House lights down" replaces the phone
-// curtain). Phone ("spotlight") and desktop ("open") share one sequence,
-// in ms from the moment the animation starts:
-//   0-500 warm haze, 500-900 house lights down, 900-1200 beam on,
-//   1200-2000 logo assembles (gold trace, then the colours settle),
-//   2000-2600 birds lift off + wordmark and tagline, then the fade.
+// Intro timing (Hitesh, 12 Dec: match the Gemini reference video,
+// docs/brand/intro-ref/). Phone ("spotlight") and desktop ("open") share
+// one sequence, in ms from the moment the animation starts:
+//   0-600 lit theatre, 600-1000 house lights down (dark stage + lamp beam),
+//   1000-1300 logo as a gold outline, 1300-1600 colours fill,
+//   1400-1800 thin gold ring draws, 1800-2400 wordmark + tagline,
+//   2200-2800 birds lift off up-right; the fade starts at 2600 (gone ~3 s).
 // The CSS keyframes in src/components/brand/logoStage.module.css follow
 // these numbers; scripts/new-logo-preview.test.ts checks the budget.
 export type LogoIntroVersion = 'spotlight' | 'open'
 export const LOGO_INTRO_SEQUENCE_MS = {
-  hazeDim: 500,
-  beamOn: 900,
-  logoStart: 1200,
-  birds: 2000,
+  litEnd: 600,
+  darkDone: 1000,
+  outlineDone: 1300,
+  ringStart: 1400,
+  colourDone: 1600,
+  wordsStart: 1800,
+  birds: 2200,
   lockupDone: 2600,
 } as const
 export const LOGO_INTRO_FADE_MS = 400
