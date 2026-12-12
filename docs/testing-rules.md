@@ -14,6 +14,7 @@ The goal: Hitesh never has to retest something a machine can check. Every fix le
 - Required before chat merges, all on the **pinned head SHA**: unit self-tests, e2e against that head's Vercel preview matched to the PR's tier (T3), checker/ratchet, `tsc`, `next build`.
 - No `test.only` / `test.skip` / `describe.skip` committed. No assertion loosened, timeout raised or test deleted to make a run pass: any change to an existing test states why in the handoff, and chat reviews it.
 - A test that fails **2+ times** in CI is not auto-retried further: it is either a real bug (fix it) or flaky (quarantine it with `test.fixme` **and** a Feedback ticket, in the same PR). Never silently removed.
+- **Label `e2e:preview-only`** (Hitesh, 12 Dec 2026; counts only when added by Hitesh's account): a computed Tier 2 runs as Tier 1 (touched areas + smoke, plus the brand/new-logo specs when brand or header files changed). Use it only when every behaviour change is behind a preview flag (e.g. `?newlogo=1`) and the flag-OFF render is unchanged and asserted by a spec. It never lowers Tier 1/0, `e2e:full` beats it, and the full suite still runs nightly and on every qa→main release.
 
 ## T3. Tests run automatically
 - Unit self-tests: every push.
