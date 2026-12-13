@@ -9,7 +9,7 @@
 // menu / align-left icon, which is weak for a trademark. This test fails
 // on origin/qa (old bars everywhere) and passes once all surfaces moved.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   LOGO_BEAM_PATH,
@@ -17,7 +17,6 @@ import {
   LOGO_HEADS,
   LOGO_SMALL,
   LOGO_VIEWBOX,
-  logoSmallIconSvg,
 } from '../src/lib/brand-logo'
 
 let passed = 0
@@ -32,7 +31,6 @@ const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8')
 
 // Every surface that draws the mark.
 const SURFACES = {
-  appIcon: 'src/app/icon.svg',
   loader: 'src/components/BrandLoader.tsx',
   splash: 'src/app/layout.tsx',
   offlineTemplate: 'scripts/offline-page/offline.template.html',
@@ -75,9 +73,12 @@ test("small favicon mark is Gemini's 32 px icon", () => {
   assert.equal(LOGO_SMALL.heads.length, 4)
 })
 
-test('src/app/icon.svg is exactly the small mark', () => {
-  const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/> </g, '><').trim()
-  assert.equal(norm(read(SURFACES.appIcon)), norm(logoSmallIconSvg()))
+// 13 Dec 2026: the arch-A new logo is the default; the browser-tab icon is
+// src/app/favicon.ico (newmark art, checked in scripts/newlogo-icons.test.ts).
+// The old-mark src/app/icon.svg was removed so it can't win over it.
+test('src/app/icon.svg (old small mark) is gone; favicon.ico is the tab icon', () => {
+  assert.ok(!existsSync(path.join(ROOT, 'src/app/icon.svg')), 'src/app/icon.svg must not come back')
+  assert.ok(existsSync(path.join(ROOT, 'src/app/favicon.ico')), 'src/app/favicon.ico present')
 })
 
 for (const [name, file] of Object.entries(SURFACES)) {

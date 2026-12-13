@@ -1,9 +1,17 @@
 """Generate the new-logo ("small mark") favicon + app icon set.
 
-Preview-only (?newlogo=1 / cookie afa_newlogo=1) until the new logo is
-made the default. The current default icons (scripts/gen-pwa-icons.py ->
-public/icon-*.png, public/favicon-*.png, public/apple-touch-icon.png,
-src/app/favicon.ico) are NOT touched by this script.
+The new logo is the DEFAULT since 13 Dec 2026. Plain run: writes the
+source set into public/brand/newmark/. With --default it also writes the
+same art to the standard icon filenames the app, manifest and browsers use
+(these replaced the Spotlight & Crowd icons from scripts/gen-pwa-icons.py,
+which is now legacy):
+  public/icon-192x192.png, public/icon-512x512.png   rounded tile, 78% mark
+  public/icon-maskable-192.png, icon-maskable-512.png full-bleed tile, 60% mark
+  public/apple-touch-icon.png (180)                   full-bleed tile, 78% mark
+  public/favicon-16x16.png, public/favicon-32x32.png  rounded tile, sharpened
+  src/app/favicon.ico (16 + 32)
+src/app/icon.svg was removed (13 Dec): it was the old mark as vector, and
+without it Next serves src/app/favicon.ico as the tab icon.
 
 Source: docs/brand/small-mark-source.png (2048x2048 RGBA, approved by
 Hitesh, Gemini "small mark"). Brand rule: the mark is only scaled and
@@ -20,9 +28,10 @@ Generated into public/brand/newmark/ (checked by scripts/newlogo-icons.test.ts):
   icon-maskable-192.png, icon-maskable-512.png            full-bleed square tile, 60% mark (inside 80% safe zone)
   splash-mark-512.png                                     mark only, transparent, 78% (future Android splash)
 
-Run: python3 scripts/gen-newlogo-icons.py   (needs Pillow)
+Run: python3 scripts/gen-newlogo-icons.py [--default]   (needs Pillow)
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -97,6 +106,19 @@ def icon(mark, size, rounded, frac, sharpen=False):
     return place(tile(size, rounded), m)
 
 
+def write_defaults(mark, f16, f32):
+    """The standard icon filenames (same images as the newmark set)."""
+    pub = lambda name: os.path.join(ROOT, "public", name)
+    f16.save(pub("favicon-16x16.png"), optimize=True)
+    f32.save(pub("favicon-32x32.png"), optimize=True)
+    f32.save(os.path.join(ROOT, "src", "app", "favicon.ico"), format="ICO", sizes=[(16, 16), (32, 32)], append_images=[f16])
+    icon(mark, 180, False, ANY_MARK).save(pub("apple-touch-icon.png"), optimize=True)
+    for s in (192, 512):
+        icon(mark, s, True, ANY_MARK).save(pub(f"icon-{s}x{s}.png"), optimize=True)
+        icon(mark, s, False, MASKABLE_MARK).save(pub(f"icon-maskable-{s}.png"), optimize=True)
+    print("default icon files written")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     mark = load_mark()
@@ -112,6 +134,9 @@ def main():
     for s in (192, 512):
         icon(mark, s, True, ANY_MARK).save(out(f"icon-{s}.png"), optimize=True)
         icon(mark, s, False, MASKABLE_MARK).save(out(f"icon-maskable-{s}.png"), optimize=True)
+
+    if "--default" in sys.argv[1:]:
+        write_defaults(mark, f16, f32)
 
     splash = place(Image.new("RGBA", (512, 512), (0, 0, 0, 0)), scaled_mark(mark, round(512 * ANY_MARK)))
     splash.save(out("splash-mark-512.png"), optimize=True)

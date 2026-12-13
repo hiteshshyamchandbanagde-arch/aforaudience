@@ -13,7 +13,7 @@
 //   - the full mark (LOGO_*): app icons 48 px and up, loader, splash,
 //     offline page, share posters;
 //   - the small mark (LOGO_SMALL): favicon / browser tab (16-32 px), where
-//     13 heads would blur. src/app/icon.svg is the small mark.
+//     13 heads would blur. (src/app/icon.svg was removed 13 Dec 2026.)
 //
 // Every place that draws the logo uses these values;
 // scripts/brand-logo.test.ts fails if one drifts or the old bars come back.
@@ -75,7 +75,7 @@ export function logoIconSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LOGO_VIEWBOX} ${LOGO_VIEWBOX}"><rect width="${LOGO_VIEWBOX}" height="${LOGO_VIEWBOX}" rx="${LOGO_TILE_RADIUS}" fill="${LOGO_COLORS.tile}"/>${logoMarkSvgInner()}</svg>`
 }
 
-/** The small mark with its tile (= src/app/icon.svg, the favicon). */
+/** The old small mark with its tile (was src/app/icon.svg until 13 Dec 2026; legacy). */
 export function logoSmallIconSvg(): string {
   const s = LOGO_SMALL
   const heads = s.heads.map((h) => `<circle cx="${h.cx}" cy="${h.cy}" r="${h.r}" fill="${h.fill}"/>`).join('')
