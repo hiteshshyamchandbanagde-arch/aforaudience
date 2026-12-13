@@ -11,7 +11,8 @@ import DashboardShell from '@/components/DashboardShell'
 import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
 import { PageHead, Card, StatusPill, Button, IconCheck, IconX, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
-import { calendarDate, formatDate, istMonthKey } from '@/lib/format-date'
+import { calendarDate, formatDate } from '@/lib/format-date'
+import { venueRevenueTiles, isPendingRequest } from '@/lib/venue-revenue-tiles'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
@@ -118,7 +119,7 @@ export default function VenueBookingsPage() {
       setCashOnlyFor(null)
       await fetchBookings()
       setDirectPayTick((n) => n + 1)
-      showToast(newStatus === 'CONFIRMED' ? v.confirmedToast : v.rejectedToast, 'success')
+      showToast(newStatus !== 'CONFIRMED' ? v.rejectedToast : cashOnly ? v.cashAcceptedToast : v.confirmedToast, 'success')
     } catch (err: any) {
       showToast(err.message || v.updateFailed, 'error')
     } finally {
@@ -131,21 +132,12 @@ export default function VenueBookingsPage() {
 
   // D2 - an accepted direct-payment booking is still PENDING until the
   // owner confirms receipt; it lives in the DirectPayBookings panel.
-  const pending = bookings.filter((b) => b.status === 'PENDING' && !b.directPayStatus)
+  const pending = bookings.filter(isPendingRequest)
   const resolved = bookings.filter((b) => b.status !== 'PENDING')
 
-  // F3 - revenue summary. Gross amounts only (the rental fee the Organiser
-  // pays), not netted against the platform's flat booking fee - that's a
-  // separate, smaller number this view isn't trying to reconcile against.
-  const confirmed = bookings.filter((b) => b.status === 'CONFIRMED')
-  // BUG-2609-087 - by event date, and the month is India's: the device
-  // zone would flip it at 5:30 am on the 1st for a UTC browser.
-  const thisMonth = istMonthKey(new Date())
-  const thisMonthRevenue = confirmed
-    .filter((b) => istMonthKey(b.fromDate) === thisMonth)
-    .reduce((sum, b) => sum + b.amount, 0)
-  const totalRevenue = confirmed.reduce((sum, b) => sum + b.amount, 0)
-  const pendingValue = pending.reduce((sum, b) => sum + b.amount, 0)
+  // F3 / BUG-2612-004 - revenue tiles (gross; by IST event month). Pending
+  // value also counts accepted-but-unpaid direct-pay bookings.
+  const { thisMonthRevenue, totalRevenue, pendingValue } = venueRevenueTiles(bookings)
 
   // F3 - month calendar. Multi-day (Daily-rate) bookings are only marked
   // on their start date (fromDate) for simplicity, not every day they span.
@@ -190,7 +182,7 @@ export default function VenueBookingsPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-6)' }}>{loadError}</ErrorBanner>
           )}
 
-          <DirectPayBookings key={directPayTick} side="VENUE_OWNER" />
+          <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
           {/* F3 - Revenue summary */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-5)' }}>
