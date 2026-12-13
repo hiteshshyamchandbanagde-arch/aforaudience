@@ -3,6 +3,7 @@
 //   npx tsx scripts/venue-address.test.ts
 import assert from 'node:assert/strict'
 import { formatVenueAddress } from '../src/lib/venue-address'
+import { buildDirectionsUrl } from '../src/lib/maps-url'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -60,6 +61,11 @@ test('empty / null address falls back to city, state', () => {
 
 test('regex characters in city are matched literally', () => {
   assert.equal(formatVenueAddress({ address: 'Main St', city: 'St. (Test)', state: null }), 'Main St, St. (Test)')
+})
+
+test('directions fallback query does not repeat the city', () => {
+  const url = buildDirectionsUrl({ address: places, city: 'Pune' })
+  assert.equal(decodeURIComponent(url.split('query=')[1]), places)
 })
 
 console.log(`\n${passed} venue-address self-tests passed`)

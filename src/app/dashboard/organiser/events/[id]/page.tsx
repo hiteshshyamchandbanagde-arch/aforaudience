@@ -20,6 +20,7 @@ import { displayApplicationStatus } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { formatVenueAddress } from '@/lib/venue-address'
 
 interface Application {
   id: string
@@ -389,7 +390,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             {event.venue ? (
               <div>
                 <p style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>{event.venue.name}</p>
-                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{event.venue.address}, {event.venue.city}</p>
+                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{formatVenueAddress(event.venue)}</p>
                 {event.venueBooking && (
                   <>
                     <span
