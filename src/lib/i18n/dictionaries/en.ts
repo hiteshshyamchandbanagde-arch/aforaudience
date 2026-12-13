@@ -661,6 +661,9 @@ const en = {
     viewMyTicketsArrow: "View my tickets →",
     browseMoreEvents: "Browse more events",
     emailedTicketNote: "We've also emailed the ticket to you. Show the QR at the door — screen or print is fine.",
+    // 30 Nov follow-up - "You're going" screen: {name} = the artist (or organiser) supported; AtEvent when neither exists.
+    contributionLine: "You're one of {count} people supporting {name}'s show — every seat helps decide if this show happens.",
+    contributionLineAtEvent: "You're one of {count} people supporting the show at {event} — every seat helps decide if this show happens.",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
     backToEventLabel: "← Back to event",
