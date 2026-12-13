@@ -627,6 +627,8 @@ const gu: Dictionary = {
     viewMyTicketsArrow: "મારી ટિકિટો જુઓ →",
     browseMoreEvents: "વધુ ઇવેન્ટ્સ બ્રાઉઝ કરો",
     emailedTicketNote: "અમે તમને ટિકિટ ઇમેઇલ પણ કરી છે. દરવાજા પર QR બતાવો — સ્ક્રીન કે પ્રિન્ટ બંને ચાલશે.",
+    contributionLine: "{name}ના શોને ટેકો આપતા {count} લોકોમાંથી તમે એક છો — દરેક સીટ નક્કી કરે છે કે આ શો થશે કે નહીં.",
+    contributionLineAtEvent: "{event}ના શોને ટેકો આપતા {count} લોકોમાંથી તમે એક છો — દરેક સીટ નક્કી કરે છે કે આ શો થશે કે નહીં.",
     bookingCancelledTitle: "આ બુકિંગ રદ કરવામાં આવ્યું છે",
     bookingCancelledBody: "જો તમે હજુ પણ હાજરી આપવા માંગો છો, તો ઇવેન્ટ પર પાછા જાઓ અને ફરીથી બુક કરો.",
     backToEventLabel: "← ઇવેન્ટ પર પાછા",
