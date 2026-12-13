@@ -631,6 +631,8 @@ const es: Dictionary = {
     viewMyTicketsArrow: "Ver mis entradas →",
     browseMoreEvents: "Explorar más eventos",
     emailedTicketNote: "También te hemos enviado la entrada por correo electrónico. Muestra el código QR en la puerta — en pantalla o impreso, ambos sirven.",
+    contributionLine: "Eres una de las {count} personas que apoyan el show de {name}: cada asiento ayuda a decidir si este show se hace.",
+    contributionLineAtEvent: "Eres una de las {count} personas que apoyan el show en {event}: cada asiento ayuda a decidir si este show se hace.",
     bookingCancelledTitle: "Esta reserva fue cancelada",
     bookingCancelledBody: "Si aún deseas asistir, vuelve al evento y reserva de nuevo.",
     backToEventLabel: "← Volver al evento",
