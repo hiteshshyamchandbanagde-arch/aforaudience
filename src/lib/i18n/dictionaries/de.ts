@@ -1967,6 +1967,7 @@ const de: Dictionary = {
       loadFailed: "Buchungsanfragen konnten nicht geladen werden",
       updateFailed: "Buchung konnte nicht aktualisiert werden",
       confirmedToast: "Buchung bestätigt.",
+      cashAcceptedToast: "Angenommen – der Veranstalter zahlt dir bar. Bestätige hier, sobald du das Geld erhalten hast (innerhalb von 48 Stunden).",
       rejectedToast: "Buchung abgelehnt.",
       eyebrow: "Buchungen & Einnahmen",
       title: "Buchungsanfragen",
