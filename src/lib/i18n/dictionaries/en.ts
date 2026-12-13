@@ -2413,3 +2413,36 @@ const en = {
 }
 
 export default en
+
+// My Journey guided chapters P1a (GEN-2612-002, 13 Dec). English only for
+// now and deliberately OUTSIDE the Dictionary (= typeof en) so the other 11
+// locales fall back to this copy until P1b moves it into every dictionary.
+export const journeyChaptersEn = {
+  sectionTitle: "My Journey",
+  sectionHelp: "Tell your story in chapters. Write as much or as little as you like; empty chapters are hidden.",
+  chapters: {
+    roots: { title: "Roots", prompt: "Where do you come from? Family, town, the world you grew up in." },
+    spark: { title: "The spark", prompt: "When did you first know this was your thing?" },
+    firstStage: { title: "First stage", prompt: "Your first time in front of an audience. What happened?" },
+    struggle: { title: "The struggle", prompt: "What nearly made you stop?" },
+    breakthrough: { title: "Breakthrough", prompt: "The moment it turned." },
+    today: { title: "Today", prompt: "Who are you on stage now?" },
+    next: { title: "Next", prompt: "What's the dream?" },
+  },
+  wordCount: "{n} / {max}",
+  tooLong: "Too long: keep it under {max} words.",
+  saveDraft: "Save draft",
+  saving: "Saving…",
+  saved: "Saved.",
+  publish: "Publish",
+  published: "Published on your profile.",
+  publishHint: "Write at least {words} words in {chapters} chapters to publish.",
+  agreeTerms: "I agree AforAudience may show my journey on my profile and in AforAudience promotions. This is my own story and my own writing.",
+  visibilityLabel: "Who can see it",
+  visibilityPublic: "Public",
+  visibilityPrivate: "Private",
+  statusPublished: "Published",
+  statusDraft: "Not published yet",
+  saveFailed: "Could not save. Please try again.",
+  readingTime: "{n} min read",
+}
