@@ -116,28 +116,10 @@ export function shouldShowLogoIntro(opts: {
   return !opts.seenThisSession
 }
 
-// Round 2 (Hitesh, 6 Dec): the favicon swap is done server-side in
-// src/proxy.ts. A runtime <link> swap loses to Next's file-convention
-// icons (src/app/favicon.ico, src/app/icon.svg), the metadata.icons links
-// and the browser's favicon cache. With cookie afa_newlogo=1 the proxy
-// rewrites these icon URLs to the v2 files (Cache-Control: no-store);
-// with no cookie it leaves them untouched. The root layout stays static.
-// PWA/manifest icons (icon-192x192, icon-512x512, maskable) are NOT here:
-// they wait for the final traced files (~5 Jan).
-export const NEW_LOGO_ICON_REWRITES: Readonly<Record<string, string>> = {
-  '/favicon.ico': NEW_LOGO_ASSETS.favicon32,
-  '/icon.svg': NEW_LOGO_ASSETS.favicon32,
-  '/favicon-16x16.png': NEW_LOGO_ASSETS.favicon16,
-  '/favicon-32x32.png': NEW_LOGO_ASSETS.favicon32,
-  '/apple-touch-icon.png': NEW_LOGO_ASSETS.appleTouch,
-}
-
 // New-logo "small mark" icon set (scripts/gen-newlogo-icons.py, approved
-// 13 Dec). With the preview ON, an inline script in the root layout
-// rewrites the href of every <link rel~="icon"> and the apple-touch-icon
-// to these files, client-side (the root layout stays static: no server
-// cookie read). OFF -> links untouched. Manifest/PWA and native Android
-// icons switch only when the new logo becomes the default.
+// 13 Dec), the source art. Since 13 Dec it is also written to the default
+// icon filenames (gen-newlogo-icons.py --default), so no runtime swap is
+// needed. Native Android/iOS icons follow with the next app release.
 export const NEW_LOGO_NEWMARK_ICONS = {
   favicon16: '/brand/newmark/favicon-16.png',
   favicon32: '/brand/newmark/favicon-32.png',
@@ -146,30 +128,6 @@ export const NEW_LOGO_NEWMARK_ICONS = {
   icon192: '/brand/newmark/icon-192.png',
   icon512: '/brand/newmark/icon-512.png',
 } as const
-
-/**
- * Which newmark file replaces a <link rel~="icon"> with this href/sizes.
- * Mirrored by the inline script in src/app/layout.tsx.
- */
-export function newmarkIconFor(href: string, sizes: string | null | undefined): string {
-  const path = href.split('#')[0].split('?')[0]
-  if (/\.ico$/.test(path)) return NEW_LOGO_NEWMARK_ICONS.faviconIco
-  if (sizes === '16x16') return NEW_LOGO_NEWMARK_ICONS.favicon16
-  if (sizes === '192x192') return NEW_LOGO_NEWMARK_ICONS.icon192
-  if (sizes === '512x512') return NEW_LOGO_NEWMARK_ICONS.icon512
-  return NEW_LOGO_NEWMARK_ICONS.favicon32
-}
-
-/**
- * The v2 file a browser-icon URL maps to, or null when the path is not a
- * swapped icon. Pathname only: Next appends ?<hash> to /icon.svg and
- * /favicon.ico, the query is ignored. Exact match, case-sensitive.
- */
-export function newLogoIconTarget(pathname: string | null | undefined): string | null {
-  if (!pathname) return null
-  const path = pathname.split('?')[0].split('#')[0]
-  return Object.prototype.hasOwnProperty.call(NEW_LOGO_ICON_REWRITES, path) ? NEW_LOGO_ICON_REWRITES[path] : null
-}
 
 // Intro timing (Hitesh, 12 Dec: match the Gemini reference video,
 // docs/brand/intro-ref/). Phone ("spotlight") and desktop ("open") share

@@ -13,8 +13,6 @@ import {
   NEW_LOGO_ASSETS,
   NEW_LOGO_COOKIE,
   NEW_LOGO_MAX_AGE_S,
-  NEW_LOGO_ICON_REWRITES,
-  newLogoIconTarget,
   isIntroForced,
   isNewLogoOn,
   newLogoCookieString,
@@ -153,35 +151,14 @@ test('round 2: mark is 1.6em (header spot 2.1em, #811) without growing the line 
   assert.ok(!/verticalAlign:\s*header/.test(src), 'verticalAlign is not split per spot')
 })
 
-test('round 2: browser-icon path -> v2 file mapping', () => {
-  assert.equal(newLogoIconTarget('/favicon.ico'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/icon.svg'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/favicon-16x16.png'), '/brand/v2/favicon-16.png')
-  assert.equal(newLogoIconTarget('/favicon-32x32.png'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/apple-touch-icon.png'), '/brand/v2/apple-touch-180.png')
-  // Next appends a hash query to the file-convention icons
-  assert.equal(newLogoIconTarget('/icon.svg?7a1b2c3d'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/favicon.ico?v=2'), '/brand/v2/favicon-32.png')
-})
-
-test('round 2: everything else is not rewritten (PWA icons, pages, v2 files themselves)', () => {
-  for (const p of ['/', '/events', '/icon-192x192.png', '/icon-512x512.png', '/icon-maskable-192.png',
-    '/manifest.webmanifest', '/brand/v2/favicon-32.png', '/FAVICON.ICO', '/favicon.ico/x', '/toString', '/__proto__', '', null, undefined]) {
-    assert.equal(newLogoIconTarget(p as string), null, String(p))
-  }
-  // every target is a real file in public/
-  for (const target of Object.values(NEW_LOGO_ICON_REWRITES)) {
-    assert.ok(readFileSync('public' + target).length > 0, target)
-  }
-})
-
-test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, and lists them in its matcher', () => {
+test('13 Dec default: src/proxy.ts no longer rewrites browser icons (default files are the new art)', () => {
   const src = readFileSync('src/proxy.ts', 'utf8')
-  assert.ok(src.includes('newLogoIconTarget(request.nextUrl.pathname)'))
-  assert.ok(src.includes('request.cookies.get(NEW_LOGO_COOKIE)?.value !== "1"'), 'no cookie -> untouched')
-  assert.ok(src.includes('"Cache-Control", "no-store"'))
+  assert.ok(!src.includes('new-logo-preview'), 'proxy does not import the new-logo switch')
+  assert.ok(!src.includes('NEW_LOGO_COOKIE'), 'no cookie-based icon rewrite')
   const matcher = src.match(/matcher:\s*\[([\s\S]*?)\]/)![1]
-  for (const p of Object.keys(NEW_LOGO_ICON_REWRITES)) assert.ok(matcher.includes(`"${p}"`), p)
+  for (const p of ['/favicon.ico', '/icon.svg', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png']) {
+    assert.ok(!matcher.includes(`"${p}"`), `${p} not in the proxy matcher`)
+  }
   // The root layout must not read cookies (that would make every page dynamic).
   assert.ok(!/\bcookies\(\)/.test(readFileSync('src/app/layout.tsx', 'utf8')), 'layout.tsx must not call cookies()')
 })
