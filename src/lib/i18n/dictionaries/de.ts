@@ -636,6 +636,8 @@ const de: Dictionary = {
     viewMyTicketsArrow: "Meine Tickets ansehen →",
     browseMoreEvents: "Weitere Events durchsuchen",
     emailedTicketNote: "Wir haben dir das Ticket auch per E-Mail geschickt. Zeige den QR-Code am Eingang — auf dem Bildschirm oder ausgedruckt, beides geht.",
+    contributionLine: "Du bist eine von {count} Personen, die die Show von {name} unterstützen – jeder Platz entscheidet mit, ob diese Show stattfindet.",
+    contributionLineAtEvent: "Du bist eine von {count} Personen, die die Show bei {event} unterstützen – jeder Platz entscheidet mit, ob diese Show stattfindet.",
     bookingCancelledTitle: "Diese Buchung wurde storniert",
     bookingCancelledBody: "Wenn du trotzdem teilnehmen möchtest, gehe zurück zum Event und buche erneut.",
     backToEventLabel: "← Zurück zum Event",
