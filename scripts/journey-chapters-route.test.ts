@@ -57,4 +57,13 @@ test('switch defaults OFF in the schema', () => {
   assert.match(read('prisma/schema.prisma'), /journeyChaptersEnabled\s+Boolean\s+@default\(false\)/)
 })
 
+test('public profile: only a visible journey is passed, raw journey* columns are stripped', () => {
+  const page = read('src/app/(public)/artists/[id]/page.tsx')
+  assert.match(page, /showPublicJourney\(\{\s*enabled: journeyEnabled/)
+  for (const col of ['journeyChapters', 'journeyVisibility', 'journeyPublishedAt', 'journeyTermsVersion']) {
+    assert.match(page, new RegExp(`${col}: _\\w+`), `${col} must be stripped before the client`)
+  }
+  assert.match(page, /publicJourney=\{publicJourney\}/)
+})
+
 console.log(`\n${passed} passed, 0 failed`)
