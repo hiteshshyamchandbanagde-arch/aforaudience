@@ -71,7 +71,15 @@ async function fetchItems(side: 'ORGANISER' | 'VENUE_OWNER'): Promise<Item[] | n
   }
 }
 
-export default function DirectPayBookings({ side }: { side: 'ORGANISER' | 'VENUE_OWNER' }) {
+// BUG-2612-004 - onChange runs after every successful action so the parent
+// page (e.g. the venue Bookings revenue tiles) can refetch without a reload.
+export default function DirectPayBookings({
+  side,
+  onChange,
+}: {
+  side: 'ORGANISER' | 'VENUE_OWNER'
+  onChange?: () => void
+}) {
   const { locale, t } = useLocale()
   const s = t.venueDirectPay
   const { showToast } = useToast()
@@ -105,6 +113,7 @@ export default function DirectPayBookings({ side }: { side: 'ORGANISER' | 'VENUE
       if (!res.ok) showToast(body.error || 'Failed', 'error')
       setTick((n) => n + 1)
       refreshBadgeCounts()
+      if (res.ok) onChange?.()
     } finally {
       setBusy(null)
     }
