@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test, expect } from "./helpers/test";
 import { FIXTURE_EVENT_ID } from "./helpers/roles";
-import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_SMALL } from "../src/lib/brand-logo";
+import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS } from "../src/lib/brand-logo";
 
 /**
  * AFA logo (Hitesh, 5 Dec 2026): Gemini's "Spotlight & Crowd" mark (an
@@ -8,18 +10,22 @@ import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_SMALL } from "../src/lib/
  * everywhere the app draws its logo. Unit side: scripts/brand-logo.test.ts.
  * This spec checks what the deployed app serves, at 390 (mobile-chrome)
  * and 1440 (chromium-desktop). Read-only.
+ *
+ * 13 Dec 2026: the arch-A new logo is the default, so the browser-tab icon
+ * is the newmark favicon.ico and the old-mark /icon.svg is gone. The old
+ * splash, offline page and posters below still carry Spotlight & Crowd.
  */
 
 const OLD_BAR = /M18 18h28v8H18z|width="28" height="8"/;
 
 test.describe("AFA logo is the Spotlight & Crowd mark", () => {
-  test("browser-tab icon /icon.svg is the small Spotlight & Crowd mark", async ({ page }) => {
-    const res = await page.request.get("/icon.svg");
-    expect(res.ok(), `GET /icon.svg: HTTP ${res.status()}`).toBeTruthy();
-    const svg = await res.text();
-    expect(svg).toContain(`d="${LOGO_SMALL.beamPath}"`);
-    expect(svg.match(/<circle /g)?.length, "small mark: four heads").toBe(LOGO_SMALL.heads.length);
-    expect(svg).not.toMatch(OLD_BAR);
+  test("browser-tab icon is the new-logo favicon.ico; old /icon.svg is gone", async ({ page }) => {
+    const svg = await page.request.get("/icon.svg");
+    expect(svg.status(), "GET /icon.svg").toBe(404);
+    const res = await page.request.get("/favicon.ico");
+    expect(res.status(), "GET /favicon.ico").toBe(200);
+    const want = readFileSync(join(__dirname, "..", "public", "brand", "newmark", "favicon.ico"));
+    expect(Buffer.compare(await res.body(), want), "/favicon.ico is the newmark favicon.ico").toBe(0);
   });
 
   test("intro splash and loader markup carry the new mark", async ({ page }) => {
