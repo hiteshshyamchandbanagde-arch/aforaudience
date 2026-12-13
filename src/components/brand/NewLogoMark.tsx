@@ -1,7 +1,7 @@
 "use client"
 
 // The v2 logo mark next to the "AforAudience" wordmark, shown only when
-// the new-logo preview is ON (?newlogo=1). OFF renders nothing, so the
+// the new logo is ON (default; ?newlogo=0 turns it OFF). OFF renders nothing, so the
 // header looks exactly as before. Decorative (alt=""): the wordmark text
 // beside it already names the brand. Sized in em so it follows the
 // wordmark's own font size in each header.
