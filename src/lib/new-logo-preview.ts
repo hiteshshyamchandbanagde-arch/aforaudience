@@ -1,11 +1,15 @@
-// New-logo preview switch (Hitesh, 6 Dec 2026).
+// New-logo switch (Hitesh, 6 Dec 2026; DEFAULT ON since 13 Dec 2026).
 //
-// The v2 logo (gold arch, terracotta curtains, three birds) ships behind
-// a preview switch that is OFF by default, so QA, production, every
-// existing test and every screenshot baseline stay exactly as they are.
+// The arch-A logo (gold arch, terracotta curtains, three birds) is the
+// default for everyone. The old Spotlight & Crowd header/intro/loader stay
+// reachable as an emergency fallback only:
 //
-//   ?newlogo=1 on any URL  -> sets cookie afa_newlogo=1 (path /, 30 days)
-//   ?newlogo=0             -> clears it
+//   ?newlogo=0 on any URL  -> sets cookie afa_newlogo=0 (path /, 30 days): old logo
+//   ?newlogo=1             -> clears that cookie: back to the default (new logo)
+//
+// The fallback switches the header, intro and loader only: the browser/PWA
+// icon files are the new art for everyone (the old icon art is no longer
+// shipped as files).
 //
 // Everything here is pure (strings in, values out) so it can be unit
 // tested without a browser: scripts/new-logo-preview.test.ts.
@@ -52,33 +56,41 @@ export function parseNewLogoParam(search: string | null | undefined): 'on' | 'of
   return null
 }
 
-/** True when a Cookie header / document.cookie string has afa_newlogo=1. */
-export function readNewLogoCookie(cookieString: string | null | undefined): boolean {
+/** True when a Cookie header / document.cookie string has afa_newlogo=0 (fallback to the old logo). */
+export function readNewLogoOffCookie(cookieString: string | null | undefined): boolean {
   if (!cookieString) return false
   return cookieString.split(';').some((part) => {
     const [k, ...rest] = part.trim().split('=')
-    return k === NEW_LOGO_COOKIE && rest.join('=') === '1'
+    return k === NEW_LOGO_COOKIE && rest.join('=') === '0'
   })
 }
 
-/** The Set-Cookie / document.cookie string that applies a URL instruction. */
+/** The document.cookie string that applies a URL instruction. */
 export function newLogoCookieString(instruction: 'on' | 'off'): string {
-  return instruction === 'on'
-    ? `${NEW_LOGO_COOKIE}=1; path=/; max-age=${NEW_LOGO_MAX_AGE_S}; samesite=lax`
+  return instruction === 'off'
+    ? `${NEW_LOGO_COOKIE}=0; path=/; max-age=${NEW_LOGO_MAX_AGE_S}; samesite=lax`
     : `${NEW_LOGO_COOKIE}=; path=/; max-age=0; samesite=lax`
 }
 
 /**
- * Is the preview ON for this page? The URL wins over the cookie (so the
- * very page that carries ?newlogo=1 already shows the new logo, and
- * ?newlogo=0 turns it off at once). OFF by default.
+ * Is the new logo ON for this page? The URL wins over the cookie (so the
+ * very page that carries ?newlogo=0 already shows the old logo). ON by
+ * default; OFF only with ?newlogo=0 or cookie afa_newlogo=0.
  */
 export function isNewLogoOn(cookieString: string | null | undefined, search?: string | null): boolean {
   const p = parseNewLogoParam(search)
   if (p === 'on') return true
   if (p === 'off') return false
-  return readNewLogoCookie(cookieString)
+  return !readNewLogoOffCookie(cookieString)
 }
+
+/**
+ * The same rule as isNewLogoOn, as a browser JS expression for the inline
+ * pre-hydration scripts in src/app/layout.tsx (one shared copy, so the two
+ * scripts can never disagree). Evaluates to true/false.
+ */
+export const NEW_LOGO_ON_INLINE_JS =
+  "(function(){var m=/[?&]newlogo=([01])(&|#|$)/.exec(location.search);return m?m[1]==='1':!/(^|;\\s*)afa_newlogo=0(;|$)/.test(document.cookie)})()"
 
 /** True when the URL carries intro=force (lets e2e see the intro). */
 export function isIntroForced(search: string | null | undefined): boolean {
