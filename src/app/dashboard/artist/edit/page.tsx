@@ -12,6 +12,7 @@ import Button, { variantStyle } from '@/components/ui/Button'
 import GenrePicker from '@/components/GenrePicker'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import DirectPayUpiSetting from '@/components/dashboard/DirectPayUpiSetting'
+import JourneyChaptersEditor, { type JourneyEditorInitial } from '@/components/dashboard/JourneyChaptersEditor'
 import { useLocale } from '@/lib/i18n/translate'
 
 const inputStyle = {
@@ -51,6 +52,8 @@ export default function EditArtistProfilePage() {
   const [tagline, setTagline] = useState('')
   const [fullBiography, setFullBiography] = useState('')
   const [journey, setJourney] = useState('')
+  // GEN-2612-002 - My Journey chapters replace the Journey textarea only while the admin switch is ON.
+  const [journeyInit, setJourneyInit] = useState<JourneyEditorInitial | null>(null)
   const [influences, setInfluences] = useState('')
   const [acknowledgments, setAcknowledgments] = useState('')
   const [goals, setGoals] = useState('')
@@ -84,6 +87,14 @@ export default function EditArtistProfilePage() {
         setTagline(data.tagline || '')
         setFullBiography(data.fullBiography || '')
         setJourney(data.journey || '')
+        if (data.journeyChaptersEnabled === true) {
+          setJourneyInit({
+            journeyChapters: data.journeyChapters ?? null,
+            journeyVisibility: data.journeyVisibility ?? null,
+            journeyPublishedAt: data.journeyPublishedAt ?? null,
+            journey: data.journey ?? null,
+          })
+        }
         setInfluences(data.influences || '')
         setAcknowledgments(data.acknowledgments || '')
         setGoals(data.goals || '')
@@ -277,10 +288,14 @@ export default function EditArtistProfilePage() {
               <textarea value={fullBiography} onChange={(e) => setFullBiography(e.target.value)} rows={5} placeholder={a.fullBiographyPlaceholder} style={{ ...inputStyle, resize: 'vertical' as const }} />
             </div>
 
-            <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
-              <label style={labelStyle}>{a.journey}</label>
-              <textarea value={journey} onChange={(e) => setJourney(e.target.value)} rows={5} placeholder={a.journeyPlaceholder} style={{ ...inputStyle, resize: 'vertical' as const }} />
-            </div>
+            {journeyInit ? (
+              <JourneyChaptersEditor initial={journeyInit} />
+            ) : (
+              <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
+                <label style={labelStyle}>{a.journey}</label>
+                <textarea value={journey} onChange={(e) => setJourney(e.target.value)} rows={5} placeholder={a.journeyPlaceholder} style={{ ...inputStyle, resize: 'vertical' as const }} />
+              </div>
+            )}
 
             <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
               <label style={labelStyle}>{a.influences} <span style={{ fontWeight: 400, opacity: 0.6 }}>{a.influencesHint}</span></label>
