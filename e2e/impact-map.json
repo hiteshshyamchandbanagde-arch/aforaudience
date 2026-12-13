@@ -106,7 +106,8 @@
         "src/app/for-artists/**"
       ],
       "specs": [
-        "e2e/artist-tour.mobile.spec.ts"
+        "e2e/artist-tour.mobile.spec.ts",
+        "e2e/journey-chapters.spec.ts"
       ]
     },
     {
@@ -163,7 +164,8 @@
         "e2e/artist-nav.spec.ts",
         "e2e/artist-tour-stop.spec.ts",
         "e2e/application-closed.spec.ts",
-        "e2e/dashboard-i18n-artist.spec.ts"
+        "e2e/dashboard-i18n-artist.spec.ts",
+        "e2e/journey-chapters.spec.ts"
       ]
     },
     {
