@@ -177,8 +177,12 @@ test.describe("@needs-db waitlist and wallet credit", () => {
         // and there is no wallet credit to keep or apply.
         await test.step("Paid bookings OFF: the cancelled Buy-in slot records no refund, so there is no wallet credit to keep", async () => {
           await gotoDashboard(organiserPage, `/dashboard/organiser/events/${FIXTURE_EVENT_ID}`);
-          await expect(organiserPage.locator('[data-afa-refund-status=""]')).toHaveCount(1);
-          await expect(organiserPage.locator('[data-afa-refund-status="REFUNDED"]')).toHaveCount(0);
+          // 30 Nov follow-up ("buy-in refunded text"): this slot used to render
+          // a [data-afa-refund-status=""] line reading "marked as refunded to
+          // the artist" although nothing was refunded. Now no refund line at all.
+          await expect(organiserPage.getByRole("heading", { name: /cancelled performances/i })).toBeVisible();
+          await expect(organiserPage.locator("[data-afa-refund-status]")).toHaveCount(0);
+          await expect(organiserPage.getByText(/marked as refunded to the artist/i)).toHaveCount(0);
           await expect(organiserPage.locator("[data-afa-keep-wallet-credit]")).toHaveCount(0);
         });
         return;
