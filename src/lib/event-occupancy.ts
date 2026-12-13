@@ -56,16 +56,5 @@ export async function getSupporterCount(event: {
   }, 0)
 }
 
-// First (lowest-slot) confirmed lineup entry is this app's established
-// "headliner" convention - same read EventDetailClientPage.tsx uses to
-// name a performer (p.artist.user.displayName || p.artist.user.name).
-// Falls back to the event's own title when no artist is listed (a DJ
-// night/open mic with no fixed lineup, or lineup not yet confirmed) -
-// never leaves the contribution card referring to a blank name.
-export function resolveArtistName(
-  event: { title: string; lineup: { artist: { user: { displayName: string | null; name: string } } }[] }
-): string {
-  const first = event.lineup[0]
-  if (!first) return event.title
-  return first.artist.user.displayName || first.artist.user.name
-}
+// resolveArtistName() moved to contribution-line.ts as resolveSupportedArtistName()
+// (30 Nov follow-up: no event-title fallback, +1 artist first).
