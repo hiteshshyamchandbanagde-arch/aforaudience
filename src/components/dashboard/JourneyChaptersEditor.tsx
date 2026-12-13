@@ -18,6 +18,7 @@ import {
   JOURNEY_PUBLISH_MIN_WORDS,
   chaptersFromJson,
   countWords,
+  initialChapters,
   isPublishable,
   type JourneyChapterKey,
   type JourneyChapters,
@@ -52,14 +53,6 @@ export type JourneyEditorInitial = {
   journeyPublishedAt: string | null
   /** The old free-text Journey - prefilled into "Today" once if there are no chapters. */
   journey: string | null
-}
-
-/** First-load chapters: stored ones, else the old Journey text in Today (not saved). */
-export function initialChapters(init: Pick<JourneyEditorInitial, 'journeyChapters' | 'journey'>): JourneyChapters {
-  const stored = chaptersFromJson(init.journeyChapters)
-  if (Object.keys(stored).length > 0) return stored
-  const legacy = (init.journey ?? '').trim()
-  return legacy ? { today: legacy } : {}
 }
 
 export default function JourneyChaptersEditor({ initial }: { initial: JourneyEditorInitial }) {

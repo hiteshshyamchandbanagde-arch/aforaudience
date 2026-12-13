@@ -10,6 +10,7 @@ import {
   JOURNEY_TERMS_VERSION,
   chaptersFromJson,
   countWords,
+  initialChapters,
   isPublishable,
   journeyWordCount,
   normaliseChapters,
@@ -91,6 +92,13 @@ test('isPublishable: >= 2 chapters with >= 50 words', () => {
 test('chaptersFromJson is lenient', () => {
   assert.deepEqual(chaptersFromJson(null), {})
   assert.deepEqual(chaptersFromJson({ roots: 'a', spark: 3, x: 'y', today: ' ' }), { roots: 'a' })
+})
+
+test('initialChapters: stored chapters win; else old Journey text goes into Today', () => {
+  assert.deepEqual(initialChapters({ journeyChapters: { roots: 'a' }, journey: 'old' }), { roots: 'a' })
+  assert.deepEqual(initialChapters({ journeyChapters: null, journey: '  old story ' }), { today: 'old story' })
+  assert.deepEqual(initialChapters({ journeyChapters: {}, journey: '' }), {})
+  assert.deepEqual(initialChapters({ journeyChapters: null, journey: null }), {})
 })
 
 test('showPublicJourney needs switch ON + PUBLIC + published + some text', () => {

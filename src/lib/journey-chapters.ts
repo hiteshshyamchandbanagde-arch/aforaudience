@@ -123,6 +123,17 @@ export function chaptersFromJson(value: unknown): JourneyChapters {
   return out
 }
 
+/**
+ * First-load chapters for the editor: the stored ones, else the old
+ * free-text Journey prefilled into "Today" (shown, not saved until Save).
+ */
+export function initialChapters(init: { journeyChapters: unknown; journey: string | null | undefined }): JourneyChapters {
+  const stored = chaptersFromJson(init.journeyChapters)
+  if (Object.keys(stored).length > 0) return stored
+  const legacy = stripHtml(init.journey ?? '').trim()
+  return legacy ? { today: legacy } : {}
+}
+
 /** Whether the public profile should show the chapter view. */
 export function showPublicJourney(input: {
   enabled: boolean
