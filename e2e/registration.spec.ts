@@ -35,8 +35,12 @@ test.afterAll(async () => {
   await deleteRegisteredTestUsers(registeredEmails);
 });
 
-test("first visit: the intro splash plays once, then gets out of the way", async ({ page }) => {
-  await page.goto("/");
+// 13 Dec 2026: the arch-A new logo is the default and its LogoIntro
+// replaces this old typewriter splash (new-logo-preview.spec.ts covers it
+// and checks the old splash stays hidden with no flag). The old splash is
+// still the ?newlogo=0 fallback, so it is checked there.
+test("first visit (?newlogo=0 fallback): the old intro splash plays once, then gets out of the way", async ({ page }) => {
+  await page.goto("/?newlogo=0");
   const splash = page.locator("#intro-splash");
   await expect(splash).toBeVisible();
   // ~2.5 s of animation, then display:none - nothing may stay on top of the page.
