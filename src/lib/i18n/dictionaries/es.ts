@@ -1962,6 +1962,7 @@ const es: Dictionary = {
       loadFailed: "No se pudieron cargar las solicitudes de reserva",
       updateFailed: "No se pudo actualizar la reserva",
       confirmedToast: "Reserva confirmada.",
+      cashAcceptedToast: "Aceptada: el organizador te paga en efectivo. Confírmalo aquí cuando lo recibas (en un plazo de 48 horas).",
       rejectedToast: "Reserva rechazada.",
       eyebrow: "Reservas e ingresos",
       title: "Solicitudes de reserva",
