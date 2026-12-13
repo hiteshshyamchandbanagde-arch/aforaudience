@@ -2133,6 +2133,7 @@ const en = {
       loadFailed: "Failed to fetch booking requests",
       updateFailed: "Failed to update booking",
       confirmedToast: "Booking confirmed.",
+      cashAcceptedToast: "Accepted — the organiser pays you in cash. Confirm here once you've received it (within 48 hours).",
       rejectedToast: "Booking rejected.",
       eyebrow: "Bookings & Revenue",
       title: "Booking Requests",
