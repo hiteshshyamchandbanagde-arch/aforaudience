@@ -24,7 +24,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_MAP_PATH = join(ROOT, "e2e/impact-map.json");
 // e2e:preview-only (Hitesh, 12 Dec 2026): brand / new-logo / header changes always run these specs.
 export const BRAND_PATHS = ["src/components/brand/**", "src/lib/new-logo-preview.ts", "src/components/**/{HomeHeader,SiteNav,MobileTopBar}.tsx"];
-export const BRAND_SPECS = ["e2e/new-logo-preview.spec.ts", "e2e/brand-logo.spec.ts"];
+export const BRAND_SPECS = ["e2e/new-logo-preview.spec.ts", "e2e/brand-logo.spec.ts", "e2e/newlogo-icons.spec.ts"];
 
 /** Glob -> RegExp. Supports **, *, ?, {a,b}; everything else is literal (so "(public)" works). */
 export function globToRegExp(glob) {

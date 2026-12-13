@@ -14,7 +14,7 @@ import MobileTopBar from "@/components/mobile/MobileTopBar";
 import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
 import NewLogoProvider from "@/components/brand/NewLogoProvider";
 import LogoIntro from "@/components/brand/LogoIntro";
-import { LOGO_INTRO_SESSION_KEY } from "@/lib/new-logo-preview";
+import { LOGO_INTRO_SESSION_KEY, NEW_LOGO_NEWMARK_ICONS } from "@/lib/new-logo-preview";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -474,10 +474,14 @@ export default async function RootLayout({
           the page doesn't flash first. LogoIntro takes it down on mount;
           it removes itself after 5 s regardless and never takes clicks.
           Same opaque-string pattern as the splash above (no hydration diff).
+          With the preview ON it also points every <link rel~="icon"> and
+          the apple-touch-icon at /brand/newmark/ (NEW_LOGO_NEWMARK_ICONS,
+          same mapping as newmarkIconFor), now and again at DOMContentLoaded.
+          OFF -> links untouched. Client-side only: the layout stays static.
         */}
         <div
           dangerouslySetInnerHTML={{
-            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var m=/[?&]newlogo=([01])/.exec(q);var on=m?m[1]==='1':/(^|;\\s*)afa_newlogo=1(;|$)/.test(document.cookie);if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';setTimeout(function(){c.style.display='none'},5000)}catch(e){}})()</script>`,
+            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var m=/[?&]newlogo=([01])/.exec(q);var on=m?m[1]==='1':/(^|;\\s*)afa_newlogo=1(;|$)/.test(document.cookie);if(!on)return;var S=function(){try{var I=${JSON.stringify(NEW_LOGO_NEWMARK_ICONS)};var L=document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]');for(var i=0;i<L.length;i++){var l=L[i],r=(l.getAttribute('rel')||'').toLowerCase(),h=(l.getAttribute('href')||'').split('#')[0].split('?')[0],z=l.getAttribute('sizes'),t;if(r==='apple-touch-icon')t=I.appleTouch;else if(/\\.ico$/.test(h))t=I.faviconIco;else if(z==='16x16')t=I.favicon16;else if(z==='192x192')t=I.icon192;else if(z==='512x512')t=I.icon512;else t=I.favicon32;l.setAttribute('href',t);l.setAttribute('type',/\\.ico$/.test(t)?'image/x-icon':'image/png')}}catch(e){}};S();document.addEventListener('DOMContentLoaded',S);var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';setTimeout(function(){c.style.display='none'},5000)}catch(e){}})()</script>`,
           }}
         />
         <Providers>

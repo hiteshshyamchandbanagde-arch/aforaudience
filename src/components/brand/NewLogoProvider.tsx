@@ -3,7 +3,7 @@
 // New-logo preview switch, client side (see src/lib/new-logo-preview.ts).
 // Applies ?newlogo=1 / ?newlogo=0 to the cookie and exposes useNewLogo().
 // When ON it also swaps the favicon and apple-touch icon at runtime to
-// the v2 files. When OFF it renders nothing extra and touches nothing.
+// the new-logo files (/brand/newmark/). When OFF it renders nothing extra and touches nothing.
 //
 // Round 2: the real favicon fix is server-side (src/proxy.ts rewrites the
 // icon URLs to the v2 files when the cookie is set). This runtime swap is
@@ -14,7 +14,7 @@
 
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react"
 import {
-  NEW_LOGO_ASSETS,
+  NEW_LOGO_NEWMARK_ICONS,
   isNewLogoOn,
   newLogoCookieString,
   parseNewLogoParam,
@@ -47,9 +47,11 @@ function swapIcons() {
     if (!(l as HTMLLinkElement).dataset.afaNewlogo) l.remove()
   })
   if (head.querySelector('link[data-afa-newlogo="1"]')) return
-  set("icon", NEW_LOGO_ASSETS.favicon32, "32x32")
-  set("icon", NEW_LOGO_ASSETS.favicon16, "16x16")
-  set("apple-touch-icon", NEW_LOGO_ASSETS.appleTouch, "180x180")
+  // Small-mark icon set (13 Dec, public/brand/newmark/), same files the
+  // layout's inline script points the existing links at.
+  set("icon", NEW_LOGO_NEWMARK_ICONS.favicon32, "32x32")
+  set("icon", NEW_LOGO_NEWMARK_ICONS.favicon16, "16x16")
+  set("apple-touch-icon", NEW_LOGO_NEWMARK_ICONS.appleTouch, "180x180")
 }
 
 export default function NewLogoProvider({ children }: { children: React.ReactNode }) {
