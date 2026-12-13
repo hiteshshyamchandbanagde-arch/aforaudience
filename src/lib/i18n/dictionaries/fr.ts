@@ -1964,6 +1964,7 @@ const fr: Dictionary = {
       loadFailed: "Impossible de charger les demandes de réservation",
       updateFailed: "Impossible de mettre à jour la réservation",
       confirmedToast: "Réservation confirmée.",
+      cashAcceptedToast: "Acceptée — l'organisateur vous paie en espèces. Confirmez ici une fois le paiement reçu (sous 48 heures).",
       rejectedToast: "Réservation refusée.",
       eyebrow: "Réservations et revenus",
       title: "Demandes de réservation",
