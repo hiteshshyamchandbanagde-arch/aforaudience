@@ -86,7 +86,9 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
     seatSummary: string
     venueLabel: string
     supporterCount: number
-    artistName: string
+    artistName: string | null
+    organiserName: string | null
+    eventTitle: string
     dueAtEntry: number | null
   } | null>(null)
 
@@ -196,6 +198,8 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
               venueLabel: b.event.venue ? `${b.event.venue.name}, ${b.event.venue.city}` : b.event.title,
               supporterCount: b.event.supporterCount,
               artistName: b.event.artistName,
+              organiserName: b.event.organiserName ?? null,
+              eventTitle: b.event.title,
               dueAtEntry: dueAtEntryAmount(b.paymentMethod, b.totalAmount),
             })
           }
@@ -450,6 +454,8 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
           venueLabel={contributionMoment.venueLabel}
           supporterCount={contributionMoment.supporterCount}
           artistName={contributionMoment.artistName}
+          organiserName={contributionMoment.organiserName}
+          eventTitle={contributionMoment.eventTitle}
           dueAtEntry={contributionMoment.dueAtEntry}
           onClose={() => router.push("/events")}
           onViewTicket={() => router.push("/tickets")}
