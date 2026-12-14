@@ -126,6 +126,8 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
 
     await page.locator("[data-afa-row-checkin]").first().click();
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 2"); // the 2-seat booking
+    // BUG-2612-011 - header counts people (2 + 1 seats) and then tickets.
+    await expect(page.locator("[data-afa-checkin-count]")).toHaveText("2 of 3 people checked in · 2 tickets");
     // BUG-2612-011 - a checked-in row stays readable on the dark theme (it
     // used a light mint fill under light text): name visible, real contrast.
     const inRowName = page.locator('[data-afa-checkin-row="in"] p').first();

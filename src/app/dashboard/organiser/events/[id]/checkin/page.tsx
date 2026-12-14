@@ -74,7 +74,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const [eventTitle, setEventTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [counts, setCounts] = useState<{ total: number; checkedIn: number } | null>(null)
+  // BUG-2612-011 - total/checkedIn are tickets; people/checkedInPeople what the header shows.
+  const [counts, setCounts] = useState<{ total: number; checkedIn: number; people?: number; checkedInPeople?: number } | null>(null)
 
   const [manualCode, setManualCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -302,8 +303,10 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           </PageTitle>
           <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-1)' }}>{eventTitle}</p>
           {counts && (
-            <p style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-sage-bright)', marginBottom: 'var(--afa-space-6)' }}>
-              {c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
+            <p data-afa-checkin-count style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-sage-bright)', marginBottom: 'var(--afa-space-6)' }}>
+              {counts.people !== undefined
+                ? c.countPeopleCheckedIn.replace('{n}', String(counts.checkedInPeople ?? 0)).replace('{total}', String(counts.people)).replace('{tickets}', String(counts.total))
+                : c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
             </p>
           )}
 
@@ -397,7 +400,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
 
                 {attendanceMeta && (
                   <p data-afa-attendance-counts style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-3)' }}>
-                    {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow}
+                    {c.attendancePeopleLabel}: {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow}
                   </p>
                 )}
                 {attendees === null ? (
