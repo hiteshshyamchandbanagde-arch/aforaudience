@@ -431,6 +431,7 @@ const te: Dictionary = {
     artistUpgradeInstant: "వెంటనే లైవ్ అవుతుంది, ఆమోదం కోసం వేచి ఉండాల్సిన అవసరం లేదు.",
     settingUpEllipsis: "సెటప్ అవుతోంది...",
     becomeArtistBtn: "కళాకారుడు అవ్వండి",
+    artistGenreRequiredHint: "కొనసాగడానికి కనీసం ఒక శైలిని ఎంచుకోండి.",
     becomeOrganiserHeading: "నిర్వాహకుడు అవ్వండి",
     becomeOrganiserDesc: "మీ స్వంత ఈవెంట్‌లను సృష్టించండి మరియు ప్రచురించండి.",
     orgNamePlaceholder: "సంస్థ లేదా బ్రాండ్ పేరు",
