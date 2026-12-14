@@ -1567,6 +1567,8 @@ const mr: Dictionary = {
       backToEvent: "इव्हेंटकडे परत",
       title: "चेक-इन",
       countCheckedIn: "{total} पैकी {n} चेक-इन झाले",
+      countPeopleCheckedIn: "{total} पैकी {n} लोकांचे चेक-इन झाले · {tickets} तिकिटे",
+      attendancePeopleLabel: "लोक",
       startCamera: "कॅमेरा स्कॅन सुरू करा",
       stopCamera: "कॅमेरा बंद करा",
       manualEntry: "मॅन्युअल एंट्री",
