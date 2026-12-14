@@ -122,10 +122,10 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     await gotoDashboard(page, `/dashboard/organiser/events/${eventId}/checkin`);
     await page.getByRole("button", { name: /Attendee list/i }).click();
     await expect(page.locator("[data-afa-due-at-entry]").filter({ hasText: "Due at entry: ₹600" })).toBeVisible();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 2");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 3"); // BUG-2612-011: people (2 + 1 seats), not 2 bookings
 
     await page.locator("[data-afa-row-checkin]").first().click();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 1");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 2"); // the 2-seat booking
     // BUG-2612-011 - a checked-in row stays readable on the dark theme (it
     // used a light mint fill under light text): name visible, real contrast.
     const inRowName = page.locator('[data-afa-checkin-row="in"] p').first();
