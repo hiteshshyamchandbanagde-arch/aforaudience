@@ -430,6 +430,7 @@ const hi: Dictionary = {
     artistUpgradeInstant: "तुरंत लाइव हो जाता है, अनुमोदन की प्रतीक्षा नहीं करनी पड़ती।",
     settingUpEllipsis: "सेट अप हो रहा है...",
     becomeArtistBtn: "कलाकार बनें",
+    artistGenreRequiredHint: "आगे बढ़ने के लिए कम से कम एक शैली चुनें।",
     becomeOrganiserHeading: "आयोजक बनें",
     becomeOrganiserDesc: "अपने खुद के इवेंट बनाएं और प्रकाशित करें।",
     orgNamePlaceholder: "संगठन या ब्रांड का नाम",
