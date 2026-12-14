@@ -8,6 +8,7 @@
 // (Event.availableSeats, only ever decremented by the +1 path). Live
 // occupancy is 9 held -> 91 left.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { gaAvailable, seatsHeld, seatsHeldBySection, bookingSections, holdsCapacity } from '../src/lib/event-occupancy'
 
 let passed = 0
@@ -75,6 +76,20 @@ test('tiered GA: sections summed separately', () => {
 test('never negative; zero / junk quantities ignored', () => {
   assert.equal(gaAvailable({ totalSeats: 5 }, [{ status: 'CONFIRMED', seats: { General: 9 } }], now), 0)
   assert.equal(seatsHeld([{ status: 'CONFIRMED', seats: { General: 0, VIP: 'x' } }], now), 0)
+})
+
+// plus-one.ts talks to the DB, so its contract is checked at source level.
+const plusOneSrc = readFileSync(new URL('../src/lib/plus-one.ts', import.meta.url), 'utf8')
+
+test('+1 comp booking stores one General seat, not {}', () => {
+  assert.match(plusOneSrc, /seats:\s*\{\s*\[PLUS_ONE_SECTION\]:\s*1\s*\}/)
+  assert.doesNotMatch(plusOneSrc, /seats:\s*\{\s*\}/)
+})
+
+test('+1 path checks capacity with the shared occupancy helper', () => {
+  assert.match(plusOneSrc, /seatsHeld\(rows\.map\(toOccupancyBooking\)/)
+  assert.match(plusOneSrc, /held \+ 1 > capacity/)
+  assert.doesNotMatch(plusOneSrc, /availableSeats:\s*\{\s*decrement/)
 })
 
 console.log(`\n${passed} passed`)
