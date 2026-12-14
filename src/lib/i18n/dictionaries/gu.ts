@@ -431,6 +431,7 @@ const gu: Dictionary = {
     artistUpgradeInstant: "તરત જ લાઇવ થાય છે, મંજૂરીની રાહ જોવાની જરૂર નથી.",
     settingUpEllipsis: "સેટઅપ થઈ રહ્યું છે...",
     becomeArtistBtn: "કલાકાર બનો",
+    artistGenreRequiredHint: "આગળ વધવા માટે ઓછામાં ઓછી એક શૈલી પસંદ કરો.",
     becomeOrganiserHeading: "આયોજક બનો",
     becomeOrganiserDesc: "તમારા પોતાના ઇવેન્ટ્સ બનાવો અને પ્રકાશિત કરો.",
     orgNamePlaceholder: "સંસ્થા અથવા બ્રાન્ડનું નામ",
