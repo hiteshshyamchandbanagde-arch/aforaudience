@@ -1,0 +1,45 @@
+// BUG-2612-005 (Hitesh QA 13-14 Dec 2026) - "Become an Artist" worked with no
+// genre: POST /api/artists/apply accepted `genre: []`. Regression shape: on
+// origin/qa src/lib/artist-apply-genre.ts does not exist and the route has no
+// empty-genre 400, so this fails; on the branch it passes.
+//
+//   npx tsx scripts/artist-apply-genre.test.ts
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { cleanArtistGenres, validateArtistApplyGenres, ARTIST_GENRE_REQUIRED_ERROR } from '../src/lib/artist-apply-genre'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+test('empty / missing / blank genre lists are rejected', () => {
+  for (const raw of [[], undefined, null, '', '  ,  , ', ['', '   '], [1, null, {}], 42]) {
+    const r = validateArtistApplyGenres(raw)
+    assert.equal(r.ok, false, JSON.stringify(raw))
+    if (!r.ok) assert.equal(r.error, ARTIST_GENRE_REQUIRED_ERROR)
+  }
+})
+
+test('array input is trimmed and cleaned', () => {
+  assert.deepEqual(cleanArtistGenres([' Jazz ', '', 'Rock', 7]), ['Jazz', 'Rock'])
+  const r = validateArtistApplyGenres(['Jazz'])
+  assert.deepEqual(r, { ok: true, genre: ['Jazz'] })
+})
+
+test('legacy comma string still works', () => {
+  assert.deepEqual(validateArtistApplyGenres('Jazz, Blues ,'), { ok: true, genre: ['Jazz', 'Blues'] })
+})
+
+test('apply route returns 400 when validation fails, before creating the artist', () => {
+  const src = readFileSync('src/app/api/artists/apply/route.ts', 'utf8')
+  const v = src.indexOf('validateArtistApplyGenres(body?.genre)')
+  assert.ok(v > 0, 'route uses validateArtistApplyGenres')
+  const after = src.slice(v, v + 300)
+  assert.match(after, /status: 400/)
+  assert.ok(v < src.indexOf('prisma.artist.create'), 'validated before create')
+})
+
+console.log(`\n${passed} passed`)
