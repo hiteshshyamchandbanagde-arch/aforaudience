@@ -66,4 +66,17 @@ test('public profile: only a visible journey is passed, raw journey* columns are
   assert.match(page, /publicJourney=\{publicJourney\}/)
 })
 
+// E2E run 49307263007: next.config.ts has trailingSlash: true, so a PATCH to
+// '/api/artists/me' first got a 308. Every API URL the editor (and the admin
+// journey switch) fetches must end with '/'.
+test('editor and admin journey switch fetch API URLs with a trailing slash', () => {
+  const editor = read('src/components/dashboard/JourneyChaptersEditor.tsx')
+  const urls = [...editor.matchAll(/fetch\(\s*['"`]([^'"`]+)['"`]/g)].map((m) => m[1])
+  assert.ok(urls.length > 0, 'editor fetches at least one API URL')
+  for (const u of urls) assert.ok(u.endsWith('/'), `editor fetch URL ${u} must end with '/'`)
+  const admin = read('src/app/dashboard/admin/settings/page.tsx')
+  const save = admin.slice(admin.indexOf('const saveJourney'), admin.indexOf('const saveJourney') + 400)
+  assert.match(save, /fetch\('\/api\/admin\/platform-settings\/'/)
+})
+
 console.log(`\n${passed} passed, 0 failed`)

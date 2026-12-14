@@ -519,7 +519,7 @@ export default function AdminSettingsPage() {
   const saveJourney = async () => {
     setJourneySaving(true)
     try {
-      const res = await fetch('/api/admin/platform-settings', {
+      const res = await fetch('/api/admin/platform-settings/', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ journeyChaptersEnabled: journeyEnabled }),

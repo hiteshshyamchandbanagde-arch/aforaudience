@@ -77,7 +77,7 @@ export default function JourneyChaptersEditor({ initial }: { initial: JourneyEdi
         body.publish = true
         body.agreeTerms = agree
       }
-      const res = await fetch('/api/artists/me', {
+      const res = await fetch('/api/artists/me/', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
