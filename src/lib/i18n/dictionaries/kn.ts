@@ -431,6 +431,7 @@ const kn: Dictionary = {
     artistUpgradeInstant: "ತಕ್ಷಣ ಲೈವ್ ಆಗುತ್ತದೆ, ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುವ ಅಗತ್ಯವಿಲ್ಲ.",
     settingUpEllipsis: "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ...",
     becomeArtistBtn: "ಕಲಾವಿದರಾಗಿ",
+    artistGenreRequiredHint: "ಮುಂದುವರಿಯಲು ಕನಿಷ್ಠ ಒಂದು ಪ್ರಕಾರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
     becomeOrganiserHeading: "ಆಯೋಜಕರಾಗಿ",
     becomeOrganiserDesc: "ನಿಮ್ಮ ಸ್ವಂತ ಈವೆಂಟ್‌ಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ.",
     orgNamePlaceholder: "ಸಂಸ್ಥೆ ಅಥವಾ ಬ್ರಾಂಡ್ ಹೆಸರು",
