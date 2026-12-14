@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { performanceDirection } from '@/lib/performance-direct-pay'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
+import { publicName } from '@/lib/public-name'
 
 /**
  * D3 - the caller's direct-payment performances, both sides:
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
     await expireDirectPayPerformances({ OR: [artistWhere, organiserWhere].filter((x) => x !== null) })
 
     const include = {
-      artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true } } } },
+      artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
       event: { select: { id: true, title: true, date: true, startTime: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
     } as const
     const base = { paymentMethod: 'DIRECT' as const, directPayStatus: { not: null } }
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
 
     const shape = (p: (typeof mine)[number]) => {
       const dir = performanceDirection(p)
-      const artistName = p.artist.user.name || 'Artist'
+      const artistName = publicName(p.artist.user, 'Artist')
       const payeeIsArtist = dir?.payee === 'ARTIST'
       return {
         id: p.id,

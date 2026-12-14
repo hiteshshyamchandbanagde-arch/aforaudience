@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
+import { publicName } from '@/lib/public-name'
 
 /**
  * D2 - the caller's direct-payment venue bookings, both sides:
@@ -54,7 +55,7 @@ export async function GET() {
           id: true,
           name: true,
           city: true,
-          owner: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true } } } },
+          owner: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
         },
       },
       organiser: { select: { orgName: true } },
@@ -82,7 +83,7 @@ export async function GET() {
     const shape = (b: (typeof asOwner)[number]) => ({
       ...b,
       payee: {
-        name: b.venue.owner.user.name || b.venue.name,
+        name: publicName(b.venue.owner.user, b.venue.name),
         venueName: b.venue.name,
         upiId: b.venue.owner.upiId,
         upiQrUrl: b.venue.owner.upiQrUrl,
