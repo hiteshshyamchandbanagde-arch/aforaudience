@@ -80,6 +80,7 @@ export async function GET(
       totalAmount: booking.totalAmount,
       subtotalAmount: booking.subtotalAmount,
       bookingFeeAmount: booking.bookingFeeAmount,
+      payAtEntry: booking.paymentMethod === 'AT_ENTRY',
       attendeeName:
         booking.user?.displayName ?? booking.user?.name ?? 'Guest',
       purchasedAt: booking.createdAt,
