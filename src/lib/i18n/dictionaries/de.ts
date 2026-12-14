@@ -440,6 +440,7 @@ const de: Dictionary = {
     artistUpgradeInstant: "Sofort live, keine Wartezeit auf Genehmigung.",
     settingUpEllipsis: "Wird eingerichtet...",
     becomeArtistBtn: "Künstler werden",
+    artistGenreRequiredHint: "Wähle mindestens ein Genre, um fortzufahren.",
     becomeOrganiserHeading: "Veranstalter werden",
     becomeOrganiserDesc: "Erstelle und veröffentliche deine eigenen Events.",
     orgNamePlaceholder: "Name der Organisation oder Marke",
