@@ -4,6 +4,7 @@ import { deliverTicket } from '@/lib/ticket-delivery'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { OCCUPANCY_BOOKING_SELECT, PLUS_ONE_SECTION, holdingBookingWhere, seatsHeld, toOccupancyBooking } from '@/lib/event-occupancy'
+import { personSeatCapError, personSeatsHeld, plusOneSeatCost } from '@/lib/seat-rule'
 
 export async function getPlusOneStatus(userId: string | null, performanceId: string) {
   const performance = await prisma.performance.findUnique({
@@ -68,7 +69,7 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
   let isNewBooking = false
   if (!booking) {
     type BookingRow = Awaited<ReturnType<typeof prisma.booking.create>>
-    const created: BookingRow | null = await prisma.$transaction(async (tx: any) => {
+    const created: BookingRow | { capError: string } | null = await prisma.$transaction(async (tx: any) => {
       const now = new Date()
       const venue = venueId
         ? await tx.venue.findUnique({ where: { id: venueId }, select: { seatingMode: true } })
@@ -87,6 +88,24 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
       }
       if (held + 1 > capacity) return null
 
+      // BUG-2612-010 - per-person cap: a new comp booking is the
+      // supporter's own seat (plusOneSeatCost(false) = 1). With a CONFIRMED
+      // booking the pledge attaches to it above and adds no seat, so it is
+      // allowed even at the cap; here (no confirmed booking, e.g. a pending
+      // one) it is refused when it would take them past the cap.
+      const mine = await tx.booking.findMany({
+        where: { eventId, userId, ...holdingBookingWhere(now) },
+        select: { ...OCCUPANCY_BOOKING_SELECT, id: true, userId: true },
+      })
+      const mineHeld = personSeatsHeld(
+        userId,
+        mine.map((r: any) => ({ ...toOccupancyBooking(r), id: r.id, userId: r.userId })),
+        [],
+        now
+      )
+      const capError = personSeatCapError(performance.event, mineHeld, plusOneSeatCost(false))
+      if (capError) return { capError }
+
       return tx.booking.create({
         data: {
           userId,
@@ -101,6 +120,9 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
     })
     if (!created) {
       return { error: 'This event is sold out', status: 409 }
+    }
+    if ('capError' in created) {
+      return { error: created.capError, status: 409 }
     }
     booking = created
     await ensureTicketCode(booking.id)

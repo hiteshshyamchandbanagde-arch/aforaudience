@@ -120,4 +120,10 @@ test('POST /api/bookings enforces the per-person cap and adds seats to the exist
   assert.doesNotMatch(src, /seats per booking for this event/)
 })
 
+test('+1 pledge: attaches to an existing CONFIRMED booking (no seat), else a 1-seat booking under the per-person cap', () => {
+  const src = readFileSync(new URL('../src/lib/plus-one.ts', import.meta.url), 'utf8')
+  assert.match(src, /prisma\.booking\.findFirst\(\{\s*where: \{ userId, eventId: performance\.eventId, status: 'CONFIRMED' \}/)
+  assert.match(src, /personSeatCapError\(performance\.event, mineHeld, plusOneSeatCost\(false\)\)/)
+})
+
 console.log(`\n${passed} passed`)
