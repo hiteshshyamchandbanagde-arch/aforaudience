@@ -1573,6 +1573,8 @@ const es: Dictionary = {
       backToEvent: "Volver al evento",
       title: "Control de acceso",
       countCheckedIn: "{n} de {total} registrados",
+      countPeopleCheckedIn: "{n} de {total} personas registradas · {tickets} entradas",
+      attendancePeopleLabel: "Personas",
       startCamera: "Iniciar escaneo con cámara",
       stopCamera: "Detener cámara",
       manualEntry: "Entrada manual",
