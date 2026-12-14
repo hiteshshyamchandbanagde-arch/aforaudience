@@ -1701,6 +1701,11 @@ const en = {
       title: "Check-In",
       // {n}: checked in so far; {total}: all attendees.
       countCheckedIn: "{n} of {total} checked in",
+      // BUG-2612-011 - the header counts people (seats), then tickets.
+      // {n}: people checked in; {total}: all people; {tickets}: bookings.
+      countPeopleCheckedIn: "{n} of {total} people checked in · {tickets} tickets",
+      // Prefix for the Reserved · Attended · No-show line (counts are people).
+      attendancePeopleLabel: "People",
       startCamera: "Start Camera Scan",
       stopCamera: "Stop Camera",
       manualEntry: "Manual entry",
