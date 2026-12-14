@@ -587,6 +587,8 @@ const ml: Dictionary = {
     chooseSeats: "നിങ്ങളുടെ സീറ്റുകൾ തിരഞ്ഞെടുക്കുക",
     priceTBD: "വില പിന്നീട് നിശ്ചയിക്കും",
     seatsAvailableSummary: "ആകെ {total} ൽ {available} സീറ്റുകൾ · ഒരു ബുക്കിംഗിന് പരമാവധി {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "നിങ്ങൾക്ക് ഇതിനകം {n} സീറ്റുകളുണ്ട് — {m} എണ്ണം കൂടി വരെ",
     generalAdmission: "പൊതു പ്രവേശനം",
     seatsLabel: "സീറ്റുകൾ",
     bookingFeeLabel: "ബുക്കിംഗ് ഫീസ്",
