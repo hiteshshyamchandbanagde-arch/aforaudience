@@ -1578,6 +1578,8 @@ const de: Dictionary = {
       backToEvent: "Zurück zum Event",
       title: "Einlass",
       countCheckedIn: "{n} von {total} eingecheckt",
+      countPeopleCheckedIn: "{n} von {total} Personen eingecheckt · {tickets} Tickets",
+      attendancePeopleLabel: "Personen",
       startCamera: "Kamera-Scan starten",
       stopCamera: "Kamera stoppen",
       manualEntry: "Manuelle Eingabe",
