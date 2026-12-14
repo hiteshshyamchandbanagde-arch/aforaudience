@@ -431,6 +431,7 @@ const ml: Dictionary = {
     artistUpgradeInstant: "ഉടനടി ലൈവ് ആകും, അംഗീകാരത്തിനായി കാത്തിരിക്കേണ്ടതില്ല.",
     settingUpEllipsis: "സജ്ജീകരിക്കുന്നു...",
     becomeArtistBtn: "കലാകാരനാകുക",
+    artistGenreRequiredHint: "തുടരാൻ കുറഞ്ഞത് ഒരു ശൈലി തിരഞ്ഞെടുക്കുക.",
     becomeOrganiserHeading: "സംഘാടകനാകുക",
     becomeOrganiserDesc: "നിങ്ങളുടെ സ്വന്തം ഇവന്റുകൾ സൃഷ്ടിച്ച് പ്രസിദ്ധീകരിക്കുക.",
     orgNamePlaceholder: "സ്ഥാപനത്തിന്റെ അല്ലെങ്കിൽ ബ്രാൻഡിന്റെ പേര്",
