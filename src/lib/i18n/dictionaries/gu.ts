@@ -587,6 +587,8 @@ const gu: Dictionary = {
     chooseSeats: "તમારી સીટો પસંદ કરો",
     priceTBD: "કિંમત પછીથી નક્કી થશે",
     seatsAvailableSummary: "કુલ {total} માંથી {available} સીટો · બુકિંગ દીઠ મહત્તમ {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "તમારી પાસે પહેલેથી {n} સીટો છે — વધુ {m} સુધી",
     generalAdmission: "સામાન્ય પ્રવેશ",
     seatsLabel: "સીટો",
     bookingFeeLabel: "બુકિંગ ફી",
