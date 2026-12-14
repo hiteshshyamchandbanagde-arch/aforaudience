@@ -126,4 +126,19 @@ test('+1 pledge: attaches to an existing CONFIRMED booking (no seat), else a 1-s
   assert.match(src, /personSeatCapError\(performance\.event, mineHeld, plusOneSeatCost\(false\)\)/)
 })
 
+test('seat picker: max selectable = remaining for this person, "You already hold" line, key in every locale', () => {
+  const page = readFileSync(new URL('../src/app/(public)/events/[id]/seats/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /remainingForMe: remainingForPerson\(\{ maxSeatsPerBooking \}, seatsHeldByMe\)/)
+  const client = readFileSync(new URL('../src/app/(public)/events/[id]/seats/SeatSelectionClientPage.tsx', import.meta.url), 'utf8')
+  assert.match(client, /const myMax = event\?\.remainingForMe/)
+  assert.match(client, /maxSeatsPerBooking=\{myMax\}/)
+  assert.match(client, /data-testid="seats-you-hold"/)
+  for (const loc of ['en', 'hi', 'bn', 'de', 'es', 'fr', 'gu', 'kn', 'ml', 'mr', 'ta', 'te']) {
+    const dict = readFileSync(new URL(`../src/lib/i18n/dictionaries/${loc}.ts`, import.meta.url), 'utf8')
+    const m = dict.match(/seatsYouHold: "([^"]*)"/)
+    assert.ok(m, `${loc}: seatsYouHold missing`)
+    assert.ok(m[1].includes('{n}') && m[1].includes('{m}'), `${loc}: seatsYouHold needs {n} and {m}`)
+  }
+})
+
 console.log(`\n${passed} passed`)

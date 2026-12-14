@@ -47,6 +47,10 @@ interface EventData {
   totalSeats: number
   availableSeats: number
   maxSeatsPerBooking: number
+  // BUG-2612-010 - per-person cap: seats this viewer already holds for the
+  // show (incl. a +1 pledge) and how many more they may add.
+  seatsHeldByMe?: number
+  remainingForMe?: number
   venue: { name: string; address: string; city: string; seatingMode?: 'GENERAL_ADMISSION' | 'NUMBERED' } | null
   ticketTiers: TicketTier[]
 }
@@ -130,13 +134,15 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
       : (selectedSeats['General'] || 0) * (event.ticketPrice || 0)
     : 0
 
+  // BUG-2612-010 - max selectable = what this person may still add.
+  const myMax = event?.remainingForMe ?? (event?.maxSeatsPerBooking || 4)
   const updateSeat = (section: string, delta: number, max: number) => {
     setBookingError("")
     setSelectedSeats((prev) => {
       const current = prev[section] || 0
-      const next = Math.max(0, Math.min(current + delta, max, event?.maxSeatsPerBooking || 4))
+      const next = Math.max(0, Math.min(current + delta, max, myMax))
       const otherTotal = totalSelected - current
-      if (otherTotal + next > (event?.maxSeatsPerBooking || 4)) return prev
+      if (otherTotal + next > myMax) return prev
       return { ...prev, [section]: next }
     })
   }
@@ -293,12 +299,17 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
               <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", marginBottom: "var(--afa-space-4)" }}>
                 {tr.eventDetailPage.seatsAvailableSummary.replace("{available}", String(event.availableSeats)).replace("{total}", String(event.totalSeats)).replace("{max}", String(event.maxSeatsPerBooking))}
               </div>
+              {(event.seatsHeldByMe ?? 0) > 0 && (
+                <div data-testid="seats-you-hold" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-primary)", marginTop: "calc(-1 * var(--afa-space-3))", marginBottom: "var(--afa-space-4)" }}>
+                  {tr.eventDetailPage.seatsYouHold.replace("{n}", String(event.seatsHeldByMe)).replace("{m}", String(myMax))}
+                </div>
+              )}
 
               {!event.isFree && isNumbered && (
                 <div style={{ marginBottom: 'var(--afa-space-4)' }}>
                   <SeatPicker
                     eventId={event.id}
-                    maxSeatsPerBooking={event.maxSeatsPerBooking}
+                    maxSeatsPerBooking={myMax}
                     selected={selectedSeatIds}
                     onChange={(ids, amount) => {
                       setBookingError("")
