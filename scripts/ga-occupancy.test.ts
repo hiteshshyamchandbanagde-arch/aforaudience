@@ -9,6 +9,7 @@
 // occupancy is 9 held -> 91 left.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { bookingTierNames } from '../src/lib/booking-tiers'
 import { gaAvailable, seatsHeld, seatsHeldBySection, bookingSections, holdsCapacity } from '../src/lib/event-occupancy'
 
 let passed = 0
@@ -90,6 +91,19 @@ test('+1 path checks capacity with the shared occupancy helper', () => {
   assert.match(plusOneSrc, /seatsHeld\(rows\.map\(toOccupancyBooking\)/)
   assert.match(plusOneSrc, /held \+ 1 > capacity/)
   assert.doesNotMatch(plusOneSrc, /availableSeats:\s*\{\s*decrement/)
+})
+
+test('+1 ticket card: tier General, qty 1 (not "—")', () => {
+  const seats = bookingSections(poonamPlusOne)
+  assert.deepEqual(bookingTierNames(seats, []), ['General'])
+  assert.equal(Object.values(seats).reduce((a, n) => a + n, 0), 1)
+})
+
+test('My Tickets API and ticket PDF read seats through bookingSections', () => {
+  const my = readFileSync(new URL('../src/app/api/bookings/my/route.ts', import.meta.url), 'utf8')
+  const pdf = readFileSync(new URL('../src/lib/ticket-delivery.ts', import.meta.url), 'utf8')
+  assert.match(my, /seats: bookingSections\(/)
+  assert.match(pdf, /seats: bookingSections\(/)
 })
 
 console.log(`\n${passed} passed`)

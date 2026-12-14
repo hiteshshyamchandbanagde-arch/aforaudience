@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { formatSeatLabels } from '@/lib/seat-labels'
 import { bookingTierNames } from '@/lib/booking-tiers'
+import { bookingSections } from '@/lib/event-occupancy'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -21,6 +22,7 @@ export async function GET() {
     include: {
       event: { include: { venue: true } },
       bookingSeats: { include: { seat: true } },
+      _count: { select: { plusOnes: true } },
       // Session 65 (Hitesh feedback) - surfaces who's tagged on each
       // booking + their response status directly on My Tickets, not just
       // buried in the checkout flow. Same PENDING/ACCEPTED/DECLINED
@@ -45,10 +47,13 @@ export async function GET() {
   // BUG-2610-003 - tierNames: a numbered-seat booking stores `seats: {}`,
   // so its tier comes from the booked seats' tierLabel (read time only).
   type BookedSeat = { seat: { level: string; row: string; number: string; tierLabel: string } }
-  const shaped = bookings.map(({ bookingSeats, ...b }: { bookingSeats: BookedSeat[] } & Record<string, unknown>) => ({
+  // BUG-2612-009 - a +1 comp booking stored before the fix has seats {}:
+  // bookingSections reads it as General · 1, so the stub shows a tier/qty.
+  const shaped = bookings.map(({ bookingSeats, _count, ...b }: { bookingSeats: BookedSeat[]; _count: { plusOnes: number } } & Record<string, unknown>) => ({
     ...b,
+    seats: bookingSections({ status: String(b.status), seats: b.seats, plusOnes: _count.plusOnes }),
     seatLabels: formatSeatLabels(bookingSeats.map((bs: BookedSeat) => bs.seat)),
-    tierNames: bookingTierNames(b.seats as Record<string, number> | null, bookingSeats.map((bs: BookedSeat) => bs.seat)),
+    tierNames: bookingTierNames(bookingSections({ status: String(b.status), seats: b.seats, plusOnes: _count.plusOnes }), bookingSeats.map((bs: BookedSeat) => bs.seat)),
   }))
 
   return NextResponse.json(shaped)
