@@ -464,6 +464,7 @@ const en = {
     artistUpgradeInstant: "Goes live immediately, no approval wait.",
     settingUpEllipsis: "Setting up...",
     becomeArtistBtn: "Become an Artist",
+    artistGenreRequiredHint: "Pick at least one genre to continue.",
     becomeOrganiserHeading: "Become an Organiser",
     becomeOrganiserDesc: "Create and publish your own events.",
     orgNamePlaceholder: "Organisation or brand name",
