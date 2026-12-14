@@ -1173,7 +1173,7 @@ const de: Dictionary = {
     buyInNote: "Direkt an den Veranstalter zahlen - noch nicht von der Plattform abgewickelt oder bestätigt.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "Der Veranstalter zahlt dich direkt (UPI/bar) – nicht über AFA.",
-    bringSupporters: "Bring {n} Unterstützer mit, die einen Platz für dich reservieren (+1 erforderlich)",
+    bringSupporters: "Nimm {n} Unterstützer mit, die einen Platz für dich reservieren (+1 erforderlich)",
     statusPending: "✓ Beworben - wird geprüft",
     statusApproved: "✓ Du bist im Line-up!",
     statusWaitlisted: "Auf der Warteliste",
