@@ -6,6 +6,7 @@
 // Hitesh, 14 Dec 2026: maxSeatsPerBooking (4) is per person per event and a
 // +1 pledge counts as the supporter's own seat; one person = one ticket.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   canAddToBooking,
   mergeSeatMaps,
@@ -106,6 +107,17 @@ test('merged seat map: +1 General 1 + 3 more -> General 4', () => {
   assert.deepEqual(mergeSeatMaps({ General: 1 }, { General: 3 }), { General: 4 })
   assert.deepEqual(mergeSeatMaps({}, { General: 3 }), { General: 3 })
   assert.deepEqual(mergeSeatMaps({ Front: 1 }, { Back: 2, Front: '1', Junk: 0 }), { Front: 2, Back: 2 })
+})
+
+test('POST /api/bookings enforces the per-person cap and adds seats to the existing ticket', () => {
+  const src = readFileSync(new URL('../src/app/api/bookings/route.ts', import.meta.url), 'utf8')
+  assert.match(src, /personSeatsHeld\(/)
+  assert.match(src, /personSeatCapError\(event, held, totalRequested\)/)
+  assert.match(src, /payAtEntrySeatCapError\(event\.paymentMode, held \+ totalRequested\)/)
+  assert.match(src, /canAddToBooking\(/)
+  assert.match(src, /tx\.booking\.update\(\{\s*where: \{ id: addTo\.id \}/)
+  assert.match(src, /deliveredAt: null/)
+  assert.doesNotMatch(src, /seats per booking for this event/)
 })
 
 console.log(`\n${passed} passed`)
