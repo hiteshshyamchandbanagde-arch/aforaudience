@@ -9,6 +9,9 @@ import { useOtpVerification } from '@/lib/useOtpVerification';
 import { subscribeAndSave } from '@/lib/push-subscribe';
 import { isOnboardingSequenceDue } from '@/lib/onboarding';
 import { BellIcon } from '@/components/icons/VenueIcons';
+import BrandWordmark from '@/components/brand/BrandWordmark';
+import NewLogoMark from '@/components/brand/NewLogoMark';
+import { splitBrandHeading } from '@/lib/brand-heading';
 
 /**
  * GEN-2609-042 - one-time, full-screen welcome sequence shown after
@@ -133,6 +136,7 @@ export default function WelcomeSequence() {
           ),
         }
       : { href: '/events', label: tr.welcomeSequence.step4FallbackCta };
+  const step1Parts = splitBrandHeading(tr.welcomeSequence.step1Heading);
 
   return (
     <div
@@ -163,8 +167,14 @@ export default function WelcomeSequence() {
       >
         {step === 1 && (
           <>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-3)' }}>
-              {tr.welcomeSequence.step1Heading}
+            {/* BUG-2612-002 - brand on the welcome card: the logo mark
+                (follows the new-logo switch; renders nothing when OFF) and
+                the red-A wordmark in place of the brand name. */}
+            <div style={{ fontSize: 'var(--afa-text-page-title)', marginBottom: 'var(--afa-space-3)' }}>
+              <NewLogoMark spot="welcome" />
+            </div>
+            <h1 data-testid="welcome-step1-heading" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-3)' }}>
+              {step1Parts ? <>{step1Parts[0]}<BrandWordmark />{step1Parts[1]}</> : tr.welcomeSequence.step1Heading}
             </h1>
             <p style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-secondary)', lineHeight: 1.5, marginBottom: 'var(--afa-space-28px)' }}>
               {tr.welcomeSequence.step1Subtitle}
@@ -269,6 +279,9 @@ export default function WelcomeSequence() {
 
         {step === 4 && (
           <>
+            <div style={{ fontSize: 'var(--afa-text-heading)', marginBottom: 'var(--afa-space-3)' }}>
+              <NewLogoMark spot="welcome-done" />
+            </div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-heading)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-6)' }}>
               {tr.welcomeSequence.step4Heading}
             </h1>
