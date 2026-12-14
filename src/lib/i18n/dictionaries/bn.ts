@@ -431,6 +431,7 @@ const bn: Dictionary = {
     artistUpgradeInstant: "তাৎক্ষণিকভাবে লাইভ হয়, অনুমোদনের জন্য অপেক্ষা করার দরকার নেই।",
     settingUpEllipsis: "সেটআপ করা হচ্ছে...",
     becomeArtistBtn: "শিল্পী হন",
+    artistGenreRequiredHint: "চালিয়ে যেতে অন্তত একটি ঘরানা বেছে নিন।",
     becomeOrganiserHeading: "আয়োজক হন",
     becomeOrganiserDesc: "আপনার নিজের ইভেন্ট তৈরি করুন এবং প্রকাশ করুন।",
     orgNamePlaceholder: "প্রতিষ্ঠান বা ব্র্যান্ডের নাম",
