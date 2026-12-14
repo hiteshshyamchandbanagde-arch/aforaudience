@@ -48,4 +48,15 @@ test('WelcomeSequence: logo mark + red-A wordmark on step 1, logo mark on the fi
   assert.match(step4, /<NewLogoMark spot="welcome-done" \/>/)
 })
 
+test('welcome-card marks are a block with no negative margins (no overlap with the heading)', () => {
+  // e2e run 49381574529: the inline mark's -0.15em block margins let it
+  // overhang ~11px into the "Welcome to AforAudience" heading below.
+  const src = readFileSync('src/components/brand/NewLogoMark.tsx', 'utf8')
+  assert.match(src, /const standalone = spot === "welcome" \|\| spot === "welcome-done"/)
+  const m = src.match(/standalone\s*\?\s*(\{[^}]*\})/)
+  assert.ok(m, 'standalone style branch')
+  assert.match(m[1], /display: "block"/)
+  assert.ok(!/marginBlock|verticalAlign|-0\./.test(m[1]), `no negative margin / overhang: ${m[1]}`)
+})
+
 console.log(`\n${passed} passed`)
