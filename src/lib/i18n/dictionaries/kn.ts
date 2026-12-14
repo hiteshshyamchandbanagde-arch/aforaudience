@@ -587,6 +587,8 @@ const kn: Dictionary = {
     chooseSeats: "ನಿಮ್ಮ ಸೀಟುಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
     priceTBD: "ಬೆಲೆ ನಂತರ ನಿರ್ಧರಿಸಲಾಗುವುದು",
     seatsAvailableSummary: "ಒಟ್ಟು {total} ರಲ್ಲಿ {available} ಸೀಟುಗಳು · ಬುಕಿಂಗ್‌ಗೆ ಗರಿಷ್ಠ {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ {n} ಸೀಟುಗಳಿವೆ — ಇನ್ನೂ {m} ವರೆಗೆ",
     generalAdmission: "ಸಾಮಾನ್ಯ ಪ್ರವೇಶ",
     seatsLabel: "ಸೀಟುಗಳು",
     bookingFeeLabel: "ಬುಕಿಂಗ್ ಶುಲ್ಕ",
