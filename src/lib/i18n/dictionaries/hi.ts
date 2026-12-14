@@ -1568,6 +1568,8 @@ const hi: Dictionary = {
       backToEvent: "इवेंट पर वापस",
       title: "चेक-इन",
       countCheckedIn: "{total} में से {n} का चेक-इन हुआ",
+      countPeopleCheckedIn: "{total} में से {n} लोगों का चेक-इन हुआ · {tickets} टिकट",
+      attendancePeopleLabel: "लोग",
       startCamera: "कैमरा स्कैन शुरू करें",
       stopCamera: "कैमरा बंद करें",
       manualEntry: "मैन्युअल एंट्री",
