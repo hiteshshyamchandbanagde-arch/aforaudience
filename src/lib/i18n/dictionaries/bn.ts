@@ -1569,6 +1569,8 @@ const bn: Dictionary = {
       backToEvent: "ইভেন্টে ফিরুন",
       title: "চেক-ইন",
       countCheckedIn: "{total} জনের মধ্যে {n} জন চেক-ইন করেছেন",
+      countPeopleCheckedIn: "{total} জনের মধ্যে {n} জন চেক-ইন করেছেন · {tickets}টি টিকিট",
+      attendancePeopleLabel: "মানুষ",
       startCamera: "ক্যামেরা স্ক্যান শুরু করুন",
       stopCamera: "ক্যামেরা বন্ধ করুন",
       manualEntry: "ম্যানুয়াল এন্ট্রি",
