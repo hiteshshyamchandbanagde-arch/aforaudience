@@ -435,6 +435,7 @@ const es: Dictionary = {
     artistUpgradeInstant: "Se activa de inmediato, sin espera de aprobación.",
     settingUpEllipsis: "Configurando...",
     becomeArtistBtn: "Convertirme en artista",
+    artistGenreRequiredHint: "Elige al menos un género para continuar.",
     becomeOrganiserHeading: "Convertirme en organizador",
     becomeOrganiserDesc: "Crea y publica tus propios eventos.",
     orgNamePlaceholder: "Nombre de la organización o marca",
