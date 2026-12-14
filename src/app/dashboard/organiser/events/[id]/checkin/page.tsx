@@ -415,10 +415,14 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                         {filtered.map((a) => (
                           <div key={a.bookingId}>
                             <div
+                              data-afa-checkin-row={a.checkedInAt ? 'in' : 'pending'}
                               style={{
                                 display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
                                 padding: 'var(--afa-space-10px) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)',
-                                background: a.checkedInAt ? 'var(--afa-mint-tint)' : 'var(--afa-surface-raised)',
+                                // BUG-2612-011 - mint-tint is a LIGHT fill: on the dark theme the
+                                // light row text vanished. Dark-theme success wash + sage border.
+                                background: a.checkedInAt ? 'var(--afa-sage-tint)' : 'var(--afa-surface-raised)',
+                                border: a.checkedInAt ? '1px solid var(--afa-sage-bright)' : '1px solid transparent',
                               }}
                             >
                               <div>
@@ -465,8 +469,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                                     style={{
                                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                                       padding: 'var(--afa-space-2) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)', fontSize: 'var(--afa-text-ui)',
-                                      background: comp.checkedInAt ? 'var(--afa-mint-tint)' : 'transparent',
-                                      border: comp.checkedInAt ? 'none' : '1px dashed var(--afa-border-resting)',
+                                      background: comp.checkedInAt ? 'var(--afa-sage-tint)' : 'transparent',
+                                      border: comp.checkedInAt ? '1px solid var(--afa-sage-bright)' : '1px dashed var(--afa-border-resting)',
                                     }}
                                   >
                                     <span style={{ color: 'var(--afa-text-primary)' }}>

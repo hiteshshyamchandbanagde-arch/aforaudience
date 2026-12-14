@@ -2,6 +2,7 @@ import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { withQaDb } from "./helpers/qa-db";
 import { useRuleViewport } from "./helpers/viewports";
+import { contrastOf } from "./helpers/contrast";
 
 /**
  * D1 (Hitesh, 8 Nov) - "Pay at entry" + attendance tracking.
@@ -125,6 +126,11 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
 
     await page.locator("[data-afa-row-checkin]").first().click();
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 1");
+    // BUG-2612-011 - a checked-in row stays readable on the dark theme (it
+    // used a light mint fill under light text): name visible, real contrast.
+    const inRowName = page.locator('[data-afa-checkin-row="in"] p').first();
+    await expect(inRowName).toBeVisible();
+    expect(await contrastOf(inRowName), "checked-in row name contrast").toBeGreaterThanOrEqual(4.5);
     await page.locator("[data-afa-row-no-show]").first().click();
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
