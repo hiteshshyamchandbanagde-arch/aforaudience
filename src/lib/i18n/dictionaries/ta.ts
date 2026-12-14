@@ -431,6 +431,7 @@ const ta: Dictionary = {
     artistUpgradeInstant: "உடனடியாக லைவ் ஆகும், ஒப்புதலுக்காக காத்திருக்க தேவையில்லை.",
     settingUpEllipsis: "அமைக்கிறது...",
     becomeArtistBtn: "கலைஞராகுங்கள்",
+    artistGenreRequiredHint: "தொடர குறைந்தது ஒரு வகையைத் தேர்ந்தெடுக்கவும்.",
     becomeOrganiserHeading: "நிர்வாகியாகுங்கள்",
     becomeOrganiserDesc: "உங்கள் சொந்த நிகழ்வுகளை உருவாக்கி வெளியிடுங்கள்.",
     orgNamePlaceholder: "நிறுவனம் அல்லது பிராண்ட் பெயர்",
