@@ -39,7 +39,9 @@ test('ticket email: AT_ENTRY shows "DUE AT ENTRY", not "AMOUNT PAID"', () => {
   const due = email.indexOf('>DUE AT ENTRY<')
   const paid = email.indexOf('>AMOUNT PAID<')
   assert.ok(due > 0 && paid > due, 'the due-at-entry branch is checked before the amount-paid one')
-  assert.match(email.slice(email.lastIndexOf('input.payAtEntry', due), due), /input\.payAtEntry && dueAtEntryAmount\('AT_ENTRY', input\.totalAmount\) !== null/)
+  // BUG-2612-008 moved the decision into the shared ticketAmountLabel helper
+  // (behaviour covered by scripts/ticket-amount-label.test.ts).
+  assert.match(email.slice(email.lastIndexOf('ticketAmountLabel(', due), due), /ticketAmountLabel\(input\)\.label === 'DUE AT ENTRY'/)
   const delivery = readFileSync('src/lib/ticket-delivery.ts', 'utf8')
   assert.match(delivery, /payAtEntry: booking\.paymentMethod === 'AT_ENTRY'/)
 })
