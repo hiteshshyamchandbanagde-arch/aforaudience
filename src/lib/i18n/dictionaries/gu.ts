@@ -1569,6 +1569,8 @@ const gu: Dictionary = {
       backToEvent: "ઇવેન્ટ પર પાછા",
       title: "ચેક-ઇન",
       countCheckedIn: "{total}માંથી {n} ચેક-ઇન થયા",
+      countPeopleCheckedIn: "{total} લોકોમાંથી {n} લોકો ચેક-ઇન થયા · {tickets} ટિકિટ",
+      attendancePeopleLabel: "લોકો",
       startCamera: "કૅમેરા સ્કૅન શરૂ કરો",
       stopCamera: "કૅમેરા બંધ કરો",
       manualEntry: "મેન્યુઅલ એન્ટ્રી",
