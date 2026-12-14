@@ -42,4 +42,21 @@ test('apply route returns 400 when validation fails, before creating the artist'
   assert.ok(v < src.indexOf('prisma.artist.create'), 'validated before create')
 })
 
+test('profile: Become an Artist disabled until a genre is picked, inline hint under GenrePicker', () => {
+  const src = readFileSync('src/app/profile/page.tsx', 'utf8')
+  assert.match(src, /onClick=\{applyArtist\} disabled=\{applying === 'artist' \|\| genre\.length === 0\}/)
+  const picker = src.indexOf('<GenrePicker value={genre}')
+  const hint = src.indexOf('tr.profilePage.artistGenreRequiredHint')
+  assert.ok(picker > 0 && hint > picker && hint - picker < 600, 'hint sits right under the picker')
+})
+
+test('artist dashboard nudges genre-less artists to Edit Profile', () => {
+  const src = readFileSync('src/app/dashboard/artist/page.tsx', 'utf8')
+  const at = src.indexOf('{profile.genre.length === 0 && (')
+  assert.ok(at > 0)
+  const block = src.slice(at, at + 1400)
+  assert.match(block, /a\.addGenreTitle/)
+  assert.match(block, /href="\/dashboard\/artist\/edit"/)
+})
+
 console.log(`\n${passed} passed`)
