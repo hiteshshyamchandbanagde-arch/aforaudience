@@ -1569,6 +1569,8 @@ const ml: Dictionary = {
       backToEvent: "ഇവന്റിലേക്ക് മടങ്ങുക",
       title: "ചെക്ക്-ഇൻ",
       countCheckedIn: "{total} പേരിൽ {n} പേർ ചെക്ക്-ഇൻ ചെയ്തു",
+      countPeopleCheckedIn: "{total} പേരിൽ {n} പേർ ചെക്ക്-ഇൻ ചെയ്തു · {tickets} ടിക്കറ്റുകൾ",
+      attendancePeopleLabel: "ആളുകൾ",
       startCamera: "ക്യാമറ സ്കാൻ ആരംഭിക്കുക",
       stopCamera: "ക്യാമറ നിർത്തുക",
       manualEntry: "നേരിട്ടുള്ള എൻട്രി",
