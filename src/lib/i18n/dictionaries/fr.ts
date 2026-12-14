@@ -436,6 +436,7 @@ const fr: Dictionary = {
     artistUpgradeInstant: "Actif immédiatement, sans attente d'approbation.",
     settingUpEllipsis: "Configuration en cours...",
     becomeArtistBtn: "Devenir artiste",
+    artistGenreRequiredHint: "Choisis au moins un genre pour continuer.",
     becomeOrganiserHeading: "Devenir organisateur",
     becomeOrganiserDesc: "Créez et publiez vos propres événements.",
     orgNamePlaceholder: "Nom de l'organisation ou de la marque",
