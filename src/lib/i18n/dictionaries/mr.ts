@@ -431,6 +431,7 @@ const mr: Dictionary = {
     artistUpgradeInstant: "लगेच सुरू होते, मंजुरीची वाट नाही.",
     settingUpEllipsis: "सेट करत आहोत...",
     becomeArtistBtn: "कलाकार व्हा",
+    artistGenreRequiredHint: "पुढे जाण्यासाठी किमान एक प्रकार निवडा.",
     becomeOrganiserHeading: "आयोजक व्हा",
     becomeOrganiserDesc: "तुमचे स्वतःचे इव्हेंट्स तयार करा आणि प्रकाशित करा.",
     orgNamePlaceholder: "संस्था किंवा ब्रँडचे नाव",
