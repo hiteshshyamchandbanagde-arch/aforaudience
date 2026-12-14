@@ -15,6 +15,7 @@ import {
   plusOneSeatCost,
   remainingForPerson,
 } from '../src/lib/seat-rule'
+import { payAtEntrySeatCapError } from '../src/lib/pay-at-entry'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -139,6 +140,12 @@ test('seat picker: max selectable = remaining for this person, "You already hold
     assert.ok(m, `${loc}: seatsYouHold missing`)
     assert.ok(m[1].includes('{n}') && m[1].includes('{m}'), `${loc}: seatsYouHold needs {n} and {m}`)
   }
+})
+
+test('pay-at-entry 4-seat cap counts seats already held (one ticket can never exceed 4)', () => {
+  assert.equal(payAtEntrySeatCapError('PAY_AT_ENTRY', 1 + 3), null)
+  assert.notEqual(payAtEntrySeatCapError('PAY_AT_ENTRY', 1 + 4), null)
+  assert.equal(payAtEntrySeatCapError('ONLINE', 1 + 4), null)
 })
 
 console.log(`\n${passed} passed`)
