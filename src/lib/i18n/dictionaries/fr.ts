@@ -1575,6 +1575,8 @@ const fr: Dictionary = {
       backToEvent: "Retour à l'événement",
       title: "Contrôle des entrées",
       countCheckedIn: "{n} entrées validées sur {total}",
+      countPeopleCheckedIn: "{n} personnes entrées sur {total} · {tickets} billets",
+      attendancePeopleLabel: "Personnes",
       startCamera: "Lancer le scan caméra",
       stopCamera: "Arrêter la caméra",
       manualEntry: "Saisie manuelle",
