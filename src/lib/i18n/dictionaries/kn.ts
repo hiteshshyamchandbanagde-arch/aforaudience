@@ -1569,6 +1569,8 @@ const kn: Dictionary = {
       backToEvent: "ಈವೆಂಟ್‌ಗೆ ಹಿಂತಿರುಗಿ",
       title: "ಚೆಕ್-ಇನ್",
       countCheckedIn: "{total} ರಲ್ಲಿ {n} ಚೆಕ್-ಇನ್ ಆಗಿದ್ದಾರೆ",
+      countPeopleCheckedIn: "{total} ಜನರಲ್ಲಿ {n} ಜನರು ಚೆಕ್-ಇನ್ ಆಗಿದ್ದಾರೆ · {tickets} ಟಿಕೆಟ್‌ಗಳು",
+      attendancePeopleLabel: "ಜನರು",
       startCamera: "ಕ್ಯಾಮೆರಾ ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ",
       stopCamera: "ಕ್ಯಾಮೆರಾ ನಿಲ್ಲಿಸಿ",
       manualEntry: "ಹಸ್ತಚಾಲಿತ ನಮೂದು",
