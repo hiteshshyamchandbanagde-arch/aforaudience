@@ -29,7 +29,8 @@ import {
   LOGO_INTRO_SOUND_SRC,
   LOGO_INTRO_SOUND_KEY,
   LOGO_INTRO_SOUND_MAX_BYTES,
-  logoIntroSoundOffsetMs,
+  LOGO_INTRO_SOUND_WAIT_MS,
+  LOGO_INTRO_SOUND_MAX_DRIFT_MS,
   parseLogoIntroSound,
 } from '../src/lib/new-logo-preview'
 
@@ -236,9 +237,11 @@ test('reduced motion: the finished lockup for ~1 s on both versions', () => {
 })
 
 // Intro sound (GEN-2612-003, Hitesh 15 Dec 2026).
-test('intro sound starts 200 ms after the animation (hit at 0.8 s lands on the gold outline at 1.0 s)', () => {
-  assert.equal(logoIntroSoundOffsetMs(), 200)
-  assert.equal(logoIntroSoundOffsetMs(), LOGO_INTRO_SEQUENCE_MS.darkDone - 800)
+test('intro sound: audio time = animation time, tap waits <= 800 ms for audio, drift > 80 ms corrected', () => {
+  assert.equal(LOGO_INTRO_SOUND_WAIT_MS, 800)
+  assert.equal(LOGO_INTRO_SOUND_MAX_DRIFT_MS, 80)
+  // The offset helper is gone: the asset is cut to the intro's own timeline.
+  assert.ok(!readFileSync('src/lib/new-logo-preview.ts', 'utf8').includes('logoIntroSoundOffsetMs'))
 })
 
 test('intro sound stored choice: only "on" is on (missing / off / junk -> off)', () => {

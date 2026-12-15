@@ -169,22 +169,19 @@ export function logoIntroCloseAfterMs(version: LogoIntroVersion, reducedMotion: 
   return reducedMotion ? LOGO_INTRO_REDUCED_HOLD_MS : LOGO_INTRO_END_AFTER_PLAY_MS[version]
 }
 
-// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): the first 4.5 s of
-// Hitesh's Gemini-generated reference video, 46 KB. Muted by default and
-// never downloaded until sound is wanted. The sound's main hit is
-// LOGO_INTRO_SOUND_HIT_MS into the file and should land as the gold
-// outline starts (LOGO_INTRO_SEQUENCE_MS.darkDone), so the audio starts
-// logoIntroSoundOffsetMs() after the animation starts.
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): 3.1 s, cut to the
+// intro's own timeline (file 0 s = animation start: the hit peaks around
+// darkDone, the wings come in at the birds, faded out by ~3 s). Audio
+// position always equals animation time, so there is no offset. Muted by
+// default and never downloaded until sound is wanted.
 export const LOGO_INTRO_SOUND_SRC = '/brand/v2/intro-sound.mp3'
 /** localStorage key for the visitor's choice: 'on' / 'off'. */
 export const LOGO_INTRO_SOUND_KEY = 'afa_logo_intro_sound'
-export const LOGO_INTRO_SOUND_HIT_MS = 800
 export const LOGO_INTRO_SOUND_MAX_BYTES = 50 * 1024
-
-/** Ms from the animation start until the audio starts (never negative). */
-export function logoIntroSoundOffsetMs(): number {
-  return Math.max(0, LOGO_INTRO_SEQUENCE_MS.darkDone - LOGO_INTRO_SOUND_HIT_MS)
-}
+/** Longest wait after the tap for the audio to really start before the replay starts anyway. */
+export const LOGO_INTRO_SOUND_WAIT_MS = 800
+/** Audio vs animation drift that is corrected (once) when the sound starts late. */
+export const LOGO_INTRO_SOUND_MAX_DRIFT_MS = 80
 
 /** The stored choice: exactly 'on' means on; anything else (missing, junk) is off. */
 export function parseLogoIntroSound(stored: string | null | undefined): 'on' | 'off' {
