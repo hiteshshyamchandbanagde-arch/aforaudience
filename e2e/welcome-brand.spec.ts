@@ -41,9 +41,17 @@ test("[BUG-2612-002] welcome cards carry the logo mark and red-A wordmark", asyn
 
   const mark = page.locator('[data-testid="new-logo-mark"][data-spot="welcome"]');
   await expect(mark).toBeVisible();
-  const markBox = (await mark.boundingBox())!;
-  const headingBox = (await heading.boundingBox())!;
-  expect(markBox.y + markBox.height, "mark above the heading").toBeLessThanOrEqual(headingBox.y + 1);
+  // Both boxes in ONE frame: the card slides up on mount (afa-sheet-mount,
+  // translateY 100% -> 0), so two separate boundingBox() calls measured the
+  // mark and the heading at different points of the slide and reported a
+  // false ~10px "overlap" (run 49407186865). Measured on the preview at rest
+  // and mid-slide, the mark's bottom is always 12px above the heading's top.
+  const gap = await page.evaluate(() => {
+    const m = document.querySelector('[data-testid="new-logo-mark"][data-spot="welcome"]')!.getBoundingClientRect();
+    const h = document.querySelector('[data-testid="welcome-step1-heading"]')!.getBoundingClientRect();
+    return h.top - m.bottom;
+  });
+  expect(gap, "mark above the heading").toBeGreaterThanOrEqual(-1);
 
   const wordmark = heading.getByTestId("brand-wordmark");
   await expect(wordmark).toHaveText("AforAudience");
@@ -55,12 +63,15 @@ test("[BUG-2612-002] welcome cards carry the logo mark and red-A wordmark", asyn
 
   // Get started -> notifications (no phone step) -> You're all set.
   // The notifications step skips itself when push is unsupported or already
-  // decided, so press "Not now" only if it is showing.
+  // decided, so press its "Not now" only if it is showing. The step is told
+  // apart by its "Enable" button: the All-set card has a "Not now" too (it
+  // completes onboarding, so it must never be pressed here), and
+  // an or() of the two "Not now"-ish locators hit a strict-mode error.
   await page.getByRole("button", { name: "Get started" }).click();
   const allSet = page.getByRole("heading", { name: "You're all set" });
-  const notNow = page.getByRole("button", { name: "Not now" });
-  await expect(allSet.or(notNow)).toBeVisible();
-  if (await notNow.isVisible()) await notNow.click();
+  const enable = page.getByRole("button", { name: "Enable", exact: true });
+  await expect(allSet.or(enable)).toBeVisible();
+  if (await enable.isVisible()) await page.getByRole("button", { name: "Not now" }).click();
   await expect(allSet).toBeVisible();
   await expect(page.locator('[data-testid="new-logo-mark"][data-spot="welcome-done"]')).toBeVisible();
   await page.screenshot({ path: `test-results/bug-2612-002-welcome-allset-${vp}.png` });

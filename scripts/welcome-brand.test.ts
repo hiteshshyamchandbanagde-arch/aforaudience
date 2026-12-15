@@ -59,4 +59,17 @@ test('welcome-card marks are a block with no negative margins (no overlap with t
   assert.ok(!/marginBlock|verticalAlign|-0\./.test(m[1]), `no negative margin / overhang: ${m[1]}`)
 })
 
+test('welcome-brand e2e measures mark and heading in one frame, never presses the All-set "Not now"', () => {
+  // e2e run 49407186865: the card slides up on mount (afa-sheet-mount), and
+  // two separate boundingBox() calls caught the mark and the heading at
+  // different points of the slide -> a false ~10px overlap. The All-set card
+  // also has a "Not now" (it completes onboarding), so allSet.or(notNow) was
+  // a strict-mode error. Measured on the 92006c8 preview: no real overlap.
+  const spec = readFileSync('e2e/welcome-brand.spec.ts', 'utf8')
+  assert.ok(!/mark\.boundingBox\(\)/.test(spec), 'no separate mark.boundingBox()')
+  assert.match(spec, /page\.evaluate\(\(\) => \{[\s\S]*?new-logo-mark[\s\S]*?welcome-step1-heading[\s\S]*?return h\.top - m\.bottom/)
+  assert.ok(!/allSet\.or\(notNow\)/.test(spec), 'All-set card has a "Not now" too')
+  assert.match(spec, /allSet\.or\(enable\)/)
+})
+
 console.log(`\n${passed} passed`)
