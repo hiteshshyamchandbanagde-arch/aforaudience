@@ -114,6 +114,10 @@ export default function AdminSettingsPage() {
   const [smsOtpEnabled, setSmsOtpEnabledState] = useState<boolean>(false)
   const [initialSmsOtpEnabled, setInitialSmsOtpEnabled] = useState<boolean>(false)
   const [smsOtpSaving, setSmsOtpSaving] = useState(false)
+  // My Journey chapters (GEN-2612-002) - default OFF.
+  const [journeyEnabled, setJourneyEnabled] = useState<boolean>(false)
+  const [initialJourneyEnabled, setInitialJourneyEnabled] = useState<boolean>(false)
+  const [journeySaving, setJourneySaving] = useState(false)
   // S1b-b1 - launch wave switches W1-W4.
   const [waves, setWaves] = useState<Record<Wave, boolean>>(ALL_WAVES_CLOSED)
   const [initialWaves, setInitialWaves] = useState<Record<Wave, boolean>>(ALL_WAVES_CLOSED)
@@ -210,6 +214,9 @@ export default function AdminSettingsPage() {
         const smsOn = data.settings.smsOtpEnabled === true
         setInitialSmsOtpEnabled(smsOn)
         setSmsOtpEnabledState(smsOn)
+        const journeyOn = data.settings.journeyChaptersEnabled === true
+        setInitialJourneyEnabled(journeyOn)
+        setJourneyEnabled(journeyOn)
 
         const waveHint = launchWaveHint(data.settings)
         setInitialWaves(waveHint)
@@ -509,6 +516,27 @@ export default function AdminSettingsPage() {
     }
   }
 
+  const saveJourney = async () => {
+    setJourneySaving(true)
+    try {
+      const res = await fetch('/api/admin/platform-settings/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ journeyChaptersEnabled: journeyEnabled }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Save failed')
+      const on = data.settings.journeyChaptersEnabled === true
+      setInitialJourneyEnabled(on)
+      setJourneyEnabled(on)
+      showToast('Saved.', 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Save failed', 'error')
+    } finally {
+      setJourneySaving(false)
+    }
+  }
+
   const isWavesDirty = WAVES.some((w) => waves[w] !== initialWaves[w])
   const saveWaves = async () => {
     setWavesSaving(true)
@@ -786,6 +814,40 @@ export default function AdminSettingsPage() {
           </p>
           <Button data-afa-action-row variant="solid" size="lg" fullWidth={false} onClick={saveSmsOtp} disabled={smsOtpSaving || smsOtpEnabled === initialSmsOtpEnabled}>
             {smsOtpSaving ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+
+        {/* My Journey chapters (GEN-2612-002) - Admin stays English. */}
+        <div
+          data-afa-journey-switch
+          style={{
+            background: 'var(--afa-surface-page)',
+            border: '1px solid var(--afa-tint-08)',
+            borderRadius: 'var(--afa-radius-lg)',
+            padding: 'var(--afa-space-6)',
+            marginBottom: 'var(--afa-space-5)',
+          }}
+        >
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 700, lineHeight: 'round(1.3em, 1px)', marginBottom: 'var(--afa-space-6px)' }}>
+            My Journey chapters
+          </h2>
+          <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', lineHeight: 'round(1.6em, 1px)', marginBottom: 'var(--afa-space-4)' }}>
+            OFF: artists see the single Journey text box and profiles show the old Journey row. ON: artists write guided chapters and can publish them on their profile.
+          </p>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-5)', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              data-afa-journey-toggle
+              checked={journeyEnabled}
+              onChange={(e) => setJourneyEnabled(e.target.checked)}
+              style={{ width: 18, height: 18, cursor: 'pointer' }}
+            />
+            <span style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', lineHeight: 'round(1.5em, 1px)' }}>
+              My Journey chapters (artist profiles)
+            </span>
+          </label>
+          <Button data-afa-action-row variant="solid" size="lg" fullWidth={false} onClick={saveJourney} disabled={journeySaving || journeyEnabled === initialJourneyEnabled}>
+            {journeySaving ? 'Saving…' : 'Save'}
           </Button>
         </div>
 

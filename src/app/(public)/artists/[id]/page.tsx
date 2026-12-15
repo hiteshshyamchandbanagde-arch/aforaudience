@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma'
 import ArtistProfileClientPage from './ArtistProfileClientPage'
 import { getSceneStatus } from '@/lib/scene-status'
+import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
+import { chaptersFromJson, showPublicJourney } from '@/lib/journey-chapters'
 
 export default async function ArtistProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -87,8 +89,34 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
   // same architectural choice as Verified/Repeat Attendees above. See
   // src/lib/scene-status.ts. Now fetched in the Promise.all above.
 
+  // GEN-2612-002 - My Journey chapters: only switch ON + PUBLIC + published
+  // reach the page. The raw journey* columns are stripped so a draft or
+  // PRIVATE journey never goes to the browser.
+  const journeyEnabled = artist ? await getJourneyChaptersEnabled() : false
+  const publicJourney =
+    artist &&
+    showPublicJourney({
+      enabled: journeyEnabled,
+      visibility: artist.journeyVisibility,
+      publishedAt: artist.journeyPublishedAt,
+      chapters: artist.journeyChapters,
+    })
+      ? chaptersFromJson(artist.journeyChapters)
+      : null
+
   const artistWithFollowers = artist
-    ? { ...artist, _count: { ...artist._count, followers: followerCount }, verifiedAttendees, repeatAttendees }
+    ? (() => {
+        const {
+          journeyChapters: _jc,
+          journeyLanguage: _jl,
+          journeyVisibility: _jv,
+          journeyPublishedAt: _jp,
+          journeyUpdatedAt: _ju,
+          journeyTermsVersion: _jt,
+          ...rest
+        } = artist
+        return { ...rest, _count: { ...artist._count, followers: followerCount }, verifiedAttendees, repeatAttendees }
+      })()
     : null
 
   // Verified badge (blue tick) - automatic, from live feedback (18 Jul).
@@ -112,6 +140,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
       isVerified={isVerified}
       sceneStatus={sceneStatus}
       realTourStops={JSON.parse(JSON.stringify(realTourStops))}
+      publicJourney={publicJourney}
     />
   )
 }

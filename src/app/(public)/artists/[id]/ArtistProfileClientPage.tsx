@@ -16,6 +16,8 @@ import { BellIcon, BellOffIcon } from "@/components/icons/VenueIcons"
 import type { SceneStatusTier } from "@/lib/scene-status"
 import { formatDate } from "@/lib/format-date"
 import { useLocale } from "@/lib/i18n/translate"
+import JourneyChaptersPublic from "@/components/JourneyChaptersPublic"
+import type { JourneyChapters } from "@/lib/journey-chapters"
 import { paymentTypeBlocked, waveErrorMessage } from "@/lib/launch-waves-ui"
 import { useLaunchWaves } from "@/hooks/useLaunchWaves"
 
@@ -73,11 +75,14 @@ export default function ArtistProfilePage({
   isVerified,
   sceneStatus,
   realTourStops,
+  publicJourney,
 }: {
   artist: ArtistData | null
   isVerified?: boolean
   sceneStatus?: SceneStatusTier | null
   realTourStops?: { id: string; title: string; date: string; startTime: string; venue: { name: string; city: string } | null; tour: { title: string; slug: string } | null }[]
+  /** GEN-2612-002 - set only when the My Journey chapters are visible (switch ON + PUBLIC + published). */
+  publicJourney?: JourneyChapters | null
 }) {
   const { locale, t: tr } = useLocale()
   const [activeTab, setActiveTab] = useState<"about" | "shows">("about")
@@ -655,11 +660,14 @@ export default function ArtistProfilePage({
 
               {[
                 { label: "Full Biography", value: artist.fullBiography },
-                { label: "Journey", value: artist.journey },
+                // GEN-2612-002 - the chapter view replaces this row when visible.
+                { label: "Journey", value: artist.journey, chapters: publicJourney },
                 { label: "Influences", value: artist.influences },
                 { label: "Thanks", value: artist.acknowledgments },
                 { label: "Goals & Ambitions", value: artist.goals },
-              ].filter((section) => section.value).map((section) => (
+              ].filter((section: { value: string | null; chapters?: JourneyChapters | null }) => section.value || section.chapters).map((section: { label: string; value: string | null; chapters?: JourneyChapters | null }) => section.chapters ? (
+                <JourneyChaptersPublic key={section.label} chapters={section.chapters} />
+              ) : (
                 <div key={section.label} style={{ marginBottom: "var(--afa-space-28px)" }}>
                   <h3 style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-lead)", fontWeight: 700, color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-10px)" }}>
                     {section.label}
