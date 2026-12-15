@@ -586,6 +586,14 @@ export function resolveTokenValue(values: Record<string, string>, key: string): 
   return ref ? values[ref[1]] ?? raw : raw
 }
 
+// The browser-chrome token keys appChromeColors() resolves (design-
+// tokens.server.ts): theme = manifest theme_color + the theme-color meta,
+// background = the manifest background_color, i.e. the installed app's
+// launch screen. --afa-surface-inverse is the icon's own near-black square,
+// so the launch screen shows no box around it (GEN-2612-003, Hitesh 15 Dec
+// 2026; was --afa-surface-page, the page background, which is unchanged).
+export const APP_CHROME_TOKENS = { theme: "--afa-fill-solid", background: "--afa-surface-inverse" } as const
+
 // GEN-2609-119 - concrete colours for surfaces where var() can't render
 // (poster images, email HTML, the ticket PDF, the manifest, the
 // theme-color meta). `values` holds saved values by key; a key it lacks

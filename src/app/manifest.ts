@@ -36,9 +36,12 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     // both colours are the admin's tokens resolved to concrete values:
     // theme_color is --afa-fill-solid (the same value layout.tsx's
     // theme-color meta gets) and background_color, the install splash,
-    // is --afa-surface-page - the app is dark, so the splash is too
-    // (decided 2 Oct; it was the legacy cream). An installed PWA keeps
-    // its own copy of the manifest; that is the browser's behaviour.
+    // is --afa-surface-inverse, the same near-black as the icon's own
+    // square, so the launch screen shows no box around the icon
+    // (GEN-2612-003, Hitesh 15 Dec 2026; it was --afa-surface-page from
+    // 2 Oct, and the legacy cream before). Keys: APP_CHROME_TOKENS. An
+    // installed PWA keeps its own copy of the manifest; that is the
+    // browser's behaviour, so the new splash shows after it refreshes it.
     background_color: chrome.background,
     theme_color: chrome.theme,
     lang: 'en-IN',

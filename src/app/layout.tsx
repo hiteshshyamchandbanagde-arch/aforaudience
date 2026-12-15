@@ -14,7 +14,7 @@ import MobileTopBar from "@/components/mobile/MobileTopBar";
 import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
 import NewLogoProvider from "@/components/brand/NewLogoProvider";
 import LogoIntro from "@/components/brand/LogoIntro";
-import { LOGO_INTRO_SESSION_KEY, NEW_LOGO_ON_INLINE_JS } from "@/lib/new-logo-preview";
+import { LOGO_INTRO_SESSION_KEY, LOGO_INTRO_THEME_OFF_INLINE_JS, LOGO_INTRO_THEME_ON_INLINE_JS, NEW_LOGO_ON_INLINE_JS } from "@/lib/new-logo-preview";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -473,13 +473,17 @@ export default async function RootLayout({
           shown before hydration, only when LogoIntro is about to play, so
           the page doesn't flash first. LogoIntro takes it down on mount;
           it removes itself after 5 s regardless and never takes clicks.
+          While it shows, the status bar is dark too: the script puts its
+          own theme-color meta (the cover's computed --afa-surface-inverse)
+          first in head; LogoIntro takes it out when the overlay fades, and
+          the 5 s fallback does if the intro never took over (GEN-2612-003).
           Same opaque-string pattern as the splash above (no hydration diff).
           The browser icons need no swap: the default icon files are the
           new-logo art since 13 Dec. Client-side only: the layout stays static.
         */}
         <div
           dangerouslySetInnerHTML={{
-            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var on=${NEW_LOGO_ON_INLINE_JS};if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';setTimeout(function(){c.style.display='none'},5000)}catch(e){}})()</script>`,
+            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var on=${NEW_LOGO_ON_INLINE_JS};if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';${LOGO_INTRO_THEME_ON_INLINE_JS}(c);setTimeout(function(){if(c.style.display!=='none'){c.style.display='none';${LOGO_INTRO_THEME_OFF_INLINE_JS}()}},5000)}catch(e){}})()</script>`,
           }}
         />
         <Providers>

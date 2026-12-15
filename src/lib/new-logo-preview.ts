@@ -168,3 +168,71 @@ export function logoIntroVersion(phone: boolean): LogoIntroVersion {
 export function logoIntroCloseAfterMs(version: LogoIntroVersion, reducedMotion: boolean): number {
   return reducedMotion ? LOGO_INTRO_REDUCED_HOLD_MS : LOGO_INTRO_END_AFTER_PLAY_MS[version]
 }
+
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): 3.1 s, cut to the
+// intro's own timeline (file 0 s = animation start: the hit peaks around
+// darkDone, the wings come in at the birds, faded out by ~3 s). Audio
+// position always equals animation time, so there is no offset. Muted by
+// default and never downloaded until sound is wanted.
+export const LOGO_INTRO_SOUND_SRC = '/brand/v2/intro-sound.mp3'
+/** localStorage key for the visitor's choice: 'on' / 'off'. */
+export const LOGO_INTRO_SOUND_KEY = 'afa_logo_intro_sound'
+export const LOGO_INTRO_SOUND_MAX_BYTES = 50 * 1024
+/** Longest wait after the tap for the audio to really start before the replay starts anyway. */
+export const LOGO_INTRO_SOUND_WAIT_MS = 800
+/** Audio vs animation drift that is corrected (once) when the sound starts late. */
+export const LOGO_INTRO_SOUND_MAX_DRIFT_MS = 80
+
+/** The stored choice: exactly 'on' means on; anything else (missing, junk) is off. */
+export function parseLogoIntroSound(stored: string | null | undefined): 'on' | 'off' {
+  return stored === 'on' ? 'on' : 'off'
+}
+
+// Dark status bar during the intro (GEN-2612-003, Hitesh 15 Dec 2026).
+// The pre-hydration cover script inserts its OWN <meta name="theme-color">
+// first in <head> (the browser uses the first one), with the cover's
+// computed background, i.e. --afa-surface-inverse resolved at runtime (no
+// hex here). Next's own theme-color meta(s) are never touched, so the
+// resting colour, hydration and Next re-rendering its meta are unaffected,
+// and taking ours out is all it needs to go back to the previous value,
+// whatever that is. Taken out when the overlay starts to fade, on unmount,
+// when LogoIntro decides "no intro", and by the cover's 5 s fallback when
+// the intro never took over.
+export const LOGO_INTRO_THEME_ATTR = 'data-afa-intro-theme'
+
+/** Browser JS function expression: (coverElement) => inserts the dark meta. */
+export const LOGO_INTRO_THEME_ON_INLINE_JS =
+  "(function(c){var v=getComputedStyle(c).backgroundColor;if(!v||v==='transparent'||/^rgba\\(.*,\\s*0\\)$/.test(v))return;var h=document.head;if(!h||h.querySelector('meta[" +
+  LOGO_INTRO_THEME_ATTR +
+  "]'))return;var m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',v);m.setAttribute('" +
+  LOGO_INTRO_THEME_ATTR +
+  "','1');h.insertBefore(m,h.querySelector('meta[name=\"theme-color\"]')||h.firstChild)})"
+
+/** Browser JS function expression: () => removes the intro's dark meta. */
+export const LOGO_INTRO_THEME_OFF_INLINE_JS =
+  "(function(){var l=document.querySelectorAll('meta[" +
+  LOGO_INTRO_THEME_ATTR +
+  "]');for(var i=0;i<l.length;i++)l[i].parentNode.removeChild(l[i])})"
+
+/** Client side of LOGO_INTRO_THEME_OFF_INLINE_JS: back to the previous theme colour. */
+export function clearLogoIntroThemeColor(doc: Pick<Document, 'querySelectorAll'>): void {
+  doc.querySelectorAll(`meta[${LOGO_INTRO_THEME_ATTR}]`).forEach((m) => m.remove())
+}
+
+/**
+ * Client side of LOGO_INTRO_THEME_ON_INLINE_JS (same rules): LogoIntro
+ * re-applies it on mount, so a remount (React's dev double effect) or a
+ * page where the cover script didn't run still gets the dark status bar.
+ * `colour` is a computed colour (the cover's background); empty or
+ * transparent leaves the status bar alone.
+ */
+export function setLogoIntroThemeColor(doc: Document, colour: string): void {
+  if (!colour || colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour)) return
+  const head = doc.head
+  if (!head || head.querySelector(`meta[${LOGO_INTRO_THEME_ATTR}]`)) return
+  const m = doc.createElement('meta')
+  m.setAttribute('name', 'theme-color')
+  m.setAttribute('content', colour)
+  m.setAttribute(LOGO_INTRO_THEME_ATTR, '1')
+  head.insertBefore(m, head.querySelector('meta[name="theme-color"]') || head.firstChild)
+}

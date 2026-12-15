@@ -371,3 +371,267 @@ test.describe("new-logo preview: header lockup", () => {
     await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, mask: [chip], maxDiffPixelRatio: 0.02 });
   });
 });
+
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): muted by default (the
+// MP3 is not even fetched), a speaker button next to Skip turns it on and
+// replays the intro once with sound, the choice is kept in localStorage
+// (afa_logo_intro_sound). HTMLMediaElement play/pause are stubbed here, so
+// no sound plays; the stubs record the calls and fire "playing" like a real
+// start. Sync with the real file: "new-logo intro sound, real audio" below.
+// Unit side (800 ms wait, 80 ms drift, stored-choice parsing, file size):
+// scripts/new-logo-preview.test.ts.
+test.describe("new-logo intro sound", () => {
+  const SOUND = "/brand/v2/intro-sound.mp3";
+  const KEY = "afa_logo_intro_sound";
+  type Media = { plays: number; pauses: number; reject: boolean };
+
+  async function stubMedia(page: import("@playwright/test").Page, opts: { reject?: boolean; stored?: string } = {}) {
+    await page.addInitScript(({ reject, stored, key }) => {
+      const w = window as unknown as { __afaMedia: Media };
+      w.__afaMedia = { plays: 0, pauses: 0, reject: !!reject };
+      HTMLMediaElement.prototype.play = function () {
+        w.__afaMedia.plays++;
+        if (w.__afaMedia.reject) return Promise.reject(new DOMException("blocked", "NotAllowedError"));
+        setTimeout(() => this.dispatchEvent(new Event("playing")), 0);
+        return Promise.resolve();
+      };
+      HTMLMediaElement.prototype.pause = function () {
+        w.__afaMedia.pauses++;
+      };
+      if (stored) localStorage.setItem(key, stored);
+    }, { reject: opts.reject, stored: opts.stored, key: KEY });
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes(SOUND)) requests.push(r.url());
+    });
+    return requests;
+  }
+  const media = (page: import("@playwright/test").Page) => page.evaluate(() => (window as unknown as { __afaMedia: Media }).__afaMedia);
+  const stored = (page: import("@playwright/test").Page) => page.evaluate((k) => localStorage.getItem(k), KEY);
+
+  test("muted by default: no MP3 request, Skip keeps focus, button 44 px beside Skip, clear of the lockup", async ({ page }) => {
+    const requests = await stubMedia(page);
+    const own = page.viewportSize() ?? { width: 1440, height: 900 };
+    for (const width of [360, own.width]) {
+      await page.setViewportSize({ width, height: own.height });
+      await page.goto("/events?intro=force");
+      const intro = page.locator('[data-testid="logo-intro"]');
+      await expect(intro).toBeVisible();
+      const sound = page.locator('[data-testid="logo-intro-sound"]');
+      const skip = page.locator('[data-testid="logo-intro-skip"]');
+      await expect(sound).toHaveAttribute("aria-pressed", "false");
+      await expect(sound).toHaveAccessibleName("Turn sound on");
+      await expect(skip).toBeFocused();
+      const sb = (await sound.boundingBox())!;
+      const kb = (await skip.boundingBox())!;
+      const lb = (await intro.locator('[class*="lock"]').first().boundingBox())!;
+      expect(sb.width >= 44 && sb.height >= 44, `${width}: sound button >= 44 px`).toBeTruthy();
+      const apart = (a: typeof sb, b: typeof sb) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      expect(apart(sb, kb), `${width}: sound button clear of Skip`).toBeTruthy();
+      expect(apart(sb, lb), `${width}: sound button clear of the lockup`).toBeTruthy();
+      expect(Math.abs(sb.height - kb.height), `${width}: same height as Skip`).toBeLessThanOrEqual(1);
+      await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    }
+    expect(requests, "no request for the MP3 while muted").toEqual([]);
+    expect((await media(page)).plays).toBe(0);
+    expect(await stored(page)).toBeNull();
+  });
+
+  test("tap: plays, fetches the MP3, replays the intro once, stores on; natural close ends the sound", async ({ page }) => {
+    const requests = await stubMedia(page);
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    const stage = intro.locator("[data-logo-version]");
+    await expect(stage).toHaveClass(/play/);
+    await stage.evaluate((el) => el.setAttribute("data-first-run", "1"));
+    const sound = page.locator('[data-testid="logo-intro-sound"]');
+    await sound.click();
+    // The click did not bubble to the overlay (which would close it).
+    await expect(intro).toBeVisible();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await expect(sound).toHaveAccessibleName("Turn sound off");
+    // Restarted: the stage was remounted, playing from the start.
+    await expect(stage).toHaveClass(/play/);
+    await expect(intro.locator("[data-first-run]")).toHaveCount(0);
+    await expect.poll(() => requests.length, { message: "MP3 requested after the tap" }).toBeGreaterThan(0);
+    await expect.poll(async () => (await media(page)).plays).toBeGreaterThan(0);
+    expect(await stored(page)).toBe("on");
+    // Natural close: the sound ends with the overlay (GEN-2612-003 sync fix,
+    // 15 Dec: it used to ring out, which put the wings on the landing page).
+    const pausesBefore = (await media(page)).pauses;
+    await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    expect((await media(page)).pauses, "natural close stops the sound").toBeGreaterThan(pausesBefore);
+  });
+
+  test("second tap mutes (no second replay, stores off); Skip stops the sound at once", async ({ page }) => {
+    await stubMedia(page);
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    const sound = page.locator('[data-testid="logo-intro-sound"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    await intro.locator("[data-logo-version]").evaluate((el) => el.setAttribute("data-first-run", "1"));
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    // The replay starts when the audio starts (stub: right away).
+    await expect(intro.locator("[data-first-run]")).toHaveCount(0);
+    await intro.locator("[data-logo-version]").evaluate((el) => el.setAttribute("data-replay", "1"));
+    let pauses = (await media(page)).pauses;
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    expect((await media(page)).pauses, "mute pauses at once").toBeGreaterThan(pauses);
+    expect(await stored(page)).toBe("off");
+    // On again: sound only, the intro is not restarted a second time.
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await expect(intro.locator("[data-replay]")).toHaveCount(1);
+    expect(await stored(page)).toBe("on");
+    pauses = (await media(page)).pauses;
+    await page.locator('[data-testid="logo-intro-skip"]').click();
+    expect((await media(page)).pauses, "Skip pauses at once").toBeGreaterThan(pauses);
+    await expect(intro).toHaveCount(0);
+  });
+
+  test("stored on: tries sound by itself; a blocked play() leaves the button off, keeps the choice, intro still closes", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error" && /NotAllowedError|\bplay\(\)|intro-sound/.test(m.text())) errors.push(m.text());
+    });
+    const requests = await stubMedia(page, { reject: true, stored: "on" });
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    await expect.poll(async () => (await media(page)).plays, { message: "play() tried without a tap" }).toBeGreaterThan(0);
+    expect(requests.length, "MP3 fetched for the remembered choice").toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="logo-intro-sound"]')).toHaveAttribute("aria-pressed", "false");
+    expect(await stored(page)).toBe("on");
+    await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    expect(errors, "no error logged for a blocked play()").toEqual([]);
+  });
+
+  test("reduced motion: no sound button, no sound", async ({ page }) => {
+    const requests = await stubMedia(page, { stored: "on" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    await expect(page.locator('[data-testid="logo-intro-sound"]')).toHaveCount(0);
+    await expect(intro).toHaveCount(0, { timeout: 3_000 });
+    expect((await media(page)).plays).toBe(0);
+    expect(requests).toEqual([]);
+  });
+});
+
+// Intro sound sync (GEN-2612-003 fix, Hitesh 15 Dec 2026: on his phone the
+// sound lagged and the birds played on the landing page). Real Chromium,
+// the real MP3, default autoplay policy, a real click. The page's own
+// play() is only wrapped to note when the audio really starts ("playing")
+// and the stage's remount is watched, so the replay start is measured.
+test.describe("new-logo intro sound, real audio", () => {
+  const SOUND = "/brand/v2/intro-sound.mp3";
+  type Probe = { tapAt: number; playing: number[]; remountAt: number; overlayGoneAt: number; drift: number[] };
+  type W = { __afaProbe: Probe; __afaEl: HTMLMediaElement | null; __afaStage: Element | null };
+
+  async function probe(page: import("@playwright/test").Page, delayMs = 0) {
+    if (delayMs) {
+      await page.route(`**${SOUND}*`, async (route) => {
+        await new Promise((r) => setTimeout(r, delayMs));
+        await route.continue();
+      });
+    }
+    await page.addInitScript(() => {
+      const w = window as unknown as W;
+      w.__afaProbe = { tapAt: 0, playing: [], remountAt: 0, overlayGoneAt: 0, drift: [] };
+      w.__afaEl = null;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (w.__afaEl !== this) {
+          w.__afaEl = this;
+          this.addEventListener("playing", () => w.__afaProbe.playing.push(performance.now()));
+        }
+        return play.call(this);
+      };
+      document.addEventListener("click", () => (w.__afaProbe.tapAt ||= performance.now()), true);
+    });
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    // Watch for the replay's new stage and for the overlay going away.
+    await page.evaluate(() => {
+      const w = window as unknown as W;
+      const first = document.querySelector("[data-logo-version]");
+      new MutationObserver(() => {
+        const cur = document.querySelector("[data-logo-version]");
+        if (!w.__afaProbe.remountAt && cur && cur !== first) {
+          w.__afaProbe.remountAt = performance.now();
+          w.__afaStage = cur;
+        }
+        if (!w.__afaProbe.overlayGoneAt && !document.querySelector('[data-testid="logo-intro"]')) w.__afaProbe.overlayGoneAt = performance.now();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    return intro;
+  }
+  const read = (page: import("@playwright/test").Page) => page.evaluate(() => (window as unknown as W).__afaProbe);
+  const audioState = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const a = (window as unknown as W).__afaEl;
+      return a ? { paused: a.paused, time: a.currentTime } : null;
+    });
+
+  test("slow MP3 (500 ms): the replay starts only once the audio really starts", async ({ page }) => {
+    const intro = await probe(page, 500);
+    await page.locator('[data-testid="logo-intro-sound"]').click();
+    await expect.poll(async () => (await read(page)).remountAt, { message: "replay started" }).toBeGreaterThan(0);
+    const p = await read(page);
+    expect(p.playing.length, "audio started").toBeGreaterThan(0);
+    expect(p.remountAt - p.tapAt, "the replay waited for the delayed MP3").toBeGreaterThanOrEqual(450);
+    expect(p.remountAt, "replay after the audio started").toBeGreaterThanOrEqual(p.playing[0] - 5);
+    expect(p.remountAt - p.playing[0], "replay right after the audio started").toBeLessThan(150);
+    await expect(intro).toBeVisible();
+    await expect(intro).toHaveCount(0, { timeout: 6_000 });
+  });
+
+  test("very slow MP3 (3 s): the intro still closes on time and no sound plays after it is gone", async ({ page }) => {
+    const intro = await probe(page, 3_000);
+    await page.locator('[data-testid="logo-intro-sound"]').click();
+    // The replay starts anyway after 800 ms; the intro is gone within 800 + 2600 + 400 ms (+ slack).
+    await expect.poll(async () => (await read(page)).remountAt, { message: "replay started after the 800 ms wait" }).toBeGreaterThan(0);
+    let p = await read(page);
+    expect(p.remountAt - p.tapAt, "replay did not wait for the audio past 800 ms").toBeLessThan(1_100);
+    await expect(intro).toHaveCount(0, { timeout: 5_000 });
+    p = await read(page);
+    expect(p.overlayGoneAt - p.tapAt, "intro closed on time").toBeLessThan(4_600);
+    // Give the late MP3 time to arrive, then check nothing plays.
+    await page.waitForTimeout(1_000);
+    const a = await audioState(page);
+    if (a) expect(a.paused, "no sound after the overlay is gone").toBe(true);
+    p = await read(page);
+    expect(p.playing.filter((t) => t > p.overlayGoneAt), "no audio start after the overlay is gone").toEqual([]);
+  });
+
+  test("audio position = animation time (within 150 ms), paused once the overlay is gone", async ({ page }) => {
+    const intro = await probe(page);
+    await page.locator('[data-testid="logo-intro-sound"]').click();
+    await expect.poll(async () => (await read(page)).remountAt).toBeGreaterThan(0);
+    for (const at of [600, 1_200, 1_800, 2_300]) {
+      await page.waitForFunction((t) => performance.now() - (window as unknown as W).__afaProbe.remountAt >= t, at);
+      await page.evaluate(() => {
+        const w = window as unknown as W;
+        const a = w.__afaEl;
+        if (!a || a.paused) return;
+        // Animation time: the stage's CSS animations all start at its mount.
+        const anims = w.__afaStage?.getAnimations({ subtree: true }) ?? [];
+        const t = anims.length ? Math.max(...anims.map((x) => Number(x.currentTime ?? 0))) : performance.now() - w.__afaProbe.remountAt;
+        w.__afaProbe.drift.push(Math.round(a.currentTime * 1000 - t));
+      });
+    }
+    const p = await read(page);
+    const worst = Math.max(...p.drift.map(Math.abs));
+    test.info().annotations.push({ type: "intro-sound-drift-ms", description: `${p.drift.join(", ")} (worst ${worst})` });
+    console.log(`intro sound drift (audio - animation), ms: ${p.drift.join(", ")}; worst ${worst}`);
+    expect(p.drift.length, "audio was playing at every sample").toBe(4);
+    expect(worst, "audio within 150 ms of the animation").toBeLessThanOrEqual(150);
+    await expect(intro).toHaveCount(0, { timeout: 5_000 });
+    expect((await audioState(page))?.paused, "paused once the overlay is gone").toBe(true);
+  });
+});
