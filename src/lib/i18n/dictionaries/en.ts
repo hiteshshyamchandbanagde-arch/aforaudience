@@ -2444,9 +2444,11 @@ export const journeyChaptersEn = {
     today: { title: "Today", prompt: "Who are you on stage now?" },
     next: { title: "Next", prompt: "What's the dream?" },
   },
-  wordCount: "{n} / {max}",
+  wordCount: "{n} / {max} words",
   tooLong: "Too long: keep it under {max} words.",
   saveDraft: "Save draft",
+  // BUG-2612-016 - once published and Public, the save updates the live profile.
+  saveChanges: "Save changes",
   saving: "Saving…",
   saved: "Saved.",
   publish: "Publish",
