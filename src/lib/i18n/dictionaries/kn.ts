@@ -570,6 +570,7 @@ const kn: Dictionary = {
     lineupNotConfirmed: "ಲೈನಪ್ ಇನ್ನೂ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ — ದಿನಾಂಕ ಹತ್ತಿರ ಬಂದಾಗ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.",
     slotDuration: "ಸ್ಲಾಟ್ #{n} · {duration} ನಿಮಿಷಗಳು",
     plusOneConfirmedAs: "✓ ನೀವು {name} ಅವರ +1 ಆಗಿ ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿದ್ದೀರಿ",
+    plusOneAlreadySupporting: "ನೀವು ಈಗಾಗಲೇ {name} ಅವರ +1",
     plusOneFullySupported: "✓ ಸಂಪೂರ್ಣವಾಗಿ ಬೆಂಬಲಿಸಲಾಗಿದೆ ({confirmed}/{required})",
     plusOneConfirming: "ದೃಢೀಕರಿಸುತ್ತಿದೆ...",
     plusOneIllBeThere: "ನಾನು {name} ಗಾಗಿ ಅಲ್ಲಿರುತ್ತೇನೆ ({confirmed}/{required})",
