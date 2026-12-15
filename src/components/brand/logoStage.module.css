@@ -261,7 +261,9 @@
   40% { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
-@keyframes draw { to { --afa-logo-a: 262deg; } }
+/* Ends at 360deg: the whole arch is revealed, both inner feet included
+   (262deg left an 84deg wedge at the bottom hidden, GEN-2612-003). */
+@keyframes draw { to { --afa-logo-a: 360deg; } }
 @keyframes drop {
   0% { clip-path: inset(0 0 100% 0); transform: translateY(-4%); }
   100% { clip-path: inset(-2% -2% -2% -2%); transform: none; }
