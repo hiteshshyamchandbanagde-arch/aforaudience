@@ -604,6 +604,7 @@ const en = {
     lineupNotConfirmed: "Lineup hasn't been confirmed yet — check back closer to the date.",
     slotDuration: "Slot #{n} · {duration} min",
     plusOneConfirmedAs: "✓ You're confirmed as {name}'s +1",
+    plusOneAlreadySupporting: "You're already {name}'s +1",
     plusOneFullySupported: "✓ Fully supported ({confirmed}/{required})",
     plusOneConfirming: "Confirming...",
     plusOneIllBeThere: "I'll be there for {name} ({confirmed}/{required})",
