@@ -5,11 +5,32 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { OCCUPANCY_BOOKING_SELECT, PLUS_ONE_SECTION, holdingBookingWhere, seatsHeld, toOccupancyBooking } from '@/lib/event-occupancy'
 import { personSeatCapError, personSeatsHeld, plusOneSeatCost } from '@/lib/seat-rule'
+import { plusOneConflict, plusOneConflictMessage, supportingPledge, type PlusOnePledgeRow } from '@/lib/plus-one-rule'
+
+// BUG-2612-017 - every +1 this user holds on this event, with the artist's
+// public display name (never the username) and the booking's hold state.
+async function loadPledges(db: { plusOne: Pick<typeof prisma.plusOne, 'findMany'> }, userId: string, eventId: string): Promise<PlusOnePledgeRow[]> {
+  const rows = await db.plusOne.findMany({
+    where: { userId, performance: { eventId } },
+    orderBy: { createdAt: 'asc' },
+    select: {
+      performanceId: true,
+      performance: { select: { eventId: true, artist: { select: { user: { select: { displayName: true } } } } } },
+      booking: { select: { status: true, expiresAt: true } },
+    },
+  })
+  return rows.map((r) => ({
+    performanceId: r.performanceId,
+    eventId: r.performance.eventId,
+    artistDisplayName: r.performance.artist?.user?.displayName ?? null,
+    booking: { status: r.booking.status, expiresAt: r.booking.expiresAt },
+  }))
+}
 
 export async function getPlusOneStatus(userId: string | null, performanceId: string) {
   const performance = await prisma.performance.findUnique({
     where: { id: performanceId },
-    include: { event: { select: { plusOnesRequired: true } } },
+    include: { event: { select: { plusOnesRequired: true } }, artist: { select: { userId: true } } },
   })
   if (!performance) return null
 
@@ -18,11 +39,22 @@ export async function getPlusOneStatus(userId: string | null, performanceId: str
     ? !!(await prisma.plusOne.findUnique({ where: { userId_performanceId: { userId, performanceId } } }))
     : false
 
+  // BUG-2612-017 - the signed-in user's own +1 on this event (if any), so
+  // the lineup can swap the other artists' buttons for a quiet line, and
+  // whether this row is their own performance. Only their own data.
+  let supportingArtist: { performanceId: string; name: string | null } | null = null
+  if (userId) {
+    const pledge = supportingPledge(performance.eventId, await loadPledges(prisma, userId, performance.eventId), new Date())
+    if (pledge) supportingArtist = { performanceId: pledge.performanceId, name: pledge.artistDisplayName }
+  }
+
   return {
     required: performance.event.plusOnesRequired,
     confirmedCount,
     fulfilled: confirmedCount >= performance.event.plusOnesRequired,
     alreadyConfirmed,
+    supportingArtist,
+    isOwnPerformance: !!userId && performance.artist.userId === userId,
   }
 }
 
@@ -48,29 +80,42 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
     return { error: 'This event does not require a +1', status: 400 }
   }
 
-  const existing = await prisma.plusOne.findUnique({
-    where: { userId_performanceId: { userId, performanceId } },
-  })
-  if (existing) return { error: 'Already confirmed', status: 409 }
-
-  const confirmedCount = await prisma.plusOne.count({ where: { performanceId } })
-  if (confirmedCount >= performance.event.plusOnesRequired) {
-    return { error: 'This artist already has enough support confirmed', status: 409 }
-  }
-
-  let booking = await prisma.booking.findFirst({
-    where: { userId, eventId: performance.eventId, status: 'CONFIRMED' },
-  })
-
   const eventId = performance.eventId
   const totalSeats = performance.event.totalSeats
   const venueId = performance.event.venueId
 
-  let isNewBooking = false
-  if (!booking) {
-    type BookingRow = Awaited<ReturnType<typeof prisma.booking.create>>
-    const created: BookingRow | { capError: string } | null = await prisma.$transaction(async (tx: any) => {
-      const now = new Date()
+  // BUG-2612-017 - the rule check, any comp booking and the PlusOne row all
+  // run under one per-user-per-event advisory lock in one transaction, so a
+  // double tap (or two tabs) on two artists can't both get through, and a
+  // refused confirm never leaves a booking or ticket behind.
+  type BookingRow = Awaited<ReturnType<typeof prisma.booking.create>>
+  type Outcome =
+    | { error: string; status: number }
+    | { booking: BookingRow; isNewBooking: boolean; confirmedCount: number }
+  const outcome: Outcome = await prisma.$transaction(async (tx: any) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`plus-one:${userId}:${eventId}`}))`
+    const now = new Date()
+
+    const existing = await tx.plusOne.findUnique({
+      where: { userId_performanceId: { userId, performanceId } },
+    })
+    if (existing) return { error: 'Already confirmed', status: 409 }
+
+    const pledges = await loadPledges(tx, userId, eventId)
+    const conflict = plusOneConflict(userId, { id: performanceId, eventId, artistUserId: performance.artist.userId }, pledges, now)
+    if (conflict) return { error: plusOneConflictMessage(conflict), status: 409 }
+
+    const confirmedCount = await tx.plusOne.count({ where: { performanceId } })
+    if (confirmedCount >= performance.event.plusOnesRequired) {
+      return { error: 'This artist already has enough support confirmed', status: 409 }
+    }
+
+    let booking: BookingRow | null = await tx.booking.findFirst({
+      where: { userId, eventId: performance.eventId, status: 'CONFIRMED' },
+    })
+
+    let isNewBooking = false
+    if (!booking) {
       const venue = venueId
         ? await tx.venue.findUnique({ where: { id: venueId }, select: { seatingMode: true } })
         : null
@@ -86,7 +131,7 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
         capacity = await tx.seat.count({ where: { venueId } })
         held += await tx.bookingSeat.count({ where: { booking: { eventId, ...holdingBookingWhere(now) } } })
       }
-      if (held + 1 > capacity) return null
+      if (held + 1 > capacity) return { error: 'This event is sold out', status: 409 }
 
       // BUG-2612-010 - per-person cap: a new comp booking is the
       // supporter's own seat (plusOneSeatCost(false) = 1). With a CONFIRMED
@@ -104,9 +149,9 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
         now
       )
       const capError = personSeatCapError(performance.event, mineHeld, plusOneSeatCost(false))
-      if (capError) return { capError }
+      if (capError) return { error: capError, status: 409 }
 
-      return tx.booking.create({
+      booking = await tx.booking.create({
         data: {
           userId,
           eventId,
@@ -117,21 +162,17 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
           status: 'CONFIRMED',
         },
       })
-    })
-    if (!created) {
-      return { error: 'This event is sold out', status: 409 }
+      isNewBooking = true
     }
-    if ('capError' in created) {
-      return { error: created.capError, status: 409 }
-    }
-    booking = created
-    await ensureTicketCode(booking.id)
-    isNewBooking = true
-  }
 
-  await prisma.plusOne.create({
-    data: { userId, performanceId, bookingId: booking.id },
+    await tx.plusOne.create({
+      data: { userId, performanceId, bookingId: booking!.id },
+    })
+    return { booking: booking!, isNewBooking, confirmedCount }
   })
+  if ('error' in outcome) return outcome
+  const { booking, isNewBooking, confirmedCount } = outcome
+  if (isNewBooking) await ensureTicketCode(booking.id)
 
   if (isNewBooking) {
     const bookingId = booking.id
@@ -156,7 +197,15 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
     })
   }, 'plus-one-confirmed')
 
+  const supporting = await prisma.user.findUnique({ where: { id: artistUserId }, select: { displayName: true } })
   return {
-    result: { confirmedCount: newCount, required, alreadyConfirmed: true, fulfilled: newCount >= required },
+    result: {
+      confirmedCount: newCount,
+      required,
+      alreadyConfirmed: true,
+      fulfilled: newCount >= required,
+      supportingArtist: { performanceId, name: supporting?.displayName ?? null },
+      isOwnPerformance: false,
+    },
   }
 }

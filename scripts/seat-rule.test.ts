@@ -123,7 +123,8 @@ test('POST /api/bookings enforces the per-person cap and adds seats to the exist
 
 test('+1 pledge: attaches to an existing CONFIRMED booking (no seat), else a 1-seat booking under the per-person cap', () => {
   const src = readFileSync(new URL('../src/lib/plus-one.ts', import.meta.url), 'utf8')
-  assert.match(src, /prisma\.booking\.findFirst\(\{\s*where: \{ userId, eventId: performance\.eventId, status: 'CONFIRMED' \}/)
+  // BUG-2612-017: the lookup now runs inside confirmPlusOne's locked transaction (tx), same where-clause.
+  assert.match(src, /tx\.booking\.findFirst\(\{\s*where: \{ userId, eventId: performance\.eventId, status: 'CONFIRMED' \}/)
   assert.match(src, /personSeatCapError\(performance\.event, mineHeld, plusOneSeatCost\(false\)\)/)
 })
 
