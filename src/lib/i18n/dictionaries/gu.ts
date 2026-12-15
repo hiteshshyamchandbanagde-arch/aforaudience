@@ -570,6 +570,7 @@ const gu: Dictionary = {
     lineupNotConfirmed: "લાઇનઅપ હજુ સુધી પુષ્ટિ થયું નથી — તારીખ નજીક આવે ત્યારે ફરી તપાસો.",
     slotDuration: "સ્લોટ #{n} · {duration} મિનિટ",
     plusOneConfirmedAs: "✓ તમે {name} ના +1 તરીકે પુષ્ટિ થયા છો",
+    plusOneAlreadySupporting: "તમે પહેલેથી {name} ના +1 છો",
     plusOneFullySupported: "✓ સંપૂર્ણ સમર્થિત ({confirmed}/{required})",
     plusOneConfirming: "પુષ્ટિ કરી રહ્યું છે...",
     plusOneIllBeThere: "હું {name} માટે ત્યાં હાજર રહીશ ({confirmed}/{required})",
