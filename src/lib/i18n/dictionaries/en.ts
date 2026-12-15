@@ -622,6 +622,8 @@ const en = {
     chooseSeats: "Choose your seats",
     priceTBD: "Price TBD",
     seatsAvailableSummary: "{available} of {total} seats total · max {max} per booking",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "You already hold {n} — up to {m} more",
     generalAdmission: "General Admission",
     seatsLabel: "Seats",
     bookingFeeLabel: "Booking fee",

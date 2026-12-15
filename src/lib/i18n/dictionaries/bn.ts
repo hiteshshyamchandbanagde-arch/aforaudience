@@ -588,6 +588,8 @@ const bn: Dictionary = {
     chooseSeats: "আপনার সিট বেছে নিন",
     priceTBD: "দাম পরে নির্ধারণ করা হবে",
     seatsAvailableSummary: "মোট {total} এর মধ্যে {available}টি সিট · প্রতি বুকিংয়ে সর্বোচ্চ {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "আপনার কাছে আগে থেকেই {n}টি সিট আছে — আরও {m}টি পর্যন্ত",
     generalAdmission: "সাধারণ প্রবেশ",
     seatsLabel: "সিট",
     bookingFeeLabel: "বুকিং ফি",

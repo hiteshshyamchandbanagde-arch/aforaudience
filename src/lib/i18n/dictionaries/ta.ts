@@ -588,6 +588,8 @@ const ta: Dictionary = {
     chooseSeats: "உங்கள் இருக்கைகளைத் தேர்ந்தெடுக்கவும்",
     priceTBD: "விலை பின்னர் நிர்ணயிக்கப்படும்",
     seatsAvailableSummary: "மொத்தம் {total} இல் {available} இருக்கைகள் · முன்பதிவுக்கு அதிகபட்சம் {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "உங்களிடம் ஏற்கனவே {n} இருக்கைகள் உள்ளன — இன்னும் {m} வரை",
     generalAdmission: "பொது நுழைவு",
     seatsLabel: "இருக்கைகள்",
     bookingFeeLabel: "முன்பதிவு கட்டணம்",

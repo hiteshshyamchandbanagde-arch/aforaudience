@@ -588,6 +588,8 @@ const te: Dictionary = {
     chooseSeats: "మీ సీట్లను ఎంచుకోండి",
     priceTBD: "ధర త్వరలో నిర్ణయించబడుతుంది",
     seatsAvailableSummary: "మొత్తం {total}లో {available} సీట్లు · బుకింగ్‌కు గరిష్టంగా {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "మీ వద్ద ఇప్పటికే {n} సీట్లు ఉన్నాయి — మరో {m} వరకు",
     generalAdmission: "సాధారణ ప్రవేశం",
     seatsLabel: "సీట్లు",
     bookingFeeLabel: "బుకింగ్ ఫీజు",

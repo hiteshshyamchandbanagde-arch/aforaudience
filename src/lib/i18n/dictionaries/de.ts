@@ -597,6 +597,8 @@ const de: Dictionary = {
     chooseSeats: "Wähle deine Plätze",
     priceTBD: "Preis noch offen",
     seatsAvailableSummary: "{available} von {total} Plätzen insgesamt · max. {max} pro Buchung",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "Bereits {n} gebucht — bis zu {m} weitere möglich",
     generalAdmission: "Allgemeiner Zugang",
     seatsLabel: "Plätze",
     bookingFeeLabel: "Buchungsgebühr",

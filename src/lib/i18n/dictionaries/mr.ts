@@ -588,6 +588,8 @@ const mr: Dictionary = {
     chooseSeats: "तुमच्या सीट्स निवडा",
     priceTBD: "किंमत अजून ठरायची आहे",
     seatsAvailableSummary: "एकूण {total} पैकी {available} सीट्स · एका बुकिंगमध्ये जास्तीत जास्त {max}",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "तुमच्याकडे आधीच {n} सीट्स आहेत — आणखी {m} पर्यंत",
     generalAdmission: "जनरल ॲडमिशन",
     seatsLabel: "सीट्स",
     bookingFeeLabel: "बुकिंग फी",

@@ -5,7 +5,10 @@ import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
 import SeatSelectionClientPage from './SeatSelectionClientPage'
 import { PAY_AT_ENTRY_MAX_SEATS } from '@/lib/pay-at-entry'
-import { getGaAvailable } from '@/lib/event-occupancy'
+import { OCCUPANCY_BOOKING_SELECT, getGaAvailable, holdingBookingWhere, toOccupancyBooking } from '@/lib/event-occupancy'
+import { personSeatsHeld, remainingForPerson } from '@/lib/seat-rule'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the seat/ticket-tier picker,
 // relocated out of EventDetailClientPage.tsx into its own real,
@@ -70,15 +73,37 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
     displayAvailableSeats = await getGaAvailable({ id, totalSeats: event.totalSeats })
   }
 
+  // D1 - pay at entry is capped at 4 seats per booking (server-enforced).
+  const maxSeatsPerBooking =
+    event.paymentMode === 'PAY_AT_ENTRY'
+      ? Math.min(event.maxSeatsPerBooking, PAY_AT_ENTRY_MAX_SEATS)
+      : event.maxSeatsPerBooking
+
+  // BUG-2612-010 - the cap is per person per event: what this viewer
+  // already holds (incl. a +1 pledge = their own seat) comes off it.
+  const viewerId = ((await getServerSession(authOptions))?.user as { id?: string } | undefined)?.id
+  let seatsHeldByMe = 0
+  if (viewerId) {
+    const now = new Date()
+    const mine = await prisma.booking.findMany({
+      where: { eventId: id, userId: viewerId, ...holdingBookingWhere(now) },
+      select: { ...OCCUPANCY_BOOKING_SELECT, id: true, userId: true },
+    })
+    seatsHeldByMe = personSeatsHeld(
+      viewerId,
+      mine.map((r) => ({ ...toOccupancyBooking(r), id: r.id, userId: r.userId })),
+      [],
+      now
+    )
+  }
+
   const eventForClient = {
     ...event,
     totalSeats: displayTotalSeats,
     availableSeats: displayAvailableSeats,
-    // D1 - pay at entry is capped at 4 seats per booking (server-enforced).
-    maxSeatsPerBooking:
-      event.paymentMode === 'PAY_AT_ENTRY'
-        ? Math.min(event.maxSeatsPerBooking, PAY_AT_ENTRY_MAX_SEATS)
-        : event.maxSeatsPerBooking,
+    maxSeatsPerBooking,
+    seatsHeldByMe,
+    remainingForMe: remainingForPerson({ maxSeatsPerBooking }, seatsHeldByMe),
   }
 
   return <SeatSelectionClientPage event={JSON.parse(JSON.stringify(eventForClient))} />

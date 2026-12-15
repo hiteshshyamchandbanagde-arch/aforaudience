@@ -592,6 +592,8 @@ const es: Dictionary = {
     chooseSeats: "Elige tus asientos",
     priceTBD: "Precio por confirmar",
     seatsAvailableSummary: "{available} de {total} asientos en total · máx. {max} por reserva",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "Ya tienes {n} — hasta {m} más",
     generalAdmission: "Entrada general",
     seatsLabel: "Asientos",
     bookingFeeLabel: "Tarifa de reserva",

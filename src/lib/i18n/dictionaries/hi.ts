@@ -587,6 +587,8 @@ const hi: Dictionary = {
     chooseSeats: "अपनी सीटें चुनें",
     priceTBD: "मूल्य जल्द तय होगा",
     seatsAvailableSummary: "{total} में से {available} सीटें उपलब्ध · अधिकतम {max} प्रति बुकिंग",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "आपके पास पहले से {n} सीटें हैं — {m} और तक",
     generalAdmission: "सामान्य प्रवेश",
     seatsLabel: "सीटें",
     bookingFeeLabel: "बुकिंग शुल्क",
