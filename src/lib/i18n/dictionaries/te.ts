@@ -570,6 +570,7 @@ const te: Dictionary = {
     lineupNotConfirmed: "లైనప్ ఇంకా నిర్ధారించబడలేదు — తేదీ దగ్గరపడిన తర్వాత మళ్ళీ చూడండి.",
     slotDuration: "స్లాట్ #{n} · {duration} నిమిషాలు",
     plusOneConfirmedAs: "✓ మీరు {name} యొక్క +1గా నిర్ధారించబడ్డారు",
+    plusOneAlreadySupporting: "మీరు ఇప్పటికే {name} యొక్క +1",
     plusOneFullySupported: "✓ పూర్తిగా మద్దతు ఇవ్వబడింది ({confirmed}/{required})",
     plusOneConfirming: "నిర్ధారిస్తోంది...",
     plusOneIllBeThere: "నేను {name} కోసం అక్కడ ఉంటాను ({confirmed}/{required})",
