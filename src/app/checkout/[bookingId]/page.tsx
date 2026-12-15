@@ -59,7 +59,8 @@ type BookingState = {
       endTime: string
       venue: { name: string; city: string } | null
       supporterCount: number
-      artistName: string
+      artistName: string | null
+      organiserName?: string | null
     }
   }
   payment: {
@@ -425,6 +426,8 @@ export default function CheckoutPage() {
           venueLabel={venueLabel}
           supporterCount={state.booking.event.supporterCount}
           artistName={state.booking.event.artistName}
+          organiserName={state.booking.event.organiserName}
+          eventTitle={state.booking.event.title}
           onClose={() => router.push('/events')}
           onViewTicket={() => router.push('/tickets')}
         />
