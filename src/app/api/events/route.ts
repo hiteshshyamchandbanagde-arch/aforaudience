@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { withListingPrice } from '@/lib/booking-tiers'
+import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
@@ -87,6 +88,17 @@ export async function GET(req: Request) {
         const seatTotal = seatTotalByVenue[e.venueId as string] || 0
         e.totalSeats = seatTotal
         e.availableSeats = Math.max(0, seatTotal - (heldByEvent[e.id as string] || 0))
+      }
+    }
+
+    // BUG-2612-009 - GA availableSeats is not a live count either (normal
+    // bookings never decrement it, +1s did): recompute from live bookings,
+    // counting +1 comp bookings, with the same helper capacity uses.
+    const gaEvents = events.filter((e: any) => e.venue?.seatingMode !== 'NUMBERED')
+    if (gaEvents.length > 0) {
+      const heldByEvent = await getGaHeldByEvent(gaEvents.map((e: any) => e.id as string))
+      for (const e of gaEvents) {
+        e.availableSeats = Math.max(0, (e.totalSeats as number) - (heldByEvent[e.id as string] || 0))
       }
     }
 

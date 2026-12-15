@@ -3,6 +3,7 @@ import { after } from 'next/server'
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
+import { OCCUPANCY_BOOKING_SELECT, PLUS_ONE_SECTION, holdingBookingWhere, seatsHeld, toOccupancyBooking } from '@/lib/event-occupancy'
 
 export async function getPlusOneStatus(userId: string | null, performanceId: string) {
   const performance = await prisma.performance.findUnique({
@@ -31,8 +32,11 @@ export async function getPlusOneStatus(userId: string | null, performanceId: str
 // pledge with nothing scannable at the door doesn't solve the artist's
 // actual problem. Capped at Event.plusOnesRequired for that Performance -
 // best-effort under concurrent confirms (a rare race could let one extra
-// through, which is harmless), but Event.availableSeats itself is
-// decremented atomically so a new comp booking can never oversell a seat.
+// through, which is harmless). BUG-2612-009: a new comp booking takes one
+// "General" place (`seats: { General: 1 }`) and is refused when the event is
+// full by the same live occupancy rule POST /api/bookings uses
+// (src/lib/event-occupancy.ts) - Event.availableSeats is no longer touched,
+// it was never a live count (normal bookings never decremented it).
 export async function confirmPlusOne(userId: string, performanceId: string) {
   const performance = await prisma.performance.findUnique({
     where: { id: performanceId },
@@ -57,27 +61,48 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
     where: { userId, eventId: performance.eventId, status: 'CONFIRMED' },
   })
 
+  const eventId = performance.eventId
+  const totalSeats = performance.event.totalSeats
+  const venueId = performance.event.venueId
+
   let isNewBooking = false
   if (!booking) {
-    const updatedEvent = await prisma.event.updateMany({
-      where: { id: performance.eventId, availableSeats: { gt: 0 } },
-      data: { availableSeats: { decrement: 1 } },
+    type BookingRow = Awaited<ReturnType<typeof prisma.booking.create>>
+    const created: BookingRow | null = await prisma.$transaction(async (tx: any) => {
+      const now = new Date()
+      const venue = venueId
+        ? await tx.venue.findUnique({ where: { id: venueId }, select: { seatingMode: true } })
+        : null
+      const rows = await tx.booking.findMany({
+        where: { eventId, ...holdingBookingWhere(now) },
+        select: OCCUPANCY_BOOKING_SELECT,
+      })
+      let capacity = totalSeats
+      let held = seatsHeld(rows.map(toOccupancyBooking), now)
+      if (venue?.seatingMode === 'NUMBERED' && venueId) {
+        // NUMBERED: real seats are BookingSeat rows; +1 comp bookings
+        // (counted by seatsHeld above) take a place on top of them.
+        capacity = await tx.seat.count({ where: { venueId } })
+        held += await tx.bookingSeat.count({ where: { booking: { eventId, ...holdingBookingWhere(now) } } })
+      }
+      if (held + 1 > capacity) return null
+
+      return tx.booking.create({
+        data: {
+          userId,
+          eventId,
+          seats: { [PLUS_ONE_SECTION]: 1 },
+          subtotalAmount: 0,
+          bookingFeeAmount: 0,
+          totalAmount: 0,
+          status: 'CONFIRMED',
+        },
+      })
     })
-    if (updatedEvent.count === 0) {
+    if (!created) {
       return { error: 'This event is sold out', status: 409 }
     }
-
-    booking = await prisma.booking.create({
-      data: {
-        userId,
-        eventId: performance.eventId,
-        seats: {},
-        subtotalAmount: 0,
-        bookingFeeAmount: 0,
-        totalAmount: 0,
-        status: 'CONFIRMED',
-      },
-    })
+    booking = created
     await ensureTicketCode(booking.id)
     isNewBooking = true
   }

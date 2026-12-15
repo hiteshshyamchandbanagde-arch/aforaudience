@@ -19,8 +19,10 @@ import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { buyInCancelledLineKey } from '@/lib/buy-in-refund-line'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { publicName } from '@/lib/public-name'
+import { formatVenueAddress } from '@/lib/venue-address'
 
 interface Application {
   id: string
@@ -390,7 +392,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             {event.venue ? (
               <div>
                 <p style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>{event.venue.name}</p>
-                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{event.venue.address}, {event.venue.city}</p>
+                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{formatVenueAddress(event.venue)}</p>
                 {event.venueBooking && (
                   <>
                     <span
@@ -448,10 +450,11 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                         {d.cancelledOn.replace('{date}', formatDate(p.cancelledAt as string, 'medium', locale))}
                       </span>
                     </div>
-                    {p.compensationType === 'BUY_IN' && p.buyInAmount && (
+                    {/* 30 Nov follow-up: null status = direct pay, no refund happened - no line. */}
+                    {p.compensationType === 'BUY_IN' && p.buyInAmount && buyInCancelledLineKey(p.buyInRefundStatus) && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
                         <span data-afa-refund-status={p.buyInRefundStatus ?? ''} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.7 }}>
-                          {(p.buyInRefundStatus === 'WALLET_CREDITED' ? d.buyInKeptAsCredit : d.buyInRefunded).replace('{amount}', formatINR(p.buyInAmount))}
+                          {d[buyInCancelledLineKey(p.buyInRefundStatus)!].replace('{amount}', formatINR(p.buyInAmount))}
                         </span>
                         {p.buyInRefundStatus === 'REFUNDED' && (
                           <Button

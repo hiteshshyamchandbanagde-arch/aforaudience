@@ -9,7 +9,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { NEW_LOGO_ICON_REWRITES } from '../src/lib/new-logo-preview'
 import {
   LAUNCHING_SOON_PATH,
   PRERENDER_REVALIDATE_HEADER,
@@ -148,9 +147,9 @@ async function main() {
     const m = src.match(/matcher:\s*\[([\s\S]*?)\]/)
     assert.ok(m, 'no matcher array literal in src/proxy.ts')
     const listed = [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1])
-    // The W1 held list, then the new-logo preview icon paths (round 2):
-    // those are handled before the W1 check and never held.
-    assert.deepEqual(listed, [...w1ProxyMatcher(), ...Object.keys(NEW_LOGO_ICON_REWRITES)])
+    // Exactly the W1 held list. The new-logo icon paths were dropped on
+    // 13 Dec 2026 (default icon files are the new art, no rewrite needed).
+    assert.deepEqual(listed, w1ProxyMatcher())
     assert.equal(w1ProxyMatcher().length, W1_HELD_PREFIXES.length + 1)
   })
 

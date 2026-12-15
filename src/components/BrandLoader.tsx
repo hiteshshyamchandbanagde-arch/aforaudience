@@ -7,7 +7,7 @@ import NewLogoLoader from '@/components/brand/NewLogoLoader'
 // from the logo. The cone stays still; the crowd's heads pulse in turn,
 // so it reads as "the audience arriving" rather than a generic spinner.
 //
-// New-logo preview ON (?newlogo=1): NewLogoLoader swaps in the v2 Loader
+// New logo ON (default since 13 Dec; OFF with ?newlogo=0): NewLogoLoader swaps in the v2 Loader
 // instead; OFF it renders exactly the loader below.
 export default function BrandLoader({ label = 'Loading...' }: { label?: string }) {
   return (

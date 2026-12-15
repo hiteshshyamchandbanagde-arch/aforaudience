@@ -10,7 +10,8 @@ import { appChromeColors } from '@/lib/design-tokens.server';
 //   maskable — Android adaptive-icon system; the platform crops to
 //              circle/squircle/rounded-square depending on OEM theme,
 //              so the inner 80% must contain the whole logo. The
-//              generator script (scripts/gen-pwa-icons.py) reserves
+//              generator script (scripts/gen-newlogo-icons.py --default, since
+//              13 Dec 2026; gen-pwa-icons.py is legacy) reserves
 //              a 10% safe-zone on each side for maskable variants.
 
 // GEN-2609-119 - a manifest route is cached by default, which would

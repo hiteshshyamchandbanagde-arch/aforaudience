@@ -113,6 +113,10 @@ test.describe("signed in as Atul", () => {
     await expect(sheet.getByRole("heading", { name: /You.re going/ })).toBeVisible();
     const viewTicket = sheet.getByRole("button", { name: "View My Ticket" });
     await expect(viewTicket).toBeVisible();
+    // 30 Nov follow-up: the line names the artist / organiser, never "{event title}'s show".
+    const line = sheet.locator("[data-afa-contribution-line]");
+    await expect(line).toContainText(/people supporting (.+'s show|the show at )/);
+    await expect(line).not.toContainText("Solo Stand-up Showcase's show");
 
     const fillSolid = await tokenColour(page, "--afa-fill-solid");
     const painted = await elementsPainted(sheet, fillSolid);

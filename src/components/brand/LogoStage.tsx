@@ -4,7 +4,7 @@
 // wordmark, animated by logoStage.module.css. Ported from
 // docs/brand/logo-animation-reference.html (approved by Hitesh, 6 Dec
 // 2026). Used by the intro overlay (LogoIntro) and the loader
-// (BrandLoader when the new-logo preview is ON).
+// (BrandLoader when the new logo is ON, the default).
 
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react"
 import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"

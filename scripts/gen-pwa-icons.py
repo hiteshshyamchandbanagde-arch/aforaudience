@@ -1,4 +1,8 @@
-"""Generate PWA icons and favicons from the AforAudience logo mark.
+"""LEGACY (13 Dec 2026): the arch-A new logo is the default; the standard icon
+files are now written by scripts/gen-newlogo-icons.py --default. Do not run
+this script unless reverting to the old mark (it would overwrite them).
+
+Generate PWA icons and favicons from the AforAudience logo mark.
 
 The mark is Gemini's "Spotlight & Crowd" (Option 1, locked 5 Dec 2026):
 a spotlight cone shaped like an A with a curved base, three heads inside

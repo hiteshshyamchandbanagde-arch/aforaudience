@@ -1,7 +1,8 @@
-// New-logo icon set (preview-only, ?newlogo=1): scripts/gen-newlogo-icons.py
-// writes public/brand/newmark/. This checks every file exists at the exact
-// pixel size, the tile shapes (rounded any-purpose, full-bleed maskable),
-// favicon.ico holds 16 + 32, and the current default icons are unchanged.
+// New-logo icon set: scripts/gen-newlogo-icons.py writes public/brand/newmark/
+// and (--default, since 13 Dec 2026) the same art to the standard icon
+// filenames. This checks every file exists at the exact pixel size, the tile
+// shapes (rounded any-purpose, full-bleed maskable), favicon.ico holds
+// 16 + 32, and every default icon file is byte-identical to its newmark file.
 //
 //   npx tsx scripts/newlogo-icons.test.ts
 //
@@ -11,7 +12,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
-import { NEW_LOGO_NEWMARK_ICONS, newmarkIconFor } from '../src/lib/new-logo-preview'
+import { NEW_LOGO_NEWMARK_ICONS } from '../src/lib/new-logo-preview'
 
 const ROOT = join(__dirname, '..')
 const DIR = join(ROOT, 'public', 'brand', 'newmark')
@@ -175,26 +176,44 @@ test('favicon.ico holds 16x16 and 32x32', () => {
   assert.ok(sizes.has(32), `ICO has 32 (has ${[...sizes]})`)
 })
 
-test('current default icons are unchanged (new logo is preview-only)', () => {
-  // sha256 of these files on origin/qa at 97023a57 (12 Dec 2026).
-  const KEEP: Record<string, string> = {
-    'public/icon-512x512.png': 'ff5bd709b5cebd8e52e169932ca7f9cb46a9b0cf2af1f35d7393567bb4b56ced',
-    'public/favicon-32x32.png': 'fe8533cd19f00290b1f8d672234e7876a6b601eb634f8f966f5a1a9e1c293d03',
-  }
-  for (const [file, sha] of Object.entries(KEEP)) {
-    const got = createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex')
-    assert.equal(got, sha, `${file} changed`)
+// 13 Dec 2026: the new logo is the default. Each standard icon file is the
+// newmark file, byte for byte, and no longer the old Spotlight & Crowd art.
+const DEFAULT_ICONS: Record<string, string> = {
+  'public/icon-192x192.png': 'icon-192.png',
+  'public/icon-512x512.png': 'icon-512.png',
+  'public/icon-maskable-192.png': 'icon-maskable-192.png',
+  'public/icon-maskable-512.png': 'icon-maskable-512.png',
+  'public/apple-touch-icon.png': 'apple-touch-icon.png',
+  'public/favicon-16x16.png': 'favicon-16.png',
+  'public/favicon-32x32.png': 'favicon-32.png',
+  'src/app/favicon.ico': 'favicon.ico',
+}
+const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex')
+
+test('default icon files are the newmark art (byte-identical)', () => {
+  for (const [file, nm] of Object.entries(DEFAULT_ICONS)) {
+    assert.equal(sha(join(ROOT, file)), sha(join(DIR, nm)), `${file} != public/brand/newmark/${nm}`)
   }
 })
 
-test('newmarkIconFor maps every browser-icon link to a newmark file', () => {
-  assert.equal(newmarkIconFor('/favicon.ico?favicon.0b3bf435.ico', '48x48'), '/brand/newmark/favicon.ico')
-  assert.equal(newmarkIconFor('/favicon-16x16.png', '16x16'), '/brand/newmark/favicon-16.png')
-  assert.equal(newmarkIconFor('/favicon-32x32.png', '32x32'), '/brand/newmark/favicon-32.png')
-  assert.equal(newmarkIconFor('/icon-192x192.png', '192x192'), '/brand/newmark/icon-192.png')
-  assert.equal(newmarkIconFor('/icon-512x512.png', '512x512'), '/brand/newmark/icon-512.png')
-  assert.equal(newmarkIconFor('/icon.svg?icon.abc.svg', 'any'), '/brand/newmark/favicon-32.png')
-  assert.equal(newmarkIconFor('/x.png', null), '/brand/newmark/favicon-32.png')
+test('default icon files are no longer the old Spotlight & Crowd art', () => {
+  // sha256 of the old files on origin/qa at 97023a57 (12 Dec 2026).
+  const OLD: Record<string, string> = {
+    'public/icon-512x512.png': 'ff5bd709b5cebd8e52e169932ca7f9cb46a9b0cf2af1f35d7393567bb4b56ced',
+    'public/favicon-32x32.png': 'fe8533cd19f00290b1f8d672234e7876a6b601eb634f8f966f5a1a9e1c293d03',
+  }
+  for (const [file, old] of Object.entries(OLD)) assert.notEqual(sha(join(ROOT, file)), old, `${file} is still the old art`)
+})
+
+test('src/app/icon.svg is removed (Next serves src/app/favicon.ico as the tab icon)', () => {
+  assert.ok(!existsSync(join(ROOT, 'src', 'app', 'icon.svg')))
+})
+
+test('manifest keeps its icon paths (now newmark art)', () => {
+  const src = readFileSync(join(ROOT, 'src', 'app', 'manifest.ts'), 'utf8')
+  for (const p of ['/icon-192x192.png', '/icon-512x512.png', '/icon-maskable-192.png', '/icon-maskable-512.png']) {
+    assert.ok(src.includes(`'${p}'`), `manifest lists ${p}`)
+  }
 })
 
 test('every NEW_LOGO_NEWMARK_ICONS path is a generated file', () => {
@@ -204,24 +223,15 @@ test('every NEW_LOGO_NEWMARK_ICONS path is a generated file', () => {
   }
 })
 
-test('layout swaps icon links client-side, only with the preview ON', () => {
+test('no runtime icon swap any more (layout script + NewLogoProvider)', () => {
   const src = readFileSync(join(ROOT, 'src', 'app', 'layout.tsx'), 'utf8')
   const i = src.indexOf('id="afa-logo-cover"')
   assert.ok(i > 0, 'new-logo cover script present')
   const script = src.slice(i, src.indexOf('</script>', i))
-  const off = script.indexOf('if(!on)return;')
-  const swap = script.indexOf('${JSON.stringify(NEW_LOGO_NEWMARK_ICONS)}')
-  assert.ok(off > 0 && swap > off, 'icon swap runs after the OFF early-return')
-  assert.ok(script.includes(`link[rel~="icon"],link[rel="apple-touch-icon"]`), 'targets icon + apple-touch links')
-  assert.ok(script.includes("addEventListener('DOMContentLoaded',S)"), 're-runs at DOMContentLoaded')
-  // Same mapping order as newmarkIconFor.
-  const order = ['I.appleTouch', 'I.faviconIco', "'16x16'", "'192x192'", "'512x512'", 'I.favicon32']
-  let last = -1
-  for (const k of order) {
-    const at = script.indexOf(k, last + 1)
-    assert.ok(at > last, `${k} in mapping order`)
-    last = at
-  }
+  assert.ok(!script.includes('NEW_LOGO_NEWMARK_ICONS'), 'cover script does not rewrite icon links')
+  assert.ok(!script.includes('link[rel~="icon"]'), 'cover script does not touch icon links')
+  const prov = readFileSync(join(ROOT, 'src', 'components', 'brand', 'NewLogoProvider.tsx'), 'utf8')
+  assert.ok(!/swapIcons|rel="icon"|apple-touch-icon/.test(prov), 'provider does not swap icons')
   // The root layout must not read cookies on the server (stays static).
   assert.ok(!/from ["']next\/headers["']/.test(src), 'layout does not import next/headers')
 })

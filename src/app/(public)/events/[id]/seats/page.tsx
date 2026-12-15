@@ -5,6 +5,7 @@ import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
 import SeatSelectionClientPage from './SeatSelectionClientPage'
 import { PAY_AT_ENTRY_MAX_SEATS } from '@/lib/pay-at-entry'
+import { getGaAvailable } from '@/lib/event-occupancy'
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the seat/ticket-tier picker,
 // relocated out of EventDetailClientPage.tsx into its own real,
@@ -63,6 +64,10 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
     ])
     displayTotalSeats = seatTotal
     displayAvailableSeats = Math.max(0, seatTotal - heldCount)
+  } else {
+    // BUG-2612-009 - GA: live count from bookings (+1s included), not the
+    // never-decremented Event.availableSeats column.
+    displayAvailableSeats = await getGaAvailable({ id, totalSeats: event.totalSeats })
   }
 
   const eventForClient = {

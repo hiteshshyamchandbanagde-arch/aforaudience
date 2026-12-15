@@ -15,6 +15,7 @@ import { useLocale } from "@/lib/i18n/translate"
 import { EVENT_TERMS_CHECKLIST, REFUND_POLICY_LINK } from "@/lib/event-terms"
 import { formatDate } from "@/lib/format-date"
 import { priceHintWhileClosed } from "@/lib/launch-waves-ui"
+import { formatVenueAddress } from "@/lib/venue-address"
 
 interface Review {
   id: string
@@ -366,7 +367,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                   <span>
                     <span style={{ color: "var(--afa-text-primary)" }}>{event.venue.name}</span>
                     <br />
-                    <span style={{ color: "var(--afa-text-secondary)" }}>{event.venue.address}, {event.venue.city}</span>
+                    <span style={{ color: "var(--afa-text-secondary)" }}>{formatVenueAddress(event.venue)}</span>
                   </span>
                 </div>
               )}

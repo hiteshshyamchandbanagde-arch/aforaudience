@@ -3,9 +3,10 @@ import type { Locator } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 
 /**
- * New-logo preview switch (Hitesh, 6 Dec 2026). The v2 logo (gold arch,
- * terracotta curtains, three birds) ships behind ?newlogo=1, OFF by
- * default. Runs at 390 (mobile-chrome) and 1440 (chromium-desktop).
+ * New-logo switch (Hitesh, 6 Dec 2026). The v2 logo (gold arch,
+ * terracotta curtains, three birds) is the DEFAULT since 13 Dec 2026;
+ * ?newlogo=0 (cookie afa_newlogo=0) falls back to the old header/intro/
+ * loader, ?newlogo=1 clears that cookie. Runs at 390 (mobile-chrome) and 1440 (chromium-desktop).
  * Unit side: scripts/new-logo-preview.test.ts. Read-only (the cookie is
  * per test context). Screenshot baselines only for the intro's final
  * frame (House lights down, Hitesh 12 Dec 2026), at 390 and 1440.
@@ -17,17 +18,21 @@ import { test, expect } from "./helpers/test";
 const mark = '[data-testid="new-logo-mark"]';
 
 test.describe("new-logo preview switch", () => {
-  test("with no flag nothing changes: no intro, no v2 mark, no cookie", async ({ page, context }) => {
+  test("with no flag the new logo is ON: v2 mark, no cookie, no intro under automation", async ({ page, context }) => {
     await page.goto("/events");
+    await expect(page.locator(`${mark}:visible`).first()).toBeVisible();
+    await expect(page.locator(mark).first()).toHaveAttribute("src", "/brand/v2/mark-96.png");
+    // navigator.webdriver without intro=force: the intro and its cover stay off.
     await expect(page.locator('[data-testid="logo-intro"]')).toHaveCount(0);
-    await expect(page.locator(mark)).toHaveCount(0);
     await expect(page.locator("#afa-logo-cover")).toBeHidden();
+    // The old typewriter splash stays hidden too (LogoIntro replaces it).
+    await expect(page.locator("#intro-splash")).toBeHidden();
     const cookies = await context.cookies();
     expect(cookies.find((c) => c.name === "afa_newlogo")).toBeUndefined();
   });
 
-  test("?newlogo=1&intro=force shows the intro, Skip closes it, header shows the v2 mark", async ({ page, context }) => {
-    await page.goto("/events?newlogo=1&intro=force");
+  test("intro=force (no newlogo flag) shows the intro, Skip closes it, header shows the v2 mark", async ({ page, context }) => {
+    await page.goto("/events?intro=force");
     const intro = page.locator('[data-testid="logo-intro"]');
     await expect(intro).toBeVisible();
     const skip = page.locator('[data-testid="logo-intro-skip"]');
@@ -42,11 +47,11 @@ test.describe("new-logo preview switch", () => {
     await expect(page.locator(mark).first()).toHaveAttribute("src", "/brand/v2/mark-96.png");
     await expect(page.locator(mark).first()).toHaveAttribute("alt", "");
 
-    // Favicon swapped to the small-mark file (public/brand/newmark/, 13 Dec).
-    await expect(page.locator('link[rel="icon"][data-afa-newlogo="1"]').first()).toHaveAttribute("href", /\/brand\/newmark\/favicon-/);
+    // No runtime favicon swap any more (default icon files are the new art).
+    await expect(page.locator('link[data-afa-newlogo="1"]')).toHaveCount(0);
 
-    // The cookie keeps it ON for the next page, without the flag.
-    await expect.poll(async () => (await context.cookies()).find((c) => c.name === "afa_newlogo")?.value).toBe("1");
+    // ON by default on the next page too; no cookie is needed for that.
+    expect((await context.cookies()).find((c) => c.name === "afa_newlogo")).toBeUndefined();
     await page.goto("/events");
     await expect(page.locator(`${mark}:visible`).first()).toBeVisible();
     // ...but the intro does not play again (automation, no intro=force).
@@ -177,26 +182,34 @@ test.describe("new-logo preview switch", () => {
     await expect(intro).toHaveCount(0, { timeout: 3_000 });
   });
 
-  test("?newlogo=0 turns it off again", async ({ page, context }) => {
-    await page.goto("/events?newlogo=1");
+  test("?newlogo=0 falls back to the old logo, the cookie keeps it, ?newlogo=1 restores the default", async ({ page, context }) => {
+    const cookie = async () => (await context.cookies()).find((c) => c.name === "afa_newlogo")?.value;
+    await page.goto("/events");
     await expect(page.locator(`${mark}:visible`).first()).toBeVisible();
     await page.goto("/events?newlogo=0");
     await expect(page.locator(mark)).toHaveCount(0);
-    await expect.poll(async () => (await context.cookies()).find((c) => c.name === "afa_newlogo")).toBeUndefined();
+    await expect.poll(cookie).toBe("0");
+    // Next page without a flag: still the old logo (cookie afa_newlogo=0).
+    await page.goto("/events");
+    await expect(page.locator(mark)).toHaveCount(0);
+    // ?newlogo=1 clears the fallback cookie: back to the default.
+    await page.goto("/events?newlogo=1");
+    await expect(page.locator(`${mark}:visible`).first()).toBeVisible();
+    await expect.poll(cookie).toBeUndefined();
   });
 
   // Round 2 (Hitesh, 6 Dec): footer + auth spots, server-side favicon.
-  test("?newlogo=1: the footer shows the v2 mark", async ({ page }) => {
-    await page.goto("/?newlogo=1");
+  test("no flag: the footer shows the v2 mark", async ({ page }) => {
+    await page.goto("/");
     const footerMark = page.locator(`${mark}[data-spot="footer"]`);
     await footerMark.scrollIntoViewIfNeeded();
     await expect(footerMark).toBeVisible();
     await expect(footerMark).toHaveAttribute("src", "/brand/v2/mark-96.png");
   });
 
-  test("?newlogo=1: login and register show the v2 mark (form at 390, brand panel at 1440)", async ({ page }) => {
+  test("no flag: login and register show the v2 mark (form at 390, brand panel at 1440)", async ({ page }) => {
     for (const [path, spot] of [["/login", "login"], ["/register", "register"]] as const) {
-      await page.goto(`${path}?newlogo=1`);
+      await page.goto(path);
       // 390: the mark above the form; 1440: the form's wordmark is lg:hidden, the brand panel shows it.
       const shown = page.locator(`${mark}[data-spot="${spot}"]:visible, ${mark}[data-spot="auth-panel"]:visible`).first();
       await expect(shown, path).toBeVisible();
@@ -204,36 +217,40 @@ test.describe("new-logo preview switch", () => {
     }
   });
 
-  test("with no flag, footer and login show no v2 mark", async ({ page }) => {
-    await page.goto("/");
+  test("?newlogo=0: footer and login show no v2 mark", async ({ page }) => {
+    await page.goto("/?newlogo=0");
     await expect(page.locator(mark)).toHaveCount(0);
-    await page.goto("/login");
+    await page.goto("/login?newlogo=0");
     await expect(page.locator(mark)).toHaveCount(0);
   });
 
-  test("/favicon-32x32.png: v2 bytes (no-store) with the cookie, the current icon without it", async ({ page, context, baseURL }) => {
-    const v2 = readFileSync("public/brand/v2/favicon-32.png");
-    const current = readFileSync("public/favicon-32x32.png");
-
-    const off = await page.request.get("/favicon-32x32.png");
-    expect(off.ok()).toBeTruthy();
-    expect(Buffer.compare(await off.body(), current)).toBe(0);
-
+  // 13 Dec 2026: the proxy icon rewrite is gone. A leftover preview cookie
+  // (afa_newlogo=1) or the fallback cookie (=0) gets the same default
+  // icon bytes, which are the newmark art.
+  test("icon URLs serve the newmark art whatever the afa_newlogo cookie says", async ({ page, context, baseURL }) => {
     const url = new URL(baseURL ?? "http://localhost:3000");
-    await context.addCookies([{ name: "afa_newlogo", value: "1", domain: url.hostname, path: "/" }]);
-    for (const [path, file] of [["/favicon-32x32.png", v2], ["/favicon-16x16.png", readFileSync("public/brand/v2/favicon-16.png")], ["/apple-touch-icon.png", readFileSync("public/brand/v2/apple-touch-180.png")]] as const) {
-      const on = await page.request.get(path);
-      expect(on.ok(), path).toBeTruthy();
-      expect(Buffer.compare(await on.body(), file), path).toBe(0);
-      expect(on.headers()["cache-control"], path).toContain("no-store");
+    const want: Array<[string, Buffer]> = [
+      ["/favicon-32x32.png", readFileSync("public/brand/newmark/favicon-32.png")],
+      ["/favicon-16x16.png", readFileSync("public/brand/newmark/favicon-16.png")],
+      ["/apple-touch-icon.png", readFileSync("public/brand/newmark/apple-touch-icon.png")],
+    ];
+    for (const value of [null, "1", "0"]) {
+      await context.clearCookies();
+      if (value) await context.addCookies([{ name: "afa_newlogo", value, domain: url.hostname, path: "/" }]);
+      for (const [path, file] of want) {
+        const res = await page.request.get(path);
+        expect(res.ok(), `${path} cookie=${value}`).toBeTruthy();
+        expect(Buffer.compare(await res.body(), file), `${path} cookie=${value}`).toBe(0);
+      }
     }
   });
 });
 
-// Header lockup clean-up (Hitesh, 12 Dec): with the preview ON the header
+// Header lockup clean-up (Hitesh, 12 Dec): with the new logo ON (default
+// since 13 Dec; ?newlogo=1 below just clears any fallback cookie) the header
 // shows the arch mark (2.1em) + a plain one-colour "AforAudience" (no red
 // first "A", which read as "A AforAudience"), no tagline, same header
-// height. Preview OFF is unchanged. Home header: HomeHeader at 1440,
+// height. Fallback OFF (?newlogo=0) is the old header. Home header: HomeHeader at 1440,
 // MobileTopBar below 1024 px.
 test.describe("new-logo preview: header lockup", () => {
   const headerOf = (page: import("@playwright/test").Page, isMobile: boolean) =>
@@ -296,8 +313,8 @@ test.describe("new-logo preview: header lockup", () => {
     expect(Math.abs((await headerHeight(page, isMobile)) - offHeight), "header height ON vs OFF").toBeLessThanOrEqual(1);
   });
 
-  test("OFF: header unchanged (red first A, tagline at 1440, no v2 mark)", async ({ page, isMobile }) => {
-    await page.goto("/");
+  test("OFF (?newlogo=0 fallback): old header (red first A, tagline at 1440, no v2 mark)", async ({ page, isMobile }) => {
+    await page.goto("/?newlogo=0");
     const header = headerOf(page, isMobile);
     await expect(header).toBeVisible();
     await expect(header.locator(mark)).toHaveCount(0);
@@ -307,9 +324,9 @@ test.describe("new-logo preview: header lockup", () => {
   });
 
   // Both projects: at 320 px the phone top bar is the header in each.
-  test("ON, phone under 360 px: mark only, wordmark kept for screen readers", async ({ page }) => {
+  test("ON (no flag), phone under 360 px: mark only, wordmark kept for screen readers", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/?newlogo=1");
+    await page.goto("/");
     const header = headerOf(page, true);
     await expect(header.locator(`${mark}[data-spot="header"]`)).toBeVisible();
     const wordmark = header.locator('[data-testid="brand-wordmark"]');
