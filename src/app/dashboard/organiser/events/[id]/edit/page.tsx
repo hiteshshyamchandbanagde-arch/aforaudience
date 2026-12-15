@@ -73,6 +73,7 @@ interface EventDetail {
   vibe?: string | null
   surpriseAct: boolean
   plusOnesRequired: number
+  plusOneAudienceOnly?: boolean
   termsChecklist?: string[]
   specialNotes?: string | null
   ageLimit?: string | null
@@ -221,6 +222,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [celebrityVoteWeight, setCelebrityVoteWeight] = useState('')
   const [voteWeightSaving, setVoteWeightSaving] = useState(false)
   const [plusOnesRequired, setPlusOnesRequired] = useState('0')
+  // BUG-2612-017 rule 3 - organiser's "audience only" +1 switch.
+  const [plusOneAudienceOnly, setPlusOneAudienceOnly] = useState(false)
   // 30 Nov 2026 - a +1 is a supporter's reservation, so it can't happen while W3 (tickets) is closed.
   const ticketsOpenForPlusOnes = useLaunchWaves().W3
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
@@ -384,6 +387,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         setCompetitionPrizeSecond(data.competitionPrizeSecond || '')
         setCompetitionPrizeThird(data.competitionPrizeThird || '')
         setPlusOnesRequired(String(data.plusOnesRequired ?? 0))
+        setPlusOneAudienceOnly(data.plusOneAudienceOnly === true)
         setDefaultCompensationType(data.defaultCompensationType || 'FREE')
         setDefaultFeeAmount(data.defaultFeeAmount != null ? String(data.defaultFeeAmount) : '')
         setDefaultBuyInAmount(data.defaultBuyInAmount != null ? String(data.defaultBuyInAmount) : '')
@@ -501,6 +505,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           ticketTiers,
           surpriseAct,
           plusOnesRequired: plusOnesRequired ? Number(plusOnesRequired) : 0,
+          // No +1s required -> the switch is hidden and has no effect.
+          plusOneAudienceOnly: Number(plusOnesRequired) > 0 ? plusOneAudienceOnly : false,
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? defaultFeeAmount : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? defaultBuyInAmount : null,
@@ -942,7 +948,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         disabled={celebrityInviting}
                       />
                       {celebritySearchResults.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
+                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
                           {celebritySearchResults.map((u) => (
                             <Button
                               key={u.id}
@@ -999,7 +1005,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         disabled={panelistInviting}
                       />
                       {panelistSearchResults.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
+                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
                           {panelistSearchResults.map((u) => (
                             <Button
                               key={u.id}
@@ -1144,7 +1150,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
               <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                 <label style={labelStyle}>{f.plusOnes} <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.optionalParen}</span></label>
-                <input type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" style={{ ...inputStyle, maxWidth: '120px' }} />
+                <input data-afa-plus-ones-required type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" style={{ ...inputStyle, maxWidth: '120px' }} />
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {ed.plusOnesHint}
                 </p>
@@ -1152,6 +1158,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
                     <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
                   </div>
+                )}
+                {Number(plusOnesRequired) > 0 && (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', marginTop: 'var(--afa-space-10px)', fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
+                      <input type="checkbox" data-afa-plus-one-audience-only checked={plusOneAudienceOnly} onChange={(e) => setPlusOneAudienceOnly(e.target.checked)} />
+                      {f.plusOneAudienceOnly}
+                    </label>
+                    <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>{ed.plusOneAudienceOnlyHint}</p>
+                  </>
                 )}
               </div>
 

@@ -137,7 +137,7 @@ export async function POST(req: Request) {
       title, description, type, date, startTime, endTime,
       isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct,
       venueId, bookingAmount, publish, ticketTiers,
-      maxPerformers, applicationApprovalMode, maxSeatsPerBooking, plusOnesRequired,
+      maxPerformers, applicationApprovalMode, maxSeatsPerBooking, plusOnesRequired, plusOneAudienceOnly,
       defaultCompensationType, defaultFeeAmount, defaultBuyInAmount,
       isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
       termsChecklist, specialNotes, ageLimit, paymentMode,
@@ -397,6 +397,8 @@ export async function POST(req: Request) {
         plusOnesRequired: plusOnesRequired && Number(plusOnesRequired) >= 0 && Number(plusOnesRequired) <= 20
           ? parseInt(plusOnesRequired)
           : 0,
+        // BUG-2612-017 rule 3 - a real boolean only; anything else = off.
+        plusOneAudienceOnly: plusOneAudienceOnly === true,
         // Default artist payment terms, shown to Artists before applying.
         // Server-side validated same as the rest of this route - client
         // clamp/UI is decorative.

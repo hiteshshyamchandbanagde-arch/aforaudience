@@ -249,6 +249,8 @@ export default function CreateEventPage() {
     setMaxPerformers(String(Math.max(1, Math.min(num, MAX_PERFORMERS))))
   }
   const [plusOnesRequired, setPlusOnesRequired] = useState('0')
+  // BUG-2612-017 rule 3 - organiser's "audience only" +1 switch, off by default.
+  const [plusOneAudienceOnly, setPlusOneAudienceOnly] = useState(false)
   // 30 Nov 2026 - a +1 is a supporter's reservation, so it can't happen while W3 (tickets) is closed.
   const ticketsOpenForPlusOnes = useLaunchWaves().W3
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
@@ -396,7 +398,7 @@ export default function CreateEventPage() {
   }, [
     formData, paymentMode, ticketPrice, surpriseAct, venueId, bookingAmount,
     maxPerformers, applicationApprovalMode, maxSeatsPerBooking,
-    plusOnesRequired, defaultCompensationType, defaultFeeAmount,
+    plusOnesRequired, plusOneAudienceOnly, defaultCompensationType, defaultFeeAmount,
     defaultBuyInAmount, tierPrices,
     isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
   ])
@@ -536,6 +538,8 @@ export default function CreateEventPage() {
           applicationApprovalMode,
           maxSeatsPerBooking: seatsCap,
           plusOnesRequired: plusOnesRequired ? Number(plusOnesRequired) : 0,
+          // No +1s required -> the switch is hidden and has no effect.
+          plusOneAudienceOnly: Number(plusOnesRequired) > 0 ? plusOneAudienceOnly : false,
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? defaultFeeAmount : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? defaultBuyInAmount : null,
@@ -925,7 +929,7 @@ export default function CreateEventPage() {
 
               <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                 <label style={labelStyle}>{f.plusOnes} <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.optionalParen}</span></label>
-                <input type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" maxLength={2} placeholder="0" style={{ ...inputStyle, maxWidth: '120px' }} />
+                <input data-afa-plus-ones-required type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" maxLength={2} placeholder="0" style={{ ...inputStyle, maxWidth: '120px' }} />
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {f.plusOnesHint}
                 </p>
@@ -933,6 +937,15 @@ export default function CreateEventPage() {
                   <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
                     <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
                   </div>
+                )}
+                {Number(plusOnesRequired) > 0 && (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', marginTop: 'var(--afa-space-10px)', fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
+                      <input type="checkbox" data-afa-plus-one-audience-only checked={plusOneAudienceOnly} onChange={(e) => setPlusOneAudienceOnly(e.target.checked)} />
+                      {f.plusOneAudienceOnly}
+                    </label>
+                    <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>{f.plusOneAudienceOnlyHint}</p>
+                  </>
                 )}
               </div>
 

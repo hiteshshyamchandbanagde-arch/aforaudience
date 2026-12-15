@@ -88,7 +88,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await req.json()
     const {
       title, description, type, date, startTime, endTime,
-      isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct, publish, plusOnesRequired,
+      isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct, publish, plusOnesRequired, plusOneAudienceOnly,
       defaultCompensationType, defaultFeeAmount, defaultBuyInAmount, ticketTiers,
       isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
       audienceVoteWeight, panelistVoteWeight, celebrityVoteWeight,
@@ -343,6 +343,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         ...(plusOnesRequired !== undefined && Number(plusOnesRequired) >= 0 && Number(plusOnesRequired) <= 20 && {
           plusOnesRequired: parseInt(plusOnesRequired),
         }),
+        // BUG-2612-017 rule 3 - a real boolean only. Turning it on later
+        // never removes existing pledges; confirmPlusOne applies it to new ones.
+        ...(typeof plusOneAudienceOnly === 'boolean' && { plusOneAudienceOnly }),
         ...(defaultCompensationType !== undefined && ['PAID', 'FREE', 'BUY_IN'].includes(defaultCompensationType) && {
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? feeAmountValue : null,

@@ -7,7 +7,7 @@
 // with only the journey fields; rules live in src/lib/journey-chapters.ts.
 // Copy: journeyChaptersEn (English for every locale until P1b).
 
-import { useMemo, useState } from 'react'
+import { useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import Button from '@/components/ui/Button'
 import { useToast } from '@/components/Toast'
 import { journeyChaptersEn } from '@/lib/i18n/dictionaries/en'
@@ -16,6 +16,7 @@ import {
   JOURNEY_MAX_WORDS,
   JOURNEY_PUBLISH_MIN_CHAPTERS,
   JOURNEY_PUBLISH_MIN_WORDS,
+  JOURNEY_TERMS_VERSION,
   chaptersFromJson,
   countWords,
   initialChapters,
@@ -51,22 +52,68 @@ export type JourneyEditorInitial = {
   journeyChapters: unknown
   journeyVisibility: string | null
   journeyPublishedAt: string | null
+  /** BUG-2612-016 - the terms version the artist last agreed to (null = never). */
+  journeyTermsVersion?: string | null
   /** The old free-text Journey - prefilled into "Today" once if there are no chapters. */
   journey: string | null
 }
 
-export default function JourneyChaptersEditor({ initial }: { initial: JourneyEditorInitial }) {
+/**
+ * BUG-2612-015 - lets the edit page's "Save Profile" carry unsaved journey
+ * edits in its own PATCH, under the same rules as "Save draft" (no publish,
+ * no agreement). `pending()` is null when nothing differs from the last save.
+ */
+export type JourneyEditorHandle = {
+  pending: () => null | { tooLong: true } | { body: Record<string, unknown> }
+  saved: (data: Record<string, unknown>) => void
+  failed: (fieldErrors?: Partial<Record<JourneyChapterKey, string>>) => void
+}
+
+/** Chapters as compared for "changed since the last save": trimmed, empties ignored. */
+const snapshot = (chapters: JourneyChapters, visibility: JourneyVisibility) =>
+  JSON.stringify([JOURNEY_CHAPTERS.map((k) => (chapters[k] ?? '').trim()), visibility])
+
+export default function JourneyChaptersEditor({ initial, handle }: { initial: JourneyEditorInitial; handle?: Ref<JourneyEditorHandle> }) {
   const c = journeyChaptersEn
   const { showToast } = useToast()
   const [chapters, setChapters] = useState<JourneyChapters>(() => initialChapters(initial))
   const [visibility, setVisibility] = useState<JourneyVisibility>(initial.journeyVisibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC')
   const [publishedAt, setPublishedAt] = useState<string | null>(initial.journeyPublishedAt)
+  const [termsVersion, setTermsVersion] = useState<string | null>(initial.journeyTermsVersion ?? null)
+  // What the editor showed on load / after the last successful save.
+  const [savedSnap, setSavedSnap] = useState(() =>
+    snapshot(initialChapters(initial), initial.journeyVisibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'),
+  )
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState<null | 'draft' | 'publish'>(null)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<JourneyChapterKey, string>>>({})
 
   const overLimit = useMemo(() => JOURNEY_CHAPTERS.some((k) => countWords(chapters[k]) > JOURNEY_MAX_WORDS), [chapters])
   const publishable = isPublishable(chapters) && !overLimit
+  // BUG-2612-016 - already live with the current terms: saving updates the
+  // live profile, and there is nothing left to agree to or publish. Any other
+  // state (never published, Private, older terms) keeps agree + Publish.
+  const live = !!publishedAt && visibility === 'PUBLIC' && termsVersion === JOURNEY_TERMS_VERSION
+
+  const applySaved = (data: Record<string, unknown>) => {
+    const next = chaptersFromJson(data.journeyChapters)
+    const vis: JourneyVisibility = data.journeyVisibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'
+    setChapters(next)
+    setVisibility(vis)
+    setPublishedAt((data.journeyPublishedAt as string | null) ?? null)
+    setTermsVersion((data.journeyTermsVersion as string | null) ?? null)
+    setSavedSnap(snapshot(next, vis))
+  }
+
+  useImperativeHandle(handle, () => ({
+    pending: () => {
+      if (snapshot(chapters, visibility) === savedSnap) return null
+      if (overLimit) return { tooLong: true }
+      return { body: { journeyChapters: chapters, journeyVisibility: visibility, journeyLanguage: 'en' } }
+    },
+    saved: applySaved,
+    failed: (errs) => setFieldErrors(errs ?? {}),
+  }))
 
   const send = async (mode: 'draft' | 'publish') => {
     setBusy(mode)
@@ -87,9 +134,7 @@ export default function JourneyChaptersEditor({ initial }: { initial: JourneyEdi
         if (data.fieldErrors) setFieldErrors(data.fieldErrors)
         throw new Error(c.saveFailed)
       }
-      setChapters(chaptersFromJson(data.journeyChapters))
-      setVisibility(data.journeyVisibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC')
-      setPublishedAt(data.journeyPublishedAt ?? null)
+      applySaved(data)
       showToast(mode === 'publish' ? c.published : c.saved, 'success')
     } catch (err) {
       showToast(err instanceof Error ? err.message : c.saveFailed, 'error')
@@ -148,24 +193,28 @@ export default function JourneyChaptersEditor({ initial }: { initial: JourneyEdi
         </Button>
       </div>
 
-      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-3)', cursor: 'pointer' }}>
-        <input type="checkbox" data-afa-journey-agree checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer' }} />
-        <span style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>{c.agreeTerms}</span>
-      </label>
+      {!live && (
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-3)', cursor: 'pointer' }}>
+          <input type="checkbox" data-afa-journey-agree checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer' }} />
+          <span style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>{c.agreeTerms}</span>
+        </label>
+      )}
 
-      {!publishable && (
+      {!live && !publishable && (
         <p data-afa-journey-publish-hint style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-2)' }}>
           {fill(c.publishHint, { words: JOURNEY_PUBLISH_MIN_WORDS, chapters: JOURNEY_PUBLISH_MIN_CHAPTERS })}
         </p>
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
-        <Button variant="outline" size="md" fullWidth={false} onClick={() => send('draft')} disabled={busy !== null || overLimit} data-afa-journey-save>
-          {busy === 'draft' ? c.saving : c.saveDraft}
+        <Button variant="outline-neutral" size="md" fullWidth={false} onClick={() => send('draft')} disabled={busy !== null || overLimit} data-afa-journey-save>
+          {busy === 'draft' ? c.saving : live ? c.saveChanges : c.saveDraft}
         </Button>
-        <Button variant="solid" size="md" fullWidth={false} onClick={() => send('publish')} disabled={busy !== null || !publishable || !agree} data-afa-journey-publish>
-          {busy === 'publish' ? c.saving : c.publish}
-        </Button>
+        {!live && (
+          <Button variant="solid" size="md" fullWidth={false} onClick={() => send('publish')} disabled={busy !== null || !publishable || !agree} data-afa-journey-publish>
+            {busy === 'publish' ? c.saving : c.publish}
+          </Button>
+        )}
       </div>
     </div>
   )
