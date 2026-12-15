@@ -359,6 +359,10 @@
 .skip {
   position: absolute;
   z-index: 5;
+  /* Sound button (GEN-2612-003) then Skip, side by side. */
+  display: flex;
+  align-items: center;
+  gap: var(--afa-space-2);
   right: var(--afa-space-4);
   bottom: calc(var(--afa-space-6) + env(safe-area-inset-bottom, 0px));
 }
