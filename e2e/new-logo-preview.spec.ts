@@ -488,7 +488,7 @@ test.describe("new-logo intro sound", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
-      if (m.type() === "error" && /play|NotAllowed|blocked/i.test(m.text())) errors.push(m.text());
+      if (m.type() === "error" && /NotAllowedError|\bplay\(\)|intro-sound/.test(m.text())) errors.push(m.text());
     });
     const requests = await stubMedia(page, { reject: true, stored: "on" });
     await page.goto("/events?intro=force");
