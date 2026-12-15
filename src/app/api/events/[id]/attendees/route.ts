@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { formatSeatLabels } from '@/lib/seat-labels'
 import { canMarkNoShow, effectiveAttendance } from '@/lib/pay-at-entry'
+import { attendancePeople } from '@/lib/checkin-counts'
 
 // Attendee list for the check-in screen - "who's checked in / who's still
 // pending" for an Organiser or Admin. Only CONFIRMED bookings count as real
@@ -92,10 +93,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({
       total: attendees.length,
       checkedIn: attendees.filter((a) => a.checkedInAt).length,
-      // D1 - counts for the guest-list header.
-      reserved: attendees.filter((a) => a.attendance === 'RESERVED').length,
-      attended: attendees.filter((a) => a.attendance === 'ATTENDED').length,
-      noShow: attendees.filter((a) => a.attendance === 'NO_SHOW').length,
+      // D1 - counts for the guest-list header; BUG-2612-011 - in people
+      // (seats per booking), not tickets.
+      ...attendancePeople(attendees),
       canMarkNoShow: canMarkNoShow(event, now),
       attendees,
     })

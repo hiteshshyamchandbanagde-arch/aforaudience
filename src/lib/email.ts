@@ -2,7 +2,7 @@ import { Resend } from "resend"
 import { resolveDesignColors } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
 import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
-import { dueAtEntryAmount } from "@/lib/pay-at-entry"
+import { ticketAmountLabel } from "@/lib/ticket-amount-label"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
@@ -193,7 +193,19 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
 
   // When a fee applied, break out the numbers honestly instead of
   // showing a single AMOUNT PAID that hides where the money went.
-  const amountRows = hasFee
+  // BUG-2612-008 - same rule as the ticket PDF (ticket-amount-label.ts):
+  // pay-at-entry first, so an unpaid booking never reads AMOUNT/TOTAL PAID.
+  const amountRows = ticketAmountLabel(input).label === 'DUE AT ENTRY'
+    ? `
+      <tr>
+        <td style="padding: 8px 0;">
+          <div style="${label}">DUE AT ENTRY</div>
+          <div style="font-size: 14px;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
+          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">Pay the organiser at the venue, cash or UPI. AforAudience doesn't collect this money.</div>
+        </td>
+      </tr>
+    `
+    : hasFee
     ? `
       <tr>
         <td style="padding: 8px 0;">
@@ -212,16 +224,6 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
         <td style="padding: 8px 0; border-top: 1px solid ${c.rule};">
           <div style="${label}">TOTAL PAID</div>
           <div style="font-size: 14px; font-weight: 600;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
-        </td>
-      </tr>
-    `
-    : input.payAtEntry && dueAtEntryAmount('AT_ENTRY', input.totalAmount) !== null
-    ? `
-      <tr>
-        <td style="padding: 8px 0;">
-          <div style="${label}">DUE AT ENTRY</div>
-          <div style="font-size: 14px;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
-          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">Pay the organiser at the venue, cash or UPI. AforAudience doesn't collect this money.</div>
         </td>
       </tr>
     `

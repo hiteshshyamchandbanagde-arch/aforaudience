@@ -1571,6 +1571,8 @@ const ta: Dictionary = {
       backToEvent: "நிகழ்வுக்குத் திரும்பு",
       title: "செக்-இன்",
       countCheckedIn: "{total} பேரில் {n} பேர் செக்-இன்",
+      countPeopleCheckedIn: "{total} பேரில் {n} பேர் செக்-இன் · {tickets} டிக்கெட்டுகள்",
+      attendancePeopleLabel: "நபர்கள்",
       startCamera: "கேமரா ஸ்கேனைத் தொடங்கு",
       stopCamera: "கேமராவை நிறுத்து",
       manualEntry: "கைமுறை உள்ளீடு",

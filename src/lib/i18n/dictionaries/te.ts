@@ -1571,6 +1571,8 @@ const te: Dictionary = {
       backToEvent: "ఈవెంట్‌కు తిరిగి",
       title: "చెక్-ఇన్",
       countCheckedIn: "{total}లో {n} మంది చెక్-ఇన్ అయ్యారు",
+      countPeopleCheckedIn: "{total} మందిలో {n} మంది చెక్-ఇన్ అయ్యారు · {tickets} టికెట్లు",
+      attendancePeopleLabel: "వ్యక్తులు",
       startCamera: "కెమెరా స్కాన్ ప్రారంభించండి",
       stopCamera: "కెమెరా ఆపండి",
       manualEntry: "మాన్యువల్ ఎంట్రీ",

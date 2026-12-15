@@ -21,6 +21,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { buyInCancelledLineKey } from '@/lib/buy-in-refund-line'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { publicName } from '@/lib/public-name'
 import { formatVenueAddress } from '@/lib/venue-address'
 
 interface Application {
@@ -28,7 +29,7 @@ interface Application {
   message: string
   status: string
   createdAt: string
-  artist: { id: string; stageName?: string; user: { name: string; email: string } }
+  artist: { id: string; stageName?: string; user: { name: string; displayName: string | null } }
 }
 
 interface Performance {
@@ -443,7 +444,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   <div key={p.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
                       <span style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
-                        {p.artist.stageName || p.artist.user.displayName || p.artist.user.name}
+                        {publicName({ stageName: p.artist.stageName, ...p.artist.user })}
                       </span>
                       <span style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
                         {d.cancelledOn.replace('{date}', formatDate(p.cancelledAt as string, 'medium', locale))}
@@ -497,7 +498,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                     <div key={app.id} data-afa-application={app.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)' }}>
                         <span style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
-                          {app.artist.stageName || app.artist.user.name}
+                          {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
                         </span>
                         <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
                           {shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
