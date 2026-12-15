@@ -72,4 +72,15 @@ test('welcome-brand e2e measures mark and heading in one frame, never presses th
   assert.match(spec, /allSet\.or\(enable\)/)
 })
 
+test('new logo OFF: no mark row on the welcome cards (OFF render unchanged)', () => {
+  // e2e run 49407186865: with the new logo OFF the mark renders nothing, but
+  // its wrapper div kept its margin, so the All-set card grew 226 -> 238px.
+  const src = readFileSync('src/components/WelcomeSequence.tsx', 'utf8')
+  assert.match(src, /const newLogo = useNewLogo\(\)/)
+  for (const spot of ['welcome', 'welcome-done']) {
+    const re = new RegExp(`\\{newLogo && \\(\\s*<div [^>]*>\\s*<NewLogoMark spot="${spot}" />\\s*</div>\\s*\\)\\}`)
+    assert.match(src, re, `${spot}: wrapper only when the new logo is ON`)
+  }
+})
+
 console.log(`\n${passed} passed`)
