@@ -194,10 +194,10 @@ export default function JourneyChaptersEditor({ initial, handle }: { initial: Jo
       </div>
 
       {!live && (
-      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-3)', cursor: 'pointer' }}>
-        <input type="checkbox" data-afa-journey-agree checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer' }} />
-        <span style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>{c.agreeTerms}</span>
-      </label>
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', marginBottom: 'var(--afa-space-3)', cursor: 'pointer' }}>
+          <input type="checkbox" data-afa-journey-agree checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer' }} />
+          <span style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>{c.agreeTerms}</span>
+        </label>
       )}
 
       {!live && !publishable && (
@@ -211,9 +211,9 @@ export default function JourneyChaptersEditor({ initial, handle }: { initial: Jo
           {busy === 'draft' ? c.saving : live ? c.saveChanges : c.saveDraft}
         </Button>
         {!live && (
-        <Button variant="solid" size="md" fullWidth={false} onClick={() => send('publish')} disabled={busy !== null || !publishable || !agree} data-afa-journey-publish>
-          {busy === 'publish' ? c.saving : c.publish}
-        </Button>
+          <Button variant="solid" size="md" fullWidth={false} onClick={() => send('publish')} disabled={busy !== null || !publishable || !agree} data-afa-journey-publish>
+            {busy === 'publish' ? c.saving : c.publish}
+          </Button>
         )}
       </div>
     </div>
