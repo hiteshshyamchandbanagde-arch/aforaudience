@@ -371,3 +371,146 @@ test.describe("new-logo preview: header lockup", () => {
     await expect(page).toHaveScreenshot(`header-lockup-${isMobile ? 390 : 1440}.png`, { clip, mask: [chip], maxDiffPixelRatio: 0.02 });
   });
 });
+
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): muted by default (the
+// MP3 is not even fetched), a speaker button next to Skip turns it on and
+// replays the intro once with sound, the choice is kept in localStorage
+// (afa_logo_intro_sound). HTMLMediaElement play/pause are stubbed, so no
+// sound plays here; the stubs record the calls. Unit side (200 ms offset,
+// stored-choice parsing, file size): scripts/new-logo-preview.test.ts.
+test.describe("new-logo intro sound", () => {
+  const SOUND = "/brand/v2/intro-sound.mp3";
+  const KEY = "afa_logo_intro_sound";
+  type Media = { plays: number; pauses: number; reject: boolean };
+
+  async function stubMedia(page: import("@playwright/test").Page, opts: { reject?: boolean; stored?: string } = {}) {
+    await page.addInitScript(({ reject, stored, key }) => {
+      const w = window as unknown as { __afaMedia: Media };
+      w.__afaMedia = { plays: 0, pauses: 0, reject: !!reject };
+      HTMLMediaElement.prototype.play = function () {
+        w.__afaMedia.plays++;
+        return w.__afaMedia.reject ? Promise.reject(new DOMException("blocked", "NotAllowedError")) : Promise.resolve();
+      };
+      HTMLMediaElement.prototype.pause = function () {
+        w.__afaMedia.pauses++;
+      };
+      if (stored) localStorage.setItem(key, stored);
+    }, { reject: opts.reject, stored: opts.stored, key: KEY });
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes(SOUND)) requests.push(r.url());
+    });
+    return requests;
+  }
+  const media = (page: import("@playwright/test").Page) => page.evaluate(() => (window as unknown as { __afaMedia: Media }).__afaMedia);
+  const stored = (page: import("@playwright/test").Page) => page.evaluate((k) => localStorage.getItem(k), KEY);
+
+  test("muted by default: no MP3 request, Skip keeps focus, button 44 px beside Skip, clear of the lockup", async ({ page }) => {
+    const requests = await stubMedia(page);
+    const own = page.viewportSize() ?? { width: 1440, height: 900 };
+    for (const width of [360, own.width]) {
+      await page.setViewportSize({ width, height: own.height });
+      await page.goto("/events?intro=force");
+      const intro = page.locator('[data-testid="logo-intro"]');
+      await expect(intro).toBeVisible();
+      const sound = page.locator('[data-testid="logo-intro-sound"]');
+      const skip = page.locator('[data-testid="logo-intro-skip"]');
+      await expect(sound).toHaveAttribute("aria-pressed", "false");
+      await expect(sound).toHaveAccessibleName("Turn sound on");
+      await expect(skip).toBeFocused();
+      const sb = (await sound.boundingBox())!;
+      const kb = (await skip.boundingBox())!;
+      const lb = (await intro.locator('[class*="lock"]').first().boundingBox())!;
+      expect(sb.width >= 44 && sb.height >= 44, `${width}: sound button >= 44 px`).toBeTruthy();
+      const apart = (a: typeof sb, b: typeof sb) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      expect(apart(sb, kb), `${width}: sound button clear of Skip`).toBeTruthy();
+      expect(apart(sb, lb), `${width}: sound button clear of the lockup`).toBeTruthy();
+      expect(Math.abs(sb.height - kb.height), `${width}: same height as Skip`).toBeLessThanOrEqual(1);
+      await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    }
+    expect(requests, "no request for the MP3 while muted").toEqual([]);
+    expect((await media(page)).plays).toBe(0);
+    expect(await stored(page)).toBeNull();
+  });
+
+  test("tap: plays, fetches the MP3, replays the intro once, stores on; natural close lets it ring out", async ({ page }) => {
+    const requests = await stubMedia(page);
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    const stage = intro.locator("[data-logo-version]");
+    await expect(stage).toHaveClass(/play/);
+    await stage.evaluate((el) => el.setAttribute("data-first-run", "1"));
+    const sound = page.locator('[data-testid="logo-intro-sound"]');
+    await sound.click();
+    // The click did not bubble to the overlay (which would close it).
+    await expect(intro).toBeVisible();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await expect(sound).toHaveAccessibleName("Turn sound off");
+    // Restarted: the stage was remounted, playing from the start.
+    await expect(stage).toHaveClass(/play/);
+    await expect(intro.locator("[data-first-run]")).toHaveCount(0);
+    await expect.poll(() => requests.length, { message: "MP3 requested after the tap" }).toBeGreaterThan(0);
+    await expect.poll(async () => (await media(page)).plays).toBeGreaterThan(0);
+    expect(await stored(page)).toBe("on");
+    // Wait past the 200 ms offset, then let the intro close by itself.
+    await page.waitForTimeout(400);
+    const pausesBefore = (await media(page)).pauses;
+    await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    expect((await media(page)).pauses, "natural close does not stop the sound").toBe(pausesBefore);
+  });
+
+  test("second tap mutes (no second replay, stores off); Skip stops the sound at once", async ({ page }) => {
+    await stubMedia(page);
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    const sound = page.locator('[data-testid="logo-intro-sound"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await intro.locator("[data-logo-version]").evaluate((el) => el.setAttribute("data-replay", "1"));
+    let pauses = (await media(page)).pauses;
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    expect((await media(page)).pauses, "mute pauses at once").toBeGreaterThan(pauses);
+    expect(await stored(page)).toBe("off");
+    // On again: sound only, the intro is not restarted a second time.
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await expect(intro.locator("[data-replay]")).toHaveCount(1);
+    expect(await stored(page)).toBe("on");
+    pauses = (await media(page)).pauses;
+    await page.locator('[data-testid="logo-intro-skip"]').click();
+    expect((await media(page)).pauses, "Skip pauses at once").toBeGreaterThan(pauses);
+    await expect(intro).toHaveCount(0);
+  });
+
+  test("stored on: tries sound by itself; a blocked play() leaves the button off, keeps the choice, intro still closes", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error" && /play|NotAllowed|blocked/i.test(m.text())) errors.push(m.text());
+    });
+    const requests = await stubMedia(page, { reject: true, stored: "on" });
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    await expect.poll(async () => (await media(page)).plays, { message: "play() tried without a tap" }).toBeGreaterThan(0);
+    expect(requests.length, "MP3 fetched for the remembered choice").toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="logo-intro-sound"]')).toHaveAttribute("aria-pressed", "false");
+    expect(await stored(page)).toBe("on");
+    await expect(intro).toHaveCount(0, { timeout: 6_000 });
+    expect(errors, "no error logged for a blocked play()").toEqual([]);
+  });
+
+  test("reduced motion: no sound button, no sound", async ({ page }) => {
+    const requests = await stubMedia(page, { stored: "on" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/events?intro=force");
+    const intro = page.locator('[data-testid="logo-intro"]');
+    await expect(intro).toBeVisible();
+    await expect(page.locator('[data-testid="logo-intro-sound"]')).toHaveCount(0);
+    await expect(intro).toHaveCount(0, { timeout: 3_000 });
+    expect((await media(page)).plays).toBe(0);
+    expect(requests).toEqual([]);
+  });
+});
