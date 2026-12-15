@@ -1,5 +1,6 @@
-// New-logo preview switch (Hitesh, 6 Dec 2026): ?newlogo=1 sets the
-// afa_newlogo cookie, ?newlogo=0 clears it, OFF by default; the intro
+// New-logo switch (Hitesh, 6 Dec 2026; DEFAULT ON since 13 Dec 2026):
+// ON by default, ?newlogo=0 sets cookie afa_newlogo=0 (old-logo fallback),
+// ?newlogo=1 clears it; the intro
 // never plays under automation unless the URL has intro=force. Run with:
 //
 //   npx tsx scripts/new-logo-preview.test.ts
@@ -7,17 +8,17 @@
 // Fails on origin/qa (src/lib/new-logo-preview.ts does not exist there).
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import {
   NEW_LOGO_ASSETS,
   NEW_LOGO_COOKIE,
   NEW_LOGO_MAX_AGE_S,
-  NEW_LOGO_ICON_REWRITES,
-  newLogoIconTarget,
   isIntroForced,
   isNewLogoOn,
   newLogoCookieString,
   parseNewLogoParam,
-  readNewLogoCookie,
+  readNewLogoOffCookie,
+  NEW_LOGO_ON_INLINE_JS,
   shouldShowLogoIntro,
   LOGO_INTRO_SEQUENCE_MS,
   LOGO_INTRO_FADE_MS,
@@ -49,40 +50,69 @@ test('parseNewLogoParam reads ?newlogo=1 / 0 and ignores everything else', () =>
   }
 })
 
-test('readNewLogoCookie needs exactly afa_newlogo=1', () => {
-  assert.equal(readNewLogoCookie('afa_newlogo=1'), true)
-  assert.equal(readNewLogoCookie('a=b; afa_newlogo=1; c=d'), true)
-  assert.equal(readNewLogoCookie('afa_newlogo=0'), false)
-  assert.equal(readNewLogoCookie('afa_newlogo='), false)
-  assert.equal(readNewLogoCookie('x_afa_newlogo=1'), false)
-  assert.equal(readNewLogoCookie('afa_newlogo=10'), false)
-  assert.equal(readNewLogoCookie(''), false)
-  assert.equal(readNewLogoCookie(null), false)
+test('readNewLogoOffCookie needs exactly afa_newlogo=0', () => {
+  assert.equal(readNewLogoOffCookie('afa_newlogo=0'), true)
+  assert.equal(readNewLogoOffCookie('a=b; afa_newlogo=0; c=d'), true)
+  assert.equal(readNewLogoOffCookie('afa_newlogo=1'), false)
+  assert.equal(readNewLogoOffCookie('afa_newlogo='), false)
+  assert.equal(readNewLogoOffCookie('x_afa_newlogo=0'), false)
+  assert.equal(readNewLogoOffCookie('afa_newlogo=00'), false)
+  assert.equal(readNewLogoOffCookie(''), false)
+  assert.equal(readNewLogoOffCookie(null), false)
 })
 
-test('cookie strings: ?newlogo=1 sets for 30 days on path /, ?newlogo=0 clears', () => {
-  const on = newLogoCookieString('on')
-  assert.match(on, /^afa_newlogo=1;/)
-  assert.match(on, /path=\//)
-  assert.match(on, /max-age=2592000/)
+test('cookie strings: ?newlogo=0 sets afa_newlogo=0 for 30 days on path /, ?newlogo=1 clears', () => {
   const off = newLogoCookieString('off')
-  assert.match(off, /^afa_newlogo=;/)
+  assert.match(off, /^afa_newlogo=0;/)
   assert.match(off, /path=\//)
-  assert.match(off, /max-age=0/)
-  assert.equal(readNewLogoCookie(off.split(';')[0]), false)
+  assert.match(off, /max-age=2592000/)
+  assert.equal(readNewLogoOffCookie(off.split(';')[0]), true)
+  const on = newLogoCookieString('on')
+  assert.match(on, /^afa_newlogo=;/)
+  assert.match(on, /path=\//)
+  assert.match(on, /max-age=0/)
+  assert.equal(readNewLogoOffCookie(on.split(';')[0]), false)
 })
 
-test('OFF by default', () => {
-  assert.equal(isNewLogoOn('', ''), false)
-  assert.equal(isNewLogoOn(null, null), false)
-  assert.equal(isNewLogoOn('session=abc', '?q=jazz'), false)
-})
-
-test('URL wins over the cookie; cookie keeps it ON across pages', () => {
-  assert.equal(isNewLogoOn('', '?newlogo=1'), true)
+test('ON by default (13 Dec 2026: arch-A logo is the default)', () => {
+  assert.equal(isNewLogoOn('', ''), true)
+  assert.equal(isNewLogoOn(null, null), true)
+  assert.equal(isNewLogoOn('session=abc', '?q=jazz'), true)
+  // a leftover preview cookie from before the switch keeps it ON
   assert.equal(isNewLogoOn('afa_newlogo=1', ''), true)
-  assert.equal(isNewLogoOn('afa_newlogo=1', '?q=1'), true)
-  assert.equal(isNewLogoOn('afa_newlogo=1', '?newlogo=0'), false)
+})
+
+test('?newlogo=0 / cookie afa_newlogo=0 fall back to the old logo; URL wins over the cookie', () => {
+  assert.equal(isNewLogoOn('', '?newlogo=0'), false)
+  assert.equal(isNewLogoOn('afa_newlogo=0', ''), false)
+  assert.equal(isNewLogoOn('a=1; afa_newlogo=0', '?q=1'), false)
+  assert.equal(isNewLogoOn('afa_newlogo=0', '?newlogo=1'), true)
+  assert.equal(isNewLogoOn('', '?newlogo=1'), true)
+})
+
+test('inline layout rule (NEW_LOGO_ON_INLINE_JS) agrees with isNewLogoOn', () => {
+  const cookies = ['', 'session=abc', 'afa_newlogo=0', 'a=b; afa_newlogo=0; c=d', 'afa_newlogo=1', 'afa_newlogo=', 'x_afa_newlogo=0', 'afa_newlogo=00']
+  const searches = ['', '?q=jazz', '?newlogo=0', '?newlogo=1', '?a=1&newlogo=0', '?newlogo=0&intro=force', '?newlogo=10', '?newlogo=2', '?xnewlogo=0']
+  for (const cookie of cookies) {
+    for (const search of searches) {
+      const got = runInNewContext(NEW_LOGO_ON_INLINE_JS, { location: { search }, document: { cookie } })
+      assert.equal(got, isNewLogoOn(cookie, search), `cookie=${JSON.stringify(cookie)} search=${JSON.stringify(search)}`)
+    }
+  }
+})
+
+test('layout.tsx: both inline scripts use the one shared rule', () => {
+  const src = readFileSync('src/app/layout.tsx', 'utf8')
+  assert.equal(src.split('${NEW_LOGO_ON_INLINE_JS}').length - 1, 2, 'splash script + logo cover script')
+  assert.ok(!/afa_newlogo=1/.test(src), 'no old OFF-by-default cookie regex left')
+})
+
+test('NewLogoProvider renders ON on the server (default) and keeps the param -> cookie step', () => {
+  const src = readFileSync('src/components/brand/NewLogoProvider.tsx', 'utf8')
+  assert.ok(src.includes('const serverOn = () => true'), 'server snapshot is ON')
+  assert.ok(src.includes('useSyncExternalStore(noopSubscribe, readOn, serverOn)'))
+  assert.ok(src.includes('createContext(true)'), 'context default is ON')
+  assert.ok(src.includes('document.cookie = newLogoCookieString(p)'), '?newlogo=0/1 is stored')
 })
 
 test('intro=force is read from the URL', () => {
@@ -92,7 +122,7 @@ test('intro=force is read from the URL', () => {
   assert.equal(isIntroForced(null), false)
 })
 
-test('intro: only when ON, once per session', () => {
+test('intro: only when ON, once per session (unchanged)', () => {
   const base = { webdriver: false, search: '', seenThisSession: false }
   assert.equal(shouldShowLogoIntro({ ...base, on: false }), false)
   assert.equal(shouldShowLogoIntro({ ...base, on: true }), true)
@@ -121,35 +151,14 @@ test('round 2: mark is 1.6em (header spot 2.1em, #811) without growing the line 
   assert.ok(!/verticalAlign:\s*header/.test(src), 'verticalAlign is not split per spot')
 })
 
-test('round 2: browser-icon path -> v2 file mapping', () => {
-  assert.equal(newLogoIconTarget('/favicon.ico'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/icon.svg'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/favicon-16x16.png'), '/brand/v2/favicon-16.png')
-  assert.equal(newLogoIconTarget('/favicon-32x32.png'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/apple-touch-icon.png'), '/brand/v2/apple-touch-180.png')
-  // Next appends a hash query to the file-convention icons
-  assert.equal(newLogoIconTarget('/icon.svg?7a1b2c3d'), '/brand/v2/favicon-32.png')
-  assert.equal(newLogoIconTarget('/favicon.ico?v=2'), '/brand/v2/favicon-32.png')
-})
-
-test('round 2: everything else is not rewritten (PWA icons, pages, v2 files themselves)', () => {
-  for (const p of ['/', '/events', '/icon-192x192.png', '/icon-512x512.png', '/icon-maskable-192.png',
-    '/manifest.webmanifest', '/brand/v2/favicon-32.png', '/FAVICON.ICO', '/favicon.ico/x', '/toString', '/__proto__', '', null, undefined]) {
-    assert.equal(newLogoIconTarget(p as string), null, String(p))
-  }
-  // every target is a real file in public/
-  for (const target of Object.values(NEW_LOGO_ICON_REWRITES)) {
-    assert.ok(readFileSync('public' + target).length > 0, target)
-  }
-})
-
-test('round 2: src/proxy.ts rewrites the icons only with the cookie, no-store, and lists them in its matcher', () => {
+test('13 Dec default: src/proxy.ts no longer rewrites browser icons (default files are the new art)', () => {
   const src = readFileSync('src/proxy.ts', 'utf8')
-  assert.ok(src.includes('newLogoIconTarget(request.nextUrl.pathname)'))
-  assert.ok(src.includes('request.cookies.get(NEW_LOGO_COOKIE)?.value !== "1"'), 'no cookie -> untouched')
-  assert.ok(src.includes('"Cache-Control", "no-store"'))
+  assert.ok(!src.includes('new-logo-preview'), 'proxy does not import the new-logo switch')
+  assert.ok(!src.includes('NEW_LOGO_COOKIE'), 'no cookie-based icon rewrite')
   const matcher = src.match(/matcher:\s*\[([\s\S]*?)\]/)![1]
-  for (const p of Object.keys(NEW_LOGO_ICON_REWRITES)) assert.ok(matcher.includes(`"${p}"`), p)
+  for (const p of ['/favicon.ico', '/icon.svg', '/favicon-16x16.png', '/favicon-32x32.png', '/apple-touch-icon.png']) {
+    assert.ok(!matcher.includes(`"${p}"`), `${p} not in the proxy matcher`)
+  }
   // The root layout must not read cookies (that would make every page dynamic).
   assert.ok(!/\bcookies\(\)/.test(readFileSync('src/app/layout.tsx', 'utf8')), 'layout.tsx must not call cookies()')
 })

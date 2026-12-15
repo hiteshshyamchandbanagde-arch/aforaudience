@@ -155,7 +155,17 @@ export default function MobileTopBar() {
           its list) also followed the link to the homepage. */}
       <div style={{ flexShrink: 0, lineHeight: 1 }}>
         <Link href="/" style={{ display: 'block', textDecoration: 'none' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', display: 'block', whiteSpace: 'nowrap' }}>
+          {/* #816 fix-up (e2e run 49295072148): at 390 the new lockup
+              (2.1em mark + gap + 15 px wordmark, 147 px) squeezed the search
+              box to 52 px (needs >= 80). At <= 400 px the lockup is smaller:
+              wordmark at --afa-text-small (the mark is 2.1em of it, so it
+              shrinks too), a --afa-space-1 gap, and -0.15em block margins
+              (NewLogoMark.tsx) so the mark no longer overhangs onto the chip row (the chip
+              indent below is dropped there). Header height unchanged.
+              Above 400 px (incl. Pixel 7, 412) and with the
+              ?newlogo=0 fallback nothing changes. Tailwind v4's max-[401px]
+              is width < 401, i.e. <= 400. */}
+          <span className={newLogoOn ? 'text-[length:var(--afa-text-body-lg)] max-[401px]:text-[length:var(--afa-text-small)]' : 'text-[length:var(--afa-text-body-lg)]'} style={{ fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--afa-text-primary)', display: 'block', whiteSpace: 'nowrap' }}>
             <NewLogoMark spot="header" />
             <BrandWordmark collapseOnNarrow />
           </span>
@@ -165,9 +175,10 @@ export default function MobileTopBar() {
             width (2.1em of the wordmark size + its gap) so the overhang
             sits beside the chip, not on it. OFF: no wrapper, as before. */}
         {newLogoOn ? (
-          // Only from 360 px: below that the wordmark is hidden (mark only)
-          // and the indent would squeeze the search box into the icons.
-          <div className="min-[360px]:ps-[calc(2.1*var(--afa-text-body-lg)+var(--afa-space-2))]">
+          // Only above 400 px: at <= 400 the compact lockup's mark does not
+          // overhang (see above), and below 360 the wordmark is hidden (mark
+          // only); the indent would squeeze the search box into the icons.
+          <div className="min-[401px]:ps-[calc(2.1*var(--afa-text-body-lg)+var(--afa-space-2))]">
             <LocationChip variant="topbar" />
           </div>
         ) : (

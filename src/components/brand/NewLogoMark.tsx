@@ -1,7 +1,7 @@
 "use client"
 
 // The v2 logo mark next to the "AforAudience" wordmark, shown only when
-// the new-logo preview is ON (?newlogo=1). OFF renders nothing, so the
+// the new logo is ON (default; ?newlogo=0 turns it OFF). OFF renders nothing, so the
 // header looks exactly as before. Decorative (alt=""): the wordmark text
 // beside it already names the brand. Sized in em so it follows the
 // wordmark's own font size in each header.
@@ -35,6 +35,12 @@ export default function NewLogoMark({ spot }: { spot?: string } = {}) {
       alt=""
       data-testid="new-logo-mark"
       data-spot={spot}
+      // #816 fix-up: the phone top bar's compact lockup at <= 400 px (see
+      // MobileTopBar.tsx). -0.15em block margins (no overhang onto the
+      // chip row) and a --afa-space-1 gap; `!` beats the inline style.
+      // Only the top bar shows a header mark at that width (SiteNav and
+      // HomeHeader are hidden below lg).
+      className={header ? "max-[401px]:-my-[0.15em]! max-[401px]:me-[var(--afa-space-1)]!" : undefined}
       width={96}
       height={96}
       style={{ display: "inline-block", height: header ? "2.1em" : "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: header ? "-0.4em" : "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}

@@ -1,7 +1,7 @@
 "use client"
 
-// Full-screen v2 logo intro, shown only when the new-logo preview is ON
-// (?newlogo=1), once per browser session, on the first page load.
+// Full-screen v2 logo intro, shown when the new logo is ON (the default
+// since 13 Dec; OFF with ?newlogo=0), once per browser session, on the first page load.
 //   Phone (< 760 px): "spotlight" (House lights down), stacked lockup.
 //   Desktop:          "open", the same sequence, side-by-side lockup.
 // Lit theatre -> house lights down (lamp beam) -> gold outline -> colour +
