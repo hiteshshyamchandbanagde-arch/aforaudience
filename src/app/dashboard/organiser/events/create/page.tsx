@@ -933,6 +933,11 @@ export default function CreateEventPage() {
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {f.plusOnesHint}
                 </p>
+                {!ticketsOpenForPlusOnes && (
+                  <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
+                    <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
+                  </div>
+                )}
                 {Number(plusOnesRequired) > 0 && (
                   <>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', marginTop: 'var(--afa-space-10px)', fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
@@ -941,11 +946,6 @@ export default function CreateEventPage() {
                     </label>
                     <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>{f.plusOneAudienceOnlyHint}</p>
                   </>
-                )}
-                {!ticketsOpenForPlusOnes && (
-                  <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
-                    <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
-                  </div>
                 )}
               </div>
 
