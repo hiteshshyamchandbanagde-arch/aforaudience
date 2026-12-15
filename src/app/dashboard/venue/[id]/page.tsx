@@ -13,6 +13,7 @@ import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
+import { formatVenueAddress } from '@/lib/venue-address'
 
 interface SeatSection {
   id: string
@@ -165,7 +166,7 @@ export default function VenueDetailPage({ params }: { params: Promise<{ id: stri
             <PageHead
               eyebrow={v.eyebrow}
               title={venue.name}
-              description={`${venue.address}, ${venue.city}${venue.state ? `, ${venue.state}` : ''}`}
+              description={formatVenueAddress(venue)}
             >
               <StatusPill tone={venue.isApproved ? 'sage' : 'gold'}>
                 {venue.isApproved ? statusText.statusPublished : statusText.statusDraft}
