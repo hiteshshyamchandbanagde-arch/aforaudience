@@ -318,7 +318,7 @@ export default function EditArtistProfilePage() {
               informational - not tied to AFA's booking flow, since these
               shows aren't happening through the platform. */}
           {/* GEN-2610-007 - data-afa-tour-* are stable test hooks (labels are translated). */}
-          <div data-afa-tour style={{ background: 'white', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-6)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-5)' }}>
+          <div data-afa-tour style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-6)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-5)' }}>
             <label style={labelStyle}>{a.tour}</label>
             <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-4)' }}>
               {a.tourHint}
