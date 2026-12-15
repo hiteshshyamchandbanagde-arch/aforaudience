@@ -570,6 +570,7 @@ const ta: Dictionary = {
     lineupNotConfirmed: "லைன்அப் இன்னும் உறுதிசெய்யப்படவில்லை — தேதி நெருங்கும்போது மீண்டும் பாருங்கள்.",
     slotDuration: "ஸ்லாட் #{n} · {duration} நிமிடங்கள்",
     plusOneConfirmedAs: "✓ நீங்கள் {name} இன் +1 ஆக உறுதிப்படுத்தப்பட்டுள்ளீர்கள்",
+    plusOneAlreadySupporting: "நீங்கள் ஏற்கனவே {name} இன் +1",
     plusOneFullySupported: "✓ முழுமையாக ஆதரிக்கப்படுகிறது ({confirmed}/{required})",
     plusOneConfirming: "உறுதிப்படுத்துகிறது...",
     plusOneIllBeThere: "நான் {name} க்காக அங்கே இருப்பேன் ({confirmed}/{required})",
