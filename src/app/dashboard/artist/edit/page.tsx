@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import { useToast } from '@/components/Toast'
@@ -12,7 +12,9 @@ import Button, { variantStyle } from '@/components/ui/Button'
 import GenrePicker from '@/components/GenrePicker'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import DirectPayUpiSetting from '@/components/dashboard/DirectPayUpiSetting'
-import JourneyChaptersEditor, { type JourneyEditorInitial } from '@/components/dashboard/JourneyChaptersEditor'
+import JourneyChaptersEditor, { type JourneyEditorHandle, type JourneyEditorInitial } from '@/components/dashboard/JourneyChaptersEditor'
+import { journeyChaptersEn } from '@/lib/i18n/dictionaries/en'
+import { JOURNEY_MAX_WORDS } from '@/lib/journey-chapters'
 import { useLocale } from '@/lib/i18n/translate'
 
 const inputStyle = {
@@ -54,6 +56,8 @@ export default function EditArtistProfilePage() {
   const [journey, setJourney] = useState('')
   // GEN-2612-002 - My Journey chapters replace the Journey textarea only while the admin switch is ON.
   const [journeyInit, setJourneyInit] = useState<JourneyEditorInitial | null>(null)
+  // BUG-2612-015 - Save Profile also saves unsaved My Journey edits.
+  const journeyRef = useRef<JourneyEditorHandle>(null)
   const [influences, setInfluences] = useState('')
   const [acknowledgments, setAcknowledgments] = useState('')
   const [goals, setGoals] = useState('')
@@ -92,6 +96,7 @@ export default function EditArtistProfilePage() {
             journeyChapters: data.journeyChapters ?? null,
             journeyVisibility: data.journeyVisibility ?? null,
             journeyPublishedAt: data.journeyPublishedAt ?? null,
+            journeyTermsVersion: data.journeyTermsVersion ?? null,
             journey: data.journey ?? null,
           })
         }
@@ -161,6 +166,14 @@ export default function EditArtistProfilePage() {
   }
 
   const save = async () => {
+    // BUG-2612-015 - unsaved journey edits go in the same PATCH, as a draft
+    // save (never publish, never the agreement). Over the limit: nothing is
+    // sent, the page and the text stay.
+    const pendingJourney = journeyRef.current?.pending() ?? null
+    if (pendingJourney && 'tooLong' in pendingJourney) {
+      showToast(journeyChaptersEn.tooLong.replace('{max}', String(JOURNEY_MAX_WORDS)), 'error')
+      return
+    }
     setSaving(true)
     try {
       const [artistRes, userRes] = await Promise.all([
@@ -181,6 +194,7 @@ export default function EditArtistProfilePage() {
             tourStops: tourStops
               .filter((t) => t.city.trim() && t.country.trim())
               .map((t) => ({ city: t.city.trim(), country: t.country.trim(), date: t.date || null, link: t.link.trim() || null })),
+            ...(pendingJourney ? pendingJourney.body : {}),
           }),
         }),
         fetch('/api/users/me', {
@@ -189,7 +203,12 @@ export default function EditArtistProfilePage() {
           body: JSON.stringify({ avatar: avatar.trim() || null }),
         }),
       ])
-      if (!artistRes.ok) throw new Error(a.saveFailed)
+      if (!artistRes.ok) {
+        const data = await artistRes.json().catch(() => ({}))
+        if (pendingJourney && data.fieldErrors) journeyRef.current?.failed(data.fieldErrors)
+        throw new Error(pendingJourney && typeof data.error === 'string' && data.error.startsWith('JOURNEY_') ? journeyChaptersEn.saveFailed : a.saveFailed)
+      }
+      if (pendingJourney) journeyRef.current?.saved(await artistRes.json().catch(() => ({})))
       if (!userRes.ok) {
         const data = await userRes.json().catch(() => ({}))
         throw new Error(data.error || a.savePhotoFailed)
@@ -289,7 +308,7 @@ export default function EditArtistProfilePage() {
             </div>
 
             {journeyInit ? (
-              <JourneyChaptersEditor initial={journeyInit} />
+              <JourneyChaptersEditor initial={journeyInit} handle={journeyRef} />
             ) : (
               <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                 <label style={labelStyle}>{a.journey}</label>
