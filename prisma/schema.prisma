@@ -1430,6 +1430,9 @@ model Event {
   // the room, so require each artist to bring guaranteed audience - this
   // was previously an off-platform WhatsApp/friend-network scramble.
   plusOnesRequired Int @default(0)
+  // BUG-2612-017 rule 3 (Hitesh, 15 Dec 2026): organiser switch - when true,
+  // nobody with an Artist profile can be a +1 for this event (audience only).
+  plusOneAudienceOnly Boolean @default(false)
 
   // Default artist compensation terms, declared publicly at event
   // creation so an Artist can see payment terms BEFORE applying, rather
