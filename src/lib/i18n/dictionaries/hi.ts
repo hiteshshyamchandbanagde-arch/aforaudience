@@ -569,6 +569,7 @@ const hi: Dictionary = {
     lineupNotConfirmed: "लाइनअप अभी तय नहीं हुआ है — तारीख नज़दीक आने पर फिर देखें।",
     slotDuration: "स्लॉट #{n} · {duration} मिनट",
     plusOneConfirmedAs: "✓ आप {name} के +1 के रूप में पुष्ट हैं",
+    plusOneAlreadySupporting: "आप पहले से {name} के +1 हैं",
     plusOneFullySupported: "✓ पूरी तरह समर्थित ({confirmed}/{required})",
     plusOneConfirming: "पुष्टि हो रही है...",
     plusOneIllBeThere: "मैं {name} के लिए वहां रहूंगा/रहूंगी ({confirmed}/{required})",
