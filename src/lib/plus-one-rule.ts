@@ -14,6 +14,8 @@ export type PlusOnePledgeRow = {
 
 export type PlusOneConflict =
   | { code: 'OWN_PERFORMANCE' }
+  | { code: 'PERFORMING' }
+  | { code: 'AUDIENCE_ONLY' }
   | { code: 'ALREADY_SUPPORTING'; performanceId: string; artistDisplayName: string | null }
 
 // Same "booking still holds" rule as holdingBookingWhere() in
@@ -39,13 +41,35 @@ export function supportingPledge(
   )
 }
 
+// BUG-2612-017 rule 2 (Hitesh, 15 Dec 2026): an artist on the lineup can't
+// be another performer's +1 in that show. "On the lineup" = a Performance
+// row on the event with cancelledAt null - the app-wide live-slot rule
+// (tours.ts, competition-voting.ts, scene-status.ts). Applications that were
+// never accepted have no Performance row, so they never block.
+export const LIVE_PERFORMANCE_WHERE = { cancelledAt: null } as const
+export function isLivePerformance(p: { cancelledAt: Date | null }): boolean {
+  return p.cancelledAt === null
+}
+
+export type PlusOneContext = {
+  // The user is the artist of a live Performance on this event (rule 2).
+  performing?: boolean
+  // Event.plusOneAudienceOnly (rule 3, organiser's switch).
+  audienceOnly?: boolean
+  // The user has an Artist row (not their current role) (rule 3).
+  hasArtistProfile?: boolean
+}
+
 export function plusOneConflict(
   userId: string,
   performance: { id: string; eventId: string; artistUserId: string },
   pledges: PlusOnePledgeRow[],
-  now: Date
+  now: Date,
+  ctx: PlusOneContext = {}
 ): PlusOneConflict | null {
   if (performance.artistUserId === userId) return { code: 'OWN_PERFORMANCE' }
+  if (ctx.performing) return { code: 'PERFORMING' }
+  if (ctx.audienceOnly && ctx.hasArtistProfile) return { code: 'AUDIENCE_ONLY' }
   const other = supportingPledge(performance.eventId, pledges, now, performance.id)
   if (other) return { code: 'ALREADY_SUPPORTING', performanceId: other.performanceId, artistDisplayName: other.artistDisplayName }
   return null
@@ -53,6 +77,8 @@ export function plusOneConflict(
 
 export function plusOneConflictMessage(c: PlusOneConflict): string {
   if (c.code === 'OWN_PERFORMANCE') return "You can't be your own +1."
+  if (c.code === 'PERFORMING') return "You're performing in this show, so you can't be a +1."
+  if (c.code === 'AUDIENCE_ONLY') return "The organiser wants audience members as +1s for this show, so artists can't be one."
   const who = c.artistDisplayName ? `${c.artistDisplayName}'s` : "another artist's"
   return `You're already ${who} +1 for this show. One person can support one artist per show.`
 }

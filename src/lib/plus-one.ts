@@ -5,7 +5,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { OCCUPANCY_BOOKING_SELECT, PLUS_ONE_SECTION, holdingBookingWhere, seatsHeld, toOccupancyBooking } from '@/lib/event-occupancy'
 import { personSeatCapError, personSeatsHeld, plusOneSeatCost } from '@/lib/seat-rule'
-import { plusOneConflict, plusOneConflictMessage, supportingPledge, type PlusOnePledgeRow } from '@/lib/plus-one-rule'
+import { LIVE_PERFORMANCE_WHERE, plusOneConflict, plusOneConflictMessage, supportingPledge, type PlusOnePledgeRow } from '@/lib/plus-one-rule'
 
 // BUG-2612-017 - every +1 this user holds on this event, with the artist's
 // public display name (never the username) and the booking's hold state.
@@ -27,6 +27,13 @@ async function loadPledges(db: { plusOne: Pick<typeof prisma.plusOne, 'findMany'
   }))
 }
 
+// BUG-2612-017 rule 2 - is this user the artist of a live Performance on
+// this event (on the lineup, not cancelled)?
+async function isPerformingIn(db: { performance: Pick<typeof prisma.performance, 'count'> }, userId: string, eventId: string): Promise<boolean> {
+  const n = await db.performance.count({ where: { eventId, ...LIVE_PERFORMANCE_WHERE, artist: { userId } } })
+  return n > 0
+}
+
 export async function getPlusOneStatus(userId: string | null, performanceId: string) {
   const performance = await prisma.performance.findUnique({
     where: { id: performanceId },
@@ -43,9 +50,12 @@ export async function getPlusOneStatus(userId: string | null, performanceId: str
   // the lineup can swap the other artists' buttons for a quiet line, and
   // whether this row is their own performance. Only their own data.
   let supportingArtist: { performanceId: string; name: string | null } | null = null
+  let isPerforming = false
   if (userId) {
     const pledge = supportingPledge(performance.eventId, await loadPledges(prisma, userId, performance.eventId), new Date())
     if (pledge) supportingArtist = { performanceId: pledge.performanceId, name: pledge.artistDisplayName }
+    // Rule 2 - a performer on this lineup sees no "I'll be there" button.
+    isPerforming = await isPerformingIn(prisma, userId, performance.eventId)
   }
 
   return {
@@ -55,6 +65,7 @@ export async function getPlusOneStatus(userId: string | null, performanceId: str
     alreadyConfirmed,
     supportingArtist,
     isOwnPerformance: !!userId && performance.artist.userId === userId,
+    isPerforming,
   }
 }
 
@@ -102,7 +113,8 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
     if (existing) return { error: 'Already confirmed', status: 409 }
 
     const pledges = await loadPledges(tx, userId, eventId)
-    const conflict = plusOneConflict(userId, { id: performanceId, eventId, artistUserId: performance.artist.userId }, pledges, now)
+    const performing = await isPerformingIn(tx, userId, eventId)
+    const conflict = plusOneConflict(userId, { id: performanceId, eventId, artistUserId: performance.artist.userId }, pledges, now, { performing })
     if (conflict) return { error: plusOneConflictMessage(conflict), status: 409 }
 
     const confirmedCount = await tx.plusOne.count({ where: { performanceId } })
@@ -206,6 +218,7 @@ export async function confirmPlusOne(userId: string, performanceId: string) {
       fulfilled: newCount >= required,
       supportingArtist: { performanceId, name: supporting?.displayName ?? null },
       isOwnPerformance: false,
+      isPerforming: false,
     },
   }
 }

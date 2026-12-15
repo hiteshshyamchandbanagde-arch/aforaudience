@@ -4,7 +4,7 @@
 //   npx tsx scripts/plus-one-rule.test.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { plusOneConflict, plusOneConflictMessage, supportingPledge, type PlusOnePledgeRow } from '../src/lib/plus-one-rule'
+import { isLivePerformance, plusOneConflict, plusOneConflictMessage, supportingPledge, type PlusOnePledgeRow } from '../src/lib/plus-one-rule'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -73,6 +73,31 @@ test('confirmPlusOne: rule + PlusOne create run under one per-user-per-event adv
   assert.match(src, /plusOneConflict\(userId,/)
   assert.match(src, /tx\.plusOne\.create\(/)
   assert.doesNotMatch(src, /await prisma\.plusOne\.create\(/)
+})
+
+// Rule 2 (Hitesh, 15 Dec 2026): a performer on the lineup can't be a +1.
+test('rule 2: performer on this event refused with the performing message', () => {
+  const c = plusOneConflict(USER, perfB, [], now, { performing: true })
+  assert.deepEqual(c, { code: 'PERFORMING' })
+  assert.equal(plusOneConflictMessage(c!), "You're performing in this show, so you can't be a +1.")
+})
+
+test('rule 2: a cancelled performance is not live, so it does not block', () => {
+  assert.equal(isLivePerformance({ cancelledAt: new Date('2026-12-01T00:00:00Z') }), false)
+  assert.equal(isLivePerformance({ cancelledAt: null }), true)
+  // performing is computed from live slots only -> false -> allowed
+  assert.equal(plusOneConflict(USER, perfB, [], now, { performing: false }), null)
+})
+
+test('rule 2: performing in another event -> performing=false for this one -> allowed', () => {
+  assert.equal(plusOneConflict(USER, { ...perfB, eventId: 'ev-2' }, [], now, { performing: false }), null)
+})
+
+test('rule 2: confirmPlusOne computes performing inside the lock from live slots on this event', () => {
+  const src = readFileSync(new URL('../src/lib/plus-one.ts', import.meta.url), 'utf8')
+  assert.match(src, /performance\.count\(\{ where: \{ eventId, \.\.\.LIVE_PERFORMANCE_WHERE, artist: \{ userId \} \} \}\)/)
+  const tx = src.slice(src.indexOf('pg_advisory_xact_lock'), src.indexOf('tx.plusOne.create('))
+  assert.match(tx, /isPerformingIn\(tx, userId, eventId\)/)
 })
 
 console.log(`\n${passed} passed`)
