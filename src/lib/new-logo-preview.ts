@@ -168,3 +168,25 @@ export function logoIntroVersion(phone: boolean): LogoIntroVersion {
 export function logoIntroCloseAfterMs(version: LogoIntroVersion, reducedMotion: boolean): number {
   return reducedMotion ? LOGO_INTRO_REDUCED_HOLD_MS : LOGO_INTRO_END_AFTER_PLAY_MS[version]
 }
+
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026): the first 4.5 s of
+// Hitesh's Gemini-generated reference video, 46 KB. Muted by default and
+// never downloaded until sound is wanted. The sound's main hit is
+// LOGO_INTRO_SOUND_HIT_MS into the file and should land as the gold
+// outline starts (LOGO_INTRO_SEQUENCE_MS.darkDone), so the audio starts
+// logoIntroSoundOffsetMs() after the animation starts.
+export const LOGO_INTRO_SOUND_SRC = '/brand/v2/intro-sound.mp3'
+/** localStorage key for the visitor's choice: 'on' / 'off'. */
+export const LOGO_INTRO_SOUND_KEY = 'afa_logo_intro_sound'
+export const LOGO_INTRO_SOUND_HIT_MS = 800
+export const LOGO_INTRO_SOUND_MAX_BYTES = 50 * 1024
+
+/** Ms from the animation start until the audio starts (never negative). */
+export function logoIntroSoundOffsetMs(): number {
+  return Math.max(0, LOGO_INTRO_SEQUENCE_MS.darkDone - LOGO_INTRO_SOUND_HIT_MS)
+}
+
+/** The stored choice: exactly 'on' means on; anything else (missing, junk) is off. */
+export function parseLogoIntroSound(stored: string | null | undefined): 'on' | 'off' {
+  return stored === 'on' ? 'on' : 'off'
+}

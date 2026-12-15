@@ -26,6 +26,11 @@ import {
   LOGO_INTRO_REDUCED_HOLD_MS,
   logoIntroVersion,
   logoIntroCloseAfterMs,
+  LOGO_INTRO_SOUND_SRC,
+  LOGO_INTRO_SOUND_KEY,
+  LOGO_INTRO_SOUND_MAX_BYTES,
+  logoIntroSoundOffsetMs,
+  parseLogoIntroSound,
 } from '../src/lib/new-logo-preview'
 
 let passed = 0
@@ -228,6 +233,27 @@ test('reduced motion: the finished lockup for ~1 s on both versions', () => {
   assert.equal(LOGO_INTRO_REDUCED_HOLD_MS, 1000)
   assert.equal(logoIntroCloseAfterMs('spotlight', true), 1000)
   assert.equal(logoIntroCloseAfterMs('open', true), 1000)
+})
+
+// Intro sound (GEN-2612-003, Hitesh 15 Dec 2026).
+test('intro sound starts 200 ms after the animation (hit at 0.8 s lands on the gold outline at 1.0 s)', () => {
+  assert.equal(logoIntroSoundOffsetMs(), 200)
+  assert.equal(logoIntroSoundOffsetMs(), LOGO_INTRO_SEQUENCE_MS.darkDone - 800)
+})
+
+test('intro sound stored choice: only "on" is on (missing / off / junk -> off)', () => {
+  assert.equal(LOGO_INTRO_SOUND_KEY, 'afa_logo_intro_sound')
+  assert.equal(parseLogoIntroSound('on'), 'on')
+  for (const v of [null, undefined, '', 'off', 'ON', 'true', '1', ' on', 'junk']) {
+    assert.equal(parseLogoIntroSound(v), 'off', String(v))
+  }
+})
+
+test('intro sound file exists under public/brand/v2 and is <= 50 KB', () => {
+  assert.equal(LOGO_INTRO_SOUND_SRC, '/brand/v2/intro-sound.mp3')
+  const bytes = readFileSync(`public${LOGO_INTRO_SOUND_SRC}`).length
+  assert.ok(bytes > 0 && bytes <= LOGO_INTRO_SOUND_MAX_BYTES, `${bytes} bytes`)
+  assert.equal(LOGO_INTRO_SOUND_MAX_BYTES, 51200)
 })
 
 console.log(`\n${passed} passed`)
