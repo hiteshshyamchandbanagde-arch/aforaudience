@@ -575,6 +575,7 @@ const fr: Dictionary = {
     lineupNotConfirmed: "Le plateau n'a pas encore été confirmé — revenez plus près de la date.",
     slotDuration: "Créneau #{n} · {duration} min",
     plusOneConfirmedAs: "✓ Vous êtes confirmé en tant qu'accompagnant de {name}",
+    plusOneAlreadySupporting: "Vous êtes déjà l'accompagnant de {name}",
     plusOneFullySupported: "✓ Entièrement pris en charge ({confirmed}/{required})",
     plusOneConfirming: "Confirmation en cours...",
     plusOneIllBeThere: "Je serai là pour {name} ({confirmed}/{required})",
