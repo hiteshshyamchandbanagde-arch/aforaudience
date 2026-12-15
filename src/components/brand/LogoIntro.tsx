@@ -12,12 +12,15 @@
 // fade. Never shown under automation (navigator.webdriver) unless the
 // URL has intro=force, and never blocks the page for more than 5 s.
 // Sound (GEN-2612-003, 15 Dec): muted by default and the MP3 is not
-// fetched until wanted. The speaker button next to Skip turns it on and
-// replays the intro once from the start with sound (the hit is early);
-// the choice is kept in localStorage (afa_logo_intro_sound). Audio starts
-// logoIntroSoundOffsetMs() after the animation, never delays the intro,
-// rings out after a natural close and stops at once on Skip, Esc, a tap,
-// mute, pagehide, a hidden tab or unmount. Reduced motion: no sound.
+// fetched until wanted. The speaker button next to Skip turns it on: play()
+// runs inside the tap and the intro replays once from the start when the
+// audio really starts (at most 800 ms wait), so audio time = animation
+// time (the asset is cut to the intro's timeline). Late audio is lined up
+// once (> 80 ms drift) and never begins past lockupDone. The choice is
+// kept in localStorage (afa_logo_intro_sound); remembered "on" loads the
+// MP3 at mount and starts it with the animation. Natural close fades it
+// out with the overlay; Skip, Esc, a tap, mute, pagehide, a hidden tab or
+// unmount stop it at once. Reduced motion: no sound.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Button from "@/components/ui/Button"
@@ -25,13 +28,15 @@ import LogoStage, { prefersReducedMotion } from "@/components/brand/LogoStage"
 import {
   LOGO_INTRO_FADE_MS,
   LOGO_INTRO_HARD_CAP_MS,
+  LOGO_INTRO_SEQUENCE_MS,
   LOGO_INTRO_SESSION_KEY,
   LOGO_INTRO_SOUND_KEY,
+  LOGO_INTRO_SOUND_MAX_DRIFT_MS,
   LOGO_INTRO_SOUND_SRC,
+  LOGO_INTRO_SOUND_WAIT_MS,
   NEW_LOGO_ASSETS,
   isNewLogoOn,
   logoIntroCloseAfterMs,
-  logoIntroSoundOffsetMs,
   logoIntroVersion,
   parseLogoIntroSound,
   shouldShowLogoIntro,
@@ -130,8 +135,12 @@ export default function LogoIntro() {
   const started = useRef(false)
   const animStart = useRef(0)
   const audio = useRef<HTMLAudioElement | null>(null)
-  const audioTimer = useRef(0)
+  const fadeTimer = useRef(0)
   const replayed = useRef(false)
+  // The tap's replay waits (at most LOGO_INTRO_SOUND_WAIT_MS) for the audio to really start.
+  const pendingReplay = useRef(false)
+  // One drift correction per play() call.
+  const synced = useRef(false)
   const version = logoIntroVersion(phone)
 
   const close = useCallback(() => {
@@ -142,7 +151,7 @@ export default function LogoIntro() {
   }, [])
 
   const stopSound = useCallback(() => {
-    window.clearTimeout(audioTimer.current)
+    window.clearInterval(fadeTimer.current)
     const a = audio.current
     if (!a) return
     a.pause()
@@ -153,11 +162,84 @@ export default function LogoIntro() {
     }
   }, [])
 
-  // Skip, Esc or a tap: the sound stops at once (a natural close lets it ring out).
+  // Natural close: the volume fades to 0 with the overlay (iOS ignores
+  // volume, so the sound is also paused when the phase becomes "done").
+  const closeNaturally = useCallback(() => {
+    const a = audio.current
+    if (a && !a.paused && !closing.current) {
+      const from = a.volume
+      const t0 = performance.now()
+      window.clearInterval(fadeTimer.current)
+      fadeTimer.current = window.setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / FADE_MS)
+        a.volume = Math.max(0, from * (1 - k))
+        if (k >= 1) window.clearInterval(fadeTimer.current)
+      }, 40)
+    }
+    close()
+  }, [close])
+
+  // Skip, Esc or a tap: the sound stops at once.
   const dismiss = useCallback(() => {
     stopSound()
     close()
   }, [stopSound, close])
+
+  const clearTimers = useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t))
+    timers.current = []
+  }, [])
+
+  // Animation start: arms its close timer. The hard cap counts from mount,
+  // except on the sound-on replay, where it restarts from the replay.
+  const begin = useCallback(
+    (replay: boolean) => {
+      started.current = true
+      animStart.current = performance.now()
+      if (replay) {
+        clearTimers()
+        timers.current.push(window.setTimeout(closeNaturally, HARD_CAP_MS))
+      }
+      timers.current.push(window.setTimeout(closeNaturally, logoIntroCloseAfterMs(version, reduced)))
+    },
+    [clearTimers, closeNaturally, version, reduced],
+  )
+
+  // The sound-on replay: the stage remounts and plays from the start.
+  const startReplay = useCallback(() => {
+    if (!pendingReplay.current || closing.current) return
+    pendingReplay.current = false
+    begin(true)
+    setPlay(true)
+    setRunKey((k) => k + 1)
+  }, [begin])
+
+  // The audio really started. Tap: the replay starts now, together with it.
+  // Otherwise (late audio): line it up with the animation once (> 80 ms
+  // apart), and never begin sound once the animation is past lockupDone.
+  const handlePlaying = useCallback(() => {
+    const a = audio.current
+    if (!a) return
+    if (pendingReplay.current) {
+      synced.current = true
+      startReplay()
+      return
+    }
+    const elapsed = performance.now() - animStart.current
+    if (closing.current || !started.current || elapsed >= LOGO_INTRO_SEQUENCE_MS.lockupDone) {
+      stopSound()
+      return
+    }
+    if (synced.current) return
+    synced.current = true
+    if (Math.abs(a.currentTime * 1000 - elapsed) > LOGO_INTRO_SOUND_MAX_DRIFT_MS) {
+      try {
+        a.currentTime = elapsed / 1000
+      } catch {
+        // not seekable yet: leave it
+      }
+    }
+  }, [startReplay, stopSound])
 
   // One element per intro, created only when sound is wanted (that is
   // when the MP3 is first fetched), so two copies can never play.
@@ -166,75 +248,38 @@ export default function LogoIntro() {
       const a = new Audio()
       a.preload = "auto"
       a.loop = false
+      a.addEventListener("playing", () => {
+        if (audio.current === a) handlePlaying()
+      })
       a.src = LOGO_INTRO_SOUND_SRC
       audio.current = a
     }
     return audio.current
-  }, [])
+  }, [handlePlaying])
 
-  // Starts the sound so it lines up with the animation (logoIntroSoundOffsetMs()
-  // after animStart). Called from the tap handler, play() runs inside the
-  // gesture (iOS Safari): before the offset it plays muted and is rewound
-  // and unmuted when the offset is reached. A rejected play() just turns
-  // the button off: no error, no stored-choice change, no delay.
-  const startSound = useCallback(
-    (gesture: boolean) => {
+  // play() from the position given (seconds), unmuted. A rejected play()
+  // just turns the button off: no error, no stored-choice change, no delay.
+  const playFrom = useCallback(
+    (at: number) => {
       const a = getAudio()
-      window.clearTimeout(audioTimer.current)
+      window.clearInterval(fadeTimer.current)
+      a.volume = 1
+      a.muted = false
+      synced.current = false
+      try {
+        a.currentTime = at
+      } catch {
+        // not loaded yet: it starts at 0
+      }
       // AbortError only means our own pause() interrupted a pending play
       // (a quick mute/unmute): not a block, so the button keeps its state.
-      const fail = (e: unknown) => {
+      a.play()?.catch((e: unknown) => {
         if ((e as { name?: string } | null)?.name === "AbortError") return
         if (audio.current === a) setSoundOn(false)
-      }
-      const at = performance.now() - animStart.current - logoIntroSoundOffsetMs()
-      const go = () => {
-        try {
-          a.currentTime = 0
-        } catch {
-          // not loaded yet: it starts at 0 anyway
-        }
-        a.muted = false
-        if (a.paused) a.play()?.catch(fail)
-      }
-      if (at >= 0) {
-        try {
-          a.currentTime = at / 1000
-        } catch {
-          // not loaded yet
-        }
-        a.muted = false
-        a.play()?.catch(fail)
-        return
-      }
-      if (gesture) {
-        a.pause()
-        a.muted = true
-        a.play()?.catch(fail)
-      }
-      audioTimer.current = window.setTimeout(go, -at)
+        startReplay()
+      })
     },
-    [getAudio],
-  )
-
-  const clearTimers = useCallback(() => {
-    timers.current.forEach((t) => window.clearTimeout(t))
-    timers.current = []
-  }, [])
-
-  // Animation start: arms its close timer. The hard cap counts from mount,
-  // except on the sound-on replay, where it restarts from the tap.
-  const begin = useCallback(
-    (fromTap: boolean) => {
-      started.current = true
-      animStart.current = performance.now()
-      if (fromTap) {
-        clearTimers()
-        timers.current.push(window.setTimeout(close, HARD_CAP_MS))
-      }
-      timers.current.push(window.setTimeout(close, logoIntroCloseAfterMs(version, reduced)))
-    },
-    [clearTimers, close, version, reduced],
+    [getAudio, startReplay],
   )
 
   const toggleSound = useCallback(() => {
@@ -248,19 +293,27 @@ export default function LogoIntro() {
     setSoundOn(true)
     writeSoundPref("on")
     if (!replayed.current) {
-      // Once per intro: replay from the start so the early hit is heard.
+      // Once per intro: replay from the start with the sound. play() runs
+      // inside the tap (iOS Safari); the animation restarts when the audio
+      // really starts, or after LOGO_INTRO_SOUND_WAIT_MS anyway. Meanwhile
+      // the current frame stays and no old timer can close the intro.
       replayed.current = true
-      begin(true)
-      setPlay(true)
-      setRunKey((k) => k + 1)
+      pendingReplay.current = true
+      clearTimers()
+      timers.current.push(window.setTimeout(startReplay, LOGO_INTRO_SOUND_WAIT_MS))
+      playFrom(0)
+      return
     }
-    startSound(true)
-  }, [soundOn, stopSound, begin, startSound])
+    const elapsed = performance.now() - animStart.current
+    if (elapsed < LOGO_INTRO_SEQUENCE_MS.lockupDone) playFrom(elapsed / 1000)
+  }, [soundOn, stopSound, clearTimers, startReplay, playFrom])
 
-  // Faded out: give the page its scroll and focus back.
+  // Faded out: no sound after the overlay is gone; give the page its scroll and focus back.
   useEffect(() => {
-    if (phase === "done") restore.current?.()
-  }, [phase])
+    if (phase !== "done") return
+    stopSound()
+    restore.current?.()
+  }, [phase, stopSound])
 
   // Decided "no intro": take down the pre-hydration cover at once.
   useEffect(() => {
@@ -295,15 +348,20 @@ export default function LogoIntro() {
     document.addEventListener("visibilitychange", onHidden)
     window.addEventListener("pagehide", stopSound)
 
-    timers.current.push(window.setTimeout(close, HARD_CAP_MS))
+    // Remembered "on": the MP3 loads alongside the artwork.
+    const wantSound = soundPref === "on" && !reduced
+    if (wantSound) getAudio()
+
+    timers.current.push(window.setTimeout(closeNaturally, HARD_CAP_MS))
     const start = () => {
       if (started.current) return
       begin(false)
       setPlay(true)
-      // Remembered "on": try with sound by itself (no gesture, may be blocked).
-      if (soundPref === "on" && !reduced) {
+      // Remembered "on": try with sound by itself (no gesture, may be
+      // blocked), together with the animation, never delaying it.
+      if (wantSound) {
         setSoundOn(true)
-        startSound(false)
+        playFrom(0)
       }
     }
     const localTimers: number[] = []
@@ -333,10 +391,11 @@ export default function LogoIntro() {
       stopSound()
       audio.current = null
       started.current = false
+      pendingReplay.current = false
       restore.current?.()
     }
     // The intro runs once per mount; the callbacks and decision are stable for it.
-  }, [show, close, dismiss, stopSound, begin, startSound, clearTimers, soundPref, reduced])
+  }, [show, closeNaturally, dismiss, stopSound, begin, getAudio, playFrom, clearTimers, soundPref, reduced])
 
   if (!show || phase === "done") return null
 
