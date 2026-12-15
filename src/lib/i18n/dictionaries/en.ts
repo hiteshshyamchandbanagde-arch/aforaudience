@@ -605,6 +605,7 @@ const en = {
     slotDuration: "Slot #{n} · {duration} min",
     plusOneConfirmedAs: "✓ You're confirmed as {name}'s +1",
     plusOneAlreadySupporting: "You're already {name}'s +1",
+    plusOneAudienceOnlyLine: "The organiser wants audience members as +1s for this show, so artists can't be one.",
     plusOneFullySupported: "✓ Fully supported ({confirmed}/{required})",
     plusOneConfirming: "Confirming...",
     plusOneIllBeThere: "I'll be there for {name} ({confirmed}/{required})",
@@ -1559,6 +1560,8 @@ const en = {
       plusOnes: "Require a \"+1\" per artist",
       // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
       plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
+      plusOneAudienceOnly: "Artists can't be a +1 (audience only)",
+      plusOneAudienceOnlyHint: "Artists can still buy tickets.",
       paymentTerms: "Artist Payment Terms",
       paymentTermsHint: "Shown to Artists before they apply, so it's clear upfront - you can still negotiate a different amount with a specific artist when approving their application.",
       compFree: "Free / Exposure",
@@ -1621,6 +1624,7 @@ const en = {
       usePlatformDefault: "Use platform default",
       // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
       plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
+      plusOneAudienceOnlyHint: "Artists can still buy tickets. Turning this on later keeps existing +1s; it only applies to new ones.",
       paymentTermsHint: "Shown to Artists before they apply. You can still negotiate a different amount with a specific artist when approving their application.",
       changeVenueHint: "Changing the venue sends a new booking request.",
       saveChanges: "Save Changes",
