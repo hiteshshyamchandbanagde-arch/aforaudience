@@ -415,6 +415,22 @@ export default function ArtistDashboard() {
             </div>
           )}
 
+          {/* BUG-2612-005 - artists who went live before a genre was
+              required have none, so genre filters never show them. */}
+          {profile.genre.length === 0 && (
+            <div data-testid="artist-add-genre-nudge" style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-6)', border: '1px solid var(--afa-gold)' }}>
+              <p style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-1)' }}>
+                {a.addGenreTitle}
+              </p>
+              <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, lineHeight: 1.5, marginBottom: 'var(--afa-space-2)' }}>
+                {a.addGenreBody}
+              </p>
+              <Link href="/dashboard/artist/edit" style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-fill-solid)', textDecoration: 'none' }}>
+                {a.addGenreLink}
+              </Link>
+            </div>
+          )}
+
           {completionPercent < 100 && (
             <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-6)', border: '1px solid var(--afa-fill-tint)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-10px)', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>

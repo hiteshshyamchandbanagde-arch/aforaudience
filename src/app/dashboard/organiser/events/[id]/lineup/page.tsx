@@ -83,8 +83,15 @@ function SortableRow({
   const compAmount = item.compensationType === 'PAID' ? item.feeAmount : item.compensationType === 'BUY_IN' ? item.buyInAmount : null
 
   return (
+    // BUG-2612-007 - two groups: identity (handle, slot, name + time) and
+    // controls (Vouch, compensation, duration, Message). Side by side from
+    // 768px (unchanged desktop row); below that the controls drop to a
+    // second, wrapping line so the name keeps its width and the page never
+    // scrolls sideways (see .afa-lineup-row rules in the page's <style>).
     <div
       ref={setNodeRef}
+      className="afa-lineup-row"
+      data-afa-lineup-row={item.id}
       style={{
         ...style,
         display: 'flex',
@@ -96,6 +103,7 @@ function SortableRow({
         border: '1px solid var(--afa-tint-08)',
       }}
     >
+      <div className="afa-lineup-main">
       <Button
         variant="icon"
         {...attributes}
@@ -117,13 +125,16 @@ function SortableRow({
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <p data-afa-lineup-artist style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {item.artistName}
         </p>
         {item.startLabel && item.endLabel && (
-          <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)' }}>{item.startLabel} – {item.endLabel}</p>
+          <p data-afa-lineup-time style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', whiteSpace: 'nowrap' }}>{item.startLabel} – {item.endLabel}</p>
         )}
       </div>
+      </div>
+
+      <div className="afa-lineup-controls">
 
       <Button
         // bare-reason: compact star toggle sized to the lineup row (micro type, 5px padding) with a star glyph that changes with the state; toggle-pill is the larger filter pill. Its on-state reads --afa-selected* (GEN-2609-119 G3)
@@ -166,6 +177,7 @@ function SortableRow({
       </div>
 
       <MessageButton contextType="PERFORMANCE" contextId={item.id} label={l.message} />
+      </div>
     </div>
   )
 }
@@ -299,6 +311,19 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
     <>
       <SiteNav />
       <main style={{ minHeight: '100vh', background: 'var(--afa-surface-raised)', fontFamily: 'var(--font-sans)' }}>
+        {/* BUG-2612-007 - SortableRow layout. From 768px: one row, the
+            identity group takes the free width (unchanged desktop look).
+            Below 768px the controls wrap onto their own line so the artist
+            name keeps its width and nothing overflows sideways at 390px. */}
+        <style>{`
+          .afa-lineup-main { display: flex; align-items: center; gap: var(--afa-space-3); flex: 1 1 0; min-width: 0; }
+          .afa-lineup-controls { display: flex; align-items: center; gap: var(--afa-space-3); flex: 0 0 auto; }
+          @media (max-width: 767px) {
+            .afa-lineup-row { flex-wrap: wrap; }
+            .afa-lineup-main { flex-basis: 100%; }
+            .afa-lineup-controls { flex: 1 1 100%; flex-wrap: wrap; gap: var(--afa-space-2); min-width: 0; }
+          }
+        `}</style>
         <div style={{ maxWidth: '760px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6) 96px' }}>{/* token-ok(spacing-literal): 96px used under 10 times, no exact token (GEN-2609-107) */}
           <BackLink href={`/dashboard/organiser/events/${id}`} label={l.backToEvent} />
 
@@ -327,7 +352,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
                   value={broadcastDraft}
                   onChange={(e) => setBroadcastDraft(e.target.value.slice(0, 2000))}
                   placeholder={l.broadcastPlaceholder}
-                  style={{ flex: 1, padding: 'var(--afa-space-10px) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-border-resting)', fontSize: 'var(--afa-text-ui)', background: 'var(--afa-surface-raised)', color: 'var(--afa-text-primary)' }}
+                  style={{ flex: 1, minWidth: 0, padding: 'var(--afa-space-10px) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-border-resting)', fontSize: 'var(--afa-text-ui)', background: 'var(--afa-surface-raised)', color: 'var(--afa-text-primary)' }}
                 />
                 <Button
                   variant="primary"

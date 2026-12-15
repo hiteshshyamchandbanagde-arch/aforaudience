@@ -28,6 +28,10 @@ export default function NewLogoMark({ spot }: { spot?: string } = {}) {
   const on = useNewLogo()
   if (!on) return null
   const header = spot === "header"
+  // Welcome cards (BUG-2612-002): the mark stands alone on its own row above
+  // the heading, so it is a centred block with no negative block margins
+  // (those let it overhang into the heading below).
+  const standalone = spot === "welcome" || spot === "welcome-done"
   return (
     // eslint-disable-next-line @next/next/no-img-element -- temporary preview artwork, 96 px file, no optimisation needed
     <img
@@ -43,7 +47,9 @@ export default function NewLogoMark({ spot }: { spot?: string } = {}) {
       className={header ? "max-[401px]:-my-[0.15em]! max-[401px]:me-[var(--afa-space-1)]!" : undefined}
       width={96}
       height={96}
-      style={{ display: "inline-block", height: header ? "2.1em" : "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: header ? "-0.4em" : "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}
+      style={standalone
+        ? { display: "block", height: "1.6em", width: "auto", marginInline: "auto" }
+        : { display: "inline-block", height: header ? "2.1em" : "1.6em", width: "auto", verticalAlign: "-0.3em", marginBlock: header ? "-0.4em" : "-0.15em", marginInlineEnd: "var(--afa-space-2)" }}
     />
   )
 }

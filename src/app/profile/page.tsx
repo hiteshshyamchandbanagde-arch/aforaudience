@@ -1027,8 +1027,14 @@ function ProfileContent() {
               <>
                 <div style={{ marginBottom: 'var(--afa-space-3)' }}>
                   <GenrePicker value={genre} onChange={setGenre} size="lg" />
+                  {/* BUG-2612-005 - a genre is required (server 400s without one). */}
+                  {genre.length === 0 && (
+                    <p data-testid="artist-genre-required-hint" style={{ margin: 'var(--afa-space-2) 0 0', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
+                      {tr.profilePage.artistGenreRequiredHint}
+                    </p>
+                  )}
                 </div>
-                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyArtist} disabled={applying === 'artist'}>
+                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyArtist} disabled={applying === 'artist' || genre.length === 0}>
                   {applying === 'artist' ? tr.profilePage.settingUpEllipsis : tr.profilePage.becomeArtistBtn}
                 </Button>
               </>
