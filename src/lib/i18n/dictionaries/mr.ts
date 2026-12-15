@@ -570,6 +570,7 @@ const mr: Dictionary = {
     lineupNotConfirmed: "लाइनअप अजून कन्फर्म झालेला नाही — तारीख जवळ आली की पुन्हा बघा.",
     slotDuration: "स्लॉट #{n} · {duration} मिनिटे",
     plusOneConfirmedAs: "✓ तुम्ही {name} यांचे +1 म्हणून कन्फर्म आहात",
+    plusOneAlreadySupporting: "तुम्ही आधीच {name} यांचे +1 आहात",
     plusOneFullySupported: "✓ पूर्ण पाठिंबा ({confirmed}/{required})",
     plusOneConfirming: "कन्फर्म करत आहोत...",
     plusOneIllBeThere: "मी {name} साठी येणार ({confirmed}/{required})",
