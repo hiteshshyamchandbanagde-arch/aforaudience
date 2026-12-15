@@ -39,6 +39,7 @@ import {
   LOGO_INTRO_SOUND_WAIT_MS,
   NEW_LOGO_ASSETS,
   clearLogoIntroThemeColor,
+  setLogoIntroThemeColor,
   isNewLogoOn,
   logoIntroCloseAfterMs,
   logoIntroVersion,
@@ -103,6 +104,13 @@ const serverDecision = () => NO_INTRO
 function hideCover() {
   const cover = document.getElementById("afa-logo-cover")
   if (cover) cover.style.display = "none"
+}
+
+// The dark status bar: the cover's computed --afa-surface-inverse (the
+// cover script set it already; this covers a remount).
+function darkStatusBar() {
+  const cover = document.getElementById("afa-logo-cover")
+  if (cover) setLogoIntroThemeColor(document, getComputedStyle(cover).backgroundColor)
 }
 
 // Same look as Skip: 44 px minimum, cream outline on the dark stage.
@@ -337,6 +345,7 @@ export default function LogoIntro() {
     } catch {
       // private mode: the intro may play again, which is harmless
     }
+    if (!closing.current) darkStatusBar()
     hideCover()
     const prevOverflow = document.body.style.overflow
     const prevFocus = document.activeElement as HTMLElement | null

@@ -218,3 +218,21 @@ export const LOGO_INTRO_THEME_OFF_INLINE_JS =
 export function clearLogoIntroThemeColor(doc: Pick<Document, 'querySelectorAll'>): void {
   doc.querySelectorAll(`meta[${LOGO_INTRO_THEME_ATTR}]`).forEach((m) => m.remove())
 }
+
+/**
+ * Client side of LOGO_INTRO_THEME_ON_INLINE_JS (same rules): LogoIntro
+ * re-applies it on mount, so a remount (React's dev double effect) or a
+ * page where the cover script didn't run still gets the dark status bar.
+ * `colour` is a computed colour (the cover's background); empty or
+ * transparent leaves the status bar alone.
+ */
+export function setLogoIntroThemeColor(doc: Document, colour: string): void {
+  if (!colour || colour === 'transparent' || /^rgba\(.*,\s*0\)$/.test(colour)) return
+  const head = doc.head
+  if (!head || head.querySelector(`meta[${LOGO_INTRO_THEME_ATTR}]`)) return
+  const m = doc.createElement('meta')
+  m.setAttribute('name', 'theme-color')
+  m.setAttribute('content', colour)
+  m.setAttribute(LOGO_INTRO_THEME_ATTR, '1')
+  head.insertBefore(m, head.querySelector('meta[name="theme-color"]') || head.firstChild)
+}

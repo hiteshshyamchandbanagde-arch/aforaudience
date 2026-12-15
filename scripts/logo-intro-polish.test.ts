@@ -20,6 +20,7 @@ import {
   LOGO_INTRO_THEME_OFF_INLINE_JS,
   LOGO_INTRO_THEME_ON_INLINE_JS,
   clearLogoIntroThemeColor,
+  setLogoIntroThemeColor,
 } from '../src/lib/new-logo-preview'
 
 let passed = 0
@@ -172,12 +173,26 @@ test('4. no colour from the token (transparent) leaves the status bar alone', ()
   }
 })
 
+test('4. the client setter (LogoIntro remount) follows the same rules as the cover script', () => {
+  for (const metas of [[ORANGE], [ORANGE, '#123456'], []]) {
+    for (const bg of [DARK, '', 'transparent', 'rgba(0, 0, 0, 0)']) {
+      const a = makeDom(metas)
+      const b = makeDom(metas)
+      on(a, bg)
+      setLogoIntroThemeColor(b.document as unknown as Document, bg)
+      setLogoIntroThemeColor(b.document as unknown as Document, bg)
+      assert.deepEqual(b.head.children.map((c) => c.attrs), a.head.children.map((c) => c.attrs), `${metas.length} metas, ${JSON.stringify(bg)}`)
+    }
+  }
+})
+
 test('4. wiring: cover script sets it and its 5 s fallback restores it; LogoIntro clears it on fade, unmount and "no intro"', () => {
   const layout = readFileSync('src/app/layout.tsx', 'utf8')
   assert.match(layout, /c\.style\.display='block';\$\{LOGO_INTRO_THEME_ON_INLINE_JS\}\(c\);/)
   assert.match(layout, /setTimeout\(function\(\)\{if\(c\.style\.display!=='none'\)\{c\.style\.display='none';\$\{LOGO_INTRO_THEME_OFF_INLINE_JS\}\(\)\}\},5000\)/)
   const intro = readFileSync('src/components/brand/LogoIntro.tsx', 'utf8')
   assert.equal(intro.split('clearLogoIntroThemeColor(document)').length - 1, 3, 'close(), "no intro", unmount')
+  assert.match(intro, /if \(!closing\.current\) darkStatusBar\(\)/)
   assert.match(intro, /closing\.current = true\s*\/\/[^\n]*\n\s*clearLogoIntroThemeColor\(document\)\s*setPhase\("out"\)/)
   // No hex in the helpers: the colour is the cover's computed token.
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(LOGO_INTRO_THEME_ON_INLINE_JS))
