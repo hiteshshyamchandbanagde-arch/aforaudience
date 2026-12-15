@@ -187,3 +187,34 @@ export const LOGO_INTRO_SOUND_MAX_DRIFT_MS = 80
 export function parseLogoIntroSound(stored: string | null | undefined): 'on' | 'off' {
   return stored === 'on' ? 'on' : 'off'
 }
+
+// Dark status bar during the intro (GEN-2612-003, Hitesh 15 Dec 2026).
+// The pre-hydration cover script inserts its OWN <meta name="theme-color">
+// first in <head> (the browser uses the first one), with the cover's
+// computed background, i.e. --afa-surface-inverse resolved at runtime (no
+// hex here). Next's own theme-color meta(s) are never touched, so the
+// resting colour, hydration and Next re-rendering its meta are unaffected,
+// and taking ours out is all it needs to go back to the previous value,
+// whatever that is. Taken out when the overlay starts to fade, on unmount,
+// when LogoIntro decides "no intro", and by the cover's 5 s fallback when
+// the intro never took over.
+export const LOGO_INTRO_THEME_ATTR = 'data-afa-intro-theme'
+
+/** Browser JS function expression: (coverElement) => inserts the dark meta. */
+export const LOGO_INTRO_THEME_ON_INLINE_JS =
+  "(function(c){var v=getComputedStyle(c).backgroundColor;if(!v||v==='transparent'||/^rgba\\(.*,\\s*0\\)$/.test(v))return;var h=document.head;if(!h||h.querySelector('meta[" +
+  LOGO_INTRO_THEME_ATTR +
+  "]'))return;var m=document.createElement('meta');m.setAttribute('name','theme-color');m.setAttribute('content',v);m.setAttribute('" +
+  LOGO_INTRO_THEME_ATTR +
+  "','1');h.insertBefore(m,h.querySelector('meta[name=\"theme-color\"]')||h.firstChild)})"
+
+/** Browser JS function expression: () => removes the intro's dark meta. */
+export const LOGO_INTRO_THEME_OFF_INLINE_JS =
+  "(function(){var l=document.querySelectorAll('meta[" +
+  LOGO_INTRO_THEME_ATTR +
+  "]');for(var i=0;i<l.length;i++)l[i].parentNode.removeChild(l[i])})"
+
+/** Client side of LOGO_INTRO_THEME_OFF_INLINE_JS: back to the previous theme colour. */
+export function clearLogoIntroThemeColor(doc: Pick<Document, 'querySelectorAll'>): void {
+  doc.querySelectorAll(`meta[${LOGO_INTRO_THEME_ATTR}]`).forEach((m) => m.remove())
+}

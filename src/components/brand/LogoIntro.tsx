@@ -21,6 +21,9 @@
 // MP3 at mount and starts it with the animation. Natural close fades it
 // out with the overlay; Skip, Esc, a tap, mute, pagehide, a hidden tab or
 // unmount stop it at once. Reduced motion: no sound.
+// Status bar (GEN-2612-003): dark (--afa-surface-inverse) while the intro
+// shows, set by the pre-hydration cover script; back to its previous value
+// when the overlay starts to fade, on unmount and on "no intro".
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Button from "@/components/ui/Button"
@@ -35,6 +38,7 @@ import {
   LOGO_INTRO_SOUND_SRC,
   LOGO_INTRO_SOUND_WAIT_MS,
   NEW_LOGO_ASSETS,
+  clearLogoIntroThemeColor,
   isNewLogoOn,
   logoIntroCloseAfterMs,
   logoIntroVersion,
@@ -146,6 +150,8 @@ export default function LogoIntro() {
   const close = useCallback(() => {
     if (closing.current) return
     closing.current = true
+    // The status bar goes back to its previous colour as the fade starts.
+    clearLogoIntroThemeColor(document)
     setPhase("out")
     window.setTimeout(() => setPhase("done"), FADE_MS)
   }, [])
@@ -315,9 +321,13 @@ export default function LogoIntro() {
     restore.current?.()
   }, [phase, stopSound])
 
-  // Decided "no intro": take down the pre-hydration cover at once.
+  // Decided "no intro": take down the pre-hydration cover and its dark
+  // status bar at once.
   useEffect(() => {
-    if (!show) hideCover()
+    if (!show) {
+      hideCover()
+      clearLogoIntroThemeColor(document)
+    }
   }, [show])
 
   useEffect(() => {
@@ -392,6 +402,7 @@ export default function LogoIntro() {
       audio.current = null
       started.current = false
       pendingReplay.current = false
+      clearLogoIntroThemeColor(document)
       restore.current?.()
     }
     // The intro runs once per mount; the callbacks and decision are stable for it.
