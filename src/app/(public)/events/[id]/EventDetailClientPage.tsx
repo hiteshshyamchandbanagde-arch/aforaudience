@@ -149,6 +149,8 @@ type PlusOneRowStatus = {
   fulfilled: boolean
   supportingArtist?: { performanceId: string; name: string | null } | null
   isOwnPerformance?: boolean
+  // BUG-2612-017 rule 2: the signed-in user is on this event's lineup.
+  isPerforming?: boolean
 }
 
 export default function EventDetailPage({ event, canReview, bookingSoon = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null }) {
@@ -534,6 +536,11 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                           ) : plusOneStatus[p.id].supportingArtist && plusOneStatus[p.id].supportingArtist!.performanceId !== p.id ? (
                             <span data-testid="plus-one-already-supporting" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
                               {tr.eventDetailPage.plusOneAlreadySupporting.replace("{name}", supportingName(plusOneStatus[p.id].supportingArtist!))}
+                            </span>
+                          ) : plusOneStatus[p.id].isPerforming && !plusOneStatus[p.id].fulfilled ? (
+                            // Rule 2: a performer on this lineup gets no button on any row, just the count.
+                            <span data-testid="plus-one-count" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
+                              +1 · {plusOneStatus[p.id].confirmedCount}/{plusOneStatus[p.id].required}
                             </span>
                           ) : plusOneStatus[p.id].fulfilled ? (
                             <span style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
