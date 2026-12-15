@@ -11,7 +11,8 @@ import { useRuleViewport } from "./helpers/viewports";
  * supporters. Signed in as Hrithik:
  *   - no "I'll be there" button on any row, the +1 count shows instead;
  *   - a direct POST for Shahrukh's slot is refused with 409 and the rule's
- *     message, and creates no booking and no PlusOne.
+ *     message, and creates no booking and no PlusOne;
+ *   - once Hrithik's slot is cancelled, Shahrukh's button is back.
  *
  * Regression shape: on origin/qa Shahrukh's row shows the button and the
  * POST returns 200 with a new comp booking and PlusOne.
@@ -74,6 +75,11 @@ test("[BUG-2612-017] a performer on the lineup sees no +1 button, a direct POST 
     expect(res.status()).toBe(409);
     expect((await res.json()).error).toBe("You're performing in this show, so you can't be a +1.");
     expect(await counts(eventId)).toEqual({ bookings: 0, plusOnes: 0 });
+
+    // A cancelled slot is no longer "on the lineup": Shahrukh's button comes back.
+    await withQaDb((db) => db.query(`UPDATE "Performance" SET "cancelledAt" = now() WHERE id = $1`, [perfA]));
+    await page.reload();
+    await expect(rowB.getByRole("button", { name: /I.ll be there for/ })).toBeVisible({ timeout: 20_000 });
   } finally {
     await cleanup(eventId);
   }
