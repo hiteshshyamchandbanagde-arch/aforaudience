@@ -28,6 +28,13 @@ import { PERSONA_CITIES } from "./helpers/persona-cities";
  * global-setup (helpers/upcoming-fixtures.ts); nothing is written to the
  * database. Signing out drops the city cookie, so Atul's city is put back
  * afterwards (T6). HUMAN: a real phone in airplane mode; the QR scans.
+ *
+ * The spec owns its data: /api/bookings/my is cut down to the bookings the
+ * card baseline was made with (BASELINE_BOOKINGS). A +1 ticket made by hand
+ * on 15 Dec (a show on 29 Dec) sat before Mixed Bag offline,
+ * moved the card to another sub-pixel offset and turned its text
+ * anti-aliasing red (~1,650-1,740 px at both sizes). Filtering only that one
+ * booking out made the unchanged baselines pass again.
  */
 
 const BOOKING_ID = "qa-demo-booking-full-atul-4";
@@ -37,6 +44,25 @@ const ACCOUNT_MENU = 'button[aria-haspopup="menu"]:not([data-nextjs-dev-tools-bu
 const ATUL_CITY = PERSONA_CITIES.find((p) => p.persona === "atul")!;
 
 test.use({ storageState: authFile("atul") });
+
+/**
+ * Atul's bookings the offline view showed when the card baseline was made:
+ * his upcoming confirmed tickets, Jaipur Mic Gala 100 then Mixed Bag. Any
+ * other booking (made by hand or by another spec) is dropped from the
+ * response; the kept ones, the status and headers pass through untouched.
+ * The service worker leaves /api to the network (public/sw.js), so the
+ * page's own fetch is what a context route sees, in every page of the test.
+ */
+const BASELINE_BOOKINGS = new Set(["cmuqxnjnh000004jzbtnmcc8t", BOOKING_ID]);
+
+test.beforeEach(async ({ context }) => {
+  await context.route(/\/api\/bookings\/my\/?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    if (!res.ok()) return route.fulfill({ response: res });
+    const bookings = (await res.json()) as { id: string }[];
+    await route.fulfill({ response: res, json: bookings.filter((b) => BASELINE_BOOKINGS.has(b.id)) });
+  });
+});
 
 test.afterEach(async ({ context, playwright, baseURL }) => {
   await context.setOffline(false);
@@ -149,6 +175,9 @@ test("[BUG-2610-001] reached by the Tickets tab, offline My Tickets reopens with
   const first = await context.newPage();
   await useRuleViewport(first, isMobile);
   await openTicketsByTab(first, isMobile);
+  // The filter reached the page: only the baseline's bookings were saved.
+  const saved = await first.evaluate((k) => JSON.parse(localStorage.getItem(k)!) as { tickets: { id: string }[] }, SNAPSHOT_KEY);
+  expect(saved.tickets.map((t) => t.id).filter((id) => !BASELINE_BOOKINGS.has(id)), "no booking outside the baseline's").toEqual([]);
 
   // Airplane mode, the tab closed, My Tickets opened again.
   await context.setOffline(true);
