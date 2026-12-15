@@ -570,6 +570,7 @@ const bn: Dictionary = {
     lineupNotConfirmed: "লাইনআপ এখনও নিশ্চিত হয়নি — তারিখ কাছাকাছি এলে আবার দেখুন।",
     slotDuration: "স্লট #{n} · {duration} মিনিট",
     plusOneConfirmedAs: "✓ আপনি {name} এর +1 হিসেবে নিশ্চিত হয়েছেন",
+    plusOneAlreadySupporting: "আপনি ইতিমধ্যে {name} এর +1",
     plusOneFullySupported: "✓ সম্পূর্ণভাবে সমর্থিত ({confirmed}/{required})",
     plusOneConfirming: "নিশ্চিত করা হচ্ছে...",
     plusOneIllBeThere: "আমি {name} এর জন্য সেখানে থাকব ({confirmed}/{required})",
