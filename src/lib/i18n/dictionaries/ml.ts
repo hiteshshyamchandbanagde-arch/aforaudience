@@ -570,6 +570,7 @@ const ml: Dictionary = {
     lineupNotConfirmed: "ലൈനപ്പ് ഇതുവരെ സ്ഥിരീകരിച്ചിട്ടില്ല — തീയതി അടുക്കുമ്പോൾ വീണ്ടും പരിശോധിക്കുക.",
     slotDuration: "സ്ലോട്ട് #{n} · {duration} മിനിറ്റ്",
     plusOneConfirmedAs: "✓ നിങ്ങൾ {name} ന്റെ +1 ആയി സ്ഥിരീകരിച്ചു",
+    plusOneAlreadySupporting: "നിങ്ങൾ ഇതിനകം {name} ന്റെ +1 ആണ്",
     plusOneFullySupported: "✓ പൂർണ്ണമായി പിന്തുണച്ചു ({confirmed}/{required})",
     plusOneConfirming: "സ്ഥിരീകരിക്കുന്നു...",
     plusOneIllBeThere: "ഞാൻ {name} ക്കായി അവിടെ ഉണ്ടാകും ({confirmed}/{required})",
