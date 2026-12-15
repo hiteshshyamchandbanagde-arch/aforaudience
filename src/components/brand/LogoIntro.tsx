@@ -181,7 +181,10 @@ export default function LogoIntro() {
     (gesture: boolean) => {
       const a = getAudio()
       window.clearTimeout(audioTimer.current)
-      const fail = () => {
+      // AbortError only means our own pause() interrupted a pending play
+      // (a quick mute/unmute): not a block, so the button keeps its state.
+      const fail = (e: unknown) => {
+        if ((e as { name?: string } | null)?.name === "AbortError") return
         if (audio.current === a) setSoundOn(false)
       }
       const at = performance.now() - animStart.current - logoIntroSoundOffsetMs()
