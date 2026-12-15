@@ -93,7 +93,7 @@ test("[GEN-2612-002] My Journey: switch ON, write 2 chapters, publish, see them 
 
       const roots = editor.locator('[data-afa-journey-chapter="roots"]');
       await roots.locator("textarea").fill(ROOTS);
-      await expect(roots.locator("[data-afa-journey-count]")).toHaveText("60 / 800");
+      await expect(roots.locator("[data-afa-journey-count]")).toHaveText("60 / 800 words"); // BUG-2612-016: counter copy now ends in "words"
       const spark = editor.locator('[data-afa-journey-chapter="spark"]');
       await spark.locator("textarea").fill(SPARK);
 
