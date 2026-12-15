@@ -100,4 +100,31 @@ test('rule 2: confirmPlusOne computes performing inside the lock from live slots
   assert.match(tx, /isPerformingIn\(tx, userId, eventId\)/)
 })
 
+// Rule 3 (Hitesh, 15 Dec 2026): organiser's "audience only" switch.
+test('rule 3: switch ON + user has an Artist profile -> refused with the organiser message', () => {
+  const c = plusOneConflict(USER, perfB, [], now, { audienceOnly: true, hasArtistProfile: true })
+  assert.deepEqual(c, { code: 'AUDIENCE_ONLY' })
+  assert.equal(plusOneConflictMessage(c!), "The organiser wants audience members as +1s for this show, so artists can't be one.")
+})
+
+test('rule 3: switch ON + audience user (no Artist row) -> allowed', () => {
+  assert.equal(plusOneConflict(USER, perfB, [], now, { audienceOnly: true, hasArtistProfile: false }), null)
+})
+
+test('rule 3: switch OFF + artist not on the lineup -> allowed', () => {
+  assert.equal(plusOneConflict(USER, perfB, [], now, { audienceOnly: false, hasArtistProfile: true, performing: false }), null)
+})
+
+test('rule 3: switch OFF + performer -> still refused by rule 2', () => {
+  assert.deepEqual(plusOneConflict(USER, perfB, [], now, { audienceOnly: false, hasArtistProfile: true, performing: true }), { code: 'PERFORMING' })
+})
+
+test('rule 3: confirmPlusOne reads the switch and the Artist row inside the lock', () => {
+  const src = readFileSync(new URL('../src/lib/plus-one.ts', import.meta.url), 'utf8')
+  const tx = src.slice(src.indexOf('pg_advisory_xact_lock'), src.indexOf('tx.plusOne.create('))
+  assert.match(tx, /tx\.event\.findUnique\(\{ where: \{ id: eventId \}, select: \{ plusOneAudienceOnly: true \} \}\)/)
+  assert.match(tx, /hasArtistProfile\(tx, userId\)/)
+  assert.match(src, /artist\.count\(\{ where: \{ userId \} \}\)/)
+})
+
 console.log(`\n${passed} passed`)
