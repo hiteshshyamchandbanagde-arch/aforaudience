@@ -7,6 +7,7 @@ import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
 import { bookingSoonState } from '@/lib/launch-waves-ui'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
+import { getGaAvailable } from '@/lib/event-occupancy'
 
 // GEN-2608-027 - same eventStartInstant convention used in
 // bookings/[id]/route.ts, performances/[id]/cancel/route.ts, and
@@ -118,6 +119,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     ])
     displayTotalSeats = seatTotal
     displayAvailableSeats = Math.max(0, seatTotal - heldCount)
+  } else {
+    // BUG-2612-009 - GA: live count from bookings (+1s included), not the
+    // never-decremented Event.availableSeats column.
+    displayAvailableSeats = await getGaAvailable({ id, totalSeats: event.totalSeats })
   }
   // Hype Score - per-performance, live-computed from the same reviews
   // already fetched above (no extra query). Null when not yet eligible;

@@ -3,6 +3,7 @@ import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { OCCUPANCY_BOOKING_SELECT, seatsHeldBySection, toOccupancyBooking } from '@/lib/event-occupancy'
 import {
   createRazorpayOrder,
   razorpayCredentialsPresent,
@@ -308,15 +309,12 @@ export async function POST(req: Request) {
             },
           ],
         },
-        select: { seats: true },
+        select: OCCUPANCY_BOOKING_SELECT,
       })
-      const bookedSoFar: Record<string, number> = {}
-      for (const b of existingBookings) {
-        const s = b.seats as Record<string, number>
-        for (const [section, qty] of Object.entries(s || {})) {
-          bookedSoFar[section] = (bookedSoFar[section] || 0) + Number(qty)
-        }
-      }
+      // BUG-2612-009 - a +1 comp booking (seats {}) takes a real place at
+      // the door: seatsHeldBySection counts it as 1 General, so +1 guests
+      // can no longer be oversold.
+      const bookedSoFar = seatsHeldBySection(existingBookings.map(toOccupancyBooking), now)
 
       let subtotalAmount = 0
 
