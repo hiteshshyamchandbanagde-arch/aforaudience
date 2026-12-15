@@ -145,6 +145,7 @@ test.describe("logo intro polish (GEN-2612-003)", () => {
       if (full.data[i] > 80) gilded++;
     }
     const px = full.width * full.height;
+    console.log(`gold lower band: ${differ} of ${gilded} gold pixels differ from the full artwork (${((differ / gilded) * 100).toFixed(2)} %)`);
     expect(
       gilded / px,
       "the unmasked gold shows in the lower band (sanity)",
@@ -170,7 +171,8 @@ test.describe("logo intro polish (GEN-2612-003)", () => {
       await page.route("**/brand/v2/*.webp", () => {
         /* never answered: preload keeps waiting */
       });
-      await page.goto("/events?intro=force");
+      // The stubbed artwork never loads, so the load event never comes.
+    await page.goto("/events?intro=force", { waitUntil: "domcontentloaded" });
       const intro = page.locator(INTRO);
       const stage = intro.locator("[data-logo-version]");
       await expect(stage).toBeVisible();
