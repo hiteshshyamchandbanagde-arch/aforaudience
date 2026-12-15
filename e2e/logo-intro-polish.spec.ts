@@ -223,6 +223,36 @@ test.describe("logo intro polish (GEN-2612-003)", () => {
     });
   });
 
+  test("sound replay: the new stage starts from black too", async ({ page }) => {
+    // play() is stubbed to start at once (no real audio needed): the replay starts on "playing".
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = function () {
+        setTimeout(() => this.dispatchEvent(new Event("playing")), 0);
+        return Promise.resolve();
+      };
+      HTMLMediaElement.prototype.pause = function () {};
+    });
+    await page.goto("/events?intro=force");
+    const intro = page.locator(INTRO);
+    const haze = intro.locator('[data-testid="logo-intro-haze"]');
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    const first = await haze.elementHandle();
+    await page.locator('[data-testid="logo-intro-sound"]').click();
+    // The stage remounts: a new haze element whose fade-in starts at 0.
+    await expect.poll(async () => (await haze.elementHandle())?.evaluate((el, old) => el !== old, first)).toBe(true);
+    await expect(intro.locator("[data-logo-version]")).toHaveClass(/play/);
+    const at = (ms: number) =>
+      haze.evaluate((el, t) => {
+        el.getAnimations().forEach((a) => {
+          a.pause();
+          a.currentTime = t;
+        });
+        return Number(getComputedStyle(el).opacity);
+      }, ms);
+    expect(await at(0), "replay haze at 0 ms").toBeLessThan(0.05);
+    expect(await at(350), "replay haze at 350 ms").toBeGreaterThan(0.95);
+  });
+
   test("status bar: dark while the intro shows, back to its value after the natural close", async ({
     page,
   }) => {
