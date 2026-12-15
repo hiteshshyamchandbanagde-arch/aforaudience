@@ -151,6 +151,9 @@ type PlusOneRowStatus = {
   isOwnPerformance?: boolean
   // BUG-2612-017 rule 2: the signed-in user is on this event's lineup.
   isPerforming?: boolean
+  // BUG-2612-017 rule 3: organiser's audience-only switch is on and the
+  // signed-in user has an artist profile.
+  audienceOnlyBlocked?: boolean
 }
 
 export default function EventDetailPage({ event, canReview, bookingSoon = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null }) {
@@ -508,6 +511,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
             <p style={{ marginTop: "var(--afa-space-4)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-muted)" }}>{tr.eventDetailPage.lineupNotConfirmed}</p>
           ) : (
             <div style={{ marginTop: "var(--afa-space-4)", borderTop: "1px solid var(--afa-tint-10)" }}>
+              {/* Rule 3: one quiet line for the whole lineup, not one per row. */}
+              {event.plusOnesRequired > 0 && Object.values(plusOneStatus).some((st) => st.audienceOnlyBlocked && !st.isPerforming) && (
+                <p data-testid="plus-one-audience-only-line" style={{ marginTop: "var(--afa-space-3)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
+                  {tr.eventDetailPage.plusOneAudienceOnlyLine}
+                </p>
+              )}
               {event.lineup.map((p) => {
                 const performerName = p.artist.user.displayName || p.artist.user.name
                 return (
@@ -537,8 +546,9 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                             <span data-testid="plus-one-already-supporting" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
                               {tr.eventDetailPage.plusOneAlreadySupporting.replace("{name}", supportingName(plusOneStatus[p.id].supportingArtist!))}
                             </span>
-                          ) : plusOneStatus[p.id].isPerforming && !plusOneStatus[p.id].fulfilled ? (
-                            // Rule 2: a performer on this lineup gets no button on any row, just the count.
+                          ) : (plusOneStatus[p.id].isPerforming || plusOneStatus[p.id].audienceOnlyBlocked) && !plusOneStatus[p.id].fulfilled ? (
+                            // Rule 2/3: a performer on this lineup (or any artist when the organiser
+                            // asked for audience-only +1s) gets no button on any row, just the count.
                             <span data-testid="plus-one-count" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
                               +1 · {plusOneStatus[p.id].confirmedCount}/{plusOneStatus[p.id].required}
                             </span>
