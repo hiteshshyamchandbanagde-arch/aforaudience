@@ -191,7 +191,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                     </Button>
                   )}
                   {canCancelConfirmed && (
-                    <Button variant="outline" type="button" data-afa-cancel-confirmed-btn disabled={busy === p.id} onClick={() => cancelConfirmed(p)}>
+                    <Button variant="outline-neutral" type="button" data-afa-cancel-confirmed-btn disabled={busy === p.id} onClick={() => cancelConfirmed(p)}>
                       {s.cancel}
                     </Button>
                   )}
@@ -221,7 +221,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                         {p.payeeBlock.upiId}
                       </code>
                       {iPay && (
-                        <Button variant="outline" type="button" onClick={() => copy(p.id, p.payeeBlock.upiId as string)}>
+                        <Button variant="outline-neutral" type="button" onClick={() => copy(p.id, p.payeeBlock.upiId as string)}>
                           {copied === p.id ? v.copied : v.copy}
                         </Button>
                       )}
@@ -275,7 +275,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                       </Button>
                     </>
                   )}
-                  <Button variant="outline" type="button" disabled={busy === p.id} onClick={() => act(p.id, 'cancel')}>
+                  <Button variant="outline-neutral" type="button" disabled={busy === p.id} onClick={() => act(p.id, 'cancel')}>
                     {iPay ? s.cancel : s.decline}
                   </Button>
                 </div>

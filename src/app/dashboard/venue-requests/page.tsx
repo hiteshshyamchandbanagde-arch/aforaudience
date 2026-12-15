@@ -248,7 +248,7 @@ export default function VenueRequestsPage() {
                           </Button>
                         )}
                         <Button
-                          variant="outline"
+                          variant="outline-neutral"
                           onClick={() => act(r.id, 'counter')}
                           disabled={actingOn === r.id || roundsUsed >= 6}
                           style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === r.id || roundsUsed >= 6 ? 0.5 : 1 }}
@@ -266,7 +266,7 @@ export default function VenueRequestsPage() {
                           {v.decline}
                         </SharedButton>
                         {cashOnlyFor === r.id && (
-                          <Button variant="outline" data-afa-accept-cash-only onClick={() => act(r.id, 'accept', true)} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}>
+                          <Button variant="outline-neutral" data-afa-accept-cash-only onClick={() => act(r.id, 'accept', true)} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}>
                             {tr.venueDirectPay.acceptCashOnly}
                           </Button>
                         )}

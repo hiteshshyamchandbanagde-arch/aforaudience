@@ -96,7 +96,7 @@ export default function DirectPayUpiSetting({ role }: { role: 'ARTIST' | 'ORGANI
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadQr} disabled={busy} style={{ display: 'none' }} />
         </label>
         {upiQrUrl && (
-          <Button variant="outline" type="button" onClick={() => setUpiQrUrl('')}>
+          <Button variant="outline-neutral" type="button" onClick={() => setUpiQrUrl('')}>
             {v.upiQrRemove}
           </Button>
         )}

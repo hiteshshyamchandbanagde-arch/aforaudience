@@ -160,7 +160,7 @@ export default function JourneyChaptersEditor({ initial }: { initial: JourneyEdi
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
-        <Button variant="outline" size="md" fullWidth={false} onClick={() => send('draft')} disabled={busy !== null || overLimit} data-afa-journey-save>
+        <Button variant="outline-neutral" size="md" fullWidth={false} onClick={() => send('draft')} disabled={busy !== null || overLimit} data-afa-journey-save>
           {busy === 'draft' ? c.saving : c.saveDraft}
         </Button>
         <Button variant="solid" size="md" fullWidth={false} onClick={() => send('publish')} disabled={busy !== null || !publishable || !agree} data-afa-journey-publish>

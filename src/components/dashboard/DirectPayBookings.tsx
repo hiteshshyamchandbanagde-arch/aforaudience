@@ -207,7 +207,7 @@ export default function DirectPayBookings({
                     </Button>
                   )}
                   {canCancelConfirmed && (
-                    <Button variant="outline" type="button" data-afa-cancel-confirmed-btn disabled={busy === b.id} onClick={() => cancelConfirmed(b)}>
+                    <Button variant="outline-neutral" type="button" data-afa-cancel-confirmed-btn disabled={busy === b.id} onClick={() => cancelConfirmed(b)}>
                       {s.cancel}
                     </Button>
                   )}
@@ -236,7 +236,7 @@ export default function DirectPayBookings({
                       <code data-afa-payee-upi style={{ fontFamily: 'var(--font-mono)', color: 'var(--afa-text-primary)', wordBreak: 'break-all' }}>
                         {b.payee.upiId}
                       </code>
-                      <Button variant="outline" type="button" onClick={() => copy(b.id, b.payee.upiId as string)}>
+                      <Button variant="outline-neutral" type="button" onClick={() => copy(b.id, b.payee.upiId as string)}>
                         {copied === b.id ? s.copied : s.copy}
                       </Button>
                     </div>
@@ -289,7 +289,7 @@ export default function DirectPayBookings({
                       </Button>
                     </>
                   )}
-                  <Button variant="outline" type="button" disabled={busy === b.id} onClick={() => act(b.id, 'cancel')}>
+                  <Button variant="outline-neutral" type="button" disabled={busy === b.id} onClick={() => act(b.id, 'cancel')}>
                     {s.cancel}
                   </Button>
                 </div>
