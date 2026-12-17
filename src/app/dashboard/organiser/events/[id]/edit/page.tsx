@@ -73,6 +73,7 @@ interface EventDetail {
   vibe?: string | null
   surpriseAct: boolean
   plusOnesRequired: number
+  plusOneAudienceOnly?: boolean
   termsChecklist?: string[]
   specialNotes?: string | null
   ageLimit?: string | null
@@ -221,11 +222,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const [celebrityVoteWeight, setCelebrityVoteWeight] = useState('')
   const [voteWeightSaving, setVoteWeightSaving] = useState(false)
   const [plusOnesRequired, setPlusOnesRequired] = useState('0')
+  // BUG-2612-017 rule 3 - organiser's "audience only" +1 switch.
+  const [plusOneAudienceOnly, setPlusOneAudienceOnly] = useState(false)
+  // 30 Nov 2026 - a +1 is a supporter's reservation, so it can't happen while W3 (tickets) is closed.
+  const ticketsOpenForPlusOnes = useLaunchWaves().W3
   const [defaultCompensationType, setDefaultCompensationType] = useState<'FREE' | 'PAID' | 'BUY_IN'>('FREE')
   // S1b-b2 - launch wave W4 (paid B2B) closed: attaching a venue with an
   // amount > 0 is blocked, and PAID / BUY_IN can't be newly picked (an
   // event already saved that way keeps its value). Admin bypasses.
-  const w4Open = useLaunchWaves().W4
+  const directOpen = useLaunchWaves().W2 // paid direct bookings follow W2 (W4 retired 30 Nov)
   const [defaultFeeAmount, setDefaultFeeAmount] = useState('')
   const [defaultBuyInAmount, setDefaultBuyInAmount] = useState('')
   const [venueId, setVenueId] = useState('')
@@ -248,7 +253,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   // owner's mere starting suggestion.
   const [existingTierPrices, setExistingTierPrices] = useState<Record<string, string>>({})
   const originalVenueId = event?.venue?.id || ''
-  const venueAmountW4Blocked = !!venueId && venueId !== originalVenueId && venueAmountBlocked(bookingAmount, w4Open)
+  const venueAmountBlockedByWave = !!venueId && venueId !== originalVenueId && venueAmountBlocked(bookingAmount, directOpen)
 
   const selectedVenue = venues.find((v) => v.id === venueId)
   // Level-aware (28 Jul): grouped by (level, zoneName) so a same-named
@@ -382,6 +387,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         setCompetitionPrizeSecond(data.competitionPrizeSecond || '')
         setCompetitionPrizeThird(data.competitionPrizeThird || '')
         setPlusOnesRequired(String(data.plusOnesRequired ?? 0))
+        setPlusOneAudienceOnly(data.plusOneAudienceOnly === true)
         setDefaultCompensationType(data.defaultCompensationType || 'FREE')
         setDefaultFeeAmount(data.defaultFeeAmount != null ? String(data.defaultFeeAmount) : '')
         setDefaultBuyInAmount(data.defaultBuyInAmount != null ? String(data.defaultBuyInAmount) : '')
@@ -436,7 +442,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       showToast(f.offerBeforePublish, 'error')
       return
     }
-    if (venueAmountW4Blocked) {
+    if (venueAmountBlockedByWave) {
       showToast(tr.launchWaves.paidVenueSoonNote, 'error')
       return
     }
@@ -499,6 +505,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           ticketTiers,
           surpriseAct,
           plusOnesRequired: plusOnesRequired ? Number(plusOnesRequired) : 0,
+          // No +1s required -> the switch is hidden and has no effect.
+          plusOneAudienceOnly: Number(plusOnesRequired) > 0 ? plusOneAudienceOnly : false,
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? defaultFeeAmount : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? defaultBuyInAmount : null,
@@ -940,7 +948,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         disabled={celebrityInviting}
                       />
                       {celebritySearchResults.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
+                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
                           {celebritySearchResults.map((u) => (
                             <Button
                               key={u.id}
@@ -997,7 +1005,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                         disabled={panelistInviting}
                       />
                       {panelistSearchResults.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
+                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-shadow)', borderRadius: 'var(--afa-radius-md)', marginTop: 'var(--afa-space-1)', zIndex: 10, maxHeight: '200px', overflowY: 'auto' }}>
                           {panelistSearchResults.map((u) => (
                             <Button
                               key={u.id}
@@ -1142,10 +1150,24 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
               <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                 <label style={labelStyle}>{f.plusOnes} <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.optionalParen}</span></label>
-                <input type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" style={{ ...inputStyle, maxWidth: '120px' }} />
+                <input data-afa-plus-ones-required type="number" value={plusOnesRequired} onChange={handlePlusOnesRequiredChange} min="0" max="20" style={{ ...inputStyle, maxWidth: '120px' }} />
                 <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>
                   {ed.plusOnesHint}
                 </p>
+                {!ticketsOpenForPlusOnes && (
+                  <div data-afa-plus-ones-tickets-soon style={{ marginTop: 'var(--afa-space-1)' }}>
+                    <WaveSoonNote wave="W3" compact>{tr.launchWaves.ticketsSoon}</WaveSoonNote>
+                  </div>
+                )}
+                {Number(plusOnesRequired) > 0 && (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', marginTop: 'var(--afa-space-10px)', fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
+                      <input type="checkbox" data-afa-plus-one-audience-only checked={plusOneAudienceOnly} onChange={(e) => setPlusOneAudienceOnly(e.target.checked)} />
+                      {f.plusOneAudienceOnly}
+                    </label>
+                    <p style={{ fontSize: 'var(--afa-text-micro)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-1)' }}>{ed.plusOneAudienceOnlyHint}</p>
+                  </>
+                )}
               </div>
 
               <PaymentModePicker value={paymentMode} onChange={setPaymentMode} paidEnabled={paidBookingsEnabled === true} />
@@ -1178,9 +1200,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     fullWidth={false}
                     selected={defaultCompensationType === opt.value}
                     type="button"
-                    disabled={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value}
-                    aria-disabled={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value || undefined}
-                    style={paymentTypeBlocked(opt.value, w4Open) && defaultCompensationType !== opt.value ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
+                    disabled={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value}
+                    aria-disabled={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value || undefined}
+                    style={paymentTypeBlocked(opt.value, directOpen) && defaultCompensationType !== opt.value ? WAVE_BLOCKED_CONTROL_STYLE : undefined}
                     data-afa-comp-option={opt.value}
                     onClick={() => setDefaultCompensationType(opt.value)}
                   >
@@ -1188,9 +1210,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   </Button>
                 ))}
               </div>
-              {!w4Open && (
+              {!directOpen && (
                 <div style={{ marginBottom: 'var(--afa-space-10px)' }}>
-                  <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
+                  <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidSlotsSoon}</WaveSoonNote>
                 </div>
               )}
               {defaultCompensationType === 'PAID' && (
@@ -1234,9 +1256,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   )}
                   <label style={labelStyle}>{f.offerAmount} {venueId !== originalVenueId && <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.offerAmountPrefilledHint}</span>}</label>
                   <input type="number" value={bookingAmount} onChange={(e) => setBookingAmount(e.target.value)} min="0" max="10000000" style={inputStyle} />
-                  {venueAmountW4Blocked && (
+                  {venueAmountBlockedByWave && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
-                      <WaveSoonNote wave="W4" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
+                      <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
                     </div>
                   )}
                 </div>

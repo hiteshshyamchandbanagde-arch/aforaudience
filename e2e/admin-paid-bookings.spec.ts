@@ -32,7 +32,8 @@ test("[S1a] admin Settings shows the Paid bookings toggle with the real-payments
   const card = page.locator("[data-afa-paid-bookings-card]");
   await expect(card.getByRole("heading", { name: "Paid bookings" })).toBeVisible();
   await expect(card.locator("[data-afa-paid-bookings-warning]")).toHaveText(
-    "Turns on real payments. Needs Razorpay live keys + GST/compliance sign-off."
+    // 30 Nov 2026 - warning now names where the money goes (copy change, same check).
+    "Turns on real online payments: ticket money is collected into AFA's own Razorpay account and paid out later. Your CA rated that model high risk — keep this OFF until the Razorpay Technology Partner setup (payments straight to organisers) is live. Also needs Razorpay live keys + GST/compliance sign-off."
   );
 
   const toggle = card.locator("[data-afa-paid-bookings-toggle]");

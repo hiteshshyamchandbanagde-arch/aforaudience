@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/test";
-import { JAIPUR_EVENT_TITLE, openEventFromListing, pickAvailableSeat, type SeatApiRow } from "./helpers/events";
+import { openEventFromListing, pickAvailableSeat, type SeatApiRow } from "./helpers/events";
+import { FIXTURE_HELD_SEATS, PAE_SEATS_EVENT_TITLE } from "./helpers/pay-at-entry-fixture";
 import { useRuleViewport } from "./helpers/viewports";
 
 /**
@@ -10,15 +11,20 @@ import { useRuleViewport } from "./helpers/viewports";
  * and with nothing booked, that every seat the server holds shows as
  * taken on the map and can't be selected, and that pickAvailableSeat
  * selects a free one.
+ *
+ * 5 Dec 2026: runs on the numbered-seat pay-at-entry fixture (Jaipur's
+ * venue and zones). Paid bookings is OFF on QA, so the online-paid Jaipur
+ * event has no seat link. The fixture always holds FIXTURE_HELD_SEATS, so
+ * there are taken seats to check, as Jaipur had.
  */
 
 test.beforeEach(async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
 });
 
-test("[GEN-2610-001] Jaipur seat map: held seats show as taken and can't be chosen; the picker selects a free seat", async ({ page, isMobile }) => {
-  await openEventFromListing(page, JAIPUR_EVENT_TITLE, isMobile);
-  await page.getByRole("link", { name: /select tickets/i }).first().click();
+test("[GEN-2610-001] numbered seat map: held seats show as taken and can't be chosen; the picker selects a free seat", async ({ page, isMobile }) => {
+  await openEventFromListing(page, PAE_SEATS_EVENT_TITLE, isMobile);
+  await page.getByRole("link", { name: "Reserve", exact: true }).first().click();
   await expect(page).toHaveURL(/\/events\/[^/]+\/seats\/?/);
   const id = page.url().match(/\/events\/([^/?]+)\/seats/)![1];
 
@@ -27,6 +33,7 @@ test("[GEN-2610-001] Jaipur seat map: held seats show as taken and can't be chos
   const { seats } = (await res.json()) as { seats: SeatApiRow[] };
   const taken = seats.filter((s) => s.status === "taken");
   const takenLabels = new Set(taken.map((s) => `${s.row}${s.number}`));
+  for (const held of FIXTURE_HELD_SEATS) expect(takenLabels.has(held), `the fixture's held seat ${held} is taken`).toBe(true);
 
   // Every held seat is drawn as taken: its tooltip says so, never a price.
   await expect(page.locator('[title*="₹"]').first()).toBeVisible({ timeout: 20_000 });

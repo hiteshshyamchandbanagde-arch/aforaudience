@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 import { useRuleViewport } from "./helpers/viewports";
 import { withQaDb } from "./helpers/qa-db";
+import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 
 /**
  * Seat page price summary with no seats chosen (4 Oct visual check,
@@ -10,8 +11,9 @@ import { withQaDb } from "./helpers/qa-db";
  * only. At 390 and 1440, signed out, nothing chosen or written.
  */
 
-// scripts/qa-seed.ts jaipurEventId: paid, numbered seats.
-const JAIPUR = "qa-jaipur-event-0001";
+// Paid (₹250, pay at entry), numbered seats: helpers/pay-at-entry-fixture.ts.
+// Paid bookings is OFF on QA, so the online-paid Jaipur seat page redirects away.
+const PAID_EVENT = PAE_SEATS_EVENT_ID;
 
 /** The summary row under the seat choice: "<n> seats" and its amount. */
 function summaryRow(page: Page) {
@@ -27,7 +29,7 @@ test.beforeEach(async ({ page, isMobile }) => {
 });
 
 test("seat page (dispatch C item 6): paid event, no seats chosen: the total shows '—', not 'Free'", async ({ page }) => {
-  await page.goto(`/events/${JAIPUR}/seats/`);
+  await page.goto(`/events/${PAID_EVENT}/seats/`);
   const row = summaryRow(page);
   await expect(row).toBeVisible({ timeout: 20_000 });
   await expect(row.locator("> span").last()).toHaveText("—");
@@ -43,8 +45,21 @@ test("seat page (dispatch C item 6): paid event, no seats chosen: the total show
  */
 const FREE_EVENT = "e2e-seat-total-free-event";
 
+// BUG-2612-009 occupancy rows (bookings, a performance and its +1): PlusOne
+// does not cascade, so children go first, then the event.
+const OCC_BOOKING = "e2e-seat-total-occ-booking";
+const OCC_PLUS_ONE_BOOKING = "e2e-seat-total-occ-plusone-booking";
+const OCC_PERFORMANCE = "e2e-seat-total-occ-performance";
+const OCC_USER = "e2efixtureorguser01"; // the fixture organiser's user (pay-at-entry-fixture.ts)
+const OCC_ARTIST = "qa-demo-artist-full-role"; // HRITHIK_ARTIST_ID (upcoming-fixtures.ts)
+
 async function removeFreeEvent() {
-  await withQaDb((db) => db.query(`DELETE FROM "Event" WHERE id = $1`, [FREE_EVENT]));
+  await withQaDb(async (db) => {
+    await db.query(`DELETE FROM "PlusOne" WHERE "performanceId" = $1 OR "bookingId" IN (SELECT id FROM "Booking" WHERE "eventId" = $2)`, [OCC_PERFORMANCE, FREE_EVENT]);
+    await db.query(`DELETE FROM "Performance" WHERE "eventId" = $1`, [FREE_EVENT]);
+    await db.query(`DELETE FROM "Booking" WHERE "eventId" = $1`, [FREE_EVENT]);
+    await db.query(`DELETE FROM "Event" WHERE id = $1`, [FREE_EVENT]);
+  });
 }
 
 test.describe("free event", () => {
@@ -71,5 +86,29 @@ test.describe("free event", () => {
     const row = summaryRow(page);
     await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(row.locator("> span").last()).toHaveText("Free");
+  });
+
+  // BUG-2612-009 - GA seats left is live: a 4-seat booking plus a ₹0 +1 comp
+  // booking stored the old way (`seats {}` + a PlusOne row) hold 5 of 50.
+  // Before the fix the page read Event.availableSeats and said 50.
+  test("seat page (BUG-2612-009): 4 booked + one +1 on 50 seats shows 45 left @needs-db", async ({ page }) => {
+    await withQaDb(async (db) => {
+      await db.query(
+        `INSERT INTO "Booking" (id, "userId", "eventId", seats, "totalAmount", "subtotalAmount", status)
+         VALUES ($1, $3, $4, '{"General": 4}', 0, 0, 'CONFIRMED'), ($2, $3, $4, '{}', 0, 0, 'CONFIRMED')`,
+        [OCC_BOOKING, OCC_PLUS_ONE_BOOKING, OCC_USER, FREE_EVENT]
+      );
+      await db.query(
+        `INSERT INTO "Performance" (id, "eventId", "artistId", slot, duration) VALUES ($1, $2, $3, 1, 10)`,
+        [OCC_PERFORMANCE, FREE_EVENT, OCC_ARTIST]
+      );
+      await db.query(
+        `INSERT INTO "PlusOne" (id, "userId", "performanceId", "bookingId") VALUES ($1, $2, $3, $4)`,
+        [`${OCC_PERFORMANCE}-plusone`, OCC_USER, OCC_PERFORMANCE, OCC_PLUS_ONE_BOOKING]
+      );
+    });
+    await page.goto(`/events/${FREE_EVENT}/seats/`);
+    await expect(page.getByText(/45 of 50 seats total/).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/50 of 50 seats total/).filter({ visible: true })).toHaveCount(0);
   });
 });

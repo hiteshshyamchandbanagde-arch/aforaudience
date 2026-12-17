@@ -31,6 +31,8 @@ interface EventItem {
   defaultFeeAmount: number | null
   defaultBuyInAmount: number | null
   maxPerformers: number | null
+  // 30 Nov 2026 - the +1 ask is shown on the card before the artist applies.
+  plusOnesRequired?: number | null
   lineup: { id: string }[]
   venue: { name: string; city: string } | null
 }
@@ -308,6 +310,18 @@ export default function BrowseEventsToApplyPage() {
                         before ever applying. Same wording used on the
                         dashboard's "Recorded Earnings" section, for
                         consistency. */}
+                    {/* QA walkthrough 30 Nov 2026 - say who pays whom (Paid is paid
+                        directly by the organiser) and show the +1 ask up front. */}
+                    {event.defaultCompensationType === 'PAID' && (
+                      <p data-afa-paid-note style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, marginTop: 'calc(-1 * var(--afa-space-6px))', marginBottom: 'var(--afa-space-3)' }}>
+                        {a.paidNote}
+                      </p>
+                    )}
+                    {(event.plusOnesRequired ?? 0) > 0 && (
+                      <p data-afa-plus-ones-required={event.plusOnesRequired} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', fontWeight: 600, marginTop: 'calc(-1 * var(--afa-space-6px))', marginBottom: 'var(--afa-space-3)' }}>
+                        {a.bringSupporters.replace('{n}', String(event.plusOnesRequired))}
+                      </p>
+                    )}
                     {event.defaultCompensationType === 'BUY_IN' && (
                       <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, marginTop: 'calc(-1 * var(--afa-space-6px))', marginBottom: 'var(--afa-space-3)' }}>
                         {a.buyInNote}

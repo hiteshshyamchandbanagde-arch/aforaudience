@@ -54,6 +54,9 @@ export type PlatformSettings = {
   waveDirectBookingsOpen: boolean
   // SMS OTP toggle (17 Nov), default OFF. See src/lib/phone-gate.ts.
   smsOtpEnabled: boolean
+  // My Journey chapters (GEN-2612-002, 13 Dec), default OFF. See
+  // src/lib/journey-chapters.ts. ADMIN does not bypass it.
+  journeyChaptersEnabled: boolean
 }
 
 const SINGLETON_ID = "singleton"
@@ -80,6 +83,7 @@ const SETTINGS_SELECT = {
   waveTicketsOpen: true,
   waveDirectBookingsOpen: true,
   smsOtpEnabled: true,
+  journeyChaptersEnabled: true,
 } as const
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
@@ -405,6 +409,22 @@ export async function setSmsOtpEnabled(enabled: boolean): Promise<PlatformSettin
     where: { id: SINGLETON_ID },
     update: { smsOtpEnabled: enabled },
     create: { id: SINGLETON_ID, audienceBookingFee: 0, smsOtpEnabled: enabled },
+    select: SETTINGS_SELECT,
+  })
+  return row
+}
+
+/** My Journey chapters (GEN-2612-002) - is the chapter view on? */
+export async function getJourneyChaptersEnabled(): Promise<boolean> {
+  return (await getPlatformSettings()).journeyChaptersEnabled
+}
+
+/** My Journey chapters (GEN-2612-002) - admin-only setter, same shape as setSmsOtpEnabled. */
+export async function setJourneyChaptersEnabled(enabled: boolean): Promise<PlatformSettings> {
+  const row = await prisma.platformSettings.upsert({
+    where: { id: SINGLETON_ID },
+    update: { journeyChaptersEnabled: enabled },
+    create: { id: SINGLETON_ID, audienceBookingFee: 0, journeyChaptersEnabled: enabled },
     select: SETTINGS_SELECT,
   })
   return row

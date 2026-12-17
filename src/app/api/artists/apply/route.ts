@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { launchWaveBlock } from '@/lib/platform-settings'
 import { logNewGenreRequests } from '@/lib/genre-requests'
+import { validateArtistApplyGenres } from '@/lib/artist-apply-genre'
 
 // Multi-role support - mirrors /api/organisers/apply's reasoning (only
 // ADMIN excluded; role only auto-flips for true first-timers). Artist
@@ -39,13 +40,13 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}))
   // GenrePicker (session 39, PR #219/#220) sends a real string[] now -
-  // kept the comma-string fallback for backward compatibility with any
-  // other caller still sending the old shape.
-  const genre = Array.isArray(body?.genre)
-    ? body.genre.filter((g: unknown): g is string => typeof g === 'string' && g.trim().length > 0).map((g: string) => g.trim())
-    : typeof body?.genre === 'string'
-    ? body.genre.split(',').map((g: string) => g.trim()).filter(Boolean)
-    : []
+  // the comma-string fallback stays for older callers. BUG-2612-005: at
+  // least one genre is required (genre-less artists are invisible to filters).
+  const checked = validateArtistApplyGenres(body?.genre)
+  if (!checked.ok) {
+    return NextResponse.json({ error: checked.error }, { status: 400 })
+  }
+  const genre = checked.genre
 
   const isFirstRole = user.role === 'AUDIENCE'
 
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     prisma.artist.create({ data: { userId: user.id, genre, styleTag: [], videoReel: [] } }),
   ])
 
-  if (genre.length > 0) await logNewGenreRequests(genre)
+  await logNewGenreRequests(genre)
 
   return NextResponse.json({
     message: isFirstRole

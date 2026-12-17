@@ -147,6 +147,8 @@ async function main() {
     const m = src.match(/matcher:\s*\[([\s\S]*?)\]/)
     assert.ok(m, 'no matcher array literal in src/proxy.ts')
     const listed = [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1])
+    // Exactly the W1 held list. The new-logo icon paths were dropped on
+    // 13 Dec 2026 (default icon files are the new art, no rewrite needed).
     assert.deepEqual(listed, w1ProxyMatcher())
     assert.equal(w1ProxyMatcher().length, W1_HELD_PREFIXES.length + 1)
   })

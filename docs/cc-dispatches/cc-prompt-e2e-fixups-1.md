@@ -1,0 +1,15 @@
+# CC dispatch: e2e fix-ups 1 — #815 trailing slash, #819 snapshot, de string
+
+> Three small parts, each on its own branch, one commit each (no `[wip]` — each commit is its PR's new head). 20-min limit. **Commit nothing named cc-autopilot-status.md.** **Do not edit `.github/workflows/*`.** Follow `docs/testing-rules.md`. Do not loosen or delete any test. Report all three in the status file.
+
+## Part 1 — PR #815 (`feat/journey-chapters`): publish PATCH hits a 308
+E2E run 49307263007: `e2e/journey-chapters.spec.ts:60` fails "publish PATCH expected 200, received 308". `next.config.ts` has `trailingSlash: true`, so `fetch('/api/artists/me', { method: 'PATCH' })` in `src/components/dashboard/JourneyChaptersEditor.tsx:80` first gets a 308 to `/api/artists/me/`.
+Fix: checkout `origin/feat/journey-chapters`, use `/api/artists/me/` in that fetch (and any other fetch added by this branch without the trailing slash — `git diff origin/qa...HEAD`). Add a self-test case in `scripts/journey-chapters-route.test.ts` (or a new `scripts/*.test.ts`) asserting the editor's API URLs end with `/` (fails before, passes after). Run that test + `npx tsc --noEmit`. Push.
+
+## Part 2 — PR #819 (`fix/p1-door-a`): application card screenshot
+E2E run 49295073679: `e2e/application-closed.spec.ts:53` screenshot `application-closed-organiser-1440` (and the 390 mobile one) differ by ~433 px. Cause is intended: BUG-2612-006 now shows the artist's display name (`publicName`) instead of the username on the organiser's application card.
+Fix: checkout `origin/fix/p1-door-a`. Download artifact `playwright-test-results` from run 49295073679 (`gh run download 49295073679 -n playwright-test-results`), take the `*-actual.png` for `application-closed-organiser-1440` (chromium-desktop) and `-390` (mobile-chrome), **look at both** (Read the PNGs) and confirm the only change is the name text on the card. Then replace `e2e/application-closed.spec.ts-snapshots/application-closed-organiser-1440-chromium-desktop-linux.png` and `...-390-mobile-chrome-linux.png` with them. If anything other than the name changed, stop and report instead. Status file: justification (intended visual change from BUG-2612-006). Push.
+
+## Part 3 — new branch `fix/de-bring-supporters` off `origin/qa`: German line flagged as English
+`e2e/dashboard-i18n-artist.spec.ts:197` (Browse Events in de) fails on every PR since a QA event with a +1 requirement appeared: the checker reads the German `bringSupporters` value `"Bring {n} Unterstützer mit, …"` (de.ts:1176) as English because it starts with "Bring".
+Fix: change only that de value to natural German that does not start with an English word, e.g. `"Nimm {n} Unterstützer mit, die einen Platz für dich reservieren (+1 erforderlich)"`. Only `src/lib/i18n/dictionaries/de.ts` (one dictionary file, one commit). Add a self-test (new `scripts/de-bring-supporters.test.ts` or extend an existing i18n test) asserting `de.…bringSupporters` does not start with `Bring` and keeps `{n}` and `+1` (fails before, passes after). Push the branch; chat opens the PR.

@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { logNewGenreRequests } from '@/lib/genre-requests'
 import { parseUpiId, parseUpiQrUrl } from '@/lib/venue-direct-pay'
+import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
+import { planJourneyPatch } from '@/lib/journey-chapters'
 
 // Simple length caps, consistent with other free-text fields in this
 // codebase (displayName 120, review comment 500) - generous enough
@@ -75,7 +77,10 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     })
 
-    return NextResponse.json({ ...artist, followers, name: user.name, displayName: user.displayName, email: user.email })
+    // GEN-2612-002 - the edit page shows the My Journey chapters only when ON.
+    const journeyChaptersEnabled = await getJourneyChaptersEnabled()
+
+    return NextResponse.json({ ...artist, followers, journeyChaptersEnabled, name: user.name, displayName: user.displayName, email: user.email })
   } catch (err) {
     console.error('Error fetching artist profile:', err)
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 })
@@ -129,9 +134,21 @@ export async function PATCH(req: Request) {
     const upiQr = body.upiQrUrl !== undefined ? parseUpiQrUrl(body.upiQrUrl) : null
     if (upiQr && !upiQr.ok) return NextResponse.json({ error: upiQr.error }, { status: 400 })
 
+    // GEN-2612-002 - My Journey chapters. Any journey field while the admin
+    // switch is OFF is a 400 JOURNEY_DISABLED (ADMIN does not bypass);
+    // validation + publish rules live in planJourneyPatch (self-tested).
+    const journeyPlan = planJourneyPatch(body, {
+      enabled: await getJourneyChaptersEnabled(),
+      current: { journeyChapters: artist.journeyChapters, journeyPublishedAt: artist.journeyPublishedAt },
+    })
+    if (!journeyPlan.ok) {
+      return NextResponse.json({ error: journeyPlan.error, fieldErrors: journeyPlan.fieldErrors }, { status: journeyPlan.status })
+    }
+
     const updated = await prisma.artist.update({
       where: { id: artist.id },
       data: {
+        ...journeyPlan.data,
         ...(upi?.ok && { upiId: upi.value }),
         ...(upiQr?.ok && { upiQrUrl: upiQr.value }),
         ...(bio !== undefined && { bio }),

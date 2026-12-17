@@ -1,11 +1,23 @@
 import { Resend } from "resend"
 import { resolveDesignColors } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
+import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
+import { ticketAmountLabel } from "@/lib/ticket-amount-label"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
 
+// Test-recipient suppression (load test, 28 Nov 2026): see email-suppress.ts.
+
+// Logs the domain only - never the full address, URL or token.
+function suppressTestRecipient(kind: string, to: string): boolean {
+  if (!isSuppressedTestRecipient(to)) return false
+  console.info("[email] suppressed test recipient", { kind, domain: recipientDomain(to) })
+  return true
+}
+
 export async function sendPasswordResetEmail(to: string, resetUrl: string) {
+  if (suppressTestRecipient("password-reset", to)) return
   if (!resend) {
     // No RESEND_API_KEY configured (e.g. local dev). Don't fail the
     // request over it - log the link so the flow is still testable.
@@ -30,6 +42,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
 // signup completion. Phone OTP is the one mandatory verification gate;
 // email verification is a background nudge, not a login requirement.
 export async function sendEmailVerificationEmail(to: string, verifyUrl: string) {
+  if (suppressTestRecipient("email-verification", to)) return
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set, skipping send. Verify URL:", verifyUrl)
     return
@@ -58,6 +71,7 @@ export async function sendCorporateInquiryEmail(
   artistName: string,
   inquiry: { companyName: string; contactName: string; contactEmail: string; contactPhone: string | null; eventType: string | null; city: string | null; message: string | null }
 ) {
+  if (suppressTestRecipient("corporate-inquiry", to)) return
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set, skipping send. Corporate inquiry for:", artistName)
     return
@@ -105,6 +119,9 @@ export type TicketEmailInput = {
   // only if assignment failed; the raw booking id is shown instead.
   ticketCode: string | null
   ticketPdf: Uint8Array
+  // QA walkthrough 30 Nov 2026 - a pay-at-entry booking has not been paid:
+  // the amount row says "Due at entry", never "Amount paid".
+  payAtEntry?: boolean
 }
 
 // GEN-2609-119 - email clients can't read CSS custom properties, so the
@@ -142,6 +159,7 @@ const TICKETS_FROM =
   "AforAudience Tickets <tickets@mail.aforaudience.com>"
 
 export async function sendTicketEmail(input: TicketEmailInput) {
+  if (suppressTestRecipient("ticket", input.to)) return
   if (!resend) {
     // Local dev / mis-configured env — log so the flow is still
     // testable end-to-end without a real Resend key.
@@ -175,7 +193,19 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
 
   // When a fee applied, break out the numbers honestly instead of
   // showing a single AMOUNT PAID that hides where the money went.
-  const amountRows = hasFee
+  // BUG-2612-008 - same rule as the ticket PDF (ticket-amount-label.ts):
+  // pay-at-entry first, so an unpaid booking never reads AMOUNT/TOTAL PAID.
+  const amountRows = ticketAmountLabel(input).label === 'DUE AT ENTRY'
+    ? `
+      <tr>
+        <td style="padding: 8px 0;">
+          <div style="${label}">DUE AT ENTRY</div>
+          <div style="font-size: 14px;">₹${input.totalAmount.toLocaleString("en-IN")}</div>
+          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">Pay the organiser at the venue, cash or UPI. AforAudience doesn't collect this money.</div>
+        </td>
+      </tr>
+    `
+    : hasFee
     ? `
       <tr>
         <td style="padding: 8px 0;">

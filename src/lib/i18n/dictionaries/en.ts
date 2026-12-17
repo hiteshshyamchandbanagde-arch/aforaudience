@@ -464,6 +464,7 @@ const en = {
     artistUpgradeInstant: "Goes live immediately, no approval wait.",
     settingUpEllipsis: "Setting up...",
     becomeArtistBtn: "Become an Artist",
+    artistGenreRequiredHint: "Pick at least one genre to continue.",
     becomeOrganiserHeading: "Become an Organiser",
     becomeOrganiserDesc: "Create and publish your own events.",
     orgNamePlaceholder: "Organisation or brand name",
@@ -603,6 +604,8 @@ const en = {
     lineupNotConfirmed: "Lineup hasn't been confirmed yet — check back closer to the date.",
     slotDuration: "Slot #{n} · {duration} min",
     plusOneConfirmedAs: "✓ You're confirmed as {name}'s +1",
+    plusOneAlreadySupporting: "You're already {name}'s +1",
+    plusOneAudienceOnlyLine: "The organiser wants audience members as +1s for this show, so artists can't be one.",
     plusOneFullySupported: "✓ Fully supported ({confirmed}/{required})",
     plusOneConfirming: "Confirming...",
     plusOneIllBeThere: "I'll be there for {name} ({confirmed}/{required})",
@@ -621,6 +624,8 @@ const en = {
     chooseSeats: "Choose your seats",
     priceTBD: "Price TBD",
     seatsAvailableSummary: "{available} of {total} seats total · max {max} per booking",
+    // BUG-2612-010 - seat picker: seats this person already holds for the show
+    seatsYouHold: "You already hold {n} — up to {m} more",
     generalAdmission: "General Admission",
     seatsLabel: "Seats",
     bookingFeeLabel: "Booking fee",
@@ -661,6 +666,9 @@ const en = {
     viewMyTicketsArrow: "View my tickets →",
     browseMoreEvents: "Browse more events",
     emailedTicketNote: "We've also emailed the ticket to you. Show the QR at the door — screen or print is fine.",
+    // 30 Nov follow-up - "You're going" screen: {name} = the artist (or organiser) supported; AtEvent when neither exists.
+    contributionLine: "You're one of {count} people supporting {name}'s show — every seat helps decide if this show happens.",
+    contributionLineAtEvent: "You're one of {count} people supporting the show at {event} — every seat helps decide if this show happens.",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
     backToEventLabel: "← Back to event",
@@ -1196,6 +1204,9 @@ const en = {
     profileComplete: "Profile {percent}% complete",
     completeProfileLink: "Complete your profile →",
     completeProfileHint: "A complete profile - bio, genre, style, and a social link - helps Organisers say yes faster.",
+    addGenreTitle: "Add your genre",
+    addGenreBody: "Without a genre, people browsing by genre can't find you.",
+    addGenreLink: "Edit Profile",
     noBio: "No bio yet — add one from Edit Profile.",
     earningsTitle: "Recorded Earnings",
     earningsNote: "Compensation and spend agreed with Organisers - not processed or confirmed by the platform. Tips will show separately once available.",
@@ -1237,13 +1248,16 @@ const en = {
     browseTitle: "Browse Events",
     browseSubtitle: "Apply to perform at published events.",
     allCities: "All Cities",
-    compPaid: "You're paid: {amount}",
-    compBuyIn: "Buy-in required: {amount}",
-    compFree: "Free / Exposure slot",
+    compPaid: "You earn {amount}",
+    compBuyIn: "You pay {amount} to perform",
+    compFree: "No fee · Unpaid slot",
     audiencePays: "Audience pays: {price}",
     free: "Free",
     lineupFull: "Lineup full - waitlist only",
     buyInNote: "Pay directly to the organiser - not yet processed or confirmed by the platform.",
+    // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
+    paidNote: "Paid to you directly by the organiser (UPI/cash) — not through AFA.",
+    bringSupporters: "Bring {n} supporter(s) who reserve a seat for you (+1 required)",
     statusPending: "✓ Applied - pending review",
     statusApproved: "✓ You're in the lineup!",
     statusWaitlisted: "Waitlisted",
@@ -1544,7 +1558,10 @@ const en = {
       maxSeatsPerBooking: "Max Seats Per Booking",
       maxSeatsHint: "1–10, applies across all sections combined per booking.",
       plusOnes: "Require a \"+1\" per artist",
-      plusOnesHint: "Each artist in the lineup must have this many audience members confirm they're coming to support them - included in the artist's spot fee, no extra charge. Set to 0 if not required.",
+      // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
+      plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
+      plusOneAudienceOnly: "Artists can't be a +1 (audience only)",
+      plusOneAudienceOnlyHint: "Artists can still buy tickets.",
       paymentTerms: "Artist Payment Terms",
       paymentTermsHint: "Shown to Artists before they apply, so it's clear upfront - you can still negotiate a different amount with a specific artist when approving their application.",
       compFree: "Free / Exposure",
@@ -1605,7 +1622,9 @@ const en = {
       saving: "Saving...",
       saveOverride: "Save override",
       usePlatformDefault: "Use platform default",
-      plusOnesHint: "Each artist in the lineup must have this many audience members confirm support - included in their spot fee. Set to 0 if not required.",
+      // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
+      plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
+      plusOneAudienceOnlyHint: "Artists can still buy tickets. Turning this on later keeps existing +1s; it only applies to new ones.",
       paymentTermsHint: "Shown to Artists before they apply. You can still negotiate a different amount with a specific artist when approving their application.",
       changeVenueHint: "Changing the venue sends a new booking request.",
       saveChanges: "Save Changes",
@@ -1696,6 +1715,11 @@ const en = {
       title: "Check-In",
       // {n}: checked in so far; {total}: all attendees.
       countCheckedIn: "{n} of {total} checked in",
+      // BUG-2612-011 - the header counts people (seats), then tickets.
+      // {n}: people checked in; {total}: all people; {tickets}: bookings.
+      countPeopleCheckedIn: "{n} of {total} people checked in · {tickets} tickets",
+      // Prefix for the Reserved · Attended · No-show line (counts are people).
+      attendancePeopleLabel: "People",
       startCamera: "Start Camera Scan",
       stopCamera: "Stop Camera",
       manualEntry: "Manual entry",
@@ -1976,7 +2000,8 @@ const en = {
       // {n}: a seat count.
       seatsOne: "{n} seat",
       seatsOther: "{n} seats",
-      priceRange: "Price Range",
+      // 30 Nov 2026 - this is the audience ticket price, not the hire cost (shown as Rental Rate).
+      priceRange: "Ticket Price",
       acousticRating: "Acoustic Rating",
       notRatedYet: "Not Rated Yet",
       facilities: "Facilities",
@@ -2127,6 +2152,7 @@ const en = {
       loadFailed: "Failed to fetch booking requests",
       updateFailed: "Failed to update booking",
       confirmedToast: "Booking confirmed.",
+      cashAcceptedToast: "Accepted — the organiser pays you in cash. Confirm here once you've received it (within 48 hours).",
       rejectedToast: "Booking rejected.",
       eyebrow: "Bookings & Revenue",
       title: "Booking Requests",
@@ -2407,3 +2433,38 @@ const en = {
 }
 
 export default en
+
+// My Journey guided chapters P1a (GEN-2612-002, 13 Dec). English only for
+// now and deliberately OUTSIDE the Dictionary (= typeof en) so the other 11
+// locales fall back to this copy until P1b moves it into every dictionary.
+export const journeyChaptersEn = {
+  sectionTitle: "My Journey",
+  sectionHelp: "Tell your story in chapters. Write as much or as little as you like; empty chapters are hidden.",
+  chapters: {
+    roots: { title: "Roots", prompt: "Where do you come from? Family, town, the world you grew up in." },
+    spark: { title: "The spark", prompt: "When did you first know this was your thing?" },
+    firstStage: { title: "First stage", prompt: "Your first time in front of an audience. What happened?" },
+    struggle: { title: "The struggle", prompt: "What nearly made you stop?" },
+    breakthrough: { title: "Breakthrough", prompt: "The moment it turned." },
+    today: { title: "Today", prompt: "Who are you on stage now?" },
+    next: { title: "Next", prompt: "What's the dream?" },
+  },
+  wordCount: "{n} / {max} words",
+  tooLong: "Too long: keep it under {max} words.",
+  saveDraft: "Save draft",
+  // BUG-2612-016 - once published and Public, the save updates the live profile.
+  saveChanges: "Save changes",
+  saving: "Saving…",
+  saved: "Saved.",
+  publish: "Publish",
+  published: "Published on your profile.",
+  publishHint: "Write at least {words} words in {chapters} chapters to publish.",
+  agreeTerms: "I agree AforAudience may show my journey on my profile and in AforAudience promotions. This is my own story and my own writing.",
+  visibilityLabel: "Who can see it",
+  visibilityPublic: "Public",
+  visibilityPrivate: "Private",
+  statusPublished: "Published",
+  statusDraft: "Not published yet",
+  saveFailed: "Could not save. Please try again.",
+  readingTime: "{n} min read",
+}

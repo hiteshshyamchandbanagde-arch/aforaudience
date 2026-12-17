@@ -1,3 +1,5 @@
+import { formatVenueAddress } from './venue-address'
+
 // The previous check only verified the value was *a* syntactically valid
 // http(s) URL (new URL() + protocol check) - which let nonsense through,
 // e.g. "https:\\GARBAGEVALUE" parses cleanly per the WHATWG URL spec
@@ -59,6 +61,6 @@ export function buildDirectionsUrl(venue: {
   if (venue.lat != null && venue.lng != null) {
     return `https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`
   }
-  const addressText = [venue.address, venue.city].filter(Boolean).join(', ')
+  const addressText = formatVenueAddress({ address: venue.address, city: venue.city }, { withState: false })
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`
 }

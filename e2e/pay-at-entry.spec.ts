@@ -2,12 +2,14 @@ import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { withQaDb } from "./helpers/qa-db";
 import { useRuleViewport } from "./helpers/viewports";
+import { contrastOf } from "./helpers/contrast";
 
 /**
  * D1 (Hitesh, 8 Nov) - "Pay at entry" + attendance tracking.
  *
  * Omkar (organiser) creates a priced PAY_AT_ENTRY event; Atul (audience)
- * reserves 2 seats and then 1 more (a second booking). The event page
+ * reserves 1 seat and then 1 more, which joins his ticket (BUG-2612-010:
+ * one ticket per person); a second guest holds 1 seat. The event page
  * shows "pay <organiser> at entry", the no-collect line and a Reserve
  * button (no Pay/checkout); My Tickets shows the "Pay at entry" badge.
  * Omkar checks the first booking in from the guest list (Attended) and
@@ -82,17 +84,25 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
       const five = await atul.request.post("/api/bookings", { data: { eventId, seats: { General: 5 } } });
       expect(five.status(), "pay-at-entry is capped at 4 seats").toBe(400);
 
-      const first = await atul.request.post("/api/bookings", { data: { eventId, seats: { General: 2 } } });
+      const first = await atul.request.post("/api/bookings", { data: { eventId, seats: { General: 1 } } });
       expect(first.status(), await first.text()).toBe(201);
       const firstBody = await first.json();
       expect(firstBody.payment).toBeUndefined();
       expect(firstBody.booking.status).toBe("CONFIRMED");
       expect(firstBody.booking.paymentMethod).toBe("AT_ENTRY");
       expect(firstBody.booking.bookingFeeAmount).toBe(0);
-      expect(firstBody.booking.totalAmount).toBe(600);
+      expect(firstBody.booking.totalAmount).toBe(300);
 
+      // BUG-2612-010 (Hitesh, 14 Dec) - one ticket per person: Atul's next
+      // seat joins his existing booking (same id + ticket code), ₹600 total.
       const second = await atul.request.post("/api/bookings", { data: { eventId, seats: { General: 1 } } });
       expect(second.status(), await second.text()).toBe(201);
+      const secondBody = await second.json();
+      expect(secondBody.merged).toBe(true);
+      expect(secondBody.booking.id).toBe(firstBody.booking.id);
+      expect(secondBody.booking.ticketCode).toBe(firstBody.booking.ticketCode);
+      expect(secondBody.booking.seats).toEqual({ General: 2 });
+      expect(secondBody.booking.totalAmount).toBe(600);
 
       // My Tickets: badge, no Pay button.
       await gotoDashboard(atul, "/tickets");
@@ -103,6 +113,17 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     } finally {
       await atulCtx.close();
     }
+
+    // A second guest's 1-seat pay-at-entry booking (Hrithik, inserted
+    // directly) - Atul's seats are one ticket now (BUG-2612-010), so the
+    // no-show row needs another person.
+    await withQaDb(async (db) => {
+      await db.query(
+        `INSERT INTO "Booking" (id, "userId", "eventId", seats, "totalAmount", "subtotalAmount", status, "paymentMethod")
+         SELECT $1, u.id, $2, '{"General": 1}', 300, 300, 'CONFIRMED', 'AT_ENTRY' FROM "User" u WHERE u.email = 'hrithik.artist@aforaudience.qa'`,
+        [`e2e-d1-second-guest-${vp}-${Date.now()}`, eventId]
+      );
+    });
 
     // --- Event has started: Omkar's guest list (check in, mark no-show) ---
     await withQaDb(async (db) => {
@@ -121,10 +142,17 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     await gotoDashboard(page, `/dashboard/organiser/events/${eventId}/checkin`);
     await page.getByRole("button", { name: /Attendee list/i }).click();
     await expect(page.locator("[data-afa-due-at-entry]").filter({ hasText: "Due at entry: ₹600" })).toBeVisible();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 2");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 3"); // BUG-2612-011: people (2 + 1 seats), not 2 bookings
 
     await page.locator("[data-afa-row-checkin]").first().click();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 1");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 2"); // the 2-seat booking
+    // BUG-2612-011 - header counts people (2 + 1 seats) and then tickets.
+    await expect(page.locator("[data-afa-checkin-count]")).toHaveText("2 of 3 people checked in · 2 tickets");
+    // BUG-2612-011 - a checked-in row stays readable on the dark theme (it
+    // used a light mint fill under light text): name visible, real contrast.
+    const inRowName = page.locator('[data-afa-checkin-row="in"] p').first();
+    await expect(inRowName).toBeVisible();
+    expect(await contrastOf(inRowName), "checked-in row name contrast").toBeGreaterThanOrEqual(4.5);
     await page.locator("[data-afa-row-no-show]").first().click();
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");

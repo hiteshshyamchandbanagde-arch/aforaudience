@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
-import { getSupporterCount, resolveArtistName } from '@/lib/event-occupancy'
+import { getSupporterCount } from '@/lib/event-occupancy'
+import { resolveSupportedArtistName } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
 
 // GET /api/bookings/[id]
@@ -47,7 +48,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
               orderBy: { slot: 'asc' },
               take: 1,
             },
+            // 30 Nov follow-up - "supporting {organiser}'s show" when no artist.
+            organiser: { select: { orgName: true, user: { select: { displayName: true, name: true } } } },
           },
+        },
+        // 30 Nov follow-up - a +1 booking supports that performance's artist.
+        plusOnes: {
+          include: { performance: { include: { artist: { include: { user: { select: { displayName: true, name: true } } } } } } },
+          orderBy: { createdAt: 'asc' },
         },
         payment: true,
         // Numbered-venue bookings store `seats: {}` (empty) by design -
@@ -97,7 +105,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Contribution-moment screen (post-confirm) needs a live "N people
     // supporting this show" count - never the Figma mockup's hardcoded 43.
     const supporterCount = await getSupporterCount(booking.event, booking.event.venue?.seatingMode)
-    const artistName = resolveArtistName(booking.event)
+    // Null when neither a +1 artist nor a headliner exists - the screen then
+    // names the organiser, else "the show at {event}" (contribution-line.ts).
+    const artistName = resolveSupportedArtistName(
+      booking.plusOnes.map((p) => p.performance.artist.user),
+      booking.event.lineup
+    )
+    const organiserName =
+      booking.event.organiser?.orgName?.trim() ||
+      booking.event.organiser?.user.displayName ||
+      booking.event.organiser?.user.name ||
+      null
 
     return NextResponse.json({
       booking: {
@@ -106,6 +124,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         seats: booking.seats,
         numberedSeats,
         totalAmount: booking.totalAmount,
+        // 30 Nov 2026 - the "You're going" screen says "pay ₹X at entry" for AT_ENTRY.
+        paymentMethod: booking.paymentMethod,
         subtotalAmount: booking.subtotalAmount,
         bookingFeeAmount: booking.bookingFeeAmount,
         expiresAt: booking.expiresAt,
@@ -129,6 +149,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             : null,
           supporterCount,
           artistName,
+          organiserName,
         },
       },
       payment: booking.payment

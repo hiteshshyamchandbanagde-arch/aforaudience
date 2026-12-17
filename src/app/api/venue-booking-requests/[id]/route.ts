@@ -6,7 +6,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
 import { isFlexRequestExpired } from '@/lib/flex-requests'
-import { DIRECT_PAY_PLATFORM_FEE, directPayExpiresAt, shouldUseDirectPay } from '@/lib/venue-direct-pay'
+import { DIRECT_PAY_PLATFORM_FEE, directPayExpiresAt, hasAmountToPay, shouldUseDirectPay } from '@/lib/venue-direct-pay'
 
 const MAX_OFFERS = 6 // §4.5 suggestion #7 - 3 rounds per side, 6 total
 
@@ -124,7 +124,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       // needs a UPI ID on file to accept, or says "cash only". An
       // organiser accepting the owner's offer is never blocked on it
       // (the payee block then says cash only).
-      const direct = shouldUseDirectPay(platformSettings?.paidBookingsEnabled === true, paymentMethod)
+      // A ₹0 deal has nothing to pay: it confirms on accept (30 Nov 2026).
+      const toPay = hasAmountToPay(lastOffer.amount)
+      const direct = toPay && shouldUseDirectPay(platformSettings?.paidBookingsEnabled === true, paymentMethod)
       if (direct && callerSide === 'VENUE_OWNER' && !request.venue.owner.upiId && cashOnly !== true) {
         return NextResponse.json(
           { error: 'Add your UPI ID in your profile first, or accept as cash only.', code: 'UPI_REQUIRED' },
@@ -199,7 +201,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             amount: lastOffer.amount,
             agreedRateType: 'FLEXIBLE',
             durationHours: request.durationHours,
-            platformFeeAmount: platformSettings?.flatVenueBookingFee ?? 199,
+            platformFeeAmount: toPay ? (platformSettings?.flatVenueBookingFee ?? 199) : 0,
           },
         }),
         // Same auto-promote as the direct-booking confirm path: an event

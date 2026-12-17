@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
+import { checkinCounts } from '@/lib/checkin-counts'
 
 // Check-in/scan flow (EPIC N). The QR on the ticket PDF encodes booking.id
 // as-is - see src/lib/ticket-pdf.ts. Manual entry takes the printed TICKET
@@ -129,12 +130,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       }
     }
 
-    const [total, checkedIn] = await Promise.all([
-      prisma.booking.count({ where: { eventId, status: 'CONFIRMED' } }),
-      prisma.booking.count({ where: { eventId, status: 'CONFIRMED', checkedInAt: { not: null } } }),
-    ])
+    // BUG-2612-011 - total/checkedIn stay tickets (bookings); people and
+    // checkedInPeople are what the door header shows.
+    const bookings = await prisma.booking.findMany({
+      where: { eventId, status: 'CONFIRMED' },
+      select: {
+        seats: true,
+        checkedInAt: true,
+        companionTags: { where: { status: 'ACCEPTED' }, select: { checkedInAt: true } },
+      },
+    })
+    const counts = checkinCounts(bookings.map((b) => ({ seats: b.seats, checkedInAt: b.checkedInAt, companions: b.companionTags })))
 
-    return NextResponse.json({ total, checkedIn })
+    return NextResponse.json({
+      total: counts.tickets,
+      checkedIn: counts.checkedInTickets,
+      people: counts.people,
+      checkedInPeople: counts.checkedInPeople,
+    })
   } catch (err) {
     console.error('Error fetching check-in summary:', err)
     return NextResponse.json({ error: 'Failed to fetch summary' }, { status: 500 })

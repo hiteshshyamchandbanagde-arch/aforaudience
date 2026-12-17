@@ -44,6 +44,28 @@ export function shouldUseDirectPay(paidEnabled: boolean, requested?: unknown): b
   return !paidEnabled || requested === 'DIRECT'
 }
 
+/**
+ * QA walkthrough 30 Nov 2026 - a ₹0 deal has nothing to pay, so accepting it
+ * confirms straight away: no UPI ID / cash-only step, no "awaiting payment",
+ * no "I've paid" / "Confirm payment received", no 48h payment expiry.
+ * Only an amount above 0 goes through the direct-payment flow.
+ */
+export function hasAmountToPay(amount: unknown): boolean {
+  const n = typeof amount === 'number' ? amount : Number(amount)
+  return Number.isFinite(n) && n > 0
+}
+
+/**
+ * QA walkthrough 30 Nov 2026 - the payee's UPI QR is shown only alongside
+ * their saved UPI ID. In cash-only (no UPI ID) a stray uploaded QR was shown
+ * under "Cash only - no UPI ID on file", which could send money to the wrong
+ * person. Returns the QR URL to show, or null.
+ */
+export function payeeQrToShow(upiId: string | null | undefined, upiQrUrl: string | null | undefined): string | null {
+  if (!upiId || !upiId.trim()) return null
+  return upiQrUrl && upiQrUrl.trim() ? upiQrUrl : null
+}
+
 export function directPayExpiresAt(now: number = Date.now()): Date {
   return new Date(now + DIRECT_PAY_EXPIRY_MS)
 }

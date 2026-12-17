@@ -14,6 +14,8 @@ import { formatEventTimeRange } from "@/lib/eventTime"
 import { useLocale } from "@/lib/i18n/translate"
 import { EVENT_TERMS_CHECKLIST, REFUND_POLICY_LINK } from "@/lib/event-terms"
 import { formatDate } from "@/lib/format-date"
+import { priceHintWhileClosed } from "@/lib/launch-waves-ui"
+import { formatVenueAddress } from "@/lib/venue-address"
 
 interface Review {
   id: string
@@ -138,6 +140,22 @@ function isPastEvent(e: { date: string; startTime: string }): boolean {
 // ("W3" = launch wave W3 closed -> "Tickets open soon", wins over "PAID" =
 // paid bookings switched off -> "Booking opens soon"); decided server-side
 // by bookingSoonState() in src/lib/launch-waves-ui.ts.
+// GET/POST /api/performances/[id]/plus-ones (src/lib/plus-one.ts).
+// supportingArtist / isOwnPerformance - BUG-2612-017.
+type PlusOneRowStatus = {
+  required: number
+  confirmedCount: number
+  alreadyConfirmed: boolean
+  fulfilled: boolean
+  supportingArtist?: { performanceId: string; name: string | null } | null
+  isOwnPerformance?: boolean
+  // BUG-2612-017 rule 2: the signed-in user is on this event's lineup.
+  isPerforming?: boolean
+  // BUG-2612-017 rule 3: organiser's audience-only switch is on and the
+  // signed-in user has an artist profile.
+  audienceOnlyBlocked?: boolean
+}
+
 export default function EventDetailPage({ event, canReview, bookingSoon = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null }) {
   const bookingPaused = bookingSoon !== null
   const { t: tr, locale } = useLocale()
@@ -148,7 +166,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
   const [reviewError, setReviewError] = useState("")
   const [submittedReviews, setSubmittedReviews] = useState<Record<string, Review>>({})
   const [reviewAuthTarget, setReviewAuthTarget] = useState<string | null>(null)
-  const [plusOneStatus, setPlusOneStatus] = useState<Record<string, { required: number; confirmedCount: number; alreadyConfirmed: boolean; fulfilled: boolean }>>({})
+  const [plusOneStatus, setPlusOneStatus] = useState<Record<string, PlusOneRowStatus>>({})
   const [plusOneBusy, setPlusOneBusy] = useState<string | null>(null)
   const [plusOneAuthTarget, setPlusOneAuthTarget] = useState<string | null>(null)
   // GEN-2609-004 - split off from the old shared `bookingError` state, which
@@ -156,7 +174,15 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
   // site lived inside the booking panel below - now moved to
   // /events/[id]/seats). Needs its own state + render site here or a
   // failed plus-one confirmation would go silently invisible.
-  const [plusOneError, setPlusOneError] = useState("")
+  // BUG-2612-017: the error belongs to the row that was tapped only.
+  const [plusOneError, setPlusOneError] = useState<{ performanceId: string; message: string } | null>(null)
+  // Display name the server sent; without one, the name the lineup already
+  // shows for that row.
+  const supportingName = (a: { performanceId: string; name: string | null }) => {
+    if (a.name) return a.name
+    const row = event?.lineup.find((l) => l.id === a.performanceId)
+    return row ? row.artist.user.displayName || row.artist.user.name : ""
+  }
 
   // Live-caught (28 Jul): browser back/forward navigation always serves
   // the Router Cache's snapshot of this page regardless of staleTimes
@@ -189,13 +215,21 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
       return
     }
     setPlusOneBusy(performanceId)
+    setPlusOneError(null)
     try {
       const res = await fetch(`/api/performances/${performanceId}/plus-ones`, { method: "POST" })
       const data = await res.json()
       if (res.ok) {
-        setPlusOneStatus((prev) => ({ ...prev, [performanceId]: data }))
+        // BUG-2612-017: every other row learns at once that this person is
+        // now someone's +1 (their buttons give way to the quiet line).
+        setPlusOneStatus((prev) => {
+          const next: Record<string, PlusOneRowStatus> = {}
+          for (const [id, row] of Object.entries(prev)) next[id] = { ...row, supportingArtist: data.supportingArtist ?? null }
+          next[performanceId] = data
+          return next
+        })
       } else {
-        setPlusOneError(data.error || tr.eventDetailPage.plusOneRetryError)
+        setPlusOneError({ performanceId, message: data.error || tr.eventDetailPage.plusOneRetryError })
       }
     } finally {
       setPlusOneBusy(null)
@@ -254,6 +288,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
   // D1 - pay at entry: the audience reserves here and pays the named
   // organiser at the venue; AFA never collects.
   const isPayAtEntry = event.paymentMode === 'PAY_AT_ENTRY' && !event.isFree
+  const closedPriceHint = priceHintWhileClosed({
+    bookingPaused,
+    isFree: event.isFree,
+    isPayAtEntry,
+    tierPrices: event.ticketTiers.map((t) => t.price),
+  })
   const payAtEntryPrice =
     event.ticketPrice ||
     (event.ticketTiers.length > 0 ? Math.min(...event.ticketTiers.map((t) => t.price)) : 0)
@@ -359,7 +399,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                   <span>
                     <span style={{ color: "var(--afa-text-primary)" }}>{event.venue.name}</span>
                     <br />
-                    <span style={{ color: "var(--afa-text-secondary)" }}>{event.venue.address}, {event.venue.city}</span>
+                    <span style={{ color: "var(--afa-text-secondary)" }}>{formatVenueAddress(event.venue)}</span>
                   </span>
                 </div>
               )}
@@ -385,6 +425,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                     </span>
                     <SeatStateDot totalSeats={event.totalSeats} availableSeats={event.availableSeats} showCount />
                   </div>
+                  {closedPriceHint !== null && (
+                    // 30 Nov 2026 - booking closed: still say what it costs.
+                    <div data-afa-price-while-closed style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-6px)" }}>
+                      {tr.eventsPage.priceFrom.replace("{price}", closedPriceHint.toLocaleString("en-IN"))}
+                    </div>
+                  )}
                   <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", marginBottom: "var(--afa-space-4)" }}>
                     {tr.eventDetailPage.seatsAvailableSummary.replace("{available}", String(event.availableSeats)).replace("{total}", String(event.totalSeats)).replace("{max}", String(event.maxSeatsPerBooking))}
                   </div>
@@ -465,6 +511,12 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
             <p style={{ marginTop: "var(--afa-space-4)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-muted)" }}>{tr.eventDetailPage.lineupNotConfirmed}</p>
           ) : (
             <div style={{ marginTop: "var(--afa-space-4)", borderTop: "1px solid var(--afa-tint-10)" }}>
+              {/* Rule 3: one quiet line for the whole lineup, not one per row. */}
+              {event.plusOnesRequired > 0 && Object.values(plusOneStatus).some((st) => st.audienceOnlyBlocked && !st.isPerforming) && (
+                <p data-testid="plus-one-audience-only-line" style={{ marginTop: "var(--afa-space-3)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
+                  {tr.eventDetailPage.plusOneAudienceOnlyLine}
+                </p>
+              )}
               {event.lineup.map((p) => {
                 const performerName = p.artist.user.displayName || p.artist.user.name
                 return (
@@ -490,23 +542,34 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                             <span style={{ fontSize: "var(--afa-text-small)", fontWeight: 600, color: "var(--afa-amber)" }}>
                               {tr.eventDetailPage.plusOneConfirmedAs.replace("{name}", performerName.split(" ")[0])}
                             </span>
+                          ) : plusOneStatus[p.id].supportingArtist && plusOneStatus[p.id].supportingArtist!.performanceId !== p.id ? (
+                            <span data-testid="plus-one-already-supporting" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
+                              {tr.eventDetailPage.plusOneAlreadySupporting.replace("{name}", supportingName(plusOneStatus[p.id].supportingArtist!))}
+                            </span>
+                          ) : (plusOneStatus[p.id].isPerforming || plusOneStatus[p.id].audienceOnlyBlocked) && !plusOneStatus[p.id].fulfilled ? (
+                            // Rule 2/3: a performer on this lineup (or any artist when the organiser
+                            // asked for audience-only +1s) gets no button on any row, just the count.
+                            <span data-testid="plus-one-count" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
+                              +1 · {plusOneStatus[p.id].confirmedCount}/{plusOneStatus[p.id].required}
+                            </span>
                           ) : plusOneStatus[p.id].fulfilled ? (
                             <span style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)" }}>
                               {tr.eventDetailPage.plusOneFullySupported.replace("{confirmed}", String(plusOneStatus[p.id].confirmedCount)).replace("{required}", String(plusOneStatus[p.id].required))}
                             </span>
-                          ) : (
+                          ) : plusOneStatus[p.id].isOwnPerformance ? null : (
                             <Button
                               variant="outline-accent"
                               size="sm"
                               fullWidth={false}
+                              data-testid="plus-one-button"
                               onClick={() => confirmPlusOne(p.id)}
                               disabled={plusOneBusy === p.id}
                             >
                               {plusOneBusy === p.id ? tr.eventDetailPage.plusOneConfirming : tr.eventDetailPage.plusOneIllBeThere.replace("{name}", performerName.split(" ")[0]).replace("{confirmed}", String(plusOneStatus[p.id].confirmedCount)).replace("{required}", String(plusOneStatus[p.id].required))}
                             </Button>
                           )}
-                          {plusOneError && (
-                            <div style={{ marginTop: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-error-bright)" }}>{plusOneError}</div>
+                          {plusOneError?.performanceId === p.id && (
+                            <div data-testid="plus-one-error" style={{ marginTop: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-error-bright)" }}>{plusOneError.message}</div>
                           )}
                         </div>
                       )}

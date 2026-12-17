@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getPlatformSettings } from "@/lib/platform-settings"
 import { smsOtpBlock } from "@/lib/phone-gate"
-import { generateAndSendOtp } from "@/lib/otp"
+import { generateAndSendOtp, resolveOtpProviderName } from "@/lib/otp"
 import { resolveIdentifierToUser } from "@/lib/auth-helpers"
 
 // Sends an OTP for one of two purposes:
@@ -35,11 +35,12 @@ export async function POST(req: NextRequest) {
   } else if (purpose === "LOGIN") {
     if (!identifier) return NextResponse.json({ error: "Identifier required.", code: "IDENTIFIER_REQUIRED" }, { status: 400 })
     const user = await resolveIdentifierToUser(identifier)
-    const isMock = (process.env.OTP_PROVIDER ?? "msg91") === "mock"
+    // No phone yet, so no allowlist match: mock everywhere outside prod.
+    const isMock = resolveOtpProviderName() === "mock"
 
     if (!user || !user.phone) {
       if (isMock) {
-        // QA only - anti-enumeration protection isn't the concern here, and
+        // Non-prod (or explicit mock) only - anti-enumeration protection isn't the concern here, and
         // silently returning ok:true left testers staring at a fake OTP
         // screen that never had a real code behind it. Give an honest error
         // instead so the client doesn't advance past this step.

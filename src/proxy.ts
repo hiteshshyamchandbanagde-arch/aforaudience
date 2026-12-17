@@ -36,6 +36,8 @@ const w1Open = ttlCached(async () => {
 }, 30_000)
 
 export async function proxy(request: NextRequest) {
+  // (The new-logo icon rewrite that lived here was removed on 13 Dec 2026:
+  // the default icon files are the new-logo art now.)
   const action = await w1ProxyAction(request.nextUrl.pathname, {
     readW1Open: () => w1Open.get(),
     readIsAdmin: async () => {

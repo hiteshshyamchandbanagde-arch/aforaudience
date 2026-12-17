@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { parseAmount } from '@/lib/money-validation'
 import { getPlatformSettings, launchWaveBlock } from '@/lib/platform-settings'
-import { venueBookingNeedsW4 } from '@/lib/launch-waves'
+import { DIRECT_BOOKINGS_WAVE, isPaidVenueBooking } from '@/lib/launch-waves'
 
 export async function POST(req: Request) {
   try {
@@ -37,9 +37,9 @@ export async function POST(req: Request) {
     const body = await req.json()
     const { venueId, eventId, fromDate, toDate, amount } = body
 
-    // S1b-a - W4 (direct B2B bookings) gate: a venue booking with an amount
-    // above 0 is refused while W4 is closed. Zero-amount bookings are W2.
-    const w4 = venueBookingNeedsW4(amount) ? await launchWaveBlock('W4', user.role) : null
+    // S1b-a - direct B2B bookings gate (W2 since 30 Nov; was W4): a venue booking with an amount
+    // above 0 is refused while W2 is closed.
+    const w4 = isPaidVenueBooking(amount) ? await launchWaveBlock(DIRECT_BOOKINGS_WAVE, user.role) : null
     if (w4) return NextResponse.json(w4.body, { status: w4.status })
 
     if (!venueId || !eventId || !fromDate || !toDate) {

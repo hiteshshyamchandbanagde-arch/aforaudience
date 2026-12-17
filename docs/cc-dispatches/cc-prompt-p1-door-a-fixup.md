@@ -1,0 +1,7 @@
+# CC dispatch: fix-up on PR #819 (`fix/p1-door-a`) — red self-test
+
+> **Work on the existing branch `fix/p1-door-a`** (checkout `origin/fix/p1-door-a`, do not rebase). One small commit, no `[wip]` (it is the new PR head). 20-min limit. **Commit nothing named cc-autopilot-status.md.** **Do not edit `.github/workflows/*`.** Run `npx tsx scripts/pay-at-entry-due.test.ts`, `npx tsx scripts/ticket-amount-label.test.ts`, `npx tsc --noEmit`.
+
+Design Token Check run 49270125099 on #819 fails in `scripts/pay-at-entry-due.test.ts` (test "ticket email: AT_ENTRY shows DUE AT ENTRY"): it pins the OLD source shape `input.payAtEntry && dueAtEntryAmount('AT_ENTRY', input.totalAmount) !== null` in `src/lib/email.ts`. Batch A (BUG-2612-008) correctly moved that decision into the shared helper `src/lib/ticket-amount-label.ts` (`ticketAmountLabel(input).label === 'DUE AT ENTRY'`) and put the DUE AT ENTRY branch first.
+
+Fix the **test**, not the behaviour: update that assertion to check the email decides via `ticketAmountLabel(` and that the `>DUE AT ENTRY<` branch is still checked before `>AMOUNT PAID<` (keep the existing index-order assert and the `payAtEntry?: boolean` / ticket-delivery asserts). The behaviour itself is covered by `scripts/ticket-amount-label.test.ts` (AT_ENTRY → DUE AT ENTRY). Do not loosen anything else. In the status file, give the justification for the changed assertion (T2: reviewed by chat).

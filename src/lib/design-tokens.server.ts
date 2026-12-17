@@ -1,6 +1,6 @@
 import { unstable_cache, revalidateTag } from "next/cache"
 import prisma from "@/lib/prisma"
-import { DESIGN_TOKEN_CACHE_TAG, isValidTokenValue, resolveColorValue, toDTO, toPdfRgb, type DesignTokenDTO } from "@/lib/design-tokens"
+import { APP_CHROME_TOKENS, DESIGN_TOKEN_CACHE_TAG, isValidTokenValue, resolveColorValue, toDTO, toPdfRgb, type DesignTokenDTO } from "@/lib/design-tokens"
 
 // GEN-2609-075 - the DB-touching half of the design-tokens system.
 // Split out of design-tokens.ts specifically so that file stays safe
@@ -75,9 +75,13 @@ export { toPdfRgb }
 
 // The browser-chrome colours: the manifest's theme_color / background_color
 // and the theme-color meta read this one function, so they can't drift.
+// background (the installed app's launch screen) is --afa-surface-inverse,
+// the same near-black as the icon's own square, so no box shows around the
+// icon (GEN-2612-003, Hitesh 15 Dec 2026; was --afa-surface-page). The
+// keys live in APP_CHROME_TOKENS (design-tokens.ts) so a unit test can pin them.
 export async function appChromeColors(): Promise<{ theme: string; background: string }> {
-  const c = await resolveDesignColors(["--afa-fill-solid", "--afa-surface-page"] as const)
-  return { theme: c["--afa-fill-solid"], background: c["--afa-surface-page"] }
+  const c = await resolveDesignColors([APP_CHROME_TOKENS.theme, APP_CHROME_TOKENS.background] as const)
+  return { theme: c[APP_CHROME_TOKENS.theme], background: c[APP_CHROME_TOKENS.background] }
 }
 
 // This Next version (16.2.9) changed revalidateTag's contract from the

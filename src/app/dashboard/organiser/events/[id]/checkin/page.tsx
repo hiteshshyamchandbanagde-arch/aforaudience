@@ -74,7 +74,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const [eventTitle, setEventTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [counts, setCounts] = useState<{ total: number; checkedIn: number } | null>(null)
+  // BUG-2612-011 - total/checkedIn are tickets; people/checkedInPeople what the header shows.
+  const [counts, setCounts] = useState<{ total: number; checkedIn: number; people?: number; checkedInPeople?: number } | null>(null)
 
   const [manualCode, setManualCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -302,8 +303,10 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           </PageTitle>
           <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-1)' }}>{eventTitle}</p>
           {counts && (
-            <p style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-sage-bright)', marginBottom: 'var(--afa-space-6)' }}>
-              {c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
+            <p data-afa-checkin-count style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-sage-bright)', marginBottom: 'var(--afa-space-6)' }}>
+              {counts.people !== undefined
+                ? c.countPeopleCheckedIn.replace('{n}', String(counts.checkedInPeople ?? 0)).replace('{total}', String(counts.people)).replace('{tickets}', String(counts.total))
+                : c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
             </p>
           )}
 
@@ -397,7 +400,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
 
                 {attendanceMeta && (
                   <p data-afa-attendance-counts style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-3)' }}>
-                    {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow}
+                    {c.attendancePeopleLabel}: {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow}
                   </p>
                 )}
                 {attendees === null ? (
@@ -415,10 +418,14 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                         {filtered.map((a) => (
                           <div key={a.bookingId}>
                             <div
+                              data-afa-checkin-row={a.checkedInAt ? 'in' : 'pending'}
                               style={{
                                 display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
                                 padding: 'var(--afa-space-10px) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)',
-                                background: a.checkedInAt ? 'var(--afa-mint-tint)' : 'var(--afa-surface-raised)',
+                                // BUG-2612-011 - mint-tint is a LIGHT fill: on the dark theme the
+                                // light row text vanished. Dark-theme success wash + sage border.
+                                background: a.checkedInAt ? 'var(--afa-sage-tint)' : 'var(--afa-surface-raised)',
+                                border: a.checkedInAt ? '1px solid var(--afa-sage-bright)' : '1px solid transparent',
                               }}
                             >
                               <div>
@@ -465,8 +472,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                                     style={{
                                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                                       padding: 'var(--afa-space-2) var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)', fontSize: 'var(--afa-text-ui)',
-                                      background: comp.checkedInAt ? 'var(--afa-mint-tint)' : 'transparent',
-                                      border: comp.checkedInAt ? 'none' : '1px dashed var(--afa-border-resting)',
+                                      background: comp.checkedInAt ? 'var(--afa-sage-tint)' : 'transparent',
+                                      border: comp.checkedInAt ? '1px solid var(--afa-sage-bright)' : '1px dashed var(--afa-border-resting)',
                                     }}
                                   >
                                     <span style={{ color: 'var(--afa-text-primary)' }}>

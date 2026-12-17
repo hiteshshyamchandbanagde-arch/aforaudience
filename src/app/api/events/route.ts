@@ -3,12 +3,13 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { withListingPrice } from '@/lib/booking-tiers'
+import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
 import { getPlatformSettings, getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
-import { venueBookingNeedsW4 } from '@/lib/launch-waves'
+import { DIRECT_BOOKINGS_WAVE, isPaidVenueBooking } from '@/lib/launch-waves'
 import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidTickets } from '@/lib/paid-bookings'
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
@@ -90,6 +91,17 @@ export async function GET(req: Request) {
       }
     }
 
+    // BUG-2612-009 - GA availableSeats is not a live count either (normal
+    // bookings never decrement it, +1s did): recompute from live bookings,
+    // counting +1 comp bookings, with the same helper capacity uses.
+    const gaEvents = events.filter((e: any) => e.venue?.seatingMode !== 'NUMBERED')
+    if (gaEvents.length > 0) {
+      const heldByEvent = await getGaHeldByEvent(gaEvents.map((e: any) => e.id as string))
+      for (const e of gaEvents) {
+        e.availableSeats = Math.max(0, (e.totalSeats as number) - (heldByEvent[e.id as string] || 0))
+      }
+    }
+
     // BUG-2610-003 - a tiered event (e.g. a numbered-seat one) leaves
     // ticketPrice null; the cards and the price sort read the cheapest tier.
     const listed = events.map((e: any) => withListingPrice(e))
@@ -125,18 +137,18 @@ export async function POST(req: Request) {
       title, description, type, date, startTime, endTime,
       isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct,
       venueId, bookingAmount, publish, ticketTiers,
-      maxPerformers, applicationApprovalMode, maxSeatsPerBooking, plusOnesRequired,
+      maxPerformers, applicationApprovalMode, maxSeatsPerBooking, plusOnesRequired, plusOneAudienceOnly,
       defaultCompensationType, defaultFeeAmount, defaultBuyInAmount,
       isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
       termsChecklist, specialNotes, ageLimit, paymentMode,
       tourId, openSlotCount, slotDuration, applicationDeadline,
     } = body
 
-    // S1b-a - W4 (direct B2B bookings) gate: attaching a venue with a paid
+    // S1b-a - direct B2B bookings gate (W2 since 30 Nov; was W4): attaching a venue with a paid
     // booking amount creates a paid venue booking (request) below, so it is
-    // refused while W4 is closed - before the event or anything else is
-    // written. A zero / missing amount is W2 and goes ahead.
-    const w4 = venueId && venueBookingNeedsW4(bookingAmount) ? await launchWaveBlock('W4', user.role) : null
+    // refused while W2 is closed - before the event or anything else is
+    // written.
+    const w4 = venueId && isPaidVenueBooking(bookingAmount) ? await launchWaveBlock(DIRECT_BOOKINGS_WAVE, user.role) : null
     if (w4) return NextResponse.json(w4.body, { status: w4.status })
 
     // Tour by Organiser (12 Aug) - if tourId is present, this is a Tour
@@ -385,6 +397,8 @@ export async function POST(req: Request) {
         plusOnesRequired: plusOnesRequired && Number(plusOnesRequired) >= 0 && Number(plusOnesRequired) <= 20
           ? parseInt(plusOnesRequired)
           : 0,
+        // BUG-2612-017 rule 3 - a real boolean only; anything else = off.
+        plusOneAudienceOnly: plusOneAudienceOnly === true,
         // Default artist payment terms, shown to Artists before applying.
         // Server-side validated same as the rest of this route - client
         // clamp/UI is decorative.

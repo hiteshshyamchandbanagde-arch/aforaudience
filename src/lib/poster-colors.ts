@@ -1,4 +1,5 @@
 import { resolveDesignColors } from '@/lib/design-tokens.server'
+import { LOGO_COLORS } from '@/lib/brand-logo'
 
 // GEN-2609-119 - share posters follow the admin's colour tokens. Satori
 // (next/og) can't read CSS custom properties, so each poster request
@@ -35,15 +36,11 @@ export async function loadPosterColors() {
 
 export type PosterColors = Awaited<ReturnType<typeof loadPosterColors>>
 
-// The logo is fixed by design (Hitesh, 29 Sep): the tile, its three bars
-// and the wordmark keep these values whatever the tokens say. The faint
-// background watermark is the same three bars, so it uses them too.
+// The logo is fixed by design (Hitesh, 29 Sep): the mark (drawn by
+// src/app/api/posters/poster-logo.tsx from src/lib/brand-logo.ts) and the wordmark
+// keep these values whatever the tokens say.
 export const POSTER_LOGO = {
-  tile: '#0E0C0A', // token-ok(hex-color-literal): logo, fixed by design
-  barTop: '#C8441A', // token-ok(hex-color-literal): logo, fixed by design
-  barMiddle: '#C9973A', // token-ok(hex-color-literal): logo, fixed by design
-  barBottom: '#F7F3EE', // token-ok(hex-color-literal): logo, fixed by design
-  wordmark: '#F7F3EE', // token-ok(hex-color-literal): logo, fixed by design
+  wordmark: LOGO_COLORS.cream,
 } as const
 
 // The QR and the plate it sits on are fixed too: a scanner needs dark

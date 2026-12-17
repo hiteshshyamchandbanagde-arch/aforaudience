@@ -19,14 +19,17 @@ import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { buyInCancelledLineKey } from '@/lib/buy-in-refund-line'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { publicName } from '@/lib/public-name'
+import { formatVenueAddress } from '@/lib/venue-address'
 
 interface Application {
   id: string
   message: string
   status: string
   createdAt: string
-  artist: { id: string; stageName?: string; user: { name: string; email: string } }
+  artist: { id: string; stageName?: string; user: { name: string; displayName: string | null } }
 }
 
 interface Performance {
@@ -389,7 +392,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             {event.venue ? (
               <div>
                 <p style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>{event.venue.name}</p>
-                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{event.venue.address}, {event.venue.city}</p>
+                <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-10px)' }}>{formatVenueAddress(event.venue)}</p>
                 {event.venueBooking && (
                   <>
                     <span
@@ -441,16 +444,17 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   <div key={p.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
                       <span style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
-                        {p.artist.stageName || p.artist.user.displayName || p.artist.user.name}
+                        {publicName({ stageName: p.artist.stageName, ...p.artist.user })}
                       </span>
                       <span style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
                         {d.cancelledOn.replace('{date}', formatDate(p.cancelledAt as string, 'medium', locale))}
                       </span>
                     </div>
-                    {p.compensationType === 'BUY_IN' && p.buyInAmount && (
+                    {/* 30 Nov follow-up: null status = direct pay, no refund happened - no line. */}
+                    {p.compensationType === 'BUY_IN' && p.buyInAmount && buyInCancelledLineKey(p.buyInRefundStatus) && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
                         <span data-afa-refund-status={p.buyInRefundStatus ?? ''} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.7 }}>
-                          {(p.buyInRefundStatus === 'WALLET_CREDITED' ? d.buyInKeptAsCredit : d.buyInRefunded).replace('{amount}', formatINR(p.buyInAmount))}
+                          {d[buyInCancelledLineKey(p.buyInRefundStatus)!].replace('{amount}', formatINR(p.buyInAmount))}
                         </span>
                         {p.buyInRefundStatus === 'REFUNDED' && (
                           <Button
@@ -494,7 +498,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                     <div key={app.id} data-afa-application={app.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)' }}>
                         <span style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
-                          {app.artist.stageName || app.artist.user.name}
+                          {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
                         </span>
                         <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
                           {shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
@@ -546,18 +550,24 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             >
               <Icon name="music" size={16} style={INLINE_ICON_STYLE} /> {d.lineup}
             </Link>
-            <Link
-              href={`/dashboard/organiser/events/${event.id}/checkin`}
-              style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
-            >
-              <Icon name="ticket" size={16} style={INLINE_ICON_STYLE} /> {d.checkIn}
-            </Link>
-            <Link
-              href={`/dashboard/organiser/events/${event.id}/sales`}
-              style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
-            >
-              <Icon name="trendUp" size={16} style={INLINE_ICON_STYLE} /> {d.sales}
-            </Link>
+            {/* QA walkthrough 30 Nov 2026 - nothing to check in or sell until the
+                event is live: hidden while Draft or waiting on the venue owner. */}
+            {event.status !== 'DRAFT' && event.status !== 'PENDING_APPROVAL' && (
+              <>
+                <Link
+                  href={`/dashboard/organiser/events/${event.id}/checkin`}
+                  style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
+                >
+                  <Icon name="ticket" size={16} style={INLINE_ICON_STYLE} /> {d.checkIn}
+                </Link>
+                <Link
+                  href={`/dashboard/organiser/events/${event.id}/sales`}
+                  style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
+                >
+                  <Icon name="trendUp" size={16} style={INLINE_ICON_STYLE} /> {d.sales}
+                </Link>
+              </>
+            )}
             <Button
               variant="primary"
               size="lg"

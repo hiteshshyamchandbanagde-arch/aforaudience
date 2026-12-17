@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { getGaAvailable } from '@/lib/event-occupancy'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,7 +22,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       where: { id },
       include: {
         venue: true,
-        applications: { include: { artist: { include: { user: true } } } },
+        // BUG-2612-006 - displayName for the public name; only what the page shows.
+        applications: { include: { artist: { include: { user: { select: { name: true, displayName: true } } } } } },
         lineup: { include: { artist: { include: { user: { select: { name: true, displayName: true } } } } } },
         ticketTiers: true,
         panelists: { orderBy: { order: 'asc' } },
@@ -75,6 +77,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       ])
       totalSeats = seatTotal
       availableSeats = Math.max(0, seatTotal - heldCount)
+    } else {
+      // BUG-2612-009 - GA: live count from bookings (+1s included).
+      availableSeats = await getGaAvailable({ id, totalSeats })
     }
 
     return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking })

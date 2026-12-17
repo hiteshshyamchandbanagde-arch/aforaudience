@@ -7,10 +7,16 @@
 //   W1 waveDiscoveryOpen      - new accounts (register, Google createUser)
 //   W2 waveOnboardingOpen     - organiser / venue owner / artist applications
 //   W3 waveTicketsOpen        - new audience reservations (POST /api/bookings)
-//   W4 waveDirectBookingsOpen - creating PAID B2B bookings: a venue booking
-//                               (request) with amount > 0, or a PAID / BUY_IN
-//                               performance. FREE slots and zero-amount venue
-//                               bookings stay with W2.
+//   W4 waveDirectBookingsOpen - RETIRED 30 Nov 2026 (Hitesh, QA walkthrough).
+//                               Paid B2B bookings (venue booking amount > 0,
+//                               PAID / BUY_IN performance) are settled directly
+//                               between the parties by UPI/cash - no money goes
+//                               through AFA - so they now follow W2 like the
+//                               free ones (DIRECT_BOOKINGS_WAVE below). With W4
+//                               separate, an organiser could never book a priced
+//                               venue that W2 let a venue owner list. The column
+//                               and hint key stay (no migration); nothing gates
+//                               on W4 any more.
 //
 // ADMIN always bypasses (admin must be able to test on prod with waves
 // closed). In-flight steps (accept / decline / paid / confirm / cancel /
@@ -92,14 +98,21 @@ export class WaveClosedError extends Error {
   }
 }
 
-/** W4 applies to a venue booking (request) only when money changes hands. */
-export function venueBookingNeedsW4(amount: unknown): boolean {
+/**
+ * The wave that gates paid direct (B2B) bookings. W2 since 30 Nov 2026: the
+ * money is paid directly between organiser, venue owner and artist, so a
+ * paid booking carries no more platform risk than a free one.
+ */
+export const DIRECT_BOOKINGS_WAVE = "W2" as const satisfies Wave
+
+/** A venue booking (request) is paid only when money changes hands. */
+export function isPaidVenueBooking(amount: unknown): boolean {
   const n = typeof amount === "number" ? amount : Number(amount)
   return Number.isFinite(n) && n > 0
 }
 
-/** W4 applies to a performance only when it is PAID or BUY_IN (FREE is W2). */
-export function performanceNeedsW4(paymentType: unknown): boolean {
+/** A performance is paid when it is PAID or BUY_IN (FREE is not). */
+export function isPaidPerformance(paymentType: unknown): boolean {
   return paymentType === "PAID" || paymentType === "BUY_IN"
 }
 

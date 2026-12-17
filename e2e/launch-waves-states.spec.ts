@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { pickAvailableSeat } from "./helpers/events";
+import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 import { useRuleViewport } from "./helpers/viewports";
 
 /**
@@ -36,7 +37,6 @@ const CLOSED_W3 = "Tickets open soon — reservations aren't open yet.";
 const RAW_W2 = "Applications to join as an organiser, venue or artist are not open yet.";
 const RAW_W3 = "Ticket reservations are not open yet.";
 
-const JAIPUR_EVENT_ID = "qa-jaipur-event-0001";
 const LOCALE_STORAGE_KEY = "afa-locale";
 const LATIN_ALLOWED = new Set(["AforAudience", "AFA", "OTP", "UPI"]);
 async function latinWords(el: Locator): Promise<string[]> {
@@ -123,17 +123,20 @@ test.describe("W3 tickets", () => {
   test("[S1b-b2] W3 closed after the seats page loaded: reserve shows the friendly line, not the raw 403", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
     const seen = await stubWaveClosed(page, "**/api/bookings", "W3", RAW_W3);
-    // The seeded Jaipur numbered-seat event (e2e/helpers/upcoming-fixtures.ts),
-    // straight to its seat page; the listing -> detail -> seats links are
-    // covered by registration.spec.ts.
-    await page.goto(`/events/${JAIPUR_EVENT_ID}/seats/`);
+    // The numbered-seat pay-at-entry fixture (helpers/pay-at-entry-fixture.ts;
+    // Paid bookings is OFF on QA, so the online-paid Jaipur seat page
+    // redirects away), straight to its seat page; the listing -> detail ->
+    // seats links are covered by registration.spec.ts. POST /api/bookings is
+    // stubbed above, so nothing is reserved.
+    await page.goto(`/events/${PAE_SEATS_EVENT_ID}/seats/`);
     await expect(page).toHaveURL(/\/events\/[^/]+\/seats\/?/);
     // The seat map loads after the page; pick only once its tiles are there.
     await expect(page.getByTitle(/^Row .+, Seat \d+ — ₹/).first()).toBeVisible({ timeout: 30_000 });
     await pickAvailableSeat(page);
-    const continueButton = page.getByRole("button", { name: /continue to checkout/i });
-    await expect(continueButton).toBeEnabled({ timeout: 15_000 });
-    await continueButton.click();
+    // Pay at entry: the seat page's button is "Reserve" (no checkout step).
+    const reserveButton = page.getByRole("button", { name: /^reserve$/i });
+    await expect(reserveButton).toBeEnabled({ timeout: 15_000 });
+    await reserveButton.click();
     await expect(page.getByText(CLOSED_W3, { exact: true })).toBeVisible();
     await expect(page.getByText(RAW_W3)).toHaveCount(0);
     await expect(page).toHaveURL(/\/seats\/?/);
@@ -142,8 +145,10 @@ test.describe("W3 tickets", () => {
 });
 
 // ---------------------------------------------------------------------------
-// W4 - paid B2B on the organiser create page (Omkar). Nothing is submitted.
-test.describe("W4 paid bookings", () => {
+// Paid direct (B2B) bookings on the organiser create page (Omkar). Nothing is
+// submitted. W4 retired 30 Nov 2026: paid venue offers and PAID / BUY_IN
+// slots follow W2 (screenshot file names kept so the baselines carry over).
+test.describe("paid direct bookings (W2)", () => {
   test.use({ storageState: authFile("omkar") });
 
   async function openCreate(page: Page) {
@@ -151,32 +156,32 @@ test.describe("W4 paid bookings", () => {
     return page.getByRole("main");
   }
 
-  test("[S1b-b2] W4 closed: PAID / BUY_IN artist slots disabled, FREE selectable; note shows; screenshot @390/@1440", async ({ page, isMobile }) => {
+  test("[S1b-b2] W2 closed: PAID / BUY_IN artist slots disabled, FREE selectable; note shows; screenshot @390/@1440", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
-    await stubHint(page, { W4: false });
+    await stubHint(page, { W2: false });
     const main = await openCreate(page);
     await expect(main.locator('[data-afa-comp-option="PAID"]')).toBeDisabled();
     await expect(main.locator('[data-afa-comp-option="BUY_IN"]')).toBeDisabled();
     await expect(main.locator('[data-afa-comp-option="FREE"]')).toBeEnabled();
-    const note = main.locator('[data-afa-wave-soon="W4"]', { hasText: PAID_SLOTS_SOON.en });
+    const note = main.locator('[data-afa-wave-soon="W2"]', { hasText: PAID_SLOTS_SOON.en });
     await expect(note).toHaveText(PAID_SLOTS_SOON.en);
     await note.scrollIntoViewIfNeeded();
     await hideFloatingOverlays(page);
     await expect(note).toHaveScreenshot(`wave-w4-paid-slots-soon-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
-  test("[S1b-b2] W4 open: PAID / BUY_IN stay selectable and no W4 note shows", async ({ page, isMobile }) => {
+  test("[S1b-b2] W2 open: PAID / BUY_IN stay selectable and no paid-booking note shows", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
     await stubHint(page, {});
     const main = await openCreate(page);
     await expect(main.locator('[data-afa-comp-option="PAID"]')).toBeEnabled();
     await expect(main.locator('[data-afa-comp-option="BUY_IN"]')).toBeEnabled();
-    await expect(main.locator('[data-afa-wave-soon="W4"]')).toHaveCount(0);
+    await expect(main.locator('[data-afa-wave-soon="W2"]')).toHaveCount(0);
   });
 
-  test("[S1b-b2] W4 closed: a venue booking amount > 0 shows the paid-venue note; 0 clears it; screenshot @390/@1440", async ({ page, isMobile }) => {
+  test("[S1b-b2] W2 closed: a venue booking amount > 0 shows the paid-venue note; 0 clears it; screenshot @390/@1440", async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
-    await stubHint(page, { W4: false });
+    await stubHint(page, { W2: false });
     const main = await openCreate(page);
     const venueSelect = main.locator("select[data-afa-venue-select]");
     const venueOption = venueSelect.locator("option", { hasText: "Koregaon Park Lounge" });
@@ -184,13 +189,31 @@ test.describe("W4 paid bookings", () => {
     await venueSelect.selectOption({ label: (await venueOption.innerText()).trim() });
     const amount = main.locator("input[data-afa-venue-amount]");
     await amount.fill("500");
-    const note = main.locator('[data-afa-wave-soon="W4"]', { hasText: PAID_VENUE_SOON.en });
+    const note = main.locator('[data-afa-wave-soon="W2"]', { hasText: PAID_VENUE_SOON.en });
     await expect(note).toHaveText(PAID_VENUE_SOON.en);
     await note.scrollIntoViewIfNeeded();
     await hideFloatingOverlays(page);
     await expect(note).toHaveScreenshot(`wave-w4-paid-venue-soon-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
     await amount.fill("0");
     await expect(note).toHaveCount(0);
+  });
+
+  // Regression (QA walkthrough 30 Nov 2026): W1+W2 open, W4 closed must not
+  // block a paid venue offer or a paid / buy-in slot. Fails on origin/qa,
+  // where W4 closed disabled them and showed the "open soon" notes.
+  test("[waves-w2] W4 closed but W2 open: paid venue offer and PAID / BUY_IN slots are allowed", async ({ page, isMobile }) => {
+    await useRuleViewport(page, isMobile);
+    await stubHint(page, { W4: false });
+    const main = await openCreate(page);
+    await expect(main.locator('[data-afa-comp-option="PAID"]')).toBeEnabled();
+    await expect(main.locator('[data-afa-comp-option="BUY_IN"]')).toBeEnabled();
+    const venueSelect = main.locator("select[data-afa-venue-select]");
+    const venueOption = venueSelect.locator("option", { hasText: "Koregaon Park Lounge" });
+    await expect(venueOption).toHaveCount(1);
+    await venueSelect.selectOption({ label: (await venueOption.innerText()).trim() });
+    await main.locator("input[data-afa-venue-amount]").fill("500");
+    await expect(main.locator("[data-afa-wave-soon]", { hasText: PAID_VENUE_SOON.en })).toHaveCount(0);
+    await expect(main.locator("[data-afa-wave-soon]", { hasText: PAID_SLOTS_SOON.en })).toHaveCount(0);
   });
 });
 
@@ -212,20 +235,20 @@ for (const locale of ["hi", "mr"] as const) {
     });
     test.describe("create", () => {
       test.use({ storageState: authFile("omkar") });
-      test(`[S1b-b2] W4 notes have no English left in ${locale}`, async ({ page, isMobile }) => {
+      test(`[S1b-b2] paid-booking notes (W2 closed) have no English left in ${locale}`, async ({ page, isMobile }) => {
         await useRuleViewport(page, isMobile);
         await useLocaleId(page, locale);
-        await stubHint(page, { W4: false });
+        await stubHint(page, { W2: false });
         await gotoDashboard(page, "/dashboard/organiser/events/create/");
         const main = page.getByRole("main");
-        const slots = main.locator('[data-afa-wave-soon="W4"]', { hasText: PAID_SLOTS_SOON[locale] });
+        const slots = main.locator('[data-afa-wave-soon="W2"]', { hasText: PAID_SLOTS_SOON[locale] });
         await expect(slots).toHaveText(PAID_SLOTS_SOON[locale]);
         expect(await latinWords(slots)).toEqual([]);
         const venueSelect = main.locator("select[data-afa-venue-select]");
         const venueOption = venueSelect.locator("option", { hasText: "Koregaon Park Lounge" });
         await venueSelect.selectOption({ label: (await venueOption.innerText()).trim() });
         await main.locator("input[data-afa-venue-amount]").fill("500");
-        const venue = main.locator('[data-afa-wave-soon="W4"]', { hasText: PAID_VENUE_SOON[locale] });
+        const venue = main.locator('[data-afa-wave-soon="W2"]', { hasText: PAID_VENUE_SOON[locale] });
         await expect(venue).toHaveText(PAID_VENUE_SOON[locale]);
         expect(await latinWords(venue)).toEqual([]);
       });

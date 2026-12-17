@@ -9,6 +9,7 @@ import AuthLayout from '@/components/AuthLayout'
 import { useLocale } from '@/lib/i18n/translate'
 import Button from '@/components/ui/Button'
 import { isOfflineFailure } from '@/lib/network-error'
+import NewLogoMark from '@/components/brand/NewLogoMark'
 
 type Mode = "password" | "otp-request" | "otp-verify"
 
@@ -221,6 +222,7 @@ function LoginForm() {
     <div className="w-full max-w-[440px]">
       <div className="text-center mb-8">
         <Link href="/" className="text-[length:var(--afa-text-page-title)] font-bold text-[color:var(--afa-text-primary)] no-underline lg:hidden" style={{ fontFamily: "var(--font-display)" }}>
+          <NewLogoMark spot="login" />
           <span className="text-[color:var(--afa-brand-mark)]">A</span>forAudience
           <EnvBadge />
         </Link>

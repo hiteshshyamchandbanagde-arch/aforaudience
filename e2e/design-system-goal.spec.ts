@@ -29,7 +29,9 @@ import { ADMIN_AUTH_FILE, GOAL_TEST_VALUE, GOAL_TOKEN, lockGoalToken, readTempAd
  *
  * What a download or the browser chrome follows (GEN-2609-119, #721):
  * - manifest theme_color and the theme-color meta: --afa-fill-solid;
- *   manifest background_color: --afa-surface-page. Asserted: they equal
+ *   manifest background_color: --afa-surface-inverse (the launch screen,
+ *   matching the icon's square; was --afa-surface-page until Hitesh's
+ *   decision of 15 Dec 2026, GEN-2612-003). Asserted: they equal
  *   those tokens' saved values while the edit is live (so they follow
  *   their own tokens, and the --afa-selected edit does not leak into them).
  * - share posters, the ticket PDF and emails read --afa-fill-solid,
@@ -183,14 +185,14 @@ async function editAndCheck(newContext: NewContext, run: TempAdminRun) {
     await test.step("Manifest, theme-color and share poster follow their own tokens", async () => {
       const tokens = await loadTokens(admin);
       const theme = tokens.resolve("--afa-fill-solid").toLowerCase();
-      const background = tokens.resolve("--afa-surface-page").toLowerCase();
+      const background = tokens.resolve("--afa-surface-inverse").toLowerCase();
 
       const guest = await openContext(newContext, undefined);
       const manifestRes = await guest.request.get("/manifest.webmanifest");
       expect(manifestRes.ok(), `GET /manifest.webmanifest: HTTP ${manifestRes.status()}`).toBeTruthy();
       const manifest = (await manifestRes.json()) as { theme_color?: string; background_color?: string };
       expect(manifest.theme_color?.toLowerCase(), "manifest theme_color = --afa-fill-solid").toBe(theme);
-      expect(manifest.background_color?.toLowerCase(), "manifest background_color = --afa-surface-page").toBe(background);
+      expect(manifest.background_color?.toLowerCase(), "manifest background_color = --afa-surface-inverse").toBe(background);
 
       const page = await guest.newPage();
       await page.goto("/");

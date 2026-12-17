@@ -13,6 +13,7 @@ import {
   setDirectPayoutsEnabled,
   setPaidBookingsEnabled,
   setSmsOtpEnabled,
+  setJourneyChaptersEnabled,
   setLaunchWaves,
   MAX_BOOKING_FEE_PAISE,
   MAX_CHAT_MESSAGES_CAP,
@@ -87,6 +88,7 @@ export async function PATCH(req: Request) {
   const hasDirectPayouts = Object.prototype.hasOwnProperty.call(body, 'directPayoutsEnabled')
   const hasPaidBookings = Object.prototype.hasOwnProperty.call(body, 'paidBookingsEnabled')
   const hasSmsOtp = Object.prototype.hasOwnProperty.call(body, 'smsOtpEnabled')
+  const hasJourney = Object.prototype.hasOwnProperty.call(body, 'journeyChaptersEnabled')
   // S1b-a - launch wave switches. Validated up front, before ANY setter
   // runs, so a non-boolean wave flag is a 400 with nothing written.
   const WAVE_KEYS = ['waveDiscoveryOpen', 'waveOnboardingOpen', 'waveTicketsOpen', 'waveDirectBookingsOpen'] as const
@@ -100,11 +102,11 @@ export async function PATCH(req: Request) {
   }
   const hasWaves = Object.keys(waveInput).length > 0
 
-  if (!hasFeeBand && !hasChatCap && !hasSceneStatus && !hasRosterLookback && !hasVoteWeightDefaults && !hasEventWindow && !hasDirectPayouts && !hasPaidBookings && !hasSmsOtp && !hasWaves) {
+  if (!hasFeeBand && !hasChatCap && !hasSceneStatus && !hasRosterLookback && !hasVoteWeightDefaults && !hasEventWindow && !hasDirectPayouts && !hasPaidBookings && !hasSmsOtp && !hasJourney && !hasWaves) {
     return NextResponse.json(
       {
         error:
-          'audienceBookingFee, minAudienceBookingFee, maxAudienceBookingFee, chatMaxMessagesPerSession, a sceneStatus* field, artistRosterHypeScoreLookback, eventCreationWindowMonths, directPayoutsEnabled, paidBookingsEnabled, smsOtpEnabled, a wave*Open flag, or all three vote weight defaults together is required',
+          'audienceBookingFee, minAudienceBookingFee, maxAudienceBookingFee, chatMaxMessagesPerSession, a sceneStatus* field, artistRosterHypeScoreLookback, eventCreationWindowMonths, directPayoutsEnabled, paidBookingsEnabled, smsOtpEnabled, journeyChaptersEnabled, a wave*Open flag, or all three vote weight defaults together is required',
       },
       { status: 400 }
     )
@@ -210,6 +212,14 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: 'smsOtpEnabled must be a boolean' }, { status: 400 })
       }
       updated = await setSmsOtpEnabled(body.smsOtpEnabled)
+    }
+
+    // My Journey chapters (GEN-2612-002) - artist chapter view on/off.
+    if (hasJourney) {
+      if (typeof body.journeyChaptersEnabled !== 'boolean') {
+        return NextResponse.json({ error: 'journeyChaptersEnabled must be a boolean' }, { status: 400 })
+      }
+      updated = await setJourneyChaptersEnabled(body.journeyChaptersEnabled)
     }
 
     // S1b-a - launch wave switches W1-W4 (validated above).

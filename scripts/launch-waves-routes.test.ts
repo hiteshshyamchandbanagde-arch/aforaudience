@@ -45,13 +45,13 @@ export const GATES: Gate[] = [
   { file: 'src/app/api/venue-owners/apply/route.ts', method: 'POST', wave: 'W2' },
   { file: 'src/app/api/artists/apply/route.ts', method: 'POST', wave: 'W2' },
   { file: 'src/app/api/bookings/route.ts', method: 'POST', wave: 'W3' },
-  // W4 - venue booking (request) creation, only when amount > 0.
-  { file: 'src/app/api/venue-bookings/route.ts', method: 'POST', wave: 'W4', cond: /venueBookingNeedsW4\(amount\)/ },
-  { file: 'src/app/api/events/route.ts', method: 'POST', wave: 'W4', cond: /venueId && venueBookingNeedsW4\(bookingAmount\)/ },
-  // W4 - PAID / BUY_IN performance creation. FREE slots are W2.
-  { file: 'src/app/api/events/[id]/invite-artist/route.ts', method: 'POST', wave: 'W4', cond: /performanceNeedsW4\(event\.defaultCompensationType\)/ },
-  { file: 'src/app/api/events/[id]/tour-lineup/route.ts', method: 'POST', wave: 'W4', cond: /performanceNeedsW4\(event\.defaultCompensationType\)/ },
-  { file: 'src/app/api/applications/[id]/route.ts', method: 'PATCH', wave: 'W4', cond: /status === 'APPROVED' && performanceNeedsW4\(w4CompType\)/ },
+  // Paid direct bookings (W2 since 30 Nov 2026; W4 retired) - venue booking
+  // (request) creation when amount > 0, PAID / BUY_IN performance creation.
+  { file: 'src/app/api/venue-bookings/route.ts', method: 'POST', wave: 'W2', call: /launchWaveBlock\(DIRECT_BOOKINGS_WAVE/, cond: /isPaidVenueBooking\(amount\)/ },
+  { file: 'src/app/api/events/route.ts', method: 'POST', wave: 'W2', call: /launchWaveBlock\(DIRECT_BOOKINGS_WAVE/, cond: /venueId && isPaidVenueBooking\(bookingAmount\)/ },
+  { file: 'src/app/api/events/[id]/invite-artist/route.ts', method: 'POST', wave: 'W2', call: /launchWaveBlock\(DIRECT_BOOKINGS_WAVE/, cond: /isPaidPerformance\(event\.defaultCompensationType\)/ },
+  { file: 'src/app/api/events/[id]/tour-lineup/route.ts', method: 'POST', wave: 'W2', call: /launchWaveBlock\(DIRECT_BOOKINGS_WAVE/, cond: /isPaidPerformance\(event\.defaultCompensationType\)/ },
+  { file: 'src/app/api/applications/[id]/route.ts', method: 'PATCH', wave: 'W2', call: /launchWaveBlock\(DIRECT_BOOKINGS_WAVE/, cond: /status === 'APPROVED' && isPaidPerformance\(w4CompType\)/ },
 ]
 
 for (const g of GATES) {
@@ -60,7 +60,7 @@ for (const g of GATES) {
     const call = g.call ?? new RegExp(`launchWaveBlock\\(\\s*"?'?${g.wave}`)
     const gateAt = body.search(call)
     assert.ok(gateAt >= 0, `${g.file} does not call the ${g.wave} gate`)
-    // W4 only applies to paid creates: the condition guards the gate call.
+    // Direct-booking gates apply to paid creates only: the condition guards the gate call.
     if (g.cond) assert.match(body.slice(Math.max(0, gateAt - 120), gateAt), g.cond)
     const writeAt = body.search(WRITE_RE)
     if (writeAt >= 0) assert.ok(gateAt < writeAt, `${g.file}: ${g.wave} gate runs after a DB write`)
@@ -68,6 +68,12 @@ for (const g of GATES) {
     assert.match(body.slice(gateAt), /NextResponse\.json\(\s*\w+\.body,\s*\{\s*status:\s*\w+\.status\s*\}\s*\)/)
   })
 }
+
+test('no API route gates on W4 any more (retired 30 Nov 2026)', () => {
+  const { execSync } = require('node:child_process') as typeof import('node:child_process')
+  const hits = execSync("grep -rln \"launchWaveBlock(\\s*['\\\"]W4\" src/app/api || true", { encoding: 'utf8' }).trim()
+  assert.equal(hits, '', `W4 gate still used in: ${hits}`)
+})
 
 test('W1 gate on Google adapter.createUser runs before prisma.user.create', () => {
   const src = read('src/lib/auth.ts')
@@ -92,10 +98,10 @@ test('POST /api/applications only ever auto-creates FREE performances (W2, not W
 test('every performance.create in an API route is gated, FREE-only, or in-flight', () => {
   const out = execSync(`grep -rlE "performance\\.create\\(" src || true`, { cwd: ROOT }).toString().trim().split('\n').filter(Boolean).sort()
   assert.deepEqual(out, [
-    'src/app/api/applications/[id]/route.ts', // gated W4
+    'src/app/api/applications/[id]/route.ts', // gated (direct bookings, W2)
     'src/app/api/applications/route.ts', // FREE only
-    'src/app/api/events/[id]/invite-artist/route.ts', // gated W4
-    'src/app/api/events/[id]/tour-lineup/route.ts', // gated W4
+    'src/app/api/events/[id]/invite-artist/route.ts', // gated (direct bookings, W2)
+    'src/app/api/events/[id]/tour-lineup/route.ts', // gated (direct bookings, W2)
     'src/lib/performance-direct-pay.server.ts', // waitlist promotion of an in-flight slot
   ])
 })

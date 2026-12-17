@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { bookingSections, getGaAvailable } from '@/lib/event-occupancy'
 import { parseRange, getRangeStart, bucketKeyFor } from '@/lib/sales-range'
 
 // GET /api/events/[id]/sales?range=week|month|quarter|year|all — real-
@@ -39,7 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
     const event = await prisma.event.findUnique({
       where: { id: eventId },
-      include: { ticketTiers: true },
+      include: { ticketTiers: true, venue: { select: { seatingMode: true } } },
     })
     if (!event) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
@@ -60,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const [allConfirmedBookings, pendingBookings] = await Promise.all([
       prisma.booking.findMany({
         where: { eventId, status: 'CONFIRMED' },
-        include: { user: { select: { name: true, displayName: true } } },
+        include: { user: { select: { name: true, displayName: true } }, _count: { select: { plusOnes: true } } },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.booking.findMany({
@@ -79,8 +80,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // POST /api/bookings.
     const soldBySection: Record<string, number> = {}
     let totalSeatsSold = 0
+    // BUG-2612-009 - bookingSections counts a +1 comp booking (seats {})
+    // as 1 General, the same rule capacity uses.
     for (const b of allConfirmedBookings) {
-      const seats = (b.seats as Record<string, number>) || {}
+      const seats = bookingSections({ status: b.status, seats: b.seats, plusOnes: b._count.plusOnes })
       for (const [section, qty] of Object.entries(seats)) {
         soldBySection[section] = (soldBySection[section] || 0) + Number(qty)
         totalSeatsSold += Number(qty)
@@ -117,7 +120,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     for (const b of inRangeBookings) {
       subtotalRevenue += b.subtotalAmount
       bookingFeeRevenue += b.bookingFeeAmount
-      const seats = (b.seats as Record<string, number>) || {}
+      const seats = bookingSections({ status: b.status, seats: b.seats, plusOnes: b._count.plusOnes })
       const seatCount = Object.values(seats).reduce((sum, qty) => sum + Number(qty), 0)
       ticketsSoldInRange += seatCount
 
@@ -153,7 +156,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         id: event.id,
         title: event.title,
         totalSeats: event.totalSeats,
-        availableSeats: event.availableSeats,
+        // BUG-2612-009 - GA: live seats left (incl. +1s), not the stale column.
+        availableSeats:
+          event.venue?.seatingMode === 'NUMBERED'
+            ? event.availableSeats
+            : await getGaAvailable({ id: event.id, totalSeats: event.totalSeats }, now),
         isFree: event.isFree,
       },
       tiers,

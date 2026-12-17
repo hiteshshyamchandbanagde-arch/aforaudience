@@ -3,6 +3,8 @@ import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { OCCUPANCY_BOOKING_SELECT, holdingBookingWhere, seatsHeldBySection, toOccupancyBooking } from '@/lib/event-occupancy'
+import { canAddToBooking, mergeSeatMaps, personSeatCapError, personSeatsHeld } from '@/lib/seat-rule'
 import {
   createRazorpayOrder,
   razorpayCredentialsPresent,
@@ -177,6 +179,9 @@ export async function POST(req: Request) {
     // organiser at the venue. No Razorpay order, no booking fee, and not
     // gated by the S1a switch (which guards online money only).
     let atEntry = false
+    // BUG-2612-010 - true when the seats were added to the person's
+    // existing ticket instead of a new booking.
+    let mergedIntoExisting = false
 
     const booking = await prisma.$transaction(async (tx: any) => {
       const event = await tx.event.findUnique({
@@ -203,13 +208,40 @@ export async function POST(req: Request) {
       }
 
       atEntry = event.paymentMode === 'PAY_AT_ENTRY'
-      const capError = payAtEntrySeatCapError(event.paymentMode, totalRequested)
-      if (capError) throw new Error(capError)
 
-      if (totalRequested > event.maxSeatsPerBooking) {
-        throw new Error(
-          `Max ${event.maxSeatsPerBooking} seats per booking for this event`
-        )
+      // BUG-2612-010 (Hitesh, 14 Dec) - maxSeatsPerBooking is a per-person,
+      // per-event cap: everything this person already holds for the show
+      // (incl. a +1 pledge = their own seat) counts toward it.
+      const mine = await tx.booking.findMany({
+        where: { eventId, userId: user.id, ...holdingBookingWhere(now) },
+        select: { ...OCCUPANCY_BOOKING_SELECT, id: true, userId: true, paymentMethod: true },
+        orderBy: { createdAt: 'asc' },
+      })
+      const held = personSeatsHeld(
+        user.id,
+        mine.map((r: any) => ({ ...toOccupancyBooking(r), id: r.id, userId: r.userId })),
+        [],
+        now
+      )
+      const capError = payAtEntrySeatCapError(event.paymentMode, held + totalRequested)
+      if (capError) throw new Error(capError)
+      const personCapError = personSeatCapError(event, held, totalRequested)
+      if (personCapError) throw new Error(personCapError)
+      // One ticket per person: a confirmed pay-at-entry / free / +1 comp
+      // booking takes the new seats instead of a second booking (applied
+      // below only when the new seats need no online payment).
+      const addTo = mine.find((r: any) => canAddToBooking(r)) || null
+      const immediate = (amount: number) => (atEntry && amount > 0) || amount === 0
+      const addSeats = (amount: number, subtotal: number, extra: Record<string, unknown>) => {
+        mergedIntoExisting = true
+        return {
+          seats: mergeSeatMaps(addTo.seats, extra),
+          subtotalAmount: { increment: subtotal },
+          totalAmount: { increment: amount },
+          ...(atEntry && amount > 0 ? { paymentMethod: 'AT_ENTRY' } : {}),
+          // re-issue the ticket (PDF/email) with the new total
+          deliveredAt: null,
+        }
       }
 
       // §9.4 twenty-fourth amendment - NUMBERED path. Kept fully separate
@@ -269,6 +301,16 @@ export async function POST(req: Request) {
         // S1a - refuse a paid ONLINE booking while the switch is off (D1: not pay-at-entry).
         if (!atEntry) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
+        if (addTo && immediate(totalAmount)) {
+          return tx.booking.update({
+            where: { id: addTo.id },
+            data: {
+              ...addSeats(totalAmount, subtotalAmount, {}),
+              bookingSeats: { create: seatIds.map((seatId: string) => ({ seatId })) },
+            },
+          })
+        }
+
         return tx.booking.create({
           data: {
             userId: user.id,
@@ -308,15 +350,12 @@ export async function POST(req: Request) {
             },
           ],
         },
-        select: { seats: true },
+        select: OCCUPANCY_BOOKING_SELECT,
       })
-      const bookedSoFar: Record<string, number> = {}
-      for (const b of existingBookings) {
-        const s = b.seats as Record<string, number>
-        for (const [section, qty] of Object.entries(s || {})) {
-          bookedSoFar[section] = (bookedSoFar[section] || 0) + Number(qty)
-        }
-      }
+      // BUG-2612-009 - a +1 comp booking (seats {}) takes a real place at
+      // the door: seatsHeldBySection counts it as 1 General, so +1 guests
+      // can no longer be oversold.
+      const bookedSoFar = seatsHeldBySection(existingBookings.map(toOccupancyBooking), now)
 
       let subtotalAmount = 0
 
@@ -360,6 +399,13 @@ export async function POST(req: Request) {
       // switch is off. D1: pay-at-entry moves no money through AFA.
       if (!atEntry) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
+      if (addTo && immediate(totalAmount)) {
+        return tx.booking.update({
+          where: { id: addTo.id },
+          data: addSeats(totalAmount, subtotalAmount, seats),
+        })
+      }
+
       return tx.booking.create({
         data: {
           userId: user.id,
@@ -390,7 +436,10 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           booking: { ...booking, ticketCode },
-          message: 'Seats reserved. Pay the organiser at entry (cash/UPI).',
+          message: mergedIntoExisting
+            ? 'Seats added to your ticket. Pay the organiser at entry (cash/UPI).'
+            : 'Seats reserved. Pay the organiser at entry (cash/UPI).',
+          merged: mergedIntoExisting,
         },
         { status: 201 }
       )
@@ -412,7 +461,8 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           booking: { ...confirmed, ticketCode },
-          message: "You're in! Free entry confirmed.",
+          message: mergedIntoExisting ? "Seats added to your ticket." : "You're in! Free entry confirmed.",
+          merged: mergedIntoExisting,
         },
         { status: 201 }
       )

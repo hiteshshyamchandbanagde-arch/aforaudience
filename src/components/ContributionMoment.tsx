@@ -1,8 +1,11 @@
 'use client'
 
 import { useRef } from 'react'
+import { dueAtEntryLine } from '@/lib/pay-at-entry'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
+import { useLocale } from '@/lib/i18n/translate'
+import { contributionLine } from '@/lib/contribution-line'
 
 // The "contribution moment" - shown right after a user's seats are
 // confirmed (free/no-payment booking, or a paid booking's payment
@@ -35,7 +38,14 @@ type ContributionMomentProps = {
   seatSummary: string
   venueLabel: string
   supporterCount: number
-  artistName: string
+  // 30 Nov follow-up - who the booking supports (contribution-line.ts):
+  // the +1's artist / headliner, else the organiser, else the event.
+  artistName: string | null
+  organiserName?: string | null
+  eventTitle: string
+  // QA walkthrough 30 Nov 2026 - pay-at-entry bookings: what is still due at
+  // the door. Null / missing for free and online-paid bookings.
+  dueAtEntry?: number | null
   onClose: () => void
   onViewTicket: () => void
 }
@@ -53,8 +63,12 @@ function ContributionBody({
   venueLabel,
   supporterCount,
   artistName,
+  organiserName,
+  eventTitle,
+  dueAtEntry,
   onClose,
 }: Omit<ContributionMomentProps, 'onViewTicket'>) {
+  const { t: tr } = useLocale()
   return (
     <>
       <div style={{ marginBottom: 'var(--afa-space-5)' }}>
@@ -70,6 +84,14 @@ function ContributionBody({
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2)' }}>
         {seatSummary} · {venueLabel}
       </div>
+      {dueAtEntry != null && dueAtEntry > 0 && (
+        <div
+          data-afa-due-at-entry
+          style={{ marginTop: 'var(--afa-space-3)', padding: 'var(--afa-space-3)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-amber)', background: 'var(--afa-amber-tint)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body)', lineHeight: 1.5, color: 'var(--afa-text-primary)' }}
+        >
+          {dueAtEntryLine(dueAtEntry)}
+        </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'center', margin: 'var(--afa-space-32px) 0' }}>
         <div style={{ position: 'relative', width: 140, height: 140, flexShrink: 0 }}>
@@ -101,8 +123,8 @@ function ContributionBody({
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--afa-amber)', marginBottom: 'var(--afa-space-2)' }}>
           YOUR CONTRIBUTION
         </div>
-        <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body)', lineHeight: 1.6, color: 'var(--afa-text-primary)' }}>
-          You&rsquo;re one of {supporterCount} people supporting {artistName}&rsquo;s show — every seat helps decide if this show happens.
+        <p data-afa-contribution-line style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body)', lineHeight: 1.6, color: 'var(--afa-text-primary)' }}>
+          {contributionLine(tr.checkoutPage, supporterCount, { artistName, organiserName, eventTitle })}
         </p>
       </div>
     </>

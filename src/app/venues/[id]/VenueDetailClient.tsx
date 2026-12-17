@@ -7,6 +7,7 @@ import { VenueFollowHeaderButton, VenueFollowSidebarCta, useVenueFollow } from "
 import { FacilityIcon, CapacityIcon, AcousticIcon, DirectionsIcon } from "@/components/icons/VenueIcons"
 import { isPlaceholderImageUrl } from "@/lib/placeholder-image"
 import { useLocale } from "@/lib/i18n/translate"
+import { formatVenueAddress } from "@/lib/venue-address"
 
 interface SeatSection {
   id: string
@@ -139,7 +140,7 @@ export default function VenueDetailClient({ venue }: { venue: VenueDetailData | 
               {venue.name}
             </h1>
             <p style={{ maxWidth: "448px", fontSize: "var(--afa-text-title)", lineHeight: 1.4, color: "var(--afa-text-primary)", opacity: 0.6 }}>
-              {venue.address}, {venue.city}{venue.state ? `, ${venue.state}` : ""}
+              {formatVenueAddress(venue)}
             </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-3)", flexShrink: 0 }}>

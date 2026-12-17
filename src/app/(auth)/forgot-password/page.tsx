@@ -6,6 +6,7 @@ import EnvBadge from "@/components/EnvBadge"
 import AuthLayout from "@/components/AuthLayout"
 import Button from "@/components/ui/Button"
 import { useLocale } from "@/lib/i18n/translate"
+import NewLogoMark from "@/components/brand/NewLogoMark"
 
 export default function ForgotPasswordPage() {
   const { t: tr } = useLocale()
@@ -49,6 +50,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-[440px]">
         <div className="text-center mb-8">
           <Link href="/" className="text-[length:var(--afa-text-page-title)] font-bold text-[color:var(--afa-text-primary)] no-underline lg:hidden" style={{ fontFamily: "var(--font-display)" }}>
+            <NewLogoMark spot="forgot-password" />
             <span className="text-[color:var(--afa-brand-mark)]">A</span>forAudience
             <EnvBadge />
           </Link>

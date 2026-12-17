@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 import { PHONE } from "./helpers/viewports";
+import en from "../src/lib/i18n/dictionaries/en";
 
 /**
  * GEN-2609-002: Register on a ~1440x864 laptop window. The form was 171 px
@@ -29,10 +30,36 @@ const FIELD_ORDER = ["fullName", "username", "email", "phoneNumber", "password",
 // is navigated away from).
 const HIDE_OVERLAYS = "header, .afa-support-chat-btn, vercel-live-feedback { visibility: hidden !important; }";
 
-async function openRegister(page: Page) {
+/**
+ * Opens Register and waits until the form is at its final height.
+ *
+ * The phone field's hint (registerPage.otpHint, 24 px with its margin) is
+ * rendered only once RegisterForm's async GET /api/auth/sms-otp resolves
+ * with `enabled: true`. Waiting for the inputs and fonts alone raced that
+ * fetch: a cold function for the route lost every time and the card was
+ * measured 24 px short (nightly red, mobile-chrome, Dec 2026). So: wait for
+ * the flag response, then for the hint itself (or its absence when off).
+ * Returns the flag so callers can tell which state they measured.
+ *
+ * The form fetches "/api/auth/sms-otp" and trailingSlash answers that with a
+ * 308 to "/api/auth/sms-otp/": that redirect is not the flag. Taking it as
+ * the flag read "off", passed "no hint" at once and shot the card 24 px
+ * short (register-fit:73, mobile-chrome, 8 Dec). Wait for the final answer.
+ */
+async function openRegister(page: Page): Promise<boolean> {
+  const flag = page.waitForResponse(
+    (r) => /\/api\/auth\/sms-otp\/?$/.test(new URL(r.url()).pathname) && !(r.status() >= 300 && r.status() < 400),
+    { timeout: 20_000 }
+  );
   await page.goto("/register/");
+  const res = await flag;
+  const enabled = res.ok() && (await res.json().catch(() => null))?.enabled === true;
   await expect(page.locator('input[name="confirm"]')).toBeVisible({ timeout: 20_000 });
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  if (enabled) await expect(hint, "SMS OTP is on: the phone hint is shown").toBeVisible();
+  else await expect(hint, "SMS OTP is off: no phone hint").toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  return enabled;
 }
 
 async function fieldOrder(page: Page) {
@@ -101,4 +128,60 @@ test("[GEN-2609-002] Register fits a 1440x864 window (phone layout unchanged at 
   await page.goto("/login/");
   await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 20_000 });
   expect(await page.locator("main > div").first().evaluate((el) => getComputedStyle(el).paddingTop), "Login unchanged").toBe("64px");
+});
+
+// Regression for the nightly red above: hold the real /api/auth/sms-otp
+// response back ~3 s (a cold function) and check that openRegister()
+// returns only once the hint is on screen. The check is instantaneous
+// (isVisible, no retry), so a helper that returned on inputs + fonts alone
+// would hand back a card 24 px short and this would fail.
+test("[GEN-2609-002] the card is measured only after the SMS OTP flag arrives", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? PHONE : LAPTOP);
+  await page.route("**/api/auth/sms-otp", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.fulfill({ response });
+  });
+  const enabled = await openRegister(page);
+  test.info().annotations.push({ type: "sms otp enabled", description: String(enabled) });
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  expect(await hint.isVisible(), enabled ? "hint already shown when openRegister returns" : "no hint while SMS OTP is off").toBe(enabled);
+});
+
+// Regression for register-fit:73 red on mobile-chrome (#804 run 48008992510,
+// 8 Dec): next.config has trailingSlash, so the form's
+// fetch("/api/auth/sms-otp") first gets a 308 to "/api/auth/sms-otp/".
+// openRegister() took that 308 as the flag response: not ok() -> "SMS OTP
+// off" -> "no hint" passed at once -> the card was shot 24 px short while
+// the real response was still pending. Here the 308 is passed through as-is
+// and the redirected request is held ~3 s, so a helper that stops at the
+// redirect returns the wrong flag before the hint is on screen.
+test("[GEN-2609-002] openRegister waits past the trailing-slash 308 for the real SMS OTP flag", async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? PHONE : LAPTOP);
+  // Playwright's page.route never sees a redirect's follow-up request, so
+  // the real answer is held at the response stage over CDP (both projects
+  // are Chromium). The 308 itself goes through untouched.
+  let realFlag: boolean | null = null;
+  let redirected = false;
+  page.on("response", (r) => {
+    if (/\/api\/auth\/sms-otp$/.test(new URL(r.url()).pathname) && r.status() === 308) redirected = true;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  cdp.on("Fetch.requestPaused", async (e: { requestId: string; responseStatusCode?: number }) => {
+    if (e.responseStatusCode === 200) {
+      const body = (await cdp.send("Fetch.getResponseBody", { requestId: e.requestId })) as { body: string; base64Encoded: boolean };
+      const text = body.base64Encoded ? Buffer.from(body.body, "base64").toString() : body.body;
+      const parsed = (() => { try { return JSON.parse(text); } catch { return null; } })();
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      realFlag = parsed?.enabled === true;
+    }
+    await cdp.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  });
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/auth/sms-otp/", requestStage: "Response" }] });
+  const enabled = await openRegister(page);
+  test.info().annotations.push({ type: "sms otp", description: JSON.stringify({ redirected, realFlag, enabled }) });
+  expect(realFlag, "the real (post-redirect) flag response had arrived when openRegister returned").not.toBeNull();
+  expect(enabled, "openRegister reports the real flag, not the 308").toBe(realFlag);
+  const hint = page.getByText(en.registerPage.otpHint, { exact: true });
+  expect(await hint.isVisible(), "hint state matches the real flag when openRegister returns").toBe(realFlag);
 });

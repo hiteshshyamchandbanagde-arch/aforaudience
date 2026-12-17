@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { bookingSections } from "@/lib/event-occupancy"
 import { generateTicketPdf, TicketData } from "@/lib/ticket-pdf"
 import { formatSeatLabels } from "@/lib/seat-labels"
 import { sendTicketEmail } from "@/lib/email"
@@ -81,6 +82,7 @@ export async function deliverTicket(bookingId: string): Promise<void> {
         user: true,
         event: { include: { venue: true, organiser: true } },
         bookingSeats: { include: { seat: true } },
+        _count: { select: { plusOnes: true } },
       },
     })
     if (!booking) {
@@ -117,11 +119,14 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       eventEndTime: booking.event.endTime,
       venueName: booking.event.venue?.name ?? null,
       venueCity: booking.event.venue?.city ?? null,
-      seats: (booking.seats as Record<string, number>) ?? {},
+      // BUG-2612-009 - a +1 comp booking stored before the fix has seats {}:
+      // show it as General · 1, not "—".
+      seats: bookingSections({ status: booking.status, seats: booking.seats, plusOnes: booking._count.plusOnes }),
       seatLabels: formatSeatLabels(booking.bookingSeats.map((bs: { seat: { level: string; row: string; number: string } }) => bs.seat)),
       totalAmount: booking.totalAmount,
       subtotalAmount: booking.subtotalAmount,
       bookingFeeAmount: booking.bookingFeeAmount,
+      payAtEntry: booking.paymentMethod === 'AT_ENTRY',
       attendeeName: booking.user.displayName ?? booking.user.name ?? "Guest",
       purchasedAt: booking.createdAt,
     }
@@ -140,6 +145,7 @@ export async function deliverTicket(bookingId: string): Promise<void> {
     try {
       await sendTicketEmail({
         to: booking.user.email,
+        payAtEntry: ticketData.payAtEntry,
         attendeeName: ticketData.attendeeName,
         eventTitle: ticketData.eventTitle,
         eventDateHuman: formatDateHuman(

@@ -10,6 +10,7 @@ import {
   directPayExpiresAt,
   isDirectPayExpired,
   isWaitingDirectPay,
+  hasAmountToPay,
   shouldUseDirectPay,
 } from '@/lib/venue-direct-pay'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
@@ -93,6 +94,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const direct =
       status === 'CONFIRMED' &&
       booking.status === 'PENDING' &&
+      // A ₹0 booking has nothing to pay: it confirms on accept (30 Nov 2026).
+      hasAmountToPay(booking.amount) &&
       shouldUseDirectPay(await getPaidBookingsEnabled(), paymentMethod)
     if (direct && !booking.venue.owner.upiId && cashOnly !== true) {
       return NextResponse.json(

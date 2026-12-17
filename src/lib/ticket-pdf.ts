@@ -1,3 +1,4 @@
+import { ticketAmountRows } from "@/lib/ticket-amount-label"
 import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont, type RGB } from "pdf-lib"
 import QRCode from "qrcode"
 import { resolveDesignColors, toPdfRgb } from "@/lib/design-tokens.server"
@@ -95,6 +96,9 @@ export type TicketData = {
   totalAmount: number
   subtotalAmount: number
   bookingFeeAmount: number
+  // BUG-2612-008 - AT_ENTRY booking: nothing paid yet, the amount row
+  // reads DUE AT ENTRY. Omitted = paid online / free (as before).
+  payAtEntry?: boolean
   attendeeName: string
   purchasedAt: Date
   // Session 65 (Hitesh feedback) - companion tags for this booking, so
@@ -282,32 +286,14 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   const col2X = marginX + 200
   drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "ATTENDEE", t.attendeeName)
 
-  // Amount displayed on the ticket. When a booking fee was applied,
-  // break it out honestly so the attendee sees where the money went.
-  // When there's no fee, just show "AMOUNT PAID" like before.
-  if (t.bookingFeeAmount > 0) {
-    drawDetail(
-      page,
-      COLOR,
-      sansBold,
-      sans,
-      col2X,
-      cursorY,
-      "TICKET",
-      `INR ${t.subtotalAmount.toLocaleString("en-IN")}`
-    )
-  } else {
-    drawDetail(
-      page,
-      COLOR,
-      sansBold,
-      sans,
-      col2X,
-      cursorY,
-      "AMOUNT PAID",
-      t.totalAmount > 0 ? `INR ${t.totalAmount.toLocaleString("en-IN")}` : "Free entry"
-    )
-  }
+  // Amount displayed on the ticket (BUG-2612-008: one rule with the
+  // email, src/lib/ticket-amount-label.ts). A booking fee is broken out
+  // honestly (TICKET / BOOKING FEE / TOTAL PAID); pay-at-entry says
+  // DUE AT ENTRY, never AMOUNT PAID; otherwise AMOUNT PAID / Free entry.
+  const amountRows = ticketAmountRows(t)
+  const [firstAmount, feeRow, totalRow] = amountRows
+  drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, firstAmount.label, firstAmount.value,
+    firstAmount.label === "DUE AT ENTRY" ? 11 : 13)
   cursorY -= 54
 
   const seatSummary = t.seatLabels && t.seatLabels.length > 0
@@ -317,17 +303,8 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
         .map(([s, q]) => `${s} x ${q}`)
         .join(", ")
   drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "SEATS", seatSummary || "General")
-  if (t.bookingFeeAmount > 0) {
-    drawDetail(
-      page,
-      COLOR,
-      sansBold,
-      sans,
-      col2X,
-      cursorY,
-      "BOOKING FEE",
-      `INR ${t.bookingFeeAmount.toLocaleString("en-IN")}`
-    )
+  if (feeRow) {
+    drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, feeRow.label, feeRow.value)
   } else {
     drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, "PURCHASED",
       formatDate(t.purchasedAt, 'longWithYear')
@@ -337,17 +314,8 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
 
   // If we had to sacrifice PURCHASED above to fit BOOKING FEE, show
   // TOTAL PAID + PURCHASED on this row instead of just BOOKING ID.
-  if (t.bookingFeeAmount > 0) {
-    drawDetail(
-      page,
-      COLOR,
-      sansBold,
-      sans,
-      col1X,
-      cursorY,
-      "TOTAL PAID",
-      `INR ${t.totalAmount.toLocaleString("en-IN")}`
-    )
+  if (totalRow) {
+    drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, totalRow.label, totalRow.value)
     drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, "PURCHASED",
       formatDate(t.purchasedAt, 'longWithYear')
     )

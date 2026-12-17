@@ -1,23 +1,25 @@
 import { test, expect } from "./helpers/test";
 import { useRuleViewport } from "./helpers/viewports";
+import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 
 /**
  * GEN-2609-010 - the seat map gets a price-tier legend (Figma v2
  * reconciliation): one entry per pricing zone with its price, in the
  * colour that zone's available seats are drawn in.
  *
- * On Jaipur Mic Gala 100 (the seeded NUMBERED event): the zones and
+ * On the numbered-seat pay-at-entry fixture (Jaipur's venue and zones;
+ * Paid bookings is OFF on QA, so the online-paid Jaipur seat page
+ * redirects away - helpers/pay-at-entry-fixture.ts): the zones and
  * prices are read from the same /api/events/<id>/seats answer the seat
  * map draws from, and the legend must list exactly those, each with a
  * dot of its own colour. At 390 and 1440, signed out. Read-only.
  */
 
-// scripts/qa-seed.ts jaipurEventId.
-const EVENT_ID = "qa-jaipur-event-0001";
+const EVENT_ID = PAE_SEATS_EVENT_ID;
 
 type Seat = { tierLabel: string; level: string | null; price: number | null };
 
-test("[GEN-2609-010] Jaipur Mic Gala 100 seat map shows a price-tier legend matching its tiers", async ({ page, isMobile }) => {
+test("[GEN-2609-010] numbered-seat map shows a price-tier legend matching its tiers", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
   const res = await page.request.get(`/api/events/${EVENT_ID}/seats/`);
   expect(res.ok(), `GET /api/events/${EVENT_ID}/seats: HTTP ${res.status()}`).toBeTruthy();

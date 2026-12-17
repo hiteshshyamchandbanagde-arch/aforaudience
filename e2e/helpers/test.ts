@@ -52,14 +52,14 @@ export { expect };
  */
 export const AFTER_WRITE = { timeout: 25_000 };
 
-// BrandLoader.tsx: a 56px copy of the app icon whose three bars pulse.
-const BRAND_LOADER = 'svg[width="56"][viewBox="0 0 64 64"]:has(animate)';
+// BrandLoader.tsx: a 56px copy of the app icon whose audience heads pulse.
+const BRAND_LOADER = '[data-testid="brand-loader-mark"]:has(animate)';
 
 /**
  * Opens a dashboard page and waits for its own data to arrive.
  *
  * Dashboard pages render the branded loader (BrandLoader: the animated
- * three-bar logo) until their first API call answers. Each API route is its
+ * Crowd in the light logo) until their first API call answers. Each API route is its
  * own serverless function, and on a cold one - any route after a quiet
  * spell, and every route on a fresh preview deployment - that call alone
  * can outlast the 10 s default, which would fail the first assertion on a
