@@ -810,7 +810,7 @@ const bn: Dictionary = {
     usernamePlaceholder: "একটি ইউজারনেম বেছে নিন - সর্বজনীনভাবে দেখানো হয় না, আপনার নাম থেকে আলাদা",
     suggestedFromInitials: "আপনার আদ্যক্ষর থেকে প্রস্তাবিত:",
     tryMoreSuggestionsTitle: "আরও পরামর্শ চেষ্টা করুন",
-    tryMoreButton: "🔀 আরও চেষ্টা করুন",
+    tryMoreButton: "আরও চেষ্টা করুন",
     checkingAvailability: "উপলব্ধতা পরীক্ষা করা হচ্ছে...",
     availableLabel: "উপলব্ধ",
     takenLabel: "নেওয়া হয়েছে।",
