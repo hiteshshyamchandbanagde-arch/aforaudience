@@ -12,6 +12,7 @@ import { PageTitle, StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { timeAgo } from '@/lib/sales-time-ago'
+import { axisDateLabel, showAxisLabel } from '@/lib/sales-axis'
 
 interface EventRow {
   id: string
@@ -32,6 +33,11 @@ interface OverviewData {
   range: string
   totals: {
     grossRevenue: number
+    collected: number
+    dueAtEntry: number
+    noShow: number
+    expectedTotal: number
+    hasAtEntry: boolean
     ticketsSold: number
     eventsCount: number
     confirmedBookingsCount: number
@@ -48,7 +54,7 @@ const money = formatINR
 export default function OrganiserSalesOverviewPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
-  const { t: tr } = useLocale()
+  const { t: tr, locale } = useLocale()
   const s = tr.organiserDashboard.sales
   const [range, setRange] = useState('all')
   const [data, setData] = useState<OverviewData | null>(null)
@@ -124,7 +130,15 @@ export default function OrganiserSalesOverviewPage() {
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-28px)' }}>
-            <SummaryCard label={s.grossRevenue} value={money(totals.grossRevenue)} />
+            {/* GEN-2612-006 - AFA never collects pay-at-entry money: split it. */}
+            <SummaryCard
+              id="sales-collected"
+              label={s.collected}
+              value={money(totals.collected)}
+              sub={totals.hasAtEntry ? s.expectedTotal.replace('{amount}', money(totals.expectedTotal)) : undefined}
+              note={totals.noShow > 0 ? s.noShowNotCollected.replace('{amount}', money(totals.noShow)) : undefined}
+            />
+            {totals.hasAtEntry && <SummaryCard id="sales-due-at-entry" label={s.dueAtEntry} value={money(totals.dueAtEntry)} />}
             <SummaryCard label={s.ticketsSold} value={String(totals.ticketsSold)} />
             <SummaryCard label={s.events} value={String(totals.eventsCount)} />
             <SummaryCard label={s.confirmedBookings} value={String(totals.confirmedBookingsCount)} />
@@ -135,11 +149,11 @@ export default function OrganiserSalesOverviewPage() {
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noSalesInRange}</p>
             ) : (
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--afa-space-6px)', height: '120px', overflowX: 'auto', paddingBottom: 'var(--afa-space-1)' }}>
-                {timeline.map((t) => (
-                  <div key={t.date} title={`${t.date}: ${money(t.revenue)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '28px' }}>
+                {timeline.map((t, i) => (
+                  <div key={t.date} data-testid="sales-axis-bar" title={`${axisDateLabel(t.date, locale)}: ${money(t.revenue)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '44px' }}>
                     <div style={{ width: '18px', height: `${Math.max(4, (t.revenue / maxTimelineRevenue) * 90)}px`, background: 'var(--afa-fill-solid)', borderRadius: 'var(--afa-radius-xs) var(--afa-radius-xs) var(--afa-radius-sharp) var(--afa-radius-sharp)' }} />
-                    <span style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
-                      {t.date.slice(5)}
+                    <span data-testid="sales-axis-label" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)', whiteSpace: 'nowrap', visibility: showAxisLabel(i, timeline.length) ? 'visible' : 'hidden' }}>
+                      {axisDateLabel(t.date, locale)}
                     </span>
                   </div>
                 ))}
@@ -184,11 +198,13 @@ export default function OrganiserSalesOverviewPage() {
   )
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ id, label, value, sub, note }: { id?: string; label: string; value: string; sub?: string; note?: string }) {
   return (
-    <div style={{ background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-tint-08)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)' }}>
+    <div data-testid={id} style={{ background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-tint-08)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)' }}>
       <StatLabel style={{ marginBottom: 'var(--afa-space-6px)' }}>{label}</StatLabel>
       <p style={{ fontSize: 'var(--afa-text-subheading)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>{value}</p>
+      {sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-1)' }}>{sub}</p>}
+      {note && <p data-testid="sales-no-show" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)' }}>{note}</p>}
     </div>
   )
 }
