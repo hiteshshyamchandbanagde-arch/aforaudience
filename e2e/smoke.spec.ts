@@ -10,9 +10,9 @@ import { PAE_SEATS_EVENT_TITLE } from "./helpers/pay-at-entry-fixture";
 
 test("homepage loads and shows persona value props", async ({ page }) => {
   await page.goto("/");
-  // Real title has spaces: "A for Audience — Where Art Finds Its Crowd" -
-  // not "AforAudience" as one word (confirmed via a real QA run, 22 Jul).
-  await expect(page).toHaveTitle(/A\s*for\s*Audience/i);
+  // BUG-2609-076: the brand is one word, "AforAudience" (was "A for
+  // Audience" until 18 Dec 2026). Exact title, no spaced spelling.
+  await expect(page).toHaveTitle("AforAudience — Where Art Finds Its Crowd");
 });
 
 test("events listing renders at least one published event", async ({ page }) => {
@@ -29,6 +29,8 @@ test("events listing renders at least one published event", async ({ page }) => 
 test("[GEN-2609-004] numbered-seat event detail page loads and offers seat selection", async ({ page, isMobile }) => {
   await openEventFromListing(page, PAE_SEATS_EVENT_TITLE, isMobile);
   await expect(page.getByRole("heading", { level: 1, name: PAE_SEATS_EVENT_TITLE })).toBeVisible();
+  // BUG-2609-076: the event page's tab title is the event, then the brand once.
+  await expect(page).toHaveTitle(`${PAE_SEATS_EVENT_TITLE} · AforAudience`);
   // Numbered event: the seat map lives on its own page, linked from here
   // (the seat picker itself is exercised in registration.spec.ts).
   await expect(page.getByRole("link", { name: "Reserve", exact: true }).first()).toHaveAttribute(
