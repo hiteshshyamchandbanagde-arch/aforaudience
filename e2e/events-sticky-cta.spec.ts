@@ -31,14 +31,30 @@ test("[BUG-2609-076] sticky CTA bar hides while the in-page button is visible", 
   await expect(sticky).toBeHidden();
   await expect(sticky).toHaveAttribute("data-afa-sticky-cta-hidden", "");
 
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   if (isMobile) {
+    // Scroll the in-page button fully off screen. At 390 it sits low on a
+    // short page (top ~1195 of 1926 px, 844 px viewport), so scrolling to
+    // the bottom still leaves it in view: take it out past the top when the
+    // page is long enough, else out past the bottom (back at the top).
+    const offScreenY = await hero.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = r.top + window.scrollY;
+      const bottom = r.bottom + window.scrollY;
+      const maxY = document.documentElement.scrollHeight - window.innerHeight;
+      if (bottom + 1 <= maxY) return Math.ceil(bottom + 1);
+      if (top - 1 >= window.innerHeight) return 0;
+      return null;
+    });
+    expect(offScreenY, "some scroll position puts the in-page button off screen").not.toBeNull();
+    await page.evaluate((y) => window.scrollTo(0, y), offScreenY!);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offScreenY);
     // Out of view: the bar is back, with its own working CTA.
     await expect(hero).not.toBeInViewport();
     await expect(sticky).toBeVisible();
     await expect(sticky.locator("a.afa-book-btn")).toHaveAttribute("href", /\/events\/[^/]+\/seats\/?$/);
   } else {
     // 1440: the booking card may stay pinned in view; the bar never shows.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(sticky).toBeHidden();
   }
 });
