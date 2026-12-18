@@ -810,7 +810,7 @@ const kn: Dictionary = {
     usernamePlaceholder: "ಬಳಕೆದಾರಹೆಸರನ್ನು ಆಯ್ಕೆಮಾಡಿ - ಸಾರ್ವಜನಿಕವಾಗಿ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ, ನಿಮ್ಮ ಹೆಸರಿನಿಂದ ಬೇರೆ",
     suggestedFromInitials: "ನಿಮ್ಮ ಆದ್ಯಕ್ಷರಗಳಿಂದ ಸೂಚಿಸಲಾಗಿದೆ:",
     tryMoreSuggestionsTitle: "ಇನ್ನಷ್ಟು ಸಲಹೆಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ",
-    tryMoreButton: "🔀 ಇನ್ನಷ್ಟು ಪ್ರಯತ್ನಿಸಿ",
+    tryMoreButton: "ಇನ್ನಷ್ಟು ಪ್ರಯತ್ನಿಸಿ",
     checkingAvailability: "ಲಭ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ...",
     availableLabel: "ಲಭ್ಯವಿದೆ",
     takenLabel: "ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.",
