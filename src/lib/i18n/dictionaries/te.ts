@@ -810,7 +810,7 @@ const te: Dictionary = {
     usernamePlaceholder: "యూజర్‌నేమ్‌ను ఎంచుకోండి - బహిరంగంగా చూపబడదు, మీ పేరు నుండి వేరుగా ఉంటుంది",
     suggestedFromInitials: "మీ ఇనిషియల్స్ నుండి సూచించబడింది:",
     tryMoreSuggestionsTitle: "మరిన్ని సూచనలను ప్రయత్నించండి",
-    tryMoreButton: "🔀 మరిన్ని ప్రయత్నించండి",
+    tryMoreButton: "మరిన్ని ప్రయత్నించండి",
     checkingAvailability: "లభ్యతను తనిఖీ చేస్తోంది...",
     availableLabel: "అందుబాటులో ఉంది",
     takenLabel: "తీసుకోబడింది.",
