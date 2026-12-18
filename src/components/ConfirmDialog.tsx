@@ -36,9 +36,13 @@ export type ConfirmOptions = {
   alertOnly?: boolean
 }
 
-export type PromptOptions = Omit<ConfirmOptions, 'alertOnly'> & { inputLabel: string; placeholder?: string }
+// BUG-2609-069: `emptyError` set = a blank (whitespace-only) answer is
+// blocked in the dialog itself with that inline message, instead of
+// closing and failing afterwards.
+export type PromptOptions = Omit<ConfirmOptions, 'alertOnly'> & { inputLabel: string; placeholder?: string; defaultValue?: string; emptyError?: string }
 
-type DialogRequest = ConfirmOptions & { input?: { label: string; placeholder?: string } }
+type DialogInput = { label: string; placeholder?: string; defaultValue?: string; emptyError?: string }
+type DialogRequest = ConfirmOptions & { input?: DialogInput }
 type Pending = DialogRequest & { resolve: (value: string | null) => void }
 
 // Resolves null when cancelled; a confirm resolves '' when accepted, a prompt its text.
@@ -59,7 +63,8 @@ export function useConfirm(): (o: ConfirmOptions) => Promise<boolean> {
 export function usePrompt(): (o: PromptOptions) => Promise<string | null> {
   const open = useOpen()
   return useCallback(
-    ({ inputLabel, placeholder, ...rest }: PromptOptions) => open({ ...rest, input: { label: inputLabel, placeholder } }),
+    ({ inputLabel, placeholder, defaultValue, emptyError, ...rest }: PromptOptions) =>
+      open({ ...rest, input: { label: inputLabel, placeholder, defaultValue, emptyError } }),
     [open],
   )
 }
@@ -97,14 +102,21 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 function ConfirmDialogView({ options, onClose }: { options: DialogRequest; onClose: (value: string | null) => void }) {
   const { t } = useLocale()
   const panelRef = useRef<HTMLDivElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(options.input?.defaultValue ?? '')
+  const [showEmptyError, setShowEmptyError] = useState(false)
   useModalSheet(true, panelRef, () => onClose(null))
   // The page behind the dialog stays put while it is open (Tickets B).
   useScrollLock(true)
   const { title, body, destructive, alertOnly, input } = options
   const confirmLabel = options.confirmLabel ?? (alertOnly ? t.common.dialogOk : t.common.dialogConfirm)
   const cancelLabel = options.cancelLabel ?? t.common.dialogCancel
-  const accept = () => onClose(input ? text : '')
+  const accept = () => {
+    if (input?.emptyError && !text.trim()) {
+      setShowEmptyError(true)
+      return
+    }
+    onClose(input ? text : '')
+  }
 
   return (
     <div className="afa-confirm" data-afa-confirm-dialog>
@@ -133,11 +145,25 @@ function ConfirmDialogView({ options, onClose }: { options: DialogRequest; onClo
             <Input
               value={text}
               placeholder={input.placeholder}
-              onChange={(e) => setText(e.target.value)}
+              aria-invalid={showEmptyError || undefined}
+              aria-describedby={showEmptyError ? 'afa-confirm-input-error' : undefined}
+              style={showEmptyError ? { borderColor: 'var(--afa-error-bright)' } : undefined}
+              onChange={(e) => {
+                setText(e.target.value)
+                if (e.target.value.trim()) setShowEmptyError(false)
+              }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') accept()
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  accept()
+                }
               }}
             />
+            {showEmptyError && (
+              <span id="afa-confirm-input-error" role="alert" data-afa-confirm-input-error style={{ display: 'block', marginTop: 'var(--afa-space-6px)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-error-bright)' }}>
+                {input.emptyError}
+              </span>
+            )}
           </label>
         )}
         <div className="afa-confirm-actions">

@@ -664,7 +664,7 @@ export default function SeatMapBuilderPage({ params }: { params: Promise<{ id: s
 
   const addLevel = async () => {
     if (seatMapFrozen) return
-    const name = await prompt({ title: sm.addLevelTitle, inputLabel: sm.levelName, placeholder: sm.levelPlaceholder, confirmLabel: sm.addLevelConfirm })
+    const name = await prompt({ title: sm.addLevelTitle, inputLabel: sm.levelName, placeholder: sm.levelPlaceholder, confirmLabel: sm.addLevelConfirm, emptyError: sm.levelEmpty })
     if (name === null) return
     const trimmed = normalizeWhitespace(name).slice(0, 60)
     if (!trimmed) { showToast(sm.levelEmpty, 'error'); return }
