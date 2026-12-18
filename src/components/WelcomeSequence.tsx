@@ -329,8 +329,10 @@ export default function WelcomeSequence() {
                   {roleOptions.map((opt) => {
                     const selected = chosenRole === opt.value;
                     return (
-                      <button
+                      <Button
                         key={opt.value}
+                        variant="card"
+                        selected={selected}
                         type="button"
                         role="radio"
                         aria-checked={selected}
@@ -338,19 +340,12 @@ export default function WelcomeSequence() {
                         onClick={() => setChosenRole(opt.value)}
                         style={{
                           minHeight: 44,
-                          width: '100%',
                           display: 'flex',
                           alignItems: 'center',
                           gap: 'var(--afa-space-3)',
                           padding: 'var(--afa-space-10px) var(--afa-space-14px)',
-                          borderRadius: 'var(--afa-radius-lg)',
-                          border: `1px solid ${selected ? 'var(--afa-fill-solid)' : 'var(--afa-border-resting)'}`,
-                          background: selected ? 'var(--afa-tint-06)' : 'var(--afa-tint-04)',
-                          color: 'var(--afa-text-primary)',
                           fontSize: 'var(--afa-text-body)',
                           fontWeight: selected ? 600 : 500,
-                          textAlign: 'left',
-                          cursor: 'pointer',
                         }}
                       >
                         <span
@@ -360,13 +355,13 @@ export default function WelcomeSequence() {
                             height: 16,
                             flexShrink: 0,
                             borderRadius: '50%',
-                            border: `2px solid ${selected ? 'var(--afa-fill-solid)' : 'var(--afa-border-resting)'}`,
-                            background: selected ? 'var(--afa-fill-solid)' : 'transparent',
+                            border: `2px solid ${selected ? 'var(--afa-selected)' : 'var(--afa-border-resting)'}`,
+                            background: selected ? 'var(--afa-selected)' : 'transparent',
                             boxShadow: selected ? 'inset 0 0 0 2px var(--afa-surface-raised)' : 'none',
                           }}
                         />
                         {opt.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
