@@ -864,7 +864,7 @@ const en = {
     usernamePlaceholder: "Choose a username - not shown publicly, separate from your name",
     suggestedFromInitials: "Suggested from your initials:",
     tryMoreSuggestionsTitle: "Try more suggestions",
-    tryMoreButton: "🔀 Try more",
+    tryMoreButton: "Try more",
     checkingAvailability: "Checking availability...",
     availableLabel: "Available",
     takenLabel: "Taken.",
