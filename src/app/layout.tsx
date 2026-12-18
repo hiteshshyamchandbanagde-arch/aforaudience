@@ -228,7 +228,12 @@ const notoBengali = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "A for Audience — Where Art Finds Its Crowd",
+  // BUG-2609-076: the brand is written "AforAudience". Child pages set a
+  // short title and the template adds the brand once (no tagline repeat).
+  title: {
+    default: "AforAudience — Where Art Finds Its Crowd",
+    template: "%s · AforAudience",
+  },
   description: "The world's first live art universe — connecting comedians, poets, open mic artists, organisers, and venues in one living ecosystem.",
   // iOS PWA metadata. Chrome/Android reads the web manifest; iOS Safari
   // reads these older meta tags. Both are required for a good "Add to

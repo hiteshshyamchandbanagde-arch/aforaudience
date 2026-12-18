@@ -23,7 +23,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const chrome = await appChromeColors();
   return {
     id: '/',
-    name: 'AforAudience — Where Art Finds Its Crowd',
+    name: 'AforAudience',
     short_name: 'AforAudience',
     description:
       "The world's first live art universe — connecting comedians, poets, open mic artists, organisers, and venues in one living ecosystem.",
