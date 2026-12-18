@@ -375,7 +375,7 @@ const hi: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "AforAudience में आपका स्वागत है",
-    step1Subtitle: "लाइव शो खोजें, अपने पसंदीदा कलाकारों को फॉलो करें, और कोई भी पल न चूकें।",
+    step1Subtitle: "लाइव शो, कलाकार, आयोजक और वेन्यू, सब एक जगह।",
     getStartedButton: "शुरू करें",
     step2Heading: "अपना फ़ोन सत्यापित करें",
     step2Intro: "एक त्वरित कोड आपके खाते को सुरक्षित रखता है।",
@@ -384,6 +384,11 @@ const hi: Dictionary = {
     step4Heading: "आप तैयार हैं",
     step4FallbackCta: "इवेंट्स देखना शुरू करें",
     step4RoleCtaTemplate: "{role} के रूप में आवेदन करें",
+    roleQuestionHeading: "आप यहाँ किसलिए आए हैं?",
+    roleOptionAudience: "शो खोजें और बुक करें",
+    roleOptionArtist: "मैं परफ़ॉर्म करता/करती हूँ",
+    roleOptionOrganiser: "मैं शो आयोजित करता/करती हूँ",
+    roleOptionVenue: "मेरा एक वेन्यू है",
   },
   messagesInboxPage: {
     heading: "संदेश",
