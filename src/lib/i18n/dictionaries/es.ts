@@ -380,7 +380,7 @@ const es: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "Bienvenido a AforAudience",
-    step1Subtitle: "Descubre espectáculos en vivo, sigue a tus artistas favoritos y no te pierdas ningún momento.",
+    step1Subtitle: "Espectáculos en vivo, artistas, organizadores y locales en un solo lugar.",
     getStartedButton: "Empezar",
     step2Heading: "Verifica tu teléfono",
     step2Intro: "Un código rápido protege tu cuenta.",
@@ -389,6 +389,11 @@ const es: Dictionary = {
     step4Heading: "Ya estás listo",
     step4FallbackCta: "Empezar a explorar eventos",
     step4RoleCtaTemplate: "Postularme como {role}",
+    roleQuestionHeading: "¿Qué te trae por aquí?",
+    roleOptionAudience: "Encontrar y reservar espectáculos",
+    roleOptionArtist: "Soy artista",
+    roleOptionOrganiser: "Organizo espectáculos",
+    roleOptionVenue: "Tengo un local",
   },
   messagesInboxPage: {
     heading: "Mensajes",
