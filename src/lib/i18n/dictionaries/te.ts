@@ -376,7 +376,7 @@ const te: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "AforAudience కి స్వాగతం",
-    step1Subtitle: "లైవ్ షోలను కనుగొనండి, మీకు ఇష్టమైన కళాకారులను ఫాలో అవ్వండి, ఏ క్షణాన్ని మిస్ కావద్దు.",
+    step1Subtitle: "లైవ్ షోలు, కళాకారులు, నిర్వాహకులు, వేదికలు, అన్నీ ఒకే చోట.",
     getStartedButton: "ప్రారంభించండి",
     step2Heading: "మీ ఫోన్‌ని ధృవీకరించండి",
     step2Intro: "ఒక త్వరిత కోడ్ మీ ఖాతాను సురక్షితంగా ఉంచుతుంది.",
@@ -385,6 +385,11 @@ const te: Dictionary = {
     step4Heading: "మీరు సిద్ధంగా ఉన్నారు",
     step4FallbackCta: "ఈవెంట్‌లను బ్రౌజ్ చేయడం ప్రారంభించండి",
     step4RoleCtaTemplate: "{role} గా దరఖాస్తు చేయండి",
+    roleQuestionHeading: "మీరు ఇక్కడికి ఎందుకు వచ్చారు?",
+    roleOptionAudience: "షోలను కనుగొని బుక్ చేయండి",
+    roleOptionArtist: "నేను ప్రదర్శనలు ఇస్తాను",
+    roleOptionOrganiser: "నేను షోలు నిర్వహిస్తాను",
+    roleOptionVenue: "నాకు ఒక వేదిక ఉంది",
   },
   messagesInboxPage: {
     heading: "సందేశాలు",

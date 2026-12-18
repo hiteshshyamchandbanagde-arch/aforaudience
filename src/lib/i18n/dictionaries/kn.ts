@@ -376,7 +376,7 @@ const kn: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "AforAudience ಗೆ ಸ್ವಾಗತ",
-    step1Subtitle: "ಲೈವ್ ಶೋಗಳನ್ನು ಅನ್ವೇಷಿಸಿ, ನಿಮ್ಮ ಮೆಚ್ಚಿನ ಕಲಾವಿದರನ್ನು ಫಾಲೋ ಮಾಡಿ, ಯಾವುದೇ ಕ್ಷಣವನ್ನು ತಪ್ಪಿಸಿಕೊಳ್ಳಬೇಡಿ.",
+    step1Subtitle: "ಲೈವ್ ಶೋಗಳು, ಕಲಾವಿದರು, ಆಯೋಜಕರು ಮತ್ತು ವೆನ್ಯೂಗಳು, ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ.",
     getStartedButton: "ಪ್ರಾರಂಭಿಸಿ",
     step2Heading: "ನಿಮ್ಮ ಫೋನ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ",
     step2Intro: "ಒಂದು ತ್ವರಿತ ಕೋಡ್ ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿರಿಸುತ್ತದೆ.",
@@ -385,6 +385,11 @@ const kn: Dictionary = {
     step4Heading: "ನೀವು ಸಿದ್ಧರಿದ್ದೀರಿ",
     step4FallbackCta: "ಈವೆಂಟ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಲು ಪ್ರಾರಂಭಿಸಿ",
     step4RoleCtaTemplate: "{role} ಆಗಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ",
+    roleQuestionHeading: "ನೀವು ಇಲ್ಲಿಗೆ ಯಾಕೆ ಬಂದಿದ್ದೀರಿ?",
+    roleOptionAudience: "ಶೋಗಳನ್ನು ಹುಡುಕಿ ಮತ್ತು ಬುಕ್ ಮಾಡಿ",
+    roleOptionArtist: "ನಾನು ಪ್ರದರ್ಶನ ನೀಡುತ್ತೇನೆ",
+    roleOptionOrganiser: "ನಾನು ಶೋಗಳನ್ನು ಆಯೋಜಿಸುತ್ತೇನೆ",
+    roleOptionVenue: "ನನ್ನದೊಂದು ವೆನ್ಯೂ ಇದೆ",
   },
   messagesInboxPage: {
     heading: "ಸಂದೇಶಗಳು",

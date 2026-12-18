@@ -3,7 +3,7 @@
 import { useSession } from 'next-auth/react'
 import { signOutAndClearCache } from '@/lib/sw-cache'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useRef, useState, Suspense } from 'react'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
@@ -245,6 +245,10 @@ function ProfileContent() {
   const [venueStatus, setVenueStatus] = useState<RoleStatus | null>(null)
   const [artistStatus, setArtistStatus] = useState<RoleStatus | null>(null)
   const [orgName, setOrgName] = useState('')
+  // GEN-2612-004 - empty org name shows its error under the field, not in
+  // the page-top banner far away from it.
+  const [orgNameError, setOrgNameError] = useState('')
+  const orgNameRef = useRef<HTMLInputElement>(null)
   const [genre, setGenre] = useState<string[]>([])
   const [applying, setApplying] = useState<'organiser' | 'venue' | 'artist' | null>(null)
   // S1b-b2 - launch wave W2 (applications) closed: each apply card shows
@@ -500,9 +504,15 @@ function ProfileContent() {
 
   const applyOrganiser = async () => {
     if (!orgName.trim()) {
-      setError(tr.profilePage.enterOrgNameFirst)
+      setOrgNameError(tr.profilePage.enterOrgNameFirst)
+      const field = orgNameRef.current
+      if (field) {
+        field.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        field.focus({ preventScroll: true })
+      }
       return
     }
+    setOrgNameError('')
     setApplying('organiser')
     setError('')
     setMessage('')
@@ -1057,12 +1067,34 @@ function ProfileContent() {
             ) : (
               <>
                 <input
+                  ref={orgNameRef}
                   type="text"
+                  data-testid="org-name-input"
                   value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
+                  onChange={(e) => {
+                    setOrgName(e.target.value)
+                    if (orgNameError) setOrgNameError('')
+                  }}
                   placeholder={tr.profilePage.orgNamePlaceholder}
-                  style={{ ...fieldStyle, marginBottom: 'var(--afa-space-18px)' }}
+                  aria-label={tr.profilePage.orgNamePlaceholder}
+                  aria-invalid={orgNameError ? true : undefined}
+                  aria-describedby={orgNameError ? 'org-name-error' : undefined}
+                  style={{
+                    ...fieldStyle,
+                    ...(orgNameError ? { borderColor: 'var(--afa-error-bright)' } : null),
+                    marginBottom: orgNameError ? 'var(--afa-space-2)' : 'var(--afa-space-18px)',
+                  }}
                 />
+                {orgNameError && (
+                  <p
+                    id="org-name-error"
+                    role="alert"
+                    data-testid="org-name-error"
+                    style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-error-bright)', textAlign: 'left', marginBottom: 'var(--afa-space-18px)' }}
+                  >
+                    {orgNameError}
+                  </p>
+                )}
                 <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyOrganiser} disabled={applying === 'organiser'}>
                   {applying === 'organiser' ? tr.profilePage.submittingEllipsis : tr.profilePage.applyBtn}
                 </Button>
