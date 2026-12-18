@@ -75,4 +75,11 @@ test('WelcomeSequence uses the helper for its final CTA', () => {
   assert.match(src, /shouldAskWelcomeRole\(/)
 })
 
+test('/profile empty org name: inline error, not the top banner', () => {
+  const src = read('src/app/profile/page.tsx')
+  assert.match(src, /setOrgNameError\(tr\.profilePage\.enterOrgNameFirst\)/)
+  assert.doesNotMatch(src, /setError\(tr\.profilePage\.enterOrgNameFirst\)/)
+  assert.match(src, /data-testid="org-name-error"/)
+})
+
 console.log(`\n${passed} passed`)
