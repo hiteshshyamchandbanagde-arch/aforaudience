@@ -13,6 +13,7 @@ import BrandWordmark from '@/components/brand/BrandWordmark';
 import NewLogoMark from '@/components/brand/NewLogoMark';
 import { useNewLogo } from '@/components/brand/NewLogoProvider';
 import { splitBrandHeading } from '@/lib/brand-heading';
+import { shouldAskWelcomeRole, welcomeFinalCta, isPartnerRole, type WelcomeChoice } from '@/lib/welcome-role';
 
 /**
  * GEN-2609-042 - one-time, full-screen welcome sequence shown after
@@ -55,6 +56,9 @@ export default function WelcomeSequence() {
   const [pushPermission, setPushPermission] = useState<NotificationPermission | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  // GEN-2612-004 - "What brings you here?" pick, only offered when the
+  // sign-up link carried no ?role= (intendedRole null). None by default.
+  const [chosenRole, setChosenRole] = useState<WelcomeChoice | null>(null);
 
   const user = session?.user as
     | { phone?: string | null; isVerified?: boolean; needsPhoneVerification?: boolean; onboardedAt?: string | null; intendedRole?: string | null }
@@ -101,7 +105,13 @@ export default function WelcomeSequence() {
       await fetch('/api/users/me', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ onboardingComplete: true }),
+        // A partner pick is saved on the same field ?role= sign-ups store
+        // at registration, so later screens (and update()) see it.
+        body: JSON.stringify(
+          askRole && isPartnerRole(chosenRole)
+            ? { onboardingComplete: true, intendedRole: chosenRole }
+            : { onboardingComplete: true }
+        ),
       });
       await update();
     } finally {
@@ -131,16 +141,24 @@ export default function WelcomeSequence() {
     }
   };
 
+  const askRole = shouldAskWelcomeRole(user.intendedRole);
+  const cta = welcomeFinalCta(user.intendedRole, askRole ? chosenRole : null);
   const finalCta =
-    user.intendedRole === 'artist' || user.intendedRole === 'organiser' || user.intendedRole === 'venue'
+    cta.kind === 'role'
       ? {
-          href: `/profile?role=${user.intendedRole}`,
+          href: cta.href,
           label: tr.welcomeSequence.step4RoleCtaTemplate.replace(
             '{role}',
-            user.intendedRole === 'artist' ? tr.roles.ARTIST : user.intendedRole === 'organiser' ? tr.roles.ORGANISER : tr.roles.VENUE_OWNER
+            cta.role === 'artist' ? tr.roles.ARTIST : cta.role === 'organiser' ? tr.roles.ORGANISER : tr.roles.VENUE_OWNER
           ),
         }
-      : { href: '/events', label: tr.welcomeSequence.step4FallbackCta };
+      : { href: cta.href, label: tr.welcomeSequence.step4FallbackCta };
+  const roleOptions: { value: WelcomeChoice; label: string }[] = [
+    { value: 'audience', label: tr.welcomeSequence.roleOptionAudience },
+    { value: 'artist', label: tr.welcomeSequence.roleOptionArtist },
+    { value: 'organiser', label: tr.welcomeSequence.roleOptionOrganiser },
+    { value: 'venue', label: tr.welcomeSequence.roleOptionVenue },
+  ];
   const step1Parts = splitBrandHeading(tr.welcomeSequence.step1Heading);
 
   return (
@@ -294,8 +312,69 @@ export default function WelcomeSequence() {
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-heading)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-6)' }}>
               {tr.welcomeSequence.step4Heading}
             </h1>
+            {askRole && (
+              <div
+                role="radiogroup"
+                aria-labelledby="welcome-role-question"
+                data-testid="welcome-role-question"
+                style={{ textAlign: 'left', marginBottom: 'var(--afa-space-6)' }}
+              >
+                <p
+                  id="welcome-role-question"
+                  style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 600, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-3)', textAlign: 'center' }}
+                >
+                  {tr.welcomeSequence.roleQuestionHeading}
+                </p>
+                <div style={{ display: 'grid', gap: 'var(--afa-space-2)' }}>
+                  {roleOptions.map((opt) => {
+                    const selected = chosenRole === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        data-testid={`welcome-role-${opt.value}`}
+                        onClick={() => setChosenRole(opt.value)}
+                        style={{
+                          minHeight: 44,
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 'var(--afa-space-3)',
+                          padding: 'var(--afa-space-10px) var(--afa-space-14px)',
+                          borderRadius: 'var(--afa-radius-lg)',
+                          border: `1px solid ${selected ? 'var(--afa-fill-solid)' : 'var(--afa-border-resting)'}`,
+                          background: selected ? 'var(--afa-tint-06)' : 'var(--afa-tint-04)',
+                          color: 'var(--afa-text-primary)',
+                          fontSize: 'var(--afa-text-body)',
+                          fontWeight: selected ? 600 : 500,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 16,
+                            height: 16,
+                            flexShrink: 0,
+                            borderRadius: '50%',
+                            border: `2px solid ${selected ? 'var(--afa-fill-solid)' : 'var(--afa-border-resting)'}`,
+                            background: selected ? 'var(--afa-fill-solid)' : 'transparent',
+                            boxShadow: selected ? 'inset 0 0 0 2px var(--afa-surface-raised)' : 'none',
+                          }}
+                        />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <Button
               variant="primary"
+              data-testid="welcome-final-cta"
               disabled={finishing}
               onClick={async () => {
                 await completeOnboarding();

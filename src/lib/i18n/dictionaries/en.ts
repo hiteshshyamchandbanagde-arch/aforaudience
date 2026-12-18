@@ -408,7 +408,7 @@ const en = {
   },
   welcomeSequence: {
     step1Heading: "Welcome to AforAudience",
-    step1Subtitle: "Discover live shows, follow your favorite artists, and never miss a moment.",
+    step1Subtitle: "Live shows, artists, organisers and venues, all in one place.",
     getStartedButton: "Get started",
     step2Heading: "Verify your phone",
     step2Intro: "A quick code keeps your account secure.",
@@ -417,6 +417,11 @@ const en = {
     step4Heading: "You're all set",
     step4FallbackCta: "Start browsing events",
     step4RoleCtaTemplate: "Apply as {role}",
+    roleQuestionHeading: "What brings you here?",
+    roleOptionAudience: "Find and book shows",
+    roleOptionArtist: "I perform",
+    roleOptionOrganiser: "I organise shows",
+    roleOptionVenue: "I run a venue",
   },
   messagesInboxPage: {
     heading: "Messages",
