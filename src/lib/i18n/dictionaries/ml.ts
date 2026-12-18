@@ -376,7 +376,7 @@ const ml: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "AforAudience-ലേക്ക് സ്വാഗതം",
-    step1Subtitle: "ലൈവ് ഷോകൾ കണ്ടെത്തുക, നിങ്ങളുടെ പ്രിയപ്പെട്ട കലാകാരന്മാരെ ഫോളോ ചെയ്യുക, ഒരു നിമിഷവും നഷ്ടപ്പെടുത്തരുത്.",
+    step1Subtitle: "ലൈവ് ഷോകൾ, കലാകാരന്മാർ, സംഘാടകർ, വേദികൾ, എല്ലാം ഒരിടത്ത്.",
     getStartedButton: "ആരംഭിക്കുക",
     step2Heading: "നിങ്ങളുടെ ഫോൺ പരിശോധിക്കുക",
     step2Intro: "ഒരു ദ്രുത കോഡ് നിങ്ങളുടെ അക്കൗണ്ട് സുരക്ഷിതമാക്കുന്നു.",
@@ -385,6 +385,11 @@ const ml: Dictionary = {
     step4Heading: "നിങ്ങൾ തയ്യാറാണ്",
     step4FallbackCta: "ഇവന്റുകൾ ബ്രൗസ് ചെയ്യാൻ തുടങ്ങുക",
     step4RoleCtaTemplate: "{role} ആയി അപേക്ഷിക്കുക",
+    roleQuestionHeading: "എന്തിനാണ് നിങ്ങൾ ഇവിടെ വന്നത്?",
+    roleOptionAudience: "ഷോകൾ കണ്ടെത്തി ബുക്ക് ചെയ്യുക",
+    roleOptionArtist: "ഞാൻ പെർഫോം ചെയ്യുന്നു",
+    roleOptionOrganiser: "ഞാൻ ഷോകൾ സംഘടിപ്പിക്കുന്നു",
+    roleOptionVenue: "എനിക്ക് ഒരു വേദിയുണ്ട്",
   },
   messagesInboxPage: {
     heading: "സന്ദേശങ്ങൾ",
