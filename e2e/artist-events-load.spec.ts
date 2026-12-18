@@ -59,9 +59,13 @@ test("[BUG-2610-002] a failed load shows an error with Retry, never 'No publishe
   await locationAskedOnce;
 
   await page.unroute(isEventsList);
+  // The page asks for /api/events, which answers 308 to /api/events/
+  // (trailingSlash). Wait for the final answer, not the redirect: the 308
+  // is never ok(), and it is not the load's result.
   const isListResponse = (cityParam: string | null) => (res: Response) => {
     const url = new URL(res.url());
-    return isEventsList(url) && res.request().method() === "GET" && url.searchParams.get("city") === cityParam;
+    const isRedirect = res.status() >= 300 && res.status() < 400;
+    return isEventsList(url) && !isRedirect && res.request().method() === "GET" && url.searchParams.get("city") === cityParam;
   };
   const retryLoad = page.waitForResponse(isListResponse(null));
   await alert.getByRole("button", { name: "Retry" }).click();
