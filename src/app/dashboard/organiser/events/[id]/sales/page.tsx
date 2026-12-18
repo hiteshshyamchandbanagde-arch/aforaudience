@@ -12,6 +12,7 @@ import { PageTitle, StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { timeAgo } from '@/lib/sales-time-ago'
+import { axisDateLabel, showAxisLabel } from '@/lib/sales-axis'
 
 interface Tier {
   sectionName: string
@@ -43,6 +44,11 @@ interface SalesData {
     subtotalRevenue: number
     bookingFeeRevenue: number
     grossRevenue: number
+    collected: number
+    dueAtEntry: number
+    noShow: number
+    expectedTotal: number
+    hasAtEntry: boolean
     confirmedBookingsCount: number
     pendingSeats: number
     pendingValue: number
@@ -62,7 +68,7 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
   const { data: session, status } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { t: tr } = useLocale()
+  const { t: tr, locale } = useLocale()
   const s = tr.organiserDashboard.sales
   const [range, setRange] = useState(searchParams.get('range') || 'all')
   const [data, setData] = useState<SalesData | null>(null)
@@ -146,7 +152,17 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
 
           {/* Summary cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-28px)' }}>
-            <SummaryCard label={s.grossRevenue} value={money(totals.grossRevenue)} sub={s.grossSub.replace('{tickets}', money(totals.subtotalRevenue)).replace('{fees}', money(totals.bookingFeeRevenue))} />
+            {/* GEN-2612-006 - AFA never collects pay-at-entry money: split it. */}
+            <SummaryCard
+              id="sales-collected"
+              label={s.collected}
+              value={money(totals.collected)}
+              sub={totals.hasAtEntry
+                ? s.expectedTotal.replace('{amount}', money(totals.expectedTotal))
+                : s.grossSub.replace('{tickets}', money(totals.subtotalRevenue)).replace('{fees}', money(totals.bookingFeeRevenue))}
+              note={totals.noShow > 0 ? s.noShowNotCollected.replace('{amount}', money(totals.noShow)) : undefined}
+            />
+            {totals.hasAtEntry && <SummaryCard id="sales-due-at-entry" label={s.dueAtEntry} value={money(totals.dueAtEntry)} />}
             <SummaryCard label={s.seatsSoldAllTime} value={`${totals.totalSeatsSold} / ${totals.totalCapacity}`} sub={s.pctOfCapacity.replace('{pct}', String(pctSold))} />
             <SummaryCard label={s.confirmedBookings} value={String(totals.confirmedBookingsCount)} sub={s.thisRange} />
             <SummaryCard
@@ -183,11 +199,11 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noSalesYet}</p>
             ) : (
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--afa-space-6px)', height: '120px', overflowX: 'auto', paddingBottom: 'var(--afa-space-1)' }}>
-                {timeline.map((t) => (
-                  <div key={t.date} title={s.timelineTip.replace('{date}', t.date).replace('{n}', String(t.seats)).replace('{amount}', money(t.revenue))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '28px' }}>
+                {timeline.map((t, i) => (
+                  <div key={t.date} data-testid="sales-axis-bar" title={s.timelineTip.replace('{date}', axisDateLabel(t.date, locale)).replace('{n}', String(t.seats)).replace('{amount}', money(t.revenue))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '44px' }}>
                     <div style={{ width: '18px', height: `${Math.max(4, (t.seats / maxTimelineSeats) * 90)}px`, background: 'var(--afa-fill-solid)', borderRadius: 'var(--afa-radius-xs) var(--afa-radius-xs) var(--afa-radius-sharp) var(--afa-radius-sharp)' }} />
-                    <span style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
-                      {t.date.slice(5)}
+                    <span data-testid="sales-axis-label" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)', whiteSpace: 'nowrap', visibility: showAxisLabel(i, timeline.length) ? 'visible' : 'hidden' }}>
+                      {axisDateLabel(t.date, locale)}
                     </span>
                   </div>
                 ))}
@@ -220,12 +236,13 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
   )
 }
 
-function SummaryCard({ label, value, sub, muted }: { label: string; value: string; sub?: string; muted?: boolean }) {
+function SummaryCard({ id, label, value, sub, note, muted }: { id?: string; label: string; value: string; sub?: string; note?: string; muted?: boolean }) {
   return (
-    <div style={{ background: muted ? 'var(--afa-tint-04)' : 'var(--afa-surface-raised)', border: '1px solid var(--afa-tint-08)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)' }}>
+    <div data-testid={id} style={{ background: muted ? 'var(--afa-tint-04)' : 'var(--afa-surface-raised)', border: '1px solid var(--afa-tint-08)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)' }}>
       <StatLabel style={{ marginBottom: 'var(--afa-space-6px)' }}>{label}</StatLabel>
       <p style={{ fontSize: 'var(--afa-text-subheading)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>{value}</p>
       {sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)' }}>{sub}</p>}
+      {note && <p data-testid="sales-no-show" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)' }}>{note}</p>}
     </div>
   )
 }

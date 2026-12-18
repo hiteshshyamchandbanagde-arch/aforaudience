@@ -1662,6 +1662,14 @@ const en = {
       noData: "No data",
       grossRevenue: "Gross Revenue",
       ticketsSold: "Tickets Sold",
+      // GEN-2612-006 - money already in hand (paid online, or paid at the door and checked in).
+      collected: "Collected",
+      // Pay-at-entry bookings not yet checked in: the organiser collects this at the door.
+      dueAtEntry: "Due at entry",
+      // {amount}: Collected + Due at entry.
+      expectedTotal: "Expected total {amount}",
+      // {amount}: pay-at-entry bookings marked no-show; counted in neither total.
+      noShowNotCollected: "{amount} not collected (no-shows)",
       events: "Events",
       confirmedBookings: "Confirmed Bookings",
       revenueOverTime: "Revenue over time",
