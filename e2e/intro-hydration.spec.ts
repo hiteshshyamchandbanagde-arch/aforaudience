@@ -39,6 +39,20 @@ for (const [label, path] of [
   test(`[BUG-2609-064] home, ${label}: no hydration warning`, async ({ page, isMobile }) => {
     await useRuleViewport(page, isMobile);
     const noise = collectHydrationNoise(page);
+    if (path === "/?newlogo=0") {
+      // The suite's fixture marks the intro as already seen
+      // (helpers/first-visit.ts sets sessionStorage introShown), which
+      // makes the old splash skip itself. Take that one flag back off,
+      // after the fixture's script runs and before the page's, so the
+      // splash really plays here.
+      await page.addInitScript(() => {
+        try {
+          window.sessionStorage.removeItem("introShown");
+        } catch {
+          // about:blank has no storage.
+        }
+      });
+    }
     await page.goto(path);
     await expect(page.locator("main").first()).toBeVisible();
     // React logs hydration problems while hydrating, right after load.
