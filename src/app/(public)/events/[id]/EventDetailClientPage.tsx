@@ -209,6 +209,22 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.id])
 
+  // BUG-2609-076 part 4 - one orange "Select tickets" at a time on a phone:
+  // the sticky bottom bar hides while the in-page price card's button is
+  // on screen and comes back once it scrolls out. A callback ref (state)
+  // because the button only mounts when booking is open.
+  const [heroCta, setHeroCta] = useState<HTMLAnchorElement | null>(null)
+  const [heroCtaInView, setHeroCtaInView] = useState(false)
+  useEffect(() => {
+    if (!heroCta || typeof IntersectionObserver === "undefined") {
+      setHeroCtaInView(false)
+      return
+    }
+    const io = new IntersectionObserver(([entry]) => setHeroCtaInView(entry.isIntersecting))
+    io.observe(heroCta)
+    return () => io.disconnect()
+  }, [heroCta])
+
   const confirmPlusOne = async (performanceId: string) => {
     if (status !== "authenticated") {
       setPlusOneAuthTarget(performanceId)
@@ -442,7 +458,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                     </div>
                   ) : (
                     <>
-                      <Link href={`/events/${event.id}/seats`} className="afa-book-btn" style={{ textDecoration: "none" }} data-afa-reserve-cta={isPayAtEntry ? "" : undefined}>
+                      <Link ref={setHeroCta} href={`/events/${event.id}/seats`} className="afa-book-btn" style={{ textDecoration: "none" }} data-afa-reserve-cta={isPayAtEntry ? "" : undefined} data-afa-hero-cta>
                         {isPayAtEntry ? tr.payAtEntry.reserveCta : tr.eventDetailPage.selectTicketsCta}
                       </Link>
 
@@ -764,7 +780,11 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
       {!isPast && (
         <div
           className="lg:hidden fixed bottom-0 left-0 right-0 flex items-center justify-between"
+          data-afa-sticky-cta
+          data-afa-sticky-cta-hidden={heroCtaInView ? "" : undefined}
           style={{
+            // BUG-2609-076 part 4: hidden while the in-page button is on screen.
+            display: heroCtaInView ? "none" : undefined,
             zIndex: 30,
             gap: "var(--afa-space-4)",
             background: "var(--afa-scrim-strong)",
