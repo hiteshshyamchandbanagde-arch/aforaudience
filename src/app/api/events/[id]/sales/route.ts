@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { bookingSections, getGaAvailable } from '@/lib/event-occupancy'
 import { parseRange, getRangeStart, bucketKeyFor } from '@/lib/sales-range'
+import { splitSales } from '@/lib/sales-split'
 
 // GET /api/events/[id]/sales?range=week|month|quarter|year|all — real-
 // time-ish ticket sales dashboard data for an Organiser (owner) or Admin.
@@ -133,6 +134,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, v]) => ({ date, ...v }))
 
+    // GEN-2612-006 - Collected vs Due at entry, range-scoped like gross.
+    const split = splitSales(inRangeBookings)
+
     // Pending — always "right now", not range-scoped.
     let pendingSeats = 0
     let pendingValue = 0
@@ -171,6 +175,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         subtotalRevenue,
         bookingFeeRevenue,
         grossRevenue: subtotalRevenue + bookingFeeRevenue,
+        collected: split.collected,
+        dueAtEntry: split.dueAtEntry,
+        noShow: split.noShow,
+        expectedTotal: split.expectedTotal,
+        hasAtEntry: split.hasAtEntry,
         confirmedBookingsCount: inRangeBookings.length,
         pendingSeats,
         pendingValue,

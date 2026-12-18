@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { parseRange, getRangeStart, bucketKeyFor } from '@/lib/sales-range'
+import { splitSales } from '@/lib/sales-split'
 
 // GET /api/organisers/sales-overview?range=week|month|quarter|year|all
 //
@@ -63,7 +64,7 @@ export async function GET(req: Request) {
             status: 'CONFIRMED',
             ...(rangeStart ? { createdAt: { gte: rangeStart } } : {}),
           },
-          select: { eventId: true, seats: true, subtotalAmount: true, bookingFeeAmount: true, totalAmount: true, createdAt: true },
+          select: { eventId: true, status: true, paymentMethod: true, attendance: true, seats: true, subtotalAmount: true, bookingFeeAmount: true, totalAmount: true, createdAt: true },
         })
       : []
 
@@ -89,6 +90,9 @@ export async function GET(req: Request) {
       timelineMap[key] = (timelineMap[key] || 0) + revenue
     }
 
+    // GEN-2612-006 - Collected vs Due at entry (same range as grossRevenue).
+    const split = splitSales(confirmedBookings)
+
     const eventBreakdown = events
       .map((e) => ({
         id: e.id,
@@ -109,6 +113,11 @@ export async function GET(req: Request) {
       range,
       totals: {
         grossRevenue,
+        collected: split.collected,
+        dueAtEntry: split.dueAtEntry,
+        noShow: split.noShow,
+        expectedTotal: split.expectedTotal,
+        hasAtEntry: split.hasAtEntry,
         ticketsSold,
         eventsCount: events.length,
         confirmedBookingsCount: confirmedBookings.length,
