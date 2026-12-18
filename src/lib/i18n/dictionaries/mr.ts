@@ -810,7 +810,7 @@ const mr: Dictionary = {
     usernamePlaceholder: "यूजरनेम निवडा - सार्वजनिक दिसत नाही, तुमच्या नावापेक्षा वेगळे",
     suggestedFromInitials: "तुमच्या आद्याक्षरांवरून सुचवलेले:",
     tryMoreSuggestionsTitle: "अजून सूचना बघा",
-    tryMoreButton: "🔀 अजून बघा",
+    tryMoreButton: "अजून बघा",
     checkingAvailability: "उपलब्ध आहे का ते बघत आहोत...",
     availableLabel: "उपलब्ध",
     takenLabel: "आधीच घेतले आहे.",
