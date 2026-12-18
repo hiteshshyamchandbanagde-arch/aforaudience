@@ -810,7 +810,7 @@ const gu: Dictionary = {
     usernamePlaceholder: "યુઝરનેમ પસંદ કરો - જાહેરમાં બતાવવામાં આવતું નથી, તમારા નામથી અલગ",
     suggestedFromInitials: "તમારા આદ્યાક્ષરો પરથી સૂચવેલ:",
     tryMoreSuggestionsTitle: "વધુ સૂચનો અજમાવો",
-    tryMoreButton: "🔀 વધુ અજમાવો",
+    tryMoreButton: "વધુ અજમાવો",
     checkingAvailability: "ઉપલબ્ધતા તપાસી રહ્યું છે...",
     availableLabel: "ઉપલબ્ધ છે",
     takenLabel: "લેવાયેલ છે.",
