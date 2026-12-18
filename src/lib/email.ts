@@ -217,7 +217,7 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
         <td style="padding: 8px 0;">
           <div style="${label}">BOOKING FEE</div>
           <div style="font-size: 14px;">₹${input.bookingFeeAmount.toLocaleString("en-IN")}</div>
-          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">Supports the artist ecosystem.</div>
+          <div style="font-size: 11px; color: ${c.muted}; margin-top: 3px;">AforAudience platform fee. Artists pay 0% commission.</div>
         </td>
       </tr>
       <tr>
