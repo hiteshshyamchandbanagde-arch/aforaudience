@@ -814,7 +814,7 @@ const es: Dictionary = {
     usernamePlaceholder: "Elige un nombre de usuario - no se muestra públicamente, distinto de tu nombre",
     suggestedFromInitials: "Sugerido a partir de tus iniciales:",
     tryMoreSuggestionsTitle: "Probar más sugerencias",
-    tryMoreButton: "🔀 Probar más",
+    tryMoreButton: "Probar más",
     checkingAvailability: "Comprobando disponibilidad...",
     availableLabel: "Disponible",
     takenLabel: "Ya en uso.",
