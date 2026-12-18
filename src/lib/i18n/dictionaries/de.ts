@@ -819,7 +819,7 @@ const de: Dictionary = {
     usernamePlaceholder: "Wähle einen Benutzernamen - wird nicht öffentlich angezeigt, unabhängig von deinem Namen",
     suggestedFromInitials: "Vorschlag basierend auf deinen Initialen:",
     tryMoreSuggestionsTitle: "Weitere Vorschläge ausprobieren",
-    tryMoreButton: "🔀 Mehr versuchen",
+    tryMoreButton: "Mehr versuchen",
     checkingAvailability: "Verfügbarkeit wird geprüft...",
     availableLabel: "Verfügbar",
     takenLabel: "Vergeben.",
