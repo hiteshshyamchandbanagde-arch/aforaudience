@@ -810,7 +810,7 @@ const ta: Dictionary = {
     usernamePlaceholder: "பயனர்பெயரைத் தேர்ந்தெடுக்கவும் - பொதுவில் காட்டப்படாது, உங்கள் பெயரிலிருந்து தனி",
     suggestedFromInitials: "உங்கள் முதலெழுத்துகளிலிருந்து பரிந்துரைக்கப்பட்டது:",
     tryMoreSuggestionsTitle: "மேலும் பரிந்துரைகளை முயற்சிக்கவும்",
-    tryMoreButton: "🔀 மேலும் முயற்சிக்கவும்",
+    tryMoreButton: "மேலும் முயற்சிக்கவும்",
     checkingAvailability: "கிடைக்கும் தன்மையைச் சரிபார்க்கிறது...",
     availableLabel: "கிடைக்கிறது",
     takenLabel: "எடுக்கப்பட்டது.",
