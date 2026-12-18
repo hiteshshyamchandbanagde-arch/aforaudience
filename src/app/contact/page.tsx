@@ -3,7 +3,7 @@ import Link from "next/link"
 import LegalDocLayout, { H2, P } from "@/components/LegalDocLayout"
 
 export const metadata: Metadata = {
-  title: "Contact Us — AforAudience",
+  title: "Contact Us",
   description: "How to reach AforAudience and Shyamkasturi Productions Private Limited.",
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import LegalDocLayout, { H2, P, UL, LI } from "@/components/LegalDocLayout"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — AforAudience",
+  title: "Privacy Policy",
   description: "How AforAudience collects, uses, and protects your personal data.",
 }
 
