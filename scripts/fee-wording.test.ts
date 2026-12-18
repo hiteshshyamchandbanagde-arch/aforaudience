@@ -7,7 +7,7 @@
 // platform's fee (docs/design.md §4.5: artists pay 0% commission), so the
 // seats-page hint, the checkout hint and the confirmation email now say
 // so plainly. Every locale keeps the brand "AforAudience" and "0%" in both
-// hints, which is what this checks (no translation of the old line can
+// hints ("0 %" allowed for de/fr/es typography), which is what this checks (no translation of the old line can
 // pass it).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -29,13 +29,13 @@ async function main() {
     await test(`${id}: seats-page fee hint names the platform, not the artists`, () => {
       const hint: string = dict.eventDetailPage.bookingFeeHint
       assert.ok(hint.includes('AforAudience'), `${id} bookingFeeHint: ${hint}`)
-      assert.ok(hint.includes('0%'), `${id} bookingFeeHint: ${hint}`)
+      assert.ok(/0\s?%/.test(hint), `${id} bookingFeeHint: ${hint}`)
       assert.ok(!/ecosystem/i.test(hint), `${id} bookingFeeHint: ${hint}`)
     })
     await test(`${id}: checkout fee hint names the platform, not the artists`, () => {
       const hint: string = dict.checkoutPage.bookingFeeHintCheckout
       assert.ok(hint.includes('AforAudience'), `${id} bookingFeeHintCheckout: ${hint}`)
-      assert.ok(hint.includes('0%'), `${id} bookingFeeHintCheckout: ${hint}`)
+      assert.ok(/0\s?%/.test(hint), `${id} bookingFeeHintCheckout: ${hint}`)
       assert.ok(!/ecosystem/i.test(hint), `${id} bookingFeeHintCheckout: ${hint}`)
     })
   }
