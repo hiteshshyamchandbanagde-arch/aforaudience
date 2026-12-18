@@ -48,12 +48,22 @@ export function billableHours(
 }
 
 /**
- * The duration columns (VenueBooking.durationHours,
- * VenueBookingRequest.durationHours) are whole numbers, so a half-hour
- * is recorded rounded up. The amount is what carries the exact price.
+ * BUG-2610-005 - what goes into VenueBooking.durationHours and
+ * VenueBookingRequest.durationHours: the exact billed hours (2.5, not 3).
+ * Both columns are DOUBLE PRECISION since 18 Dec 2026. Null when either
+ * time is missing or malformed.
  */
-export function wholeBilledHours(billedHours: number): number {
-  return Math.ceil(billedHours)
+export function storedDurationHours(
+  startTime: string,
+  endTime: string,
+  minDurationHours?: number | null,
+): number | null {
+  return billableHours(startTime, endTime, minDurationHours)?.billedHours ?? null
+}
+
+/** Hours for display, no trailing ".0": 2.5 -> "2.5", 3 -> "3", 3.0 -> "3". */
+export function formatHours(hours: number): string {
+  return String(Math.round(hours * 100) / 100)
 }
 
 /** 898 -> "14 h 58 m", 120 -> "2 h", 45 -> "45 m" */
@@ -66,7 +76,7 @@ export function formatDuration(minutes: number): string {
 
 /** 15 -> "15", 2.5 -> "2.5" */
 export function formatBilledHours(billedHours: number): string {
-  return String(billedHours)
+  return formatHours(billedHours)
 }
 
 /** An event this long, or one that ends the next day, is often an AM/PM slip. */

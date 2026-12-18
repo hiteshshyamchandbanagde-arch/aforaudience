@@ -1951,7 +1951,7 @@ const en = {
       empty: "No booking requests yet",
       untitledEvent: "Untitled event",
       // {n}: hours booked.
-      hours: "{n}hr",
+      hours: "{n} hr",
       youProposed: "You proposed",
       organiserProposed: "Organiser proposed",
       venueProposed: "Venue proposed",
