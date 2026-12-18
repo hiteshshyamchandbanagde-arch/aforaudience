@@ -863,7 +863,7 @@ export default function AdminSettingsPage() {
             Audience booking fee
           </h2>
           <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', lineHeight: 1.6, marginBottom: 'var(--afa-space-4)' }}>
-            A small flat fee added to each paid ticket at checkout — the platform's only revenue at MVP. Audiences can adjust it within the band below; "standard" is what's pre-filled for them. Shown as a separate line item with a short "supports the artist ecosystem" note. Set standard and min to ₹0 to make the fee fully optional; free events are never charged a fee regardless.
+            A small flat fee added to each paid ticket at checkout — the platform's only revenue at MVP. Audiences can adjust it within the band below; "standard" is what's pre-filled for them. Shown as a separate line item with a short "AforAudience platform fee — artists pay 0% commission" note (GEN-2609-009). Set standard and min to ₹0 to make the fee fully optional; free events are never charged a fee regardless.
           </p>
 
           {([
