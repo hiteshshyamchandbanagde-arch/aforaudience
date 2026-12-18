@@ -376,7 +376,7 @@ const ta: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "AforAudience-க்கு வரவேற்கிறோம்",
-    step1Subtitle: "நேரடி நிகழ்ச்சிகளைக் கண்டறியுங்கள், உங்களுக்குப் பிடித்த கலைஞர்களைப் பின்தொடருங்கள், ஒரு தருணத்தையும் தவறவிடாதீர்கள்.",
+    step1Subtitle: "நேரடி நிகழ்ச்சிகள், கலைஞர்கள், ஏற்பாட்டாளர்கள், அரங்குகள், அனைத்தும் ஒரே இடத்தில்.",
     getStartedButton: "தொடங்குங்கள்",
     step2Heading: "உங்கள் தொலைபேசியை சரிபார்க்கவும்",
     step2Intro: "ஒரு விரைவான குறியீடு உங்கள் கணக்கைப் பாதுகாக்கிறது.",
@@ -385,6 +385,11 @@ const ta: Dictionary = {
     step4Heading: "நீங்கள் தயார்",
     step4FallbackCta: "நிகழ்வுகளை உலாவத் தொடங்குங்கள்",
     step4RoleCtaTemplate: "{role} ஆக விண்ணப்பிக்கவும்",
+    roleQuestionHeading: "நீங்கள் எதற்காக இங்கே வந்தீர்கள்?",
+    roleOptionAudience: "நிகழ்ச்சிகளைக் கண்டறிந்து முன்பதிவு செய்யுங்கள்",
+    roleOptionArtist: "நான் நிகழ்ச்சி நடத்தும் கலைஞர்",
+    roleOptionOrganiser: "நான் நிகழ்ச்சிகளை ஏற்பாடு செய்கிறேன்",
+    roleOptionVenue: "எனக்கு ஒரு அரங்கம் உள்ளது",
   },
   messagesInboxPage: {
     heading: "செய்திகள்",
