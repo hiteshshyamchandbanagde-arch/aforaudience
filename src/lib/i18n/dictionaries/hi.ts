@@ -809,7 +809,7 @@ const hi: Dictionary = {
     usernamePlaceholder: "यूज़रनेम चुनें - सार्वजनिक रूप से नहीं दिखता, आपके नाम से अलग",
     suggestedFromInitials: "आपके इनिशियल्स से सुझाव:",
     tryMoreSuggestionsTitle: "और सुझाव देखें",
-    tryMoreButton: "🔀 और देखें",
+    tryMoreButton: "और देखें",
     checkingAvailability: "उपलब्धता जांची जा रही है...",
     availableLabel: "उपलब्ध है",
     takenLabel: "पहले से लिया गया है।",
