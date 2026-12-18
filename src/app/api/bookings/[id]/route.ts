@@ -104,7 +104,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     // Contribution-moment screen (post-confirm) needs a live "N people
     // supporting this show" count - never the Figma mockup's hardcoded 43.
-    const supporterCount = await getSupporterCount(booking.event, booking.event.venue?.seatingMode)
+    const supporterCount = await getSupporterCount(booking.event)
     // Null when neither a +1 artist nor a headliner exists - the screen then
     // names the organiser, else "the show at {event}" (contribution-line.ts).
     const artistName = resolveSupportedArtistName(

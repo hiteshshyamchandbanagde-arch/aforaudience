@@ -112,49 +112,32 @@ export async function getGaAvailable(event: { id: string; totalSeats: number }, 
   return Math.max(0, event.totalSeats - held)
 }
 
+// BUG-2609-076 part 5 - "You're one of N people supporting..." counts
+// people, not seats: one booker with 4 seats (or several bookings) is one
+// supporter. Pure, so it is self-tested (scripts/supporter-count.test.ts).
+export function distinctSupporters(
+  bookings: { userId: string; status: string; expiresAt?: Date | string | null }[],
+  now: Date = new Date(),
+): number {
+  const users = new Set<string>()
+  for (const b of bookings) if (holdsCapacity({ ...b, seats: {} }, now)) users.add(b.userId)
+  return users.size
+}
+
 // Contribution-moment screen (post-seat-confirm) needs a live "N people
-// supporting this show" count - a real seats-taken tally, not a display
-// availability number.
-//
-// Event.availableSeats looks like it should already be this, but it
-// isn't: grepping every write site shows it's only ever set once at
-// event creation (POST /api/events) and decremented by the unrelated
-// "+1 companion" feature (src/lib/plus-one.ts) - POST /api/bookings
-// never touches it. Confirmed live (12 Sep) booking a real QA event
-// through the actual seat-confirm flow: the contribution card showed
-// "0 people supporting" right after a real booking, because this
-// helper's first version read that same stale field. Real capacity
-// checks in POST /api/bookings instead aggregate live Booking rows
-// (CONFIRMED + not-yet-expired PENDING) - same query this mirrors, so
-// the count here always matches what capacity checking already treats
-// as "taken".
-export async function getSupporterCount(event: {
-  id: string
-  venueId: string | null
-}, seatingMode: 'GENERAL_ADMISSION' | 'NUMBERED' | undefined): Promise<number> {
+// supporting this show" count. Event.availableSeats is not live (only set
+// at creation and touched by +1), so this reads the Booking rows that hold
+// capacity (CONFIRMED + not-yet-expired PENDING, the same rule POST
+// /api/bookings uses) and counts distinct bookers (BUG-2609-076 part 5; it
+// used to count seats, so one 4-seat booking read "one of 4 people").
+export async function getSupporterCount(event: { id: string }): Promise<number> {
   const now = new Date()
   const prisma = await db()
-
-  if (seatingMode === 'NUMBERED' && event.venueId) {
-    return prisma.bookingSeat.count({
-      where: {
-        booking: {
-          eventId: event.id,
-          OR: [
-            { status: 'CONFIRMED' },
-            { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-          ],
-        },
-      },
-    })
-  }
-
-  // GA/flat bookings store `seats` as a { sectionName: qty } JSON map
-  // (empty for NUMBERED bookings, which is why those are counted via
-  // bookingSeat rows above instead) - same shape POST /api/bookings'
-  // own capacity check sums.
-  // BUG-2612-009: same rule as capacity (+1 comp bookings count as 1).
-  return (await getGaHeldByEvent([event.id], now))[event.id] || 0
+  const rows = await prisma.booking.findMany({
+    where: { eventId: event.id, ...holdingBookingWhere(now) },
+    select: { userId: true, status: true, expiresAt: true },
+  })
+  return distinctSupporters(rows, now)
 }
 
 // resolveArtistName() moved to contribution-line.ts as resolveSupportedArtistName()
