@@ -381,7 +381,7 @@ const fr: Dictionary = {
   },
   welcomeSequence: {
     step1Heading: "Bienvenue sur AforAudience",
-    step1Subtitle: "Découvrez des spectacles en direct, suivez vos artistes préférés et ne manquez aucun moment.",
+    step1Subtitle: "Spectacles en direct, artistes, organisateurs et salles réunis au même endroit.",
     getStartedButton: "Commencer",
     step2Heading: "Vérifiez votre téléphone",
     step2Intro: "Un code rapide protège votre compte.",
@@ -390,6 +390,11 @@ const fr: Dictionary = {
     step4Heading: "Vous êtes prêt",
     step4FallbackCta: "Parcourir les événements",
     step4RoleCtaTemplate: "Postuler en tant que {role}",
+    roleQuestionHeading: "Qu’est-ce qui vous amène ?",
+    roleOptionAudience: "Trouver et réserver des spectacles",
+    roleOptionArtist: "Je me produis sur scène",
+    roleOptionOrganiser: "J’organise des spectacles",
+    roleOptionVenue: "Je gère une salle",
   },
   messagesInboxPage: {
     heading: "Messages",
