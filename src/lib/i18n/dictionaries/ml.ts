@@ -810,7 +810,7 @@ const ml: Dictionary = {
     usernamePlaceholder: "ഒരു യൂസർനെയിം തിരഞ്ഞെടുക്കുക - പരസ്യമായി കാണിക്കില്ല, നിങ്ങളുടെ പേരിൽ നിന്ന് വേറിട്ടത്",
     suggestedFromInitials: "നിങ്ങളുടെ ഇനീഷ്യലുകളിൽ നിന്ന് നിർദ്ദേശിച്ചത്:",
     tryMoreSuggestionsTitle: "കൂടുതൽ നിർദ്ദേശങ്ങൾ ശ്രമിക്കുക",
-    tryMoreButton: "🔀 കൂടുതൽ ശ്രമിക്കുക",
+    tryMoreButton: "കൂടുതൽ ശ്രമിക്കുക",
     checkingAvailability: "ലഭ്യത പരിശോധിക്കുന്നു...",
     availableLabel: "ലഭ്യമാണ്",
     takenLabel: "എടുത്തുകഴിഞ്ഞു.",
