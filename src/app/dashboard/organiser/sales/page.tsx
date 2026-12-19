@@ -169,7 +169,7 @@ export default function OrganiserSalesOverviewPage() {
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noEvents}</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)', padding: '0 var(--afa-space-3)' }}>
+                <div data-testid="sales-by-event-head" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)', padding: '0 var(--afa-space-3)' }}>
                   <span>{s.colEvent}</span>
                   <span data-testid="sales-by-event-col-amount">{s.collected}</span>
                   <span>{s.colTickets}</span>
@@ -178,6 +178,7 @@ export default function OrganiserSalesOverviewPage() {
                 {events.map((e) => (
                   <Link
                     key={e.id}
+                    data-testid="sales-by-event-row"
                     href={`/dashboard/organiser/events/${e.id}/sales?range=${range}`}
                     style={{
                       display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', alignItems: 'center',
