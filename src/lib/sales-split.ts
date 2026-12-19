@@ -23,21 +23,38 @@ export type SalesSplit = {
   hasAtEntry: boolean
 }
 
+export type SaleClass = 'collected' | 'due' | 'noShow'
+
+/** Amount a booking counts for on organiser sales (subtotal + booking fee). */
+export function saleAmount(b: Pick<SalesSplitBooking, 'subtotalAmount' | 'bookingFeeAmount'>): number {
+  return (b.subtotalAmount || 0) + (b.bookingFeeAmount || 0)
+}
+
+/**
+ * GEN-2612-006b - per-booking classifier, so By event rows and the Revenue
+ * over time charts use exactly the same rule as the Collected card.
+ * null = not CONFIRMED (counts nowhere).
+ */
+export function classifySale(b: Pick<SalesSplitBooking, 'status' | 'paymentMethod' | 'attendance'>): SaleClass | null {
+  if (b.status !== 'CONFIRMED') return null
+  if (b.paymentMethod !== 'AT_ENTRY') return 'collected'
+  if (b.attendance === 'ATTENDED') return 'collected'
+  if (b.attendance === 'NO_SHOW') return 'noShow'
+  return 'due'
+}
+
 export function splitSales(bookings: SalesSplitBooking[]): SalesSplit {
   let collected = 0
   let dueAtEntry = 0
   let noShow = 0
   let hasAtEntry = false
   for (const b of bookings) {
-    if (b.status !== 'CONFIRMED') continue
-    const amount = (b.subtotalAmount || 0) + (b.bookingFeeAmount || 0)
-    if (b.paymentMethod !== 'AT_ENTRY') {
-      collected += amount
-      continue
-    }
-    hasAtEntry = true
-    if (b.attendance === 'ATTENDED') collected += amount
-    else if (b.attendance === 'NO_SHOW') noShow += amount
+    const cls = classifySale(b)
+    if (!cls) continue
+    if (b.paymentMethod === 'AT_ENTRY') hasAtEntry = true
+    const amount = saleAmount(b)
+    if (cls === 'collected') collected += amount
+    else if (cls === 'noShow') noShow += amount
     else dueAtEntry += amount
   }
   return { collected, dueAtEntry, noShow, expectedTotal: collected + dueAtEntry, hasAtEntry }
