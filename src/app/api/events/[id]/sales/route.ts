@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { bookingSections, getGaAvailable } from '@/lib/event-occupancy'
 import { parseRange, getRangeStart, bucketKeyFor } from '@/lib/sales-range'
-import { splitSales } from '@/lib/sales-split'
+import { splitSales, classifySale, saleAmount } from '@/lib/sales-split'
 
 // GET /api/events/[id]/sales?range=week|month|quarter|year|all — real-
 // time-ish ticket sales dashboard data for an Organiser (owner) or Admin.
@@ -128,7 +128,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const key = bucketKeyFor(range, b.createdAt)
       if (!timelineMap[key]) timelineMap[key] = { seats: 0, revenue: 0 }
       timelineMap[key].seats += seatCount
-      timelineMap[key].revenue += b.subtotalAmount
+      // GEN-2612-006b - chart plots Collected (subtotal + fee), like the cards.
+      if (classifySale(b) === 'collected') timelineMap[key].revenue += saleAmount(b)
     }
     const timeline = Object.entries(timelineMap)
       .sort(([a], [b]) => a.localeCompare(b))
