@@ -18,6 +18,28 @@ import { useRuleViewport } from "./helpers/viewports";
 
 test.use({ storageState: authFile("omkar") });
 
+// GEN-2612-006c - English whatever Omkar's account language is. The
+// LocaleProvider (src/lib/i18n/translate.tsx) takes the device's
+// localStorage "afa-locale", then lets the account's preferredLocale from
+// GET /api/users/me win. dashboard-i18n-organiser.spec.ts sets that account
+// value on another worker, so this page's copy of /api/users/me reports
+// none and the device says en. Browser-only: QA's account row is untouched.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("afa-locale", "en");
+    } catch {}
+  });
+  await page.route(/\/api\/users\/me\/?(\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const res = await route.fetch();
+    const body = (await res.json().catch(() => null)) as { user?: Record<string, unknown> } | null;
+    if (!body?.user) return route.fulfill({ response: res });
+    body.user = { ...body.user, preferredLocale: null };
+    await route.fulfill({ response: res, json: body });
+  });
+});
+
 const SPLIT = { collected: 1520, dueAtEntry: 300, noShow: 100, expectedTotal: 1820, hasAtEntry: true };
 const ONLINE_ONLY = { collected: 1520, dueAtEntry: 0, noShow: 0, expectedTotal: 1520, hasAtEntry: false };
 
@@ -132,4 +154,70 @@ test("[GEN-2612-006] Event sales: online-only event shows only Collected", async
   await gotoDashboard(page, `/dashboard/organiser/events/${eventId}/sales/`);
   await expect(page.getByTestId("sales-collected")).toContainText("₹1,520");
   await expect(page.getByTestId("sales-due-at-entry")).toHaveCount(0);
+});
+
+// GEN-2612-006b - By event uses the same Collected rule as the card: the
+// column is "Collected" (not "Revenue"), due / no-show sit in a muted
+// sub-line, and the rows add up to the Collected card.
+const BY_EVENT = [
+  { id: "e2e-gen2612006b-a", title: "Long titled comedy night at the Habitat with friends", status: "PUBLISHED", totalSeats: 100, revenue: 1720, collected: 520, dueAtEntry: 0, noShow: 1200, ticketsSold: 4, bookings: 2 },
+  { id: "e2e-gen2612006b-b", title: "Open mic", status: "PUBLISHED", totalSeats: 50, revenue: 1300, collected: 1000, dueAtEntry: 300, noShow: 0, ticketsSold: 3, bookings: 2 },
+  { id: "e2e-gen2612006b-c", title: "Poetry evening", status: "PUBLISHED", totalSeats: 40, revenue: 0, collected: 0, dueAtEntry: 0, noShow: 0, ticketsSold: 0, bookings: 0 },
+];
+
+test("[GEN-2612-006b] Sales overview: By event column is Collected, sub-line for due / no-shows, rows add up to the card", async ({ page, isMobile }) => {
+  await useRuleViewport(page, isMobile);
+  await page.route("**/api/organisers/sales-overview**", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as Record<string, unknown>;
+    body.totals = { ...(body.totals as object), grossRevenue: 3020, collected: 1520, dueAtEntry: 300, noShow: 1200, expectedTotal: 1820, hasAtEntry: true };
+    body.events = BY_EVENT;
+    body.timeline = timeline(false);
+    await route.fulfill({ response: res, json: body });
+  });
+  await gotoDashboard(page, "/dashboard/organiser/sales/");
+  await hideFloatingOverlays(page);
+
+  const head = page.getByTestId("sales-by-event-head");
+  await expect(head.getByTestId("sales-by-event-col-amount")).toHaveText("Collected");
+  await expect(head).not.toContainText(/revenue/i);
+
+  const rows = page.getByTestId("sales-by-event-row");
+  await expect(rows).toHaveCount(3);
+  const first = rows.nth(0).getByTestId("sales-by-event-collected");
+  await expect(first).toContainText("₹520");
+  await expect(first.getByTestId("sales-by-event-noshow")).toHaveText("₹1,200 not collected (no-shows)");
+  await expect(first.getByTestId("sales-by-event-due")).toHaveCount(0);
+  const second = rows.nth(1).getByTestId("sales-by-event-collected");
+  await expect(second).toContainText("₹1,000");
+  await expect(second.getByTestId("sales-by-event-due")).toHaveText("Due at entry ₹300");
+  await expect(second.getByTestId("sales-by-event-noshow")).toHaveCount(0);
+  const third = rows.nth(2).getByTestId("sales-by-event-collected");
+  await expect(third.getByTestId("sales-by-event-due")).toHaveCount(0);
+  await expect(third.getByTestId("sales-by-event-noshow")).toHaveCount(0);
+
+  // Row Collected amounts (first line only) add up to the Collected card.
+  const amounts = await rows.getByTestId("sales-by-event-collected").evaluateAll((els) =>
+    els.map((el) => Number((el.firstChild?.textContent || "").replace(/[^\d]/g, ""))),
+  );
+  expect(amounts.reduce((a, b) => a + b, 0)).toBe(1520);
+  await expect(page.getByTestId("sales-collected")).toContainText("₹1,520");
+
+  // Sub-lines never push the page sideways, and stay inside their row.
+  await expectNoHorizontalScroll(page);
+  const rowBox = await rows.nth(0).boundingBox();
+  const subBox = await first.getByTestId("sales-by-event-noshow").boundingBox();
+  expect(rowBox && subBox && subBox.x + subBox.width <= rowBox.x + rowBox.width + 1, "no-show line overflows its row").toBe(true);
+});
+
+test("[GEN-2612-006b] Sales overview: real API sorts By event by Collected and rows add up to the card", async ({ page }) => {
+  const res = await page.request.get("/api/organisers/sales-overview?range=all");
+  expect(res.ok()).toBe(true);
+  const body = (await res.json()) as { totals: { collected: number; dueAtEntry: number; noShow: number }; events: { collected: number; dueAtEntry: number; noShow: number; revenue: number }[] };
+  const sum = (k: "collected" | "dueAtEntry" | "noShow") => body.events.reduce((s, e) => s + e[k], 0);
+  expect(sum("collected")).toBe(body.totals.collected);
+  expect(sum("dueAtEntry")).toBe(body.totals.dueAtEntry);
+  expect(sum("noShow")).toBe(body.totals.noShow);
+  for (let i = 1; i < body.events.length; i++) expect(body.events[i - 1].collected).toBeGreaterThanOrEqual(body.events[i].collected);
+  for (const e of body.events) expect(e.collected + e.dueAtEntry + e.noShow).toBe(e.revenue);
 });

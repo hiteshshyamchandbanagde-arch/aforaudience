@@ -20,6 +20,9 @@ interface EventRow {
   status: string
   totalSeats: number
   revenue: number
+  collected: number
+  dueAtEntry: number
+  noShow: number
   ticketsSold: number
   bookings: number
 }
@@ -166,24 +169,38 @@ export default function OrganiserSalesOverviewPage() {
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noEvents}</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)', padding: '0 var(--afa-space-3)' }}>
+                <div data-testid="sales-by-event-head" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)', padding: '0 var(--afa-space-3)' }}>
                   <span>{s.colEvent}</span>
-                  <span>{s.colRevenue}</span>
+                  <span data-testid="sales-by-event-col-amount">{s.collected}</span>
                   <span>{s.colTickets}</span>
                   <span>{s.colBookings}</span>
                 </div>
                 {events.map((e) => (
                   <Link
                     key={e.id}
+                    data-testid="sales-by-event-row"
                     href={`/dashboard/organiser/events/${e.id}/sales?range=${range}`}
                     style={{
-                      display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', alignItems: 'center',
+                      display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', alignItems: 'center',
                       fontSize: 'var(--afa-text-ui)', padding: 'var(--afa-space-3)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)',
                       border: '1px solid var(--afa-tint-06)', textDecoration: 'none', color: 'var(--afa-text-primary)',
                     }}
                   >
-                    <span style={{ fontWeight: 600 }}>{e.title}</span>
-                    <span>{money(e.revenue)}</span>
+                    <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{e.title}</span>
+                    {/* GEN-2612-006b - Collected, same rule as the card; due / no-show as a muted sub-line. */}
+                    <span data-testid="sales-by-event-collected" style={{ minWidth: 0 }}>
+                      {money(e.collected)}
+                      {e.dueAtEntry > 0 && (
+                        <span data-testid="sales-by-event-due" style={{ display: 'block', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', overflowWrap: 'anywhere' }}>
+                          {s.dueAtEntry} {money(e.dueAtEntry)}
+                        </span>
+                      )}
+                      {e.noShow > 0 && (
+                        <span data-testid="sales-by-event-noshow" style={{ display: 'block', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', overflowWrap: 'anywhere' }}>
+                          {s.noShowNotCollected.replace('{amount}', money(e.noShow))}
+                        </span>
+                      )}
+                    </span>
                     <span>{e.ticketsSold} / {e.totalSeats}</span>
                     <span>{e.bookings}</span>
                   </Link>

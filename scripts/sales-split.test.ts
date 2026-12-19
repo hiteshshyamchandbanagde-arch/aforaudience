@@ -3,7 +3,7 @@
 //
 //   npx tsx scripts/sales-split.test.ts
 import assert from 'node:assert/strict'
-import { splitSales } from '../src/lib/sales-split'
+import { splitSales, classifySale, saleAmount } from '../src/lib/sales-split'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -61,6 +61,66 @@ test('mixed: online + due + attended + no-show', () => {
 
 test('empty list → zeros', () => {
   assert.deepEqual(splitSales([]), { collected: 0, dueAtEntry: 0, noShow: 0, expectedTotal: 0, hasAtEntry: false })
+})
+
+// GEN-2612-006b - per-booking classifier used by By event rows and charts.
+test('classifySale: online CONFIRMED → collected (any attendance)', () => {
+  for (const attendance of ['RESERVED', 'ATTENDED', 'NO_SHOW', null]) {
+    assert.equal(classifySale(b({ attendance })), 'collected')
+  }
+  assert.equal(classifySale(b({ paymentMethod: null })), 'collected')
+})
+
+test('classifySale: AT_ENTRY reserved/attended/no-show/null attendance', () => {
+  assert.equal(classifySale(b({ paymentMethod: 'AT_ENTRY' })), 'due')
+  assert.equal(classifySale(b({ paymentMethod: 'AT_ENTRY', attendance: 'ATTENDED' })), 'collected')
+  assert.equal(classifySale(b({ paymentMethod: 'AT_ENTRY', attendance: 'NO_SHOW' })), 'noShow')
+  assert.equal(classifySale(b({ paymentMethod: 'AT_ENTRY', attendance: null })), 'due')
+})
+
+test('classifySale: non-CONFIRMED → null', () => {
+  for (const status of ['PENDING', 'CANCELLED', 'REFUNDED', 'EXPIRED']) {
+    assert.equal(classifySale(b({ status })), null)
+    assert.equal(classifySale(b({ status, paymentMethod: 'AT_ENTRY', attendance: 'ATTENDED' })), null)
+  }
+})
+
+test('saleAmount = subtotal + fee, missing values as 0', () => {
+  assert.equal(saleAmount(b({})), 520)
+  assert.equal(saleAmount({ subtotalAmount: 0, bookingFeeAmount: 0 }), 0)
+  assert.equal(saleAmount({ subtotalAmount: undefined as any, bookingFeeAmount: 15 }), 15)
+})
+
+test('per-event sums (via classifySale) equal the overall split', () => {
+  const all = [
+    { ...b({}), eventId: 'e1' },
+    { ...b({ paymentMethod: 'AT_ENTRY', attendance: 'NO_SHOW', subtotalAmount: 1200, bookingFeeAmount: 0 }), eventId: 'e1' },
+    { ...b({ paymentMethod: 'AT_ENTRY', attendance: 'ATTENDED', subtotalAmount: 450, bookingFeeAmount: 0 }), eventId: 'e2' },
+    { ...b({ paymentMethod: 'AT_ENTRY', subtotalAmount: 300, bookingFeeAmount: 0 }), eventId: 'e2' },
+    { ...b({ status: 'CANCELLED', subtotalAmount: 999 }), eventId: 'e2' },
+    { ...b({ subtotalAmount: 3000, bookingFeeAmount: 0 }), eventId: 'e3' },
+  ]
+  const per: Record<string, { collected: number; dueAtEntry: number; noShow: number }> = {}
+  for (const x of all) {
+    const cls = classifySale(x)
+    if (!cls) continue
+    const row = (per[x.eventId] ||= { collected: 0, dueAtEntry: 0, noShow: 0 })
+    const amt = saleAmount(x)
+    if (cls === 'collected') row.collected += amt
+    else if (cls === 'due') row.dueAtEntry += amt
+    else row.noShow += amt
+  }
+  const overall = splitSales(all)
+  const sum = (k: 'collected' | 'dueAtEntry' | 'noShow') => Object.values(per).reduce((s, r) => s + r[k], 0)
+  assert.equal(sum('collected'), overall.collected)
+  assert.equal(sum('dueAtEntry'), overall.dueAtEntry)
+  assert.equal(sum('noShow'), overall.noShow)
+  assert.equal(overall.collected, 520 + 450 + 3000)
+  // each event also matches splitSales on its own bookings
+  for (const id of Object.keys(per)) {
+    const s = splitSales(all.filter((x) => x.eventId === id))
+    assert.deepEqual(per[id], { collected: s.collected, dueAtEntry: s.dueAtEntry, noShow: s.noShow })
+  }
 })
 
 console.log(`\n${passed} passed`)
