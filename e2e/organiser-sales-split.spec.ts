@@ -18,6 +18,28 @@ import { useRuleViewport } from "./helpers/viewports";
 
 test.use({ storageState: authFile("omkar") });
 
+// GEN-2612-006c - English whatever Omkar's account language is. The
+// LocaleProvider (src/lib/i18n/translate.tsx) takes the device's
+// localStorage "afa-locale", then lets the account's preferredLocale from
+// GET /api/users/me win. dashboard-i18n-organiser.spec.ts sets that account
+// value on another worker, so this page's copy of /api/users/me reports
+// none and the device says en. Browser-only: QA's account row is untouched.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("afa-locale", "en");
+    } catch {}
+  });
+  await page.route(/\/api\/users\/me\/?(\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const res = await route.fetch();
+    const body = (await res.json().catch(() => null)) as { user?: Record<string, unknown> } | null;
+    if (!body?.user) return route.fulfill({ response: res });
+    body.user = { ...body.user, preferredLocale: null };
+    await route.fulfill({ response: res, json: body });
+  });
+});
+
 const SPLIT = { collected: 1520, dueAtEntry: 300, noShow: 100, expectedTotal: 1820, hasAtEntry: true };
 const ONLINE_ONLY = { collected: 1520, dueAtEntry: 0, noShow: 0, expectedTotal: 1520, hasAtEntry: false };
 
