@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/format-date'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { formatINR } from '@/lib/money-display'
+import { formatHours } from '@/lib/venue-billing'
 
 interface Offer {
   id: string
@@ -183,7 +184,7 @@ export default function VenueRequestsPage() {
                         {r.event?.title || v.untitledEvent}
                       </p>
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-2px) 0 0' }}>
-                        {r.venue.name}, {r.venue.city} · {formatDate(r.requestedDate, 'medium', locale)} · {v.hours.replace('{n}', String(r.durationHours))}
+                        {r.venue.name}, {r.venue.city} · {formatDate(r.requestedDate, 'medium', locale)} · {v.hours.replace('{n}', formatHours(r.durationHours))}
                         {callerSide === 'VENUE_OWNER' && <> · {r.organiser.orgName} ({r.organiser.user.email})</>}
                       </p>
                     </div>

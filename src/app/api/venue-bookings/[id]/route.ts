@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { billableHours, wholeBilledHours } from '@/lib/venue-billing'
+import { storedDurationHours } from '@/lib/venue-billing'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import {
@@ -173,11 +173,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         })
         if (event) {
           if (booking.venue.rateType === 'HOURLY') {
-            // BUG-2609-083 - the hours the organiser was quoted (half-hours
-            // rounded up, venue minimum applied); whole-number column, so a
-            // half-hour is recorded rounded up.
-            const hire = billableHours(String(event.startTime), String(event.endTime), booking.venue.minDurationHours)
-            if (hire) snapshotData.durationHours = wholeBilledHours(hire.billedHours)
+            // BUG-2609-083 / BUG-2610-005 - the exact hours the organiser was
+            // quoted (half-hours rounded up, venue minimum applied), e.g. 2.5.
+            const hours = storedDurationHours(String(event.startTime), String(event.endTime), booking.venue.minDurationHours)
+            if (hours !== null) snapshotData.durationHours = hours
           } else {
             // DAILY: fromDate/toDate span. Same-day is 1, multi-day
             // rentals count inclusive days.

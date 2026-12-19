@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
@@ -17,6 +18,14 @@ function eventStartInstant(date: Date, startTime: string): Date {
   const start = new Date(date)
   start.setHours(h, m, 0, 0)
   return start
+}
+
+// BUG-2609-076: the tab reads "<event title> · AforAudience" (root
+// layout's title template); an unknown id keeps the site default.
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const event = await prisma.event.findUnique({ where: { id }, select: { title: true } })
+  return event ? { title: event.title } : {}
 }
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {

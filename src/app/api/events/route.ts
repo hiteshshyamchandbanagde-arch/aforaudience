@@ -15,7 +15,7 @@ import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { recomputeTourStatus } from '@/lib/tours'
 import { formatDate } from '@/lib/format-date'
-import { billableHours, wholeBilledHours } from '@/lib/venue-billing'
+import { storedDurationHours } from '@/lib/venue-billing'
 
 export async function GET(req: Request) {
   try {
@@ -486,10 +486,9 @@ export async function POST(req: Request) {
       }
 
       if (venue.rateType === 'FLEXIBLE') {
-        // BUG-2609-083 - same half-hour rule the create page shows; the
-        // column is a whole number, so a half-hour is recorded rounded up.
-        const hire = billableHours(String(startTime), String(endTime))
-        const durationHours = hire ? wholeBilledHours(hire.billedHours) : 0
+        // BUG-2609-083 / BUG-2610-005 - same half-hour rule the create page
+        // shows, stored exactly (2.5, not 3).
+        const durationHours = storedDurationHours(String(startTime), String(endTime)) ?? 0
 
         const request = await prisma.venueBookingRequest.create({
           data: {

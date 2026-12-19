@@ -4,7 +4,7 @@ import LegalDocLayout, { H2, P, UL, LI } from "@/components/LegalDocLayout"
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from "@/lib/direct-pay-terms"
 
 export const metadata: Metadata = {
-  title: "Terms of Service — AforAudience",
+  title: "Terms of Service",
   description: "The terms that govern your use of AforAudience.",
 }
 

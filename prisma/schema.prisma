@@ -1174,7 +1174,7 @@ model VenueBookingRequest {
   eventId        String?
   event          Event?                    @relation(fields: [eventId], references: [id])
   requestedDate  DateTime
-  durationHours  Int
+  durationHours  Float
   status         VenueBookingRequestStatus @default(PENDING)
   createdAt      DateTime                  @default(now())
 
@@ -1364,7 +1364,7 @@ model VenueBooking {
   // rate-drift gap; the pre-existing four fields captured the deal shape
   // (duration, type, platform fee) but not the actual rate applied.
   agreedRateType     RateType?
-  durationHours      Int?
+  durationHours      Float?
   durationDays       Int?
   platformFeeAmount  Float?
   snapshotHourlyRate Float?

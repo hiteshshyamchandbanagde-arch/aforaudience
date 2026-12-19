@@ -16,6 +16,7 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { eventPriceLabel } from '@/components/EventCard'
 import { isPastEvent } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
+import { createLatestRequest, mayAutoApplyCity } from '@/lib/latest-request'
 
 interface EventItem {
   id: string
@@ -80,6 +81,9 @@ export default function BrowseEventsToApplyPage() {
   const [cities, setCities] = useState<{ city: string; country: string | null; label: string }[]>([])
   const [selectedCity, setSelectedCity] = useState('All Cities')
   const cityAutoAppliedRef = useRef(false)
+  // BUG-2612-012 - set once the artist picks a city themselves, so a late
+  // auto-apply (the location call answering after that) never undoes it.
+  const userPickedCityRef = useRef(false)
   const [applicationStatus, setApplicationStatus] = useState<Record<string, string>>({})
   // Session 39 (Feedback ec6e4adf) - maps eventId -> this artist's own
   // Performance id, so the poster share card can be shown for their
@@ -123,7 +127,7 @@ export default function BrowseEventsToApplyPage() {
     fetch('/api/user/location')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.city && cityNames.includes(data.city)) {
+        if (mayAutoApplyCity({ userPicked: userPickedCityRef.current, current: latestCityRef.current, initial: 'All Cities', candidate: data?.city, options: cityNames })) {
           setSelectedCity(data.city)
         }
       })
@@ -140,12 +144,17 @@ export default function BrowseEventsToApplyPage() {
   useLayoutEffect(() => {
     latestCityRef.current = selectedCity
   }, [selectedCity])
+  // BUG-2612-012 - plus a request id per load: Retry and a late city
+  // auto-apply can each start a load while another is out, and only the
+  // newest one may write the list, the error or the spinner.
+  const eventsRequestRef = useRef(createLatestRequest())
   const hasUser = !!session?.user
   useEffect(() => {
     if (!hasUser) return
     const controller = new AbortController()
     const city = selectedCity
-    const isStale = () => controller.signal.aborted || latestCityRef.current !== city
+    const requestId = eventsRequestRef.current.start()
+    const isStale = () => controller.signal.aborted || !eventsRequestRef.current.isLatest(requestId) || latestCityRef.current !== city
     const fetchEvents = async () => {
       setLoading(true)
       setLoadFailed(false)
@@ -237,7 +246,10 @@ export default function BrowseEventsToApplyPage() {
 
           <select
             value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
+            onChange={(e) => {
+              userPickedCityRef.current = true
+              setSelectedCity(e.target.value)
+            }}
             style={{
               fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)',
               background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-border-resting)',

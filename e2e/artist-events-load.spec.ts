@@ -1,4 +1,4 @@
-import type { Route } from "@playwright/test";
+import type { Response, Route } from "@playwright/test";
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
@@ -29,18 +29,58 @@ test.beforeEach(async ({ page, isMobile }) => {
 });
 
 test("[BUG-2610-002] a failed load shows an error with Retry, never 'No published events yet'; Retry loads the events", async ({ page }) => {
+  // BUG-2612-012 - this test was flaky in CI: the artist's saved city
+  // (/api/user/location) could land at any moment and start a load of its
+  // own, re-rendering the alert under the Retry click. The location call
+  // is now held until Retry's load has answered and then released, so the
+  // late auto-apply always happens, always in the same place, and every
+  // step waits for the response it depends on (no fixed sleeps).
+  const citiesRes = await page.request.get("/api/venues/cities");
+  const { cities } = (await citiesRes.json()) as { cities: { city: string }[] };
+  expect(cities.length, "QA has at least one city with an approved venue").toBeGreaterThan(0);
+  const city = cities[0].city;
+
+  let releaseLocation: () => void = () => {};
+  const locationReleased = new Promise<void>((resolve) => (releaseLocation = resolve));
+  let locationAsked: () => void = () => {};
+  const locationAskedOnce = new Promise<void>((resolve) => (locationAsked = resolve));
+  await page.route("**/api/user/location**", async (route) => {
+    locationAsked();
+    await locationReleased;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ city }) });
+  });
   await page.route(isEventsList, (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"test"}' }));
   await gotoDashboard(page, "/dashboard/artist/events");
 
   const alert = page.getByRole("alert").filter({ hasText: "Couldn't load events" });
   await expect(alert).toBeVisible();
   await expect(page.getByText(NONE_PUBLISHED)).toHaveCount(0);
+  // The page has asked for the saved city (held), so nothing else is in flight.
+  await locationAskedOnce;
 
   await page.unroute(isEventsList);
+  // The page asks for /api/events, which answers 308 to /api/events/
+  // (trailingSlash). Wait for the final answer, not the redirect: the 308
+  // is never ok(), and it is not the load's result.
+  const isListResponse = (cityParam: string | null) => (res: Response) => {
+    const url = new URL(res.url());
+    const isRedirect = res.status() >= 300 && res.status() < 400;
+    return isEventsList(url) && !isRedirect && res.request().method() === "GET" && url.searchParams.get("city") === cityParam;
+  };
+  const retryLoad = page.waitForResponse(isListResponse(null));
   await alert.getByRole("button", { name: "Retry" }).click();
-  await expect(alert).toHaveCount(0, { timeout: 30_000 });
+  expect((await retryLoad).ok(), "Retry's All Cities load answered").toBe(true);
+  await expect(alert).toHaveCount(0);
   // The page title by its hook: "Browse Events" follows the UI language (GEN-2610-007).
   await expect(page.getByRole("main").locator("h1[data-afa-page-title]")).toBeVisible();
+
+  // Now the saved city answers, late: the filter moves to it and loads it, with no error.
+  const cityLoad = page.waitForResponse(isListResponse(city));
+  releaseLocation();
+  expect((await cityLoad).ok(), `the ${city} load answered`).toBe(true);
+  await expect(page.getByRole("main").getByRole("combobox")).toHaveValue(city);
+  await expect(page.getByRole("main").locator("h1[data-afa-page-title]")).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });
 
 test("[BUG-2610-002] an All Cities load that answers after the city's load never replaces the city's list", async ({ page }) => {

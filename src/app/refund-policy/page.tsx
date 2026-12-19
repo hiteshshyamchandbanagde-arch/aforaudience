@@ -4,7 +4,7 @@ import LegalDocLayout, { H2, P, UL, LI } from "@/components/LegalDocLayout"
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from "@/lib/direct-pay-terms"
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy — AforAudience",
+  title: "Refund & Cancellation Policy",
   description: "How cancellations and refunds work on AforAudience, where payments are made directly between the parties.",
 }
 

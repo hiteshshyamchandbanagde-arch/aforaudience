@@ -101,7 +101,16 @@ test("[run C] sign-up signs you in with no second code, and onboarding skips Ver
 
   await passWelcomeToAllSet(page);
   await expect(page.getByRole("heading", { name: /verify your phone/i })).toBeHidden();
+  // GEN-2612-004 - a plain sign-up (no ?role=) is asked its role on the
+  // last card; that choice is part of the screenshot below.
+  const roleQuestion = page.getByTestId("welcome-role-question");
+  await expect(roleQuestion).toBeVisible();
+  await expect(roleQuestion).toContainText("What brings you here?");
+  await expect(roleQuestion.getByRole("radio")).toHaveCount(4);
   const card = page.locator(".afa-sheet-mount");
+  // The taller card (role choice) still fits the phone screen, nothing cut off.
+  const cardBox = await card.boundingBox();
+  expect(cardBox!.height, "the all-set card fits the viewport").toBeLessThanOrEqual(page.viewportSize()!.height);
   await expect(card).toHaveScreenshot(`signup-onboarding-all-set-${isMobile ? 390 : 1440}.png`, { maxDiffPixelRatio: 0.02 });
 
   await page.getByRole("button", { name: /start browsing events/i }).click();

@@ -408,7 +408,7 @@ const en = {
   },
   welcomeSequence: {
     step1Heading: "Welcome to AforAudience",
-    step1Subtitle: "Discover live shows, follow your favorite artists, and never miss a moment.",
+    step1Subtitle: "Live shows, artists, organisers and venues, all in one place.",
     getStartedButton: "Get started",
     step2Heading: "Verify your phone",
     step2Intro: "A quick code keeps your account secure.",
@@ -417,6 +417,11 @@ const en = {
     step4Heading: "You're all set",
     step4FallbackCta: "Start browsing events",
     step4RoleCtaTemplate: "Apply as {role}",
+    roleQuestionHeading: "What brings you here?",
+    roleOptionAudience: "Find and book shows",
+    roleOptionArtist: "I perform",
+    roleOptionOrganiser: "I organise shows",
+    roleOptionVenue: "I run a venue",
   },
   messagesInboxPage: {
     heading: "Messages",
@@ -629,7 +634,7 @@ const en = {
     generalAdmission: "General Admission",
     seatsLabel: "Seats",
     bookingFeeLabel: "Booking fee",
-    bookingFeeHint: "Supports the artist ecosystem — optional, adjust it however you like",
+    bookingFeeHint: "Platform fee — keeps AforAudience running. Artists pay 0% commission. Optional, adjust it however you like.",
     totalLabel: "Total",
     seatSingular: "seat",
     seatPlural: "seats",
@@ -681,7 +686,7 @@ const en = {
     reserveSeatsNotice: "Reserve seats now — pay in the next 15 minutes to lock them in.",
     seatWordCapSingular: "Seat",
     seatWordCapPlural: "Seats",
-    bookingFeeHintCheckout: "Supports the artist ecosystem — keeps the platform free for artists and venues.",
+    bookingFeeHintCheckout: "Platform fee — keeps AforAudience running. Artists pay 0% commission.",
     tagYourBuddies: "Tag your buddies (optional)",
     tagBuddiesIntro: "Tag AFA friends you're going with — they'll get a request to confirm.",
     noExtraSeatToTag: "This booking is for 1 seat, so there's no extra seat to tag anyone for.",
@@ -864,7 +869,7 @@ const en = {
     usernamePlaceholder: "Choose a username - not shown publicly, separate from your name",
     suggestedFromInitials: "Suggested from your initials:",
     tryMoreSuggestionsTitle: "Try more suggestions",
-    tryMoreButton: "🔀 Try more",
+    tryMoreButton: "Try more",
     checkingAvailability: "Checking availability...",
     availableLabel: "Available",
     takenLabel: "Taken.",
@@ -1662,6 +1667,14 @@ const en = {
       noData: "No data",
       grossRevenue: "Gross Revenue",
       ticketsSold: "Tickets Sold",
+      // GEN-2612-006 - money already in hand (paid online, or paid at the door and checked in).
+      collected: "Collected",
+      // Pay-at-entry bookings not yet checked in: the organiser collects this at the door.
+      dueAtEntry: "Due at entry",
+      // {amount}: Collected + Due at entry.
+      expectedTotal: "Expected total {amount}",
+      // {amount}: pay-at-entry bookings marked no-show; counted in neither total.
+      noShowNotCollected: "{amount} not collected (no-shows)",
       events: "Events",
       confirmedBookings: "Confirmed Bookings",
       revenueOverTime: "Revenue over time",
@@ -1938,7 +1951,7 @@ const en = {
       empty: "No booking requests yet",
       untitledEvent: "Untitled event",
       // {n}: hours booked.
-      hours: "{n}hr",
+      hours: "{n} hr",
       youProposed: "You proposed",
       organiserProposed: "Organiser proposed",
       venueProposed: "Venue proposed",

@@ -244,6 +244,7 @@ export default function AdminArtistsPage() {
               return (
                 <div
                   key={a.id}
+                  data-afa-artist-card
                   style={{
                     background: 'var(--afa-surface-page)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)',
                     border: a.isSceneStatusHeadliner ? '1px solid var(--afa-amber)' : '1px solid var(--afa-tint-08)',
@@ -308,7 +309,9 @@ export default function AdminArtistsPage() {
                     </p>
                   )}
 
-                  <div style={{ display: 'flex', gap: 'var(--afa-space-28px)', flexWrap: 'wrap', marginTop: 'var(--afa-space-14px)', paddingTop: 'var(--afa-space-14px)', borderTop: '1px solid var(--afa-tint-06)' }}>
+                  {/* BUG-2609-076: a fixed grid (2 columns on a phone, 5 from lg), so
+                      every card's stats sit on the same aligned row and no label wraps. */}
+                  <div data-afa-artist-stats className="grid grid-cols-2 lg:grid-cols-5" style={{ columnGap: 'var(--afa-space-4)', rowGap: 'var(--afa-space-14px)', marginTop: 'var(--afa-space-14px)', paddingTop: 'var(--afa-space-14px)', borderTop: '1px solid var(--afa-tint-06)' }}>
                     <Stat label="Gigs Performed" value={a.gigsPerformed} />
                     <Stat
                       label="Hype Score"
@@ -344,11 +347,13 @@ export default function AdminArtistsPage() {
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
-    <div>
+    <div data-afa-stat style={{ minWidth: 0 }}>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-title)', fontWeight: 700, color: 'var(--afa-text-primary)', lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-primary)', opacity: 0.45, textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '3px' }}>{/* token-ok(spacing-literal): 3px odd value, no exact token (GEN-2609-107) */}
-        {label}{sub && <span style={{ opacity: 0.7, textTransform: 'none', letterSpacing: 0 }}> · {sub}</span>}
+      <div data-afa-stat-label style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-primary)', opacity: 0.45, textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '3px', whiteSpace: 'nowrap' }}>{/* token-ok(spacing-literal): 3px odd value, no exact token (GEN-2609-107) */}
+        {label}
       </div>
+      {/* The detail sits on its own line so the label above never wraps. */}
+      {sub && <div style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-primary)', opacity: 0.35 }}>{sub}</div>}
     </div>
   )
 }

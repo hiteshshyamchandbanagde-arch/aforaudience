@@ -228,7 +228,12 @@ const notoBengali = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "A for Audience — Where Art Finds Its Crowd",
+  // BUG-2609-076: the brand is written "AforAudience". Child pages set a
+  // short title and the template adds the brand once (no tagline repeat).
+  title: {
+    default: "AforAudience — Where Art Finds Its Crowd",
+    template: "%s · AforAudience",
+  },
   description: "The world's first live art universe — connecting comedians, poets, open mic artists, organisers, and venues in one living ecosystem.",
   // iOS PWA metadata. Chrome/Android reads the web manifest; iOS Safari
   // reads these older meta tags. Both are required for a good "Add to
@@ -343,7 +348,14 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body>
+      {/*
+        BUG-2609-064: the old splash's script (newlogo=0 only) sets
+        body.style.overflow='hidden' before hydration, so React's dev
+        hydration check saw an extra `style` attribute on <body>. This
+        flag covers only <body>'s own attributes, one level deep; every
+        child is still checked.
+      */}
+      <body suppressHydrationWarning>
         {/*
           Intro splash - deliberately NOT individual React-managed JSX
           elements, and deliberately not even a normal client component.
@@ -369,8 +381,16 @@ export default async function RootLayout({
           never even flash the black overlay; the script only shows it
           and animates when sessionStorage says this session hasn't seen
           it yet.
+
+          BUG-2609-064: suppressHydrationWarning on this one wrapper only.
+          React never touches the string, but its dev build still compares
+          the live innerHTML with the server's __html and logged a
+          hydration "did not match" warning every time the script below
+          had already shown and filled the splash. The script's changes
+          are intended, so that one comparison is switched off here.
         */}
         <div
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               <div id="intro-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:var(--afa-surface-inverse);display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;">
@@ -480,8 +500,12 @@ export default async function RootLayout({
           Same opaque-string pattern as the splash above (no hydration diff).
           The browser icons need no swap: the default icon files are the
           new-logo art since 13 Dec. Client-side only: the layout stays static.
+          suppressHydrationWarning for the same reason as the splash
+          (BUG-2609-064): the script shows the cover (display:block) before
+          hydration, which React's dev innerHTML comparison flagged.
         */}
         <div
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var on=${NEW_LOGO_ON_INLINE_JS};if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';${LOGO_INTRO_THEME_ON_INLINE_JS}(c);setTimeout(function(){if(c.style.display!=='none'){c.style.display='none';${LOGO_INTRO_THEME_OFF_INLINE_JS}()}},5000)}catch(e){}})()</script>`,
           }}

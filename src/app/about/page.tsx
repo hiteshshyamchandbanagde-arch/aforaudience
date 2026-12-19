@@ -3,7 +3,7 @@ import Link from "next/link"
 import SiteNav from "@/components/SiteNav"
 
 export const metadata: Metadata = {
-  title: "About — AforAudience",
+  title: "About",
   description:
     "We built this because live art in India deserved a home. A note from the founder, our beliefs, and the promises we hold ourselves to.",
 }

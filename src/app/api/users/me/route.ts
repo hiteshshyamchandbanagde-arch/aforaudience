@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { VALID_LOCALE_IDS } from '@/lib/i18n/locales'
+import { isPartnerRole, type PartnerRole } from '@/lib/welcome-role'
 
 // GET /api/users/me
 //
@@ -64,7 +65,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
     }
 
-    const updates: { displayName?: string | null; avatar?: string | null; displayCurrency?: string | null; bio?: string | null; preferredLocale?: string | null; onboardedAt?: Date } = {}
+    const updates: { displayName?: string | null; avatar?: string | null; displayCurrency?: string | null; bio?: string | null; preferredLocale?: string | null; onboardedAt?: Date; intendedRole?: PartnerRole | null } = {}
 
     // Only touch displayName if it appears in the body. Undefined means
     // "not touched"; null/empty string means "clear". A trimmed non-empty
@@ -168,6 +169,21 @@ export async function PATCH(req: Request) {
       }
     }
 
+    // GEN-2612-004 - a plain /register sign-up picks their role on the
+    // last welcome screen ("What brings you here?"). Same field the
+    // registration form stores from ?role=; only artist|organiser|venue
+    // or null (audience / clear) are accepted.
+    if (Object.prototype.hasOwnProperty.call(body, 'intendedRole')) {
+      const raw = body.intendedRole
+      if (raw === null) {
+        updates.intendedRole = null
+      } else if (isPartnerRole(raw)) {
+        updates.intendedRole = raw
+      } else {
+        return NextResponse.json({ error: 'intendedRole must be artist, organiser, venue or null' }, { status: 400 })
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'No editable fields provided' }, { status: 400 })
     }
@@ -184,6 +200,7 @@ export async function PATCH(req: Request) {
         bio: true,
         displayCurrency: true,
         preferredLocale: true,
+        intendedRole: true,
       },
     })
 

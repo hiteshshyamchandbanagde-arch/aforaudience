@@ -7,6 +7,7 @@ import { signIn } from "next-auth/react"
 import EnvBadge from "@/components/EnvBadge"
 import { useLocale } from "@/lib/i18n/translate"
 import Button from "@/components/ui/Button"
+import { Icon, INLINE_ICON_STYLE } from "@/components/Icon"
 import { isValidUsernameFormat } from "@/lib/validation"
 import NewLogoMark from "@/components/brand/NewLogoMark"
 
@@ -582,7 +583,13 @@ export default function RegisterForm() {
                       disabled={initialsLoading}
                       title={tr.registerPage.tryMoreSuggestionsTitle}
                     >
-                      {initialsLoading ? "…" : tr.registerPage.tryMoreButton}
+                      {/* BUG-2609-076: a line icon in the link's own colour, not the 🔀 emoji. */}
+                      {initialsLoading ? "…" : (
+                        <>
+                          <Icon name="sparkle" size={14} style={{ ...INLINE_ICON_STYLE, marginRight: "var(--afa-space-1)" }} />
+                          {tr.registerPage.tryMoreButton}
+                        </>
+                      )}
                     </Button>
                   </div>
                 </div>

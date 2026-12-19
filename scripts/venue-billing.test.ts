@@ -6,11 +6,12 @@ import assert from 'node:assert/strict'
 import {
   billableHours,
   formatDuration,
+  formatHours,
   hourlyNote,
   hourlyTotal,
   isUnusuallyLong,
   longEventWarning,
-  wholeBilledHours,
+  storedDurationHours,
 } from '../src/lib/venue-billing'
 
 let passed = 0
@@ -86,9 +87,23 @@ test('seconds on a stored time are ignored', () => {
   assert.equal(billableHours('19:00:00', '21:05:00')!.minutes, 125)
 })
 
-test('the whole-hour column records a half-hour rounded up', () => {
-  assert.equal(wholeBilledHours(2.5), 3)
-  assert.equal(wholeBilledHours(15), 15)
+// BUG-2610-005 - the duration columns hold the exact billed hours.
+// On origin/qa the stored value was wholeBilledHours(2.5) = 3.
+test('a 2.5-hour booking stores 2.5, not 3', () => {
+  assert.equal(storedDurationHours('19:00', '21:30'), 2.5)
+  assert.equal(storedDurationHours('19:00', '21:05'), 2.5)
+  assert.equal(storedDurationHours('19:00', '21:00'), 2)
+  assert.equal(storedDurationHours('23:55', '14:53'), 15)
+  assert.equal(storedDurationHours('19:00', '20:00', 3), 3)
+  assert.equal(storedDurationHours('', '21:00'), null)
+})
+
+test('formatHours shows no trailing .0', () => {
+  assert.equal(formatHours(2.5), '2.5')
+  assert.equal(formatHours(3), '3')
+  assert.equal(formatHours(3.0), '3')
+  assert.equal(formatHours(0.5), '0.5')
+  assert.equal(formatHours(2.5000000001), '2.5')
 })
 
 test('formatDuration', () => {
