@@ -100,7 +100,7 @@ test("[BUG-2612-019] no UPI: Accept as cash only is the primary button, with a l
 
   const primary = card.locator("[data-afa-primary]");
   await expect(primary).toHaveText(/Accept as cash only/);
-  await expect(primary).toHaveAttribute("data-afa-accept-cash-only", "");
+  await expect(primary).toHaveAttribute("data-afa-accept-cash-only", "true");
   await expect(card.getByRole("button", { name: /^Confirm$/ })).toHaveCount(0);
   await expect(card.getByRole("button", { name: /Reject/ })).toBeVisible();
   const link = card.locator("[data-afa-add-upi]");
