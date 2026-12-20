@@ -603,7 +603,7 @@ export default function CreateEventPage() {
       } else if (publish && venueId) {
         showToast(c.submittedPending, 'info')
       }
-      router.push(eventSavedPath(createdEventId(newEvent)))
+      router.push(savedPath)
     } catch (err: any) {
       fail(err.message, err.toastAction)
     } finally {

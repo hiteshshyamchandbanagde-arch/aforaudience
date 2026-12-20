@@ -42,7 +42,8 @@ for (const p of ['src/app/dashboard/organiser/events/create/page.tsx', 'src/app/
   test(`${p} lands via eventSavedPath and never pushes "/"`, () => {
     const src = read(p)
     assert.match(src, /from '@\/lib\/event-save-redirect'/)
-    assert.match(src, /router\.push\(eventSavedPath\(/)
+    assert.match(src, /router\.push\((eventSavedPath\(|savedPath\))/)
+    if (/router\.push\(savedPath\)/.test(src)) assert.match(src, /const savedPath = eventSavedPath\(/)
     assert.doesNotMatch(src, /router\.(push|replace)\(\s*['"`]\/['"`]\s*\)/)
   })
 }
