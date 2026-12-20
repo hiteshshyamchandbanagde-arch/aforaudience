@@ -14,6 +14,7 @@ import SharedButton from '@/components/ui/Button'
 import { calendarDate, formatDate } from '@/lib/format-date'
 import { venueRevenueTiles, isPendingRequest } from '@/lib/venue-revenue-tiles'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
@@ -72,6 +73,8 @@ export default function VenueBookingsPage() {
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  // BUG-2612-019 - phone only: the month calendar starts collapsed.
+  const [calendarOpen, setCalendarOpen] = useState(false)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -156,6 +159,12 @@ export default function VenueBookingsPage() {
     ...Array(leadingBlanks).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), i + 1)),
   ]
+
+  // BUG-2612-019 - bookings starting in the shown month, for the phone toggle line.
+  const monthBookingCount = bookings.filter((b) => {
+    const d = new Date(b.fromDate)
+    return d.getFullYear() === calendarMonth.getFullYear() && d.getMonth() === calendarMonth.getMonth()
+  }).length
 
   const CAL_STATUS_DOT: Record<string, string> = {
     PENDING: 'var(--afa-amber)',
@@ -242,75 +251,98 @@ export default function VenueBookingsPage() {
 
           {/* F3 - Calendar */}
           <Card style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--afa-space-4)' }}>
-              <SharedButton
-                variant="icon"
-                onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDay(null) }}
-                aria-label={v.prevMonth}
-                style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
-              >
-                ←
-              </SharedButton>
-              <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-title)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: 0 }}>
-                {formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale)}
-              </p>
-              <SharedButton
-                variant="icon"
-                onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDay(null) }}
-                aria-label={v.nextMonth}
-                style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
-              >
-                →
-              </SharedButton>
+            {/* BUG-2612-019 - phone (< 640px): one-line toggle; the calendar below is collapsed until it is tapped. Desktop: hidden, calendar always shown. */}
+            <style>{`
+              .afa-cal-toggle { display: none; }
+              @media (max-width: 639px) {
+                .afa-cal-toggle { display: block; }
+                .afa-cal-body[data-collapsed="true"] { display: none; }
+                .afa-cal-body[data-collapsed="false"] { margin-top: var(--afa-space-4); }
+              }
+            `}</style>
+            <div className="afa-cal-toggle">
+            <SharedButton
+              variant="disclosure"
+              data-afa-calendar-toggle
+              aria-expanded={calendarOpen}
+              onClick={() => setCalendarOpen((o) => !o)}
+              style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}
+            >
+              <span>{countText(locale, monthBookingCount, v.calendarToggleOne, v.calendarToggle).replace('{month}', formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale))}</span>
+              <span aria-hidden="true">{calendarOpen ? '\u25B4' : '\u25BE'}</span>
+            </SharedButton>
             </div>
+            <div className="afa-cal-body" data-afa-calendar-body data-collapsed={calendarOpen ? 'false' : 'true'}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--afa-space-4)' }}>
+                <SharedButton
+                  variant="icon"
+                  onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDay(null) }}
+                  aria-label={v.prevMonth}
+                  style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
+                >
+                  ←
+                </SharedButton>
+                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-title)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: 0 }}>
+                  {formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale)}
+                </p>
+                <SharedButton
+                  variant="icon"
+                  onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDay(null) }}
+                  aria-label={v.nextMonth}
+                  style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
+                >
+                  →
+                </SharedButton>
+              </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)', marginBottom: 'var(--afa-space-1)' }}>
-              {weekdayInitials(locale).map((d, i) => (
-                <div key={i} style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-muted)', padding: 'var(--afa-space-1) 0' }}>{d}</div>
-              ))}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)' }}>
-              {calendarCells.map((day, i) => {
-                if (!day) return <div key={i} />
-                const key = day.toDateString()
-                const dayBookings = bookingsByDate[key] || []
-                const isSelected = selectedDay === key
-                return (
-                  <SharedButton
-                    // bare-reason: calendar day cell: a square grid cell sized by the 7-column grid, holding the date and status dots; not a button shape any variant describes
-                    variant="bare"
-                    key={i}
-                    onClick={() => dayBookings.length > 0 && setSelectedDay(isSelected ? null : key)}
-                    style={{
-                      aspectRatio: '1', borderRadius: 'var(--afa-radius-md)', border: isSelected ? '1px solid var(--afa-selected-border)' : '1px solid var(--afa-tint-08)',
-                      background: isSelected ? 'var(--afa-selected-bg)' : dayBookings.length > 0 ? 'var(--afa-tint-04)' : 'transparent',
-                      cursor: dayBookings.length > 0 ? 'pointer' : 'default',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--afa-space-2px)', padding: 0,
-                    }}
-                  >
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', color: dayBookings.length > 0 ? 'var(--afa-text-primary)' : 'var(--afa-text-muted)' }}>{day.getDate()}</span>
-                    {dayBookings.length > 0 && (
-                      <div style={{ display: 'flex', gap: 'var(--afa-space-2px)' }}>
-                        {dayBookings.slice(0, 3).map((b) => (
-                          <span key={b.id} style={{ width: '5px', height: '5px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status] }} />
-                        ))}
-                      </div>
-                    )}
-                  </SharedButton>
-                )
-              })}
-            </div>
-
-            {selectedDay && bookingsByDate[selectedDay] && (
-              <div style={{ marginTop: 'var(--afa-space-4)', paddingTop: 'var(--afa-space-4)', borderTop: '1px solid var(--afa-tint-08)' }}>
-                {bookingsByDate[selectedDay].map((b) => (
-                  <div key={b.id} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', padding: 'var(--afa-space-1) 0' }}>
-                    <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status], marginRight: 'var(--afa-space-6px)' }} />
-                    {b.event?.title || v.untitledEvent} — {b.venue.name} · {formatINR(b.amount)} · <span style={{ color: 'var(--afa-text-secondary)' }}>{statusLabel(b.status, v)}</span>
-                  </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)', marginBottom: 'var(--afa-space-1)' }}>
+                {weekdayInitials(locale).map((d, i) => (
+                  <div key={i} style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-muted)', padding: 'var(--afa-space-1) 0' }}>{d}</div>
                 ))}
               </div>
-            )}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)' }}>
+                {calendarCells.map((day, i) => {
+                  if (!day) return <div key={i} />
+                  const key = day.toDateString()
+                  const dayBookings = bookingsByDate[key] || []
+                  const isSelected = selectedDay === key
+                  return (
+                    <SharedButton
+                      // bare-reason: calendar day cell: a square grid cell sized by the 7-column grid, holding the date and status dots; not a button shape any variant describes
+                      variant="bare"
+                      key={i}
+                      onClick={() => dayBookings.length > 0 && setSelectedDay(isSelected ? null : key)}
+                      style={{
+                        aspectRatio: '1', borderRadius: 'var(--afa-radius-md)', border: isSelected ? '1px solid var(--afa-selected-border)' : '1px solid var(--afa-tint-08)',
+                        background: isSelected ? 'var(--afa-selected-bg)' : dayBookings.length > 0 ? 'var(--afa-tint-04)' : 'transparent',
+                        cursor: dayBookings.length > 0 ? 'pointer' : 'default',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--afa-space-2px)', padding: 0,
+                      }}
+                    >
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', color: dayBookings.length > 0 ? 'var(--afa-text-primary)' : 'var(--afa-text-muted)' }}>{day.getDate()}</span>
+                      {dayBookings.length > 0 && (
+                        <div style={{ display: 'flex', gap: 'var(--afa-space-2px)' }}>
+                          {dayBookings.slice(0, 3).map((b) => (
+                            <span key={b.id} style={{ width: '5px', height: '5px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status] }} />
+                          ))}
+                        </div>
+                      )}
+                    </SharedButton>
+                  )
+                })}
+              </div>
+
+              {selectedDay && bookingsByDate[selectedDay] && (
+                <div style={{ marginTop: 'var(--afa-space-4)', paddingTop: 'var(--afa-space-4)', borderTop: '1px solid var(--afa-tint-08)' }}>
+                  {bookingsByDate[selectedDay].map((b) => (
+                    <div key={b.id} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', padding: 'var(--afa-space-1) 0' }}>
+                      <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status], marginRight: 'var(--afa-space-6px)' }} />
+                      {b.event?.title || v.untitledEvent} — {b.venue.name} · {formatINR(b.amount)} · <span style={{ color: 'var(--afa-text-secondary)' }}>{statusLabel(b.status, v)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </Card>
 
           {/* Resolved */}
