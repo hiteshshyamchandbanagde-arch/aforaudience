@@ -5,7 +5,10 @@
 //   npx tsx scripts/event-limits.test.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { checkEventLimits, venueSeatCapacity, MAX_SEATS_WITHOUT_VENUE, MAX_TICKET_PRICE } from '../src/lib/event-limits'
+import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, MAX_SEATS_WITHOUT_VENUE, MAX_TICKET_PRICE } from '../src/lib/event-limits'
+import { formatINR } from '../src/lib/money-display'
+import en from '../src/lib/i18n/dictionaries/en'
+import hi from '../src/lib/i18n/dictionaries/hi'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -93,6 +96,32 @@ test('venueSeatCapacity: numbered seat count, else seat-map sections, else capac
   assert.equal(venueSeatCapacity({ capacity: 80, seatMap: { sections: [{ seats: 30 }, { seats: '20' }] } }), 50)
   assert.equal(venueSeatCapacity({ capacity: 80, seatMap: { sections: [] } }), 80)
   assert.equal(venueSeatCapacity({ capacity: 80, seatMap: null }), 80)
+})
+
+test('form copy (en) matches the server copy for every rule', () => {
+  const f = en.organiserDashboard.eventForm
+  for (const input of [
+    { totalSeats: 100, venueCapacity: 80 },
+    { totalSeats: 100_000 },
+    { ticketPrice: 1_300_000 },
+    { ticketPrice: -5 },
+  ]) {
+    const e = checkEventLimits(input)!
+    assert.equal(eventLimitMessage(e, f, formatINR), e.message)
+  }
+})
+
+test('form copy (hi) fills both {capacity} slots', () => {
+  const msg = eventLimitMessage({ code: 'SEATS_OVER_VENUE_CAPACITY', limit: 80 }, hi.organiserDashboard.eventForm, formatINR)
+  assert.doesNotMatch(msg, /\{capacity\}/)
+  assert.equal(msg.split('80').length - 1, 2)
+})
+
+test('limitErrorFromResponse reads code/field/limit; ignores other 400s', () => {
+  assert.deepEqual(limitErrorFromResponse({ error: 'x', code: 'SEATS_OVER_VENUE_CAPACITY', field: 'totalSeats', limit: 80 }), { code: 'SEATS_OVER_VENUE_CAPACITY', field: 'totalSeats', limit: 80 })
+  assert.equal(limitErrorFromResponse({ error: 'Missing required fields' }), null)
+  assert.equal(limitErrorFromResponse({ code: 'PAID_BOOKINGS_DISABLED' }), null)
+  assert.equal(limitErrorFromResponse(null), null)
 })
 
 // Wiring: both routes and both forms use the shared validator, and the

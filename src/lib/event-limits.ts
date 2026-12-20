@@ -131,3 +131,41 @@ export function checkEventLimits(input: EventLimitInput): EventLimitError | null
   }
   return null
 }
+
+/** Dictionary strings the forms use for these errors (eventForm.*). */
+export interface EventLimitText {
+  seatsOverVenue: string
+  seatsOutOfRange: string
+  ticketPriceTooHigh: string
+  ticketPriceInvalid: string
+}
+
+/**
+ * The form's translated message for a limit error. `money` formats rupees
+ * (formatINR on the client); seat counts use en-IN grouping.
+ */
+export function eventLimitMessage(
+  err: Pick<EventLimitError, 'code' | 'limit'>,
+  t: EventLimitText,
+  money: (n: number) => string
+): string {
+  switch (err.code) {
+    case 'SEATS_OVER_VENUE_CAPACITY':
+      return t.seatsOverVenue.split('{capacity}').join(inr(err.limit))
+    case 'SEATS_OUT_OF_RANGE':
+      return t.seatsOutOfRange.replace('{max}', inr(err.limit))
+    case 'TICKET_PRICE_TOO_HIGH':
+      return t.ticketPriceTooHigh.replace('{max}', money(err.limit))
+    case 'TICKET_PRICE_INVALID':
+      return t.ticketPriceInvalid.replace('{max}', money(err.limit))
+  }
+}
+
+/** A 400 body from the event routes that carries a limit error, if any. */
+export function limitErrorFromResponse(data: unknown): Pick<EventLimitError, 'code' | 'field' | 'limit'> | null {
+  const d = data as { code?: unknown; field?: unknown; limit?: unknown } | null
+  const codes: EventLimitCode[] = ['SEATS_OVER_VENUE_CAPACITY', 'SEATS_OUT_OF_RANGE', 'TICKET_PRICE_TOO_HIGH', 'TICKET_PRICE_INVALID']
+  if (!d || !codes.includes(d.code as EventLimitCode) || typeof d.limit !== 'number') return null
+  const field = (['totalSeats', 'ticketPrice', 'ticketTiers'] as const).find((f) => f === d.field) ?? 'totalSeats'
+  return { code: d.code as EventLimitCode, field, limit: d.limit }
+}
