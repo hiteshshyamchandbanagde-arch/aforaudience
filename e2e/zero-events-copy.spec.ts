@@ -11,6 +11,7 @@ import { useRuleViewport } from "./helpers/viewports";
  * Browse Events page names the city too ("No published events in Mumbai
  * yet", "Show all cities"), and its city dropdown uses the chip's label
  * ("Mumbai", not "Mumbai (IN)"). At 390 and 1440; nothing is written.
+ * Mumbai's (empty) event list is served by the spec, not read from QA.
  */
 
 const CITY = "Mumbai";
@@ -18,11 +19,16 @@ const ADJUST = "Try adjusting your filters";
 
 test.beforeEach(async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
-  // Precondition, checked rather than assumed: Mumbai is offered and has no events.
-  const { cities } = (await (await page.request.get("/api/venues/cities")).json()) as { cities: { city: string; label: string }[] };
-  expect(cities.map((c) => c.city), "QA has a Mumbai venue").toContain(CITY);
-  const events = (await (await page.request.get(`/api/events?city=${CITY}`)).json()) as unknown[];
-  expect(events, "QA has no events in Mumbai").toHaveLength(0);
+  // The spec owns its data (docs/testing-rules.md T8, 20 Dec 2026): QA's
+  // Mumbai got real events by hand on 20 Dec, so the browser's
+  // /api/events?city=Mumbai answer is served empty here instead of
+  // assumed. Every other city and the All Cities list stay real. That
+  // Mumbai is offered at all (an approved venue there) is shared seed data:
+  // the orchestrator's "venue-cities" block check (helpers/orchestrator.ts).
+  await page.route(
+    (url) => /^\/api\/events\/?$/.test(url.pathname) && url.searchParams.get("city") === CITY,
+    (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
 });
 
 test.describe("guest", () => {
