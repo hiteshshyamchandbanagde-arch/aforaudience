@@ -2004,6 +2004,15 @@ const te: Dictionary = {
       reject: "తిరస్కరించండి",
       pastRequests: "గత అభ్యర్థనలు",
       messageOrganiser: "నిర్వాహకుడికి సందేశం పంపండి",
+      // BUG-2612-019
+      needsAction: "మీ చర్య అవసరం",
+      calendarToggle: "{month} · {n} బుకింగ్‌లు",
+      calendarToggleOne: "{month} · {n} బుకింగ్",
+      unitHr: "గం.",
+      unitDay: "రోజు",
+      unitDays: "రోజులు",
+      capacityWarning: "ఈ ఈవెంట్ {seats} సీట్లు అమ్ముతోంది — మీ వేదికలో {capacity} మందికే చోటు ఉంది.",
+      addUpiLink: "ఆన్‌లైన్ చెల్లింపు కోసం UPI జోడించండి",
     },
     sales: {
       noAccess: "ఈ పేజీకి మీకు యాక్సెస్ లేదు",
