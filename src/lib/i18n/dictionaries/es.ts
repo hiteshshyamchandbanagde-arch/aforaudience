@@ -815,7 +815,9 @@ const es: Dictionary = {
     fullNameLabel: "Nombre completo",
     fullNamePlaceholder: "Tu nombre completo",
     usernameLabel: "Nombre de usuario",
-    usernamePlaceholder: "Elige un nombre de usuario - no se muestra públicamente, distinto de tu nombre",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "p. ej. hitesh_21",
+    usernameHint: "No se muestra públicamente, distinto de tu nombre",
     suggestedFromInitials: "Sugerido a partir de tus iniciales:",
     tryMoreSuggestionsTitle: "Probar más sugerencias",
     tryMoreButton: "Probar más",
@@ -1303,6 +1305,9 @@ const es: Dictionary = {
       eventsLoadFailed: "No se pudieron cargar los eventos",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "Nota especial rechazada · Motivo: {reason}",
+      editNote: "Editar nota",
       noAccess: "No tienes acceso a este evento",
       nextDay: "día siguiente",
       notFound: "Evento no encontrado",
