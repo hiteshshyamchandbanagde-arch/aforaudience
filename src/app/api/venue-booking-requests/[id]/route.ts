@@ -6,6 +6,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
 import { isFlexRequestExpired } from '@/lib/flex-requests'
+import { venueDealDirectAcceptPush, venueDealConfirmedPush, counterOfferPush } from '@/lib/direct-pay-honesty'
 import { DIRECT_PAY_PLATFORM_FEE, directPayExpiresAt, hasAmountToPay, shouldUseDirectPay } from '@/lib/venue-direct-pay'
 
 const MAX_OFFERS = 6 // §4.5 suggestion #7 - 3 rounds per side, 6 total
@@ -176,16 +177,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         notifyAfterResponse(
           () =>
             sendPushToUser(otherSideUserId(), {
-              title: 'Venue deal accepted - payment next',
-              body:
-                callerSide === 'VENUE_OWNER'
-                  ? `${request.venue.name}: pay ₹${lastOffer.amount} directly to the owner within 48 hours, then tap "I've paid".`
-                  : `The Organiser accepted ₹${lastOffer.amount} for ${request.venue.name}. Confirm when you receive the payment.`,
+              // BUG-2612-025 - ₹7,500, not ₹7500.
+              ...venueDealDirectAcceptPush(request.venue.name, lastOffer.amount, callerSide === 'VENUE_OWNER'),
               url: '/dashboard/venue-requests',
             }),
           'booking-request-accept-direct'
         )
-        return NextResponse.json({ message: 'Accepted - awaiting direct payment', bookingId: booking.id })
+        // BUG-2612-021 - status/directPayStatus so the toast says what is true.
+        return NextResponse.json({ message: 'Accepted - awaiting direct payment', bookingId: booking.id, status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' })
       }
 
       await prisma.$transaction([
@@ -215,14 +214,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       notifyAfterResponse(
         () =>
           sendPushToUser(otherSideUserId(), {
-            title: 'Venue booking confirmed!',
-            body: `Your booking at ${request.venue.name} for ₹${lastOffer.amount} is confirmed.`,
+            ...venueDealConfirmedPush(request.venue.name, lastOffer.amount),
             url: '/dashboard/venue-requests',
           }),
         'booking-request-accept'
       )
 
-      return NextResponse.json({ message: 'Accepted - booking confirmed' })
+      return NextResponse.json({ message: 'Accepted - booking confirmed', status: 'CONFIRMED' })
     }
 
     if (action === 'counter') {
@@ -250,10 +248,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       notifyAfterResponse(
         () =>
           sendPushToUser(otherSideUserId(), {
-            title: 'New counter-offer',
-            body: trimmedComment
-              ? `${request.venue.name} negotiation: counter-offer of ₹${amount} — "${trimmedComment}"`
-              : `${request.venue.name} negotiation: counter-offer of ₹${amount}.`,
+            ...counterOfferPush(request.venue.name, parsed.value as number, trimmedComment),
             url: '/dashboard/venue-requests',
           }),
         'booking-request-counter'

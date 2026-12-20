@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma'
 import { storedDurationHours } from '@/lib/venue-billing'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
+import { venueDirectAcceptPush } from '@/lib/direct-pay-honesty'
 import {
   DIRECT_PAY_PLATFORM_FEE,
   directPayExpiresAt,
@@ -208,8 +209,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       notifyAfterResponse(
         () =>
           sendPushToUser(booking.organiser.userId, {
-            title: 'Venue request accepted - pay the owner',
-            body: `${booking.venue.name} accepted. Pay ₹${booking.amount} directly within 48 hours, then tap "I've paid".`,
+            ...venueDirectAcceptPush(booking.venue.name, booking.amount), // BUG-2612-025 - ₹7,500
             url: '/dashboard/venue-requests',
           }),
         'venue-direct-accept'

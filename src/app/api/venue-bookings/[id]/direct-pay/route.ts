@@ -15,6 +15,7 @@ import {
 } from '@/lib/venue-direct-pay'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush } from '@/lib/direct-pay-honesty'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -169,17 +170,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const venueName = booking.venue.name
     const push =
       t.next === 'PAID_MARKED'
-        ? { title: 'Organiser says they have paid', body: `Check you received ₹${booking.amount} for ${venueName}, then confirm.`, url: '/dashboard/venue/bookings' }
+        ? { ...directPayPaidMarkedPush(venueName, booking.amount), url: '/dashboard/venue/bookings' }
         : t.next === 'CONFIRMED'
-          ? { title: 'Venue booking confirmed!', body: `${venueName} confirmed your payment of ₹${booking.amount}.`, url: '/dashboard/venue-requests' }
+          ? { ...directPayConfirmedPush(venueName, booking.amount), url: '/dashboard/venue-requests' }
           : {
-              title: 'Venue booking cancelled',
-              body:
-                refundOutcome === 'DUE'
-                  ? `The booking at ${venueName} was cancelled. Refund of the ₹${booking.amount} advance is due under the ${DIRECT_PAY_FULL_REFUND_MIN_DAYS}-day term.`
-                  : refundOutcome === 'AS_AGREED'
-                    ? `The booking at ${venueName} was cancelled. Cancelled inside ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days: any refund is as you both agree.`
-                    : `The booking at ${venueName} was cancelled.`,
+              // BUG-2612-025 - every amount through formatINR (₹7,500).
+              ...directPayCancelledPush(venueName, booking.amount, refundOutcome, DIRECT_PAY_FULL_REFUND_MIN_DAYS),
               url: side === 'ORGANISER' ? '/dashboard/venue/bookings' : '/dashboard/venue-requests',
             }
     if (otherUserId !== userId) {
