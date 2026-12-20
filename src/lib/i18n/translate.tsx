@@ -15,6 +15,7 @@ import de from "./dictionaries/de"
 import fr from "./dictionaries/fr"
 import es from "./dictionaries/es"
 import { DEFAULT_LOCALE, VALID_LOCALE_IDS, type LocaleId } from "./locales"
+import { LOCALE_STORAGE_KEY } from "./html-lang"
 
 export type Dictionary = typeof en
 
@@ -33,7 +34,8 @@ const DICTIONARIES: Record<LocaleId, Dictionary> = {
   es,
 }
 
-const STORAGE_KEY = "afa-locale"
+// BUG-2612-027 - shared with the pre-paint <html lang> script (html-lang.ts).
+const STORAGE_KEY = LOCALE_STORAGE_KEY
 
 type LocaleContextValue = {
   locale: LocaleId
@@ -82,7 +84,13 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   // once it turns out someone is signed in, instead of being read over.
   const pendingSave = useRef<LocaleId | null>(null)
 
+  // BUG-2612-027 - false until the device's saved locale has been read, so
+  // the lang effect below doesn't write the default "en" over the value the
+  // pre-paint script (html-lang.ts) already set.
+  const [localeRead, setLocaleRead] = useState(false)
+
   useEffect(() => {
+    setLocaleRead(true)
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved && VALID_LOCALE_IDS.indexOf(saved) !== -1) {
@@ -123,10 +131,11 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   }, [userId])
 
   useEffect(() => {
+    if (!localeRead) return
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("lang", locale)
     }
-  }, [locale])
+  }, [locale, localeRead])
 
   const setLocale = (id: LocaleId) => {
     pickSeq.current += 1

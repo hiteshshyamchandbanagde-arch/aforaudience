@@ -15,6 +15,7 @@ import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/bra
 import NewLogoProvider from "@/components/brand/NewLogoProvider";
 import LogoIntro from "@/components/brand/LogoIntro";
 import { LOGO_INTRO_SESSION_KEY, LOGO_INTRO_THEME_OFF_INLINE_JS, LOGO_INTRO_THEME_ON_INLINE_JS, NEW_LOGO_ON_INLINE_JS } from "@/lib/new-logo-preview";
+import { htmlLangInlineScript } from "@/lib/i18n/html-lang";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
 // "monospace" everywhere was a big part of why the site read as
@@ -300,8 +301,13 @@ export default async function RootLayout({
   const designTokenCss = buildDesignTokenCss(designTokens);
 
   return (
-    <html lang="en" className={`${youngSerif.variable} ${schibstedGrotesk.variable} ${instrumentSans.variable} ${jetBrainsMono.variable} ${youngSerifPhys.variable} ${schibstedGroteskPhys.variable} ${instrumentSansPhys.variable} ${jetBrainsMonoPhys.variable} ${notoDevanagari.variable} ${notoTamil.variable} ${notoTelugu.variable} ${notoKannada.variable} ${notoMalayalam.variable} ${notoGujarati.variable} ${notoBengali.variable}`}>
+    // suppressHydrationWarning: the pre-paint script below may change lang before hydration (BUG-2612-027).
+    <html lang="en" suppressHydrationWarning className={`${youngSerif.variable} ${schibstedGrotesk.variable} ${instrumentSans.variable} ${jetBrainsMono.variable} ${youngSerifPhys.variable} ${schibstedGroteskPhys.variable} ${instrumentSansPhys.variable} ${jetBrainsMonoPhys.variable} ${notoDevanagari.variable} ${notoTamil.variable} ${notoTelugu.variable} ${notoKannada.variable} ${notoMalayalam.variable} ${notoGujarati.variable} ${notoBengali.variable}`}>
       <head>
+        {/* BUG-2612-027 - <html lang> = the saved UI language before paint,
+            so Chrome doesn't judge the page by a stale lang="en"/default
+            and offer to translate it (src/lib/i18n/html-lang.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: htmlLangInlineScript() }} />
         {designTokenCss && (
           <style id="afa-design-tokens-runtime" dangerouslySetInnerHTML={{ __html: designTokenCss }} />
         )}
