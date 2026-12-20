@@ -11,6 +11,7 @@ import { useLocale } from '@/lib/i18n/translate'
 import { useOtpVerification } from '@/lib/useOtpVerification'
 import { FILL_SOLID_TINT } from '@/lib/statusStyle'
 import Button from '@/components/ui/Button'
+import AddPhoneCard from '@/components/AddPhoneCard'
 
 const inputStyle = {
   width: '100%',
@@ -135,10 +136,19 @@ function VerifyPhoneInner() {
                 {tr.verifyPhonePage.continueArrow}
               </Link>
             </div>
+          ) : !phone ? (
+            // BUG-2612-018 - no number on file (e.g. a Google sign-up): add
+            // one here by OTP to that number, then continue to `next`.
+            <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', border: '1px solid var(--afa-tint-08)' }}>
+              <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-5)' }}>
+                {tr.addPhone.introNoPhone}
+              </p>
+              <AddPhoneCard onVerified={() => router.push(next)} />
+            </div>
           ) : (
             <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', border: '1px solid var(--afa-tint-08)' }}>
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-5)' }}>
-                {tr.verifyPhonePage.introPrefix} <strong>{phone || tr.verifyPhonePage.phoneOnFileFallback}</strong>{tr.verifyPhonePage.introSuffix}
+                {tr.verifyPhonePage.introPrefix} <strong>{phone}</strong>{tr.verifyPhonePage.introSuffix}
               </p>
 
               {error && (
