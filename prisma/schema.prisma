@@ -655,7 +655,7 @@ model Otp {
   id         String    @id @default(cuid())
   phone      String
   codeHash   String
-  purpose    String // "LOGIN" | "SIGNUP_VERIFY"
+  purpose    String // "LOGIN" | "SIGNUP_VERIFY" | "PHONE_ADD"
   expiresAt  DateTime
   attempts   Int       @default(0)
   consumedAt DateTime?

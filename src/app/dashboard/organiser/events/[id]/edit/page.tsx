@@ -7,6 +7,7 @@ import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import BackLink from '@/components/BackLink'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import PresetSelectWithOther from '@/components/PresetSelectWithOther'
 import BrandLoader from '@/components/BrandLoader'
 import SeatLayoutPreview, { PreviewSeat, colorForZone } from '@/components/SeatLayoutPreview'
@@ -523,7 +524,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(waveErrorMessage(data, tr.launchWaves, ed.updateFailed))
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(waveErrorMessage(data, tr.launchWaves, ed.updateFailed), data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
 
       // Venue booking is a separate resource, so it's updated as its own request.
@@ -552,7 +554,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       showToast(ed.eventSaved, 'success')
       router.push(`/dashboard/organiser/events/${id}`)
     } catch (err: any) {
-      showToast(err.message || ed.saveEventFailed, 'error')
+      showToast(err.message || ed.saveEventFailed, 'error', err.toastAction)
     } finally {
       setSaving(false)
     }

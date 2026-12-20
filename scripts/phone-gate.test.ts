@@ -143,6 +143,39 @@ async function main() {
     assert.doesNotMatch(src, /!user\.isVerified/)
   })
 
+  // BUG-2612-018 - the gate's 403 must give the client a way forward.
+  await test('gate 403 body carries code PHONE_NOT_VERIFIED (and keeps the reason)', async () => {
+    const mod = (await import('../src/lib/phone-gate')) as Record<string, unknown>
+    assert.equal(typeof mod.phoneNotVerifiedBody, 'function', 'phoneNotVerifiedBody missing')
+    const body = (mod.phoneNotVerifiedBody as (a: string) => { code: string; error: string })('publishing this venue')
+    assert.equal(body.code, 'PHONE_NOT_VERIFIED')
+    assert.equal(body.error, 'Please verify your mobile number before publishing this venue.')
+    assert.match(read('src/lib/verification.ts'), /NextResponse\.json\(phoneNotVerifiedBody\(action\), \{ status: 403 \}\)/)
+  })
+
+  for (const f of ['src/app/api/users/me/phone/request/route.ts', 'src/app/api/users/me/phone/verify/route.ts']) {
+    await test(`${f} exists, needs a session and refuses (smsOtpBlock) before OTP work`, () => {
+      assert.ok(existsSync(join(ROOT, f)), `${f} missing`)
+      const src = read(f)
+      const auth = src.search(/if \(!userId\) return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\)/)
+      const gate = src.search(/smsOtpBlock\(await getPlatformSettings\(\)\)/)
+      const work = src.search(/generateAndSendOtp\(|verifyOtp\(/)
+      assert.ok(auth >= 0 && gate > auth, 'session check then smsOtpBlock gate')
+      assert.ok(work > gate, 'gate must run before the OTP work')
+    })
+  }
+
+  await test('add-phone: phone only written after a correct PHONE_ADD code', () => {
+    const req = read('src/app/api/users/me/phone/request/route.ts')
+    assert.doesNotMatch(req, /user\.(update|updateMany|upsert)\(/, 'request route must not write the user')
+    assert.match(req, /generateAndSendOtp\(phone, 'PHONE_ADD'\)/)
+    const ver = read('src/app/api/users/me/phone/verify/route.ts')
+    const check = ver.search(/verifyOtp\(phone, code, 'PHONE_ADD'\)/)
+    const bail = ver.search(/if \(!result\.ok\)/)
+    const write = ver.search(/data: \{ phone, isVerified: true \}/)
+    assert.ok(check >= 0 && bail > check && write > bail, 'verifyOtp -> bail on failure -> single write')
+  })
+
   console.log(`\n${passed} passed, ${failed} failed`)
   if (failed) process.exit(1)
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
+import AddPhoneCard from '@/components/AddPhoneCard';
 import { useLocale } from '@/lib/i18n/translate';
 import { useOtpVerification } from '@/lib/useOtpVerification';
 import { subscribeAndSave } from '@/lib/push-subscribe';
@@ -229,13 +230,14 @@ export default function WelcomeSequence() {
                 </Button>
               </>
             ) : !user.phone ? (
+              // BUG-2612-018 - no number on file (e.g. Google sign-up): add
+              // one right here by OTP, or skip with "Not now". (Partners
+              // being required to add one is part B.)
               <>
                 <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6)' }}>
-                  {tr.welcomeSequence.noPhoneOnFileMessage}
+                  {tr.addPhone.introNoPhone}
                 </p>
-                <Button variant="primary" onClick={() => setStep(3)}>
-                  {tr.verifyPhonePage.continueArrow}
-                </Button>
+                <AddPhoneCard onVerified={() => setStep(3)} onSkip={() => setStep(3)} />
               </>
             ) : (
               <>

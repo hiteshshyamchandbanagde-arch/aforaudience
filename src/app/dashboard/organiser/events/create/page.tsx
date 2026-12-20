@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
-import { useToast } from '@/components/Toast'
+import { useToast, type ToastAction } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import PresetSelectWithOther from '@/components/PresetSelectWithOther'
 import BrandLoader from '@/components/BrandLoader'
 import SeatLayoutPreview, { PreviewSeat, colorForZone } from '@/components/SeatLayoutPreview'
@@ -137,9 +138,9 @@ export default function CreateEventPage() {
   // Surfaces an error both inline (existing banner, kept for context/
   // accessibility) and as a toast (visible without scrolling back up -
   // this form is long and the submit button sits well below the fold).
-  const fail = (message: string) => {
+  const fail = (message: string, action?: ToastAction) => {
     setError(message)
-    showToast(message, 'error')
+    showToast(message, 'error', action)
   }
   // Bug fix (Feedback 09c05b22, 25 Jul): the error banner previously only
   // cleared at the top of the next submit() call, so a user who corrected
@@ -555,8 +556,9 @@ export default function CreateEventPage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
-        throw new Error(waveErrorMessage(data, tr.launchWaves, c.createFailed))
+        const data = await res.json().catch(() => ({}))
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(waveErrorMessage(data, tr.launchWaves, c.createFailed), data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
 
       const newEvent = await res.json()
@@ -564,13 +566,16 @@ export default function CreateEventPage() {
       // phone gate applies (session.needsPhoneVerification, false when off).
       const needsPhoneVerification = (session?.user as { needsPhoneVerification?: boolean } | undefined)?.needsPhoneVerification === true
       if (!publish && needsPhoneVerification) {
-        showToast(c.savedDraftVerify, 'info')
+        showToast(c.savedDraftVerify, 'info', {
+          actionLabel: tr.addPhone.verifyNowAction,
+          href: `/verify-phone?next=${encodeURIComponent(`/dashboard/organiser/events/${newEvent.id}`)}`,
+        })
       } else if (publish && venueId) {
         showToast(c.submittedPending, 'info')
       }
       router.push(`/dashboard/organiser/events/${newEvent.id}`)
     } catch (err: any) {
-      fail(err.message)
+      fail(err.message, err.toastAction)
     } finally {
       setSaving(false)
     }

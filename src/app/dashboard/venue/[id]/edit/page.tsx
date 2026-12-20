@@ -9,6 +9,7 @@ import BackLink from '@/components/BackLink'
 import SeatSectionEditor, { SeatSection, findDuplicateSectionNames, findIncompleteSections } from '@/components/SeatSectionEditor'
 import FacilitiesPicker from '@/components/FacilitiesPicker'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import CityAutocomplete from '@/components/CityAutocomplete'
 import HelpIcon from '@/components/HelpIcon'
@@ -234,13 +235,14 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || ve.updateFailed)
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(data.error || ve.updateFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
 
       showToast(ve.saved, 'success')
       router.push(`/dashboard/venue/${id}`)
     } catch (err: any) {
-      showToast(err.message || ve.updateFailed, 'error')
+      showToast(err.message || ve.updateFailed, 'error', err.toastAction)
     } finally {
       setSaving(false)
     }

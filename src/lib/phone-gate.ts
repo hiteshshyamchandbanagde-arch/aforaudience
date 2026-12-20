@@ -38,3 +38,49 @@ export function smsOtpBlock(settings: PhoneGateSettings) {
     body: { error: "SMS OTP is not available.", code: "SMS_OTP_DISABLED" },
   } as const
 }
+
+/**
+ * BUG-2612-018 - the 403 body every requirePhoneVerification gate returns.
+ * `code` lets the client offer "Verify now" (-> /verify-phone?next=...)
+ * instead of a dead-end toast; `error` stays the human-readable reason.
+ */
+export function phoneNotVerifiedBody(action: string) {
+  return {
+    error: `Please verify your mobile number before ${action}.`,
+    code: 'PHONE_NOT_VERIFIED',
+  } as const
+}
+
+/**
+ * BUG-2612-018 - client side of phoneNotVerifiedBody: the "Verify now"
+ * toast action for a gate refusal, or undefined for any other error.
+ * `currentPath` is where the user should land after verifying.
+ */
+export function verifyNowAction(
+  data: unknown,
+  actionLabel: string,
+  currentPath: string
+): { actionLabel: string; href: string } | undefined {
+  if ((data as { code?: unknown } | null)?.code !== 'PHONE_NOT_VERIFIED') return undefined
+  return { actionLabel, href: `/verify-phone?next=${encodeURIComponent(currentPath)}` }
+}
+
+/**
+ * For callers that `throw new Error(data.error || fallback)` and toast in
+ * the catch: same Error, carrying `toastAction` when it is a gate refusal,
+ * so the catch can `showToast(err.message, 'error', err.toastAction)`.
+ */
+export function errorWithVerifyAction(
+  message: string,
+  data: unknown,
+  actionLabel: string,
+  currentPath: string
+): Error & { toastAction?: { actionLabel: string; href: string } } {
+  return Object.assign(new Error(message), { toastAction: verifyNowAction(data, actionLabel, currentPath) })
+}
+
+/** Where to come back to after /verify-phone (client only). */
+export function currentPathForVerify(): string {
+  if (typeof window === 'undefined') return '/'
+  return window.location.pathname + window.location.search
+}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPlatformSettings } from '@/lib/platform-settings'
-import { needsPhoneVerification } from '@/lib/phone-gate'
+import { needsPhoneVerification, phoneNotVerifiedBody } from '@/lib/phone-gate'
 
 // Gate for actions where an unverified identity becomes something someone
 // else relies on or is bound by - a published venue listing an Organiser
@@ -17,10 +17,7 @@ import { needsPhoneVerification } from '@/lib/phone-gate'
 // .smsOtpEnabled is off - see src/lib/phone-gate.ts.
 export async function requirePhoneVerification(user: { isVerified: boolean }, action: string) {
   if (needsPhoneVerification(user, await getPlatformSettings())) {
-    return NextResponse.json(
-      { error: `Please verify your mobile number before ${action}.` },
-      { status: 403 }
-    )
+    return NextResponse.json(phoneNotVerifiedBody(action), { status: 403 })
   }
   return null
 }
