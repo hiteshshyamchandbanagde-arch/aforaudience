@@ -811,7 +811,9 @@ const kn: Dictionary = {
     fullNameLabel: "ಪೂರ್ಣ ಹೆಸರು",
     fullNamePlaceholder: "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು",
     usernameLabel: "ಬಳಕೆದಾರಹೆಸರು",
-    usernamePlaceholder: "ಬಳಕೆದಾರಹೆಸರನ್ನು ಆಯ್ಕೆಮಾಡಿ - ಸಾರ್ವಜನಿಕವಾಗಿ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ, ನಿಮ್ಮ ಹೆಸರಿನಿಂದ ಬೇರೆ",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "ಉದಾ. hitesh_21",
+    usernameHint: "ಸಾರ್ವಜನಿಕವಾಗಿ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ, ನಿಮ್ಮ ಹೆಸರಿನಿಂದ ಬೇರೆ",
     suggestedFromInitials: "ನಿಮ್ಮ ಆದ್ಯಕ್ಷರಗಳಿಂದ ಸೂಚಿಸಲಾಗಿದೆ:",
     tryMoreSuggestionsTitle: "ಇನ್ನಷ್ಟು ಸಲಹೆಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ",
     tryMoreButton: "ಇನ್ನಷ್ಟು ಪ್ರಯತ್ನಿಸಿ",
@@ -1299,6 +1301,9 @@ const kn: Dictionary = {
       eventsLoadFailed: "ಈವೆಂಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "ವಿಶೇಷ ಟಿಪ್ಪಣಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ · ಕಾರಣ: {reason}",
+      editNote: "ಟಿಪ್ಪಣಿ ಸಂಪಾದಿಸಿ",
       noAccess: "ಈ ಈವೆಂಟ್‌ಗೆ ನಿಮಗೆ ಪ್ರವೇಶವಿಲ್ಲ",
       nextDay: "ಮರುದಿನ",
       notFound: "ಈವೆಂಟ್ ಸಿಗಲಿಲ್ಲ",
