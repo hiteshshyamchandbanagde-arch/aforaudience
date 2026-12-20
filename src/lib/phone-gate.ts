@@ -38,3 +38,15 @@ export function smsOtpBlock(settings: PhoneGateSettings) {
     body: { error: "SMS OTP is not available.", code: "SMS_OTP_DISABLED" },
   } as const
 }
+
+/**
+ * BUG-2612-018 - the 403 body every requirePhoneVerification gate returns.
+ * `code` lets the client offer "Verify now" (-> /verify-phone?next=...)
+ * instead of a dead-end toast; `error` stays the human-readable reason.
+ */
+export function phoneNotVerifiedBody(action: string) {
+  return {
+    error: `Please verify your mobile number before ${action}.`,
+    code: 'PHONE_NOT_VERIFIED',
+  } as const
+}

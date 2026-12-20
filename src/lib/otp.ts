@@ -9,7 +9,9 @@ const MAX_SEND_PER_WINDOW = 3
 const SEND_WINDOW_MINUTES = 10
 const MAX_VERIFY_ATTEMPTS = 5
 
-export type OtpPurpose = "LOGIN" | "SIGNUP_VERIFY"
+// PHONE_ADD (BUG-2612-018): a signed-in user adding/changing their number -
+// the code goes to the NEW number (/api/users/me/phone/*).
+export type OtpPurpose = "LOGIN" | "SIGNUP_VERIFY" | "PHONE_ADD"
 
 interface OtpProvider {
   name: string
