@@ -241,7 +241,7 @@ export default function MobileTabBar() {
     { id: 'my-events', href: '/dashboard/organiser', label: chrome.myEvents, Icon: roleIcon('calendar'), nav: 'replace' },
     { id: 'create', href: '/dashboard/organiser/events/create', label: chrome.create, Icon: roleIcon('plus'), nav: 'replace' },
     { id: 'sales', href: '/dashboard/organiser/sales', label: chrome.sales, Icon: roleIcon('trendUp'), nav: 'replace' },
-    { id: 'requests', href: '/dashboard/venue-requests', label: chrome.requests, Icon: roleIcon('tag'), badge: flexRequestsOrganiser, nav: 'replace' },
+    { id: 'requests', href: '/dashboard/venue-requests', label: chrome.venueRequests, Icon: roleIcon('tag'), badge: flexRequestsOrganiser, nav: 'replace' },
   ]
   const organiserMoreItems: MoreItemDef[] = [
     { id: 'payouts', href: '/dashboard/organiser/payouts', label: chrome.payouts, Icon: roleIcon('dollarSign') },

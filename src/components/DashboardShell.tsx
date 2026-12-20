@@ -82,7 +82,7 @@ const ROLE_SECTIONS: (Omit<RoleSectionDef, 'role'> & { role: 'ORGANISER' | 'ARTI
       { labelKey: 'sales', icon: 'trendUp', href: '/dashboard/organiser/sales' },
       { labelKey: 'payouts', icon: 'dollarSign', href: '/dashboard/organiser/payouts' },
       { labelKey: 'editProfile', icon: 'user', href: '/dashboard/organiser/edit' },
-      { labelKey: 'flexibleRequests', icon: 'tag', href: '/dashboard/venue-requests', badgeKey: 'flexRequestsOrganiser' },
+      { labelKey: 'venueRequests', icon: 'tag', href: '/dashboard/venue-requests', badgeKey: 'flexRequestsOrganiser' },
     ],
   },
   {

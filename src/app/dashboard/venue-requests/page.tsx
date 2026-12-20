@@ -163,6 +163,10 @@ export default function VenueRequestsPage() {
       <Card key={r.id} style={{ padding: '22px var(--afa-space-6)', marginBottom: 'var(--afa-space-4)' }}>{/* token-ok(spacing-literal): 22px used under 10 times, no exact token (GEN-2609-107) */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--afa-space-1)', gap: 'var(--afa-space-10px)' }}>
           <div>
+            {/* BUG-2612-024 - the page is "Venue bookings"; negotiation cards keep a small label. */}
+            <p data-afa-flexible-rate-label style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--afa-text-secondary)', margin: '0 0 var(--afa-space-1)' }}>
+              {v.flexibleRateLabel}
+            </p>
             <p style={{ fontSize: 'var(--afa-text-title)', fontWeight: 600, color: 'var(--afa-text-primary)', margin: 0 }}>
               {r.event?.title || v.untitledEvent}
             </p>
