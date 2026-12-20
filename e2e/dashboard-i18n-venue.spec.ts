@@ -118,17 +118,17 @@ const HEADINGS: Record<Locale, {
   profile: string; more: string; registerVenue: string; accountSettings: string; venueRevenue: string;
 }> = {
   hi: {
-    venues: "आपके स्थल", editLink: "स्थल बदलें", edit: "स्थल बदलें", bookings: "बुकिंग अनुरोध", pending: "लंबित",
+    venues: "आपके स्थल", editLink: "स्थल बदलें", edit: "स्थल बदलें", bookings: "बुकिंग अनुरोध", pending: "आपकी कार्रवाई ज़रूरी",
     sales: "कमाई का सारांश", byVenue: "स्थल के अनुसार", requests: "वेन्यू बुकिंग अनुरोध", create: "स्थल रजिस्टर करें",
     profile: "अपनी प्रोफ़ाइल एडिट करें", more: "और", registerVenue: "स्थल रजिस्टर करें", accountSettings: "अकाउंट सेटिंग्स", venueRevenue: "— कमाई",
   },
   mr: {
-    venues: "तुमची स्थळे", editLink: "स्थळ बदला", edit: "स्थळ बदला", bookings: "बुकिंग विनंत्या", pending: "प्रलंबित",
+    venues: "तुमची स्थळे", editLink: "स्थळ बदला", edit: "स्थळ बदला", bookings: "बुकिंग विनंत्या", pending: "तुमची कृती आवश्यक",
     sales: "कमाईचा आढावा", byVenue: "स्थळानुसार", requests: "व्हेन्यू बुकिंग विनंत्या", create: "स्थळ नोंदवा",
     profile: "तुमची प्रोफाइल एडिट करा", more: "अजून", registerVenue: "ठिकाण नोंदवा", accountSettings: "अकाउंट सेटिंग्ज", venueRevenue: "— कमाई",
   },
   de: {
-    venues: "Deine Veranstaltungsorte", editLink: "Veranstaltungsort bearbeiten", edit: "Veranstaltungsort bearbeiten", bookings: "Buchungsanfragen", pending: "Offen",
+    venues: "Deine Veranstaltungsorte", editLink: "Veranstaltungsort bearbeiten", edit: "Veranstaltungsort bearbeiten", bookings: "Buchungsanfragen", pending: "Wartet auf dich",
     sales: "Einnahmenübersicht", byVenue: "Nach Veranstaltungsort", requests: "Buchungsanfragen für Locations", create: "Veranstaltungsort registrieren",
     profile: "Profil bearbeiten", more: "Mehr", registerVenue: "Veranstaltungsort registrieren", accountSettings: "Kontoeinstellungen", venueRevenue: "— Einnahmen",
   },
@@ -321,7 +321,10 @@ for (const locale of ["hi", "mr", "de"] as const) {
       await gotoInLocale(page, "/dashboard/venue/bookings/", locale);
       const main = page.getByRole("main");
       await expect(main.locator("h1[data-afa-page-title]")).toHaveText(HEADINGS[locale].bookings);
-      await expect(main.locator('h2[data-afa-section="pending"]')).toContainText(HEADINGS[locale].pending);
+      // BUG-2612-019 - the pending list is now "Needs your action" and only shows when something is pending (QA data varies).
+      await expect(main.locator('[data-afa-stat="this-month"]')).toBeVisible();
+      const pendingHeading = main.locator('h2[data-afa-section="pending"]');
+      if (await pendingHeading.count()) await expect(pendingHeading).toContainText(HEADINGS[locale].pending);
       // Vinayak has confirmed bookings in the QA seed, so Past Requests and its Message Organiser buttons are there too.
       await expect(main.locator('h2[data-afa-section="past"]')).toBeVisible();
       await page.waitForLoadState("networkidle");
