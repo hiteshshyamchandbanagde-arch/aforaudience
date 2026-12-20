@@ -182,6 +182,47 @@ export default function VenueBookingsPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-6)' }}>{loadError}</ErrorBanner>
           )}
 
+          {/* BUG-2612-019 - Needs your action: the pending list, first on the page; hidden when empty. */}
+          {pending.length > 0 && (
+          <div data-afa-section-wrap="needs-action" style={{ marginBottom: 'var(--afa-space-32px)' }}>
+            <h2 data-afa-section="pending" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
+              {v.needsAction} ({pending.length})
+            </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
+                {pending.map((b) => (
+                  <Card key={b.id} style={{ padding: 'var(--afa-space-5)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', flexWrap: 'wrap', marginBottom: 'var(--afa-space-10px)' }}>
+                      <div>
+                        <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
+                        <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>
+                          {v.requestLine.replace('{venue}', b.venue.name).replace('{city}', b.venue.city).replace('{organiser}', b.organiser.orgName)}
+                        </p>
+                      </div>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-title)', color: 'var(--afa-amber)' }}>{formatINR(b.amount)}</span>
+                    </div>
+                    <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
+                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {formatDate(b.fromDate, 'medium', locale)}
+                      {b.fromDate !== b.toDate && ` – ${formatDate(b.toDate, 'medium', locale)}`}
+                    </p>
+                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
+                      <Button onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                        <IconCheck /> {v.confirm}
+                      </Button>
+                      <Button variant="outline" onClick={() => respond(b.id, 'CANCELLED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                        <IconX /> {v.reject}
+                      </Button>
+                      {cashOnlyFor === b.id && (
+                        <Button variant="outline" data-afa-accept-cash-only onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
+                          {tr.venueDirectPay.acceptCashOnly}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+          </div>
+          )}
+
           <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
           {/* F3 - Revenue summary */}
@@ -271,49 +312,6 @@ export default function VenueBookingsPage() {
               </div>
             )}
           </Card>
-
-          {/* Pending */}
-          <div style={{ marginBottom: 'var(--afa-space-32px)' }}>
-            <h2 data-afa-section="pending" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
-              {v.pending} {pending.length > 0 && `(${pending.length})`}
-            </h2>
-            {pending.length === 0 ? (
-              <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-secondary)' }}>{v.noPending}</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
-                {pending.map((b) => (
-                  <Card key={b.id} style={{ padding: 'var(--afa-space-5)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', flexWrap: 'wrap', marginBottom: 'var(--afa-space-10px)' }}>
-                      <div>
-                        <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
-                        <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>
-                          {v.requestLine.replace('{venue}', b.venue.name).replace('{city}', b.venue.city).replace('{organiser}', b.organiser.orgName)}
-                        </p>
-                      </div>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-title)', color: 'var(--afa-amber)' }}>{formatINR(b.amount)}</span>
-                    </div>
-                    <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
-                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {formatDate(b.fromDate, 'medium', locale)}
-                      {b.fromDate !== b.toDate && ` – ${formatDate(b.toDate, 'medium', locale)}`}
-                    </p>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
-                      <Button onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
-                        <IconCheck /> {v.confirm}
-                      </Button>
-                      <Button variant="outline" onClick={() => respond(b.id, 'CANCELLED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
-                        <IconX /> {v.reject}
-                      </Button>
-                      {cashOnlyFor === b.id && (
-                        <Button variant="outline" data-afa-accept-cash-only onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
-                          {tr.venueDirectPay.acceptCashOnly}
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Resolved */}
           {resolved.length > 0 && (
