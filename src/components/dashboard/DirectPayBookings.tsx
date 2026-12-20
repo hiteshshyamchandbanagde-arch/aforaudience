@@ -6,7 +6,8 @@
 // AFA never shows its own UPI/QR. Design tokens only.
 
 import { useEffect, useState } from 'react'
-import { Card, StatusPill, Button, Field, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import UtrField from '@/components/dashboard/UtrField'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
@@ -267,13 +268,13 @@ export default function DirectPayBookings({
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
                   {side === 'ORGANISER' && chip === 'awaitingPayment' && (
                     <>
-                      <Field
-                        aria-label={s.referenceLabel}
-                        placeholder={s.referenceLabel}
-                        maxLength={100}
+                      <UtrField
+                        id={b.id}
                         value={refs[b.id] ?? ''}
-                        onChange={(e) => setRefs((r) => ({ ...r, [b.id]: e.target.value }))}
-                        style={{ maxWidth: '280px' }}
+                        onChange={(val) => setRefs((r) => ({ ...r, [b.id]: val }))}
+                        label={s.referenceLabel}
+                        help={s.referenceHelp}
+                        unusual={s.utrUnusual}
                       />
                       <Button type="button" disabled={busy === b.id} onClick={() => act(b.id, 'markPaid')}>
                         {s.iPaid}

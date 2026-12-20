@@ -2379,7 +2379,10 @@ const en = {
     copy: "Copy",
     copied: "Copied",
     cashOnly: "Cash only — no UPI ID on file. Pay the owner in person.",
-    referenceLabel: "UPI reference (optional)",
+    // BUG-2612-019 part B - the UTR is the payer's only proof; soft 12-digit check (src/lib/utr.ts).
+    referenceLabel: "UPI reference (UTR) — 12 digits",
+    referenceHelp: "Find it in your UPI app's payment details. The venue checks it in their bank app.",
+    utrUnusual: "UPI references are usually 12 digits — check it",
     iPaid: "I've paid",
     confirmReceived: "Confirm payment received",
     cancel: "Cancel booking",
@@ -2436,6 +2439,8 @@ const en = {
     // {payee}: who was paid (refunds); {payer}: who paid (gets the refund).
     cancelOutcomeNote: "AforAudience does not hold this money. {payee} refunds {payer} directly.",
     partyArtist: "the artist",
+    // BUG-2612-019 part B - payer helper under the UTR field (payee may be the organiser or the artist).
+    referenceHelp: "Find it in your UPI app's payment details. They check it in their bank app.",
   },
   // S1b-b1 - W1 holding page + sign-ups-closed states.
   launchWaves: {

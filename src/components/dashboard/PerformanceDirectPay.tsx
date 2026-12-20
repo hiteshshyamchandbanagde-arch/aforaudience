@@ -9,7 +9,8 @@
 // tokens only; AFA never shows its own UPI/QR.
 
 import { useEffect, useState } from 'react'
-import { Card, StatusPill, Button, Field, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import UtrField from '@/components/dashboard/UtrField'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { performanceCancelOutcomeBody } from '@/components/dashboard/performance-cancel-outcome'
@@ -253,13 +254,13 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
                   {iPay && chip === 'awaitingPayment' && (
                     <>
-                      <Field
-                        aria-label={v.referenceLabel}
-                        placeholder={v.referenceLabel}
-                        maxLength={100}
+                      <UtrField
+                        id={p.id}
                         value={refs[p.id] ?? ''}
-                        onChange={(e) => setRefs((r) => ({ ...r, [p.id]: e.target.value }))}
-                        style={{ maxWidth: '280px' }}
+                        onChange={(val) => setRefs((r) => ({ ...r, [p.id]: val }))}
+                        label={v.referenceLabel}
+                        help={s.referenceHelp}
+                        unusual={v.utrUnusual}
                       />
                       <Button type="button" disabled={busy === p.id} onClick={() => act(p.id, 'markPaid')}>
                         {v.iPaid}
