@@ -39,5 +39,8 @@ Hitesh retests only what a machine can't judge: look and feel, real phones, real
 ## T7. Every handoff reports testing
 Tests added (file and name, one line each on what they cover); before/after results for each regression test; CI run link and result on the pushed head; any quarantined test with its ticket; the Human check list.
 
+## T8. A spec owns its data (Hitesh, 20 Dec 2026)
+A spec owns its data: mock with `page.route` or create and delete its own fixtures. A precondition on shared QA data goes through the orchestrator registry (`e2e/helpers/orchestrator.ts`) as a `block` check, never as a bare `expect` in a spec. A block check only reads; it stops the run in global setup with one message (check, offending rows, specs, fix). Known dependences: `docs/e2e-data-dependence.md`.
+
 ## Transition (until the suite is repaired)
 The e2e suite is broken today (1 green run ever, every run since mid-Sep cancelled, nightly never scheduled). **Repairing it is the next dispatch.** Until it lands, chat merges on unit CI + CC's committed specs and their reported results, and T2's e2e gate is waived **only** for that reason. From the repair dispatch onward, T1-T7 apply in full.
