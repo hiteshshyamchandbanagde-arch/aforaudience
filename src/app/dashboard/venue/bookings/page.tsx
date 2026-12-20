@@ -17,6 +17,7 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { venueAcceptToastKey, fillAwaitingPaymentToast } from '@/lib/direct-pay-honesty'
 import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/lib/venue-pending-card'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 
@@ -111,6 +112,22 @@ export default function VenueBookingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
+  // BUG-2612-021 - the organiser marks a direct payment as paid on their
+  // phone; when the owner comes back to this tab (push tapped, app switched),
+  // refetch so "Payment marked" shows without F5. There is no in-app push
+  // event, so visibilitychange is the signal.
+  useEffect(() => {
+    if (!session?.user) return
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      fetchBookings()
+      setDirectPayTick((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
+
   const respond = async (bookingId: string, newStatus: 'CONFIRMED' | 'CANCELLED', cashOnly = false) => {
     setActingOn(bookingId)
     try {
@@ -128,10 +145,20 @@ export default function VenueBookingsPage() {
         }
         throw new Error(v.updateFailed)
       }
+      // BUG-2612-021 - only a booking the server really CONFIRMED says
+      // "Booking confirmed."; a direct-pay accept is waiting for the money.
+      const saved = await res.json().catch(() => null)
+      const booking = bookings.find((b) => b.id === bookingId)
       setCashOnlyFor(null)
       await fetchBookings()
       setDirectPayTick((n) => n + 1)
-      showToast(newStatus !== 'CONFIRMED' ? v.rejectedToast : cashOnly ? v.cashAcceptedToast : v.confirmedToast, 'success')
+      const key = venueAcceptToastKey(newStatus, cashOnly, saved)
+      showToast(
+        key === 'awaitingPaymentToast'
+          ? fillAwaitingPaymentToast(v.awaitingPaymentToast, booking?.organiser.orgName ?? v.theOrganiser, saved?.amount ?? booking?.amount ?? 0)
+          : v[key],
+        'success'
+      )
     } catch (err: any) {
       showToast(err.message || v.updateFailed, 'error')
     } finally {
