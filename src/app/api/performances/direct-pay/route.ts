@@ -53,6 +53,7 @@ export async function GET(req: Request) {
         payee: dir?.payee ?? null,
         directPayStatus: p.directPayStatus,
         payerReference: p.payerReference,
+        paidMarkedAt: p.paidMarkedAt,
         expiresAt: p.expiresAt,
         cancelledAt: p.cancelledAt,
         confirmedAt: p.confirmedAt,

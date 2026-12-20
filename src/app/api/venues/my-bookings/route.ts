@@ -26,7 +26,9 @@ export async function GET() {
     const bookings = await prisma.venueBooking.findMany({
       where: { venueId: { in: venueIds } },
       include: {
-        venue: { select: { id: true, name: true, city: true } },
+        // BUG-2612-019 - capacity and rate so the pending card can show the
+        // rate maths and a seats-over-capacity warning (read-only).
+        venue: { select: { id: true, name: true, city: true, capacity: true, rateType: true, hourlyRate: true, dailyRate: true, minDurationHours: true } },
         organiser: { select: { orgName: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -36,7 +38,7 @@ export async function GET() {
     // attach it manually where an eventId is present.
     const eventIds = bookings.map((b) => b.eventId).filter(Boolean) as string[]
     const events = eventIds.length
-      ? await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, title: true, date: true } })
+      ? await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, title: true, date: true, startTime: true, endTime: true, totalSeats: true } })
       : []
     const eventMap = new Map(events.map((e) => [e.id, e]))
 

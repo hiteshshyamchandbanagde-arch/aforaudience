@@ -129,7 +129,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const direct = toPay && shouldUseDirectPay(platformSettings?.paidBookingsEnabled === true, paymentMethod)
       if (direct && callerSide === 'VENUE_OWNER' && !request.venue.owner.upiId && cashOnly !== true) {
         return NextResponse.json(
-          { error: 'Add your UPI ID in your profile first, or accept as cash only.', code: 'UPI_REQUIRED' },
+          { error: 'Add your UPI ID in Account Settings first, or accept as cash only.', code: 'UPI_REQUIRED' },
           { status: 400 }
         )
       }

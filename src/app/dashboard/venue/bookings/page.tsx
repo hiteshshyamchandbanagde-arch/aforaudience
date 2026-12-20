@@ -14,8 +14,10 @@ import SharedButton from '@/components/ui/Button'
 import { calendarDate, formatDate } from '@/lib/format-date'
 import { venueRevenueTiles, isPendingRequest } from '@/lib/venue-revenue-tiles'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/lib/venue-pending-card'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 
 interface BookingRequest {
@@ -25,9 +27,10 @@ interface BookingRequest {
   amount: number
   status: string
   createdAt: string
-  venue: { id: string; name: string; city: string }
+  // BUG-2612-019 - capacity/rate and event times/seats feed the pending card line and the capacity warning.
+  venue: { id: string; name: string; city: string; capacity?: number | null; rateType?: string | null; hourlyRate?: number | null; dailyRate?: number | null; minDurationHours?: number | null }
   organiser: { orgName: string }
-  event: { id: string; title: string; date: string } | null
+  event: { id: string; title: string; date: string; startTime?: string | null; endTime?: string | null; totalSeats?: number | null } | null
   // D2 - set on direct-payment bookings (shown in the DirectPayBookings panel).
   directPayStatus?: string | null
 }
@@ -72,6 +75,10 @@ export default function VenueBookingsPage() {
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  // BUG-2612-019 - phone only: the month calendar starts collapsed.
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  // BUG-2612-019 - does the owner have a UPI ID or QR? null = not known yet (today's buttons until it is).
+  const [hasUpi, setHasUpi] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -95,6 +102,11 @@ export default function VenueBookingsPage() {
   useEffect(() => {
     if (session?.user) {
       fetchBookings()
+      // BUG-2612-019 - read UPI the way Edit Your Profile does.
+      fetch('/api/venue-owners/me')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) setHasUpi(Boolean(d.upiId || d.upiQrUrl)) })
+        .catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
@@ -157,6 +169,12 @@ export default function VenueBookingsPage() {
     ...Array.from({ length: daysInMonth }, (_, i) => new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), i + 1)),
   ]
 
+  // BUG-2612-019 - bookings starting in the shown month, for the phone toggle line.
+  const monthBookingCount = bookings.filter((b) => {
+    const d = new Date(b.fromDate)
+    return d.getFullYear() === calendarMonth.getFullYear() && d.getMonth() === calendarMonth.getMonth()
+  }).length
+
   const CAL_STATUS_DOT: Record<string, string> = {
     PENDING: 'var(--afa-amber)',
     CONFIRMED: 'var(--afa-sage)',
@@ -182,6 +200,77 @@ export default function VenueBookingsPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-6)' }}>{loadError}</ErrorBanner>
           )}
 
+          {/* BUG-2612-019 - Needs your action: the pending list, first on the page; hidden when empty. */}
+          {pending.length > 0 && (
+          <div data-afa-section-wrap="needs-action" style={{ marginBottom: 'var(--afa-space-32px)' }}>
+            <h2 data-afa-section="pending" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
+              {v.needsAction} ({pending.length})
+            </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
+                {pending.map((b) => (
+                  <Card key={b.id} style={{ padding: 'var(--afa-space-5)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', flexWrap: 'wrap', marginBottom: 'var(--afa-space-10px)' }}>
+                      <div>
+                        <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
+                        <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>
+                          {v.requestLine.replace('{venue}', b.venue.name).replace('{city}', b.venue.city).replace('{organiser}', b.organiser.orgName)}
+                        </p>
+                      </div>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-title)', color: 'var(--afa-amber)' }}>{formatINR(b.amount)}</span>
+                    </div>
+                    {/* BUG-2612-019 - date · time range · rate maths, e.g. "27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500". */}
+                    <p data-afa-pending-line style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
+                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {pendingCardLine({
+                        date: formatDate(b.fromDate, 'medium', locale) + (b.fromDate !== b.toDate ? ` – ${formatDate(b.toDate, 'medium', locale)}` : ''),
+                        startTime: b.event?.startTime,
+                        endTime: b.event?.endTime,
+                        rateType: b.venue.rateType,
+                        hourlyRate: b.venue.hourlyRate,
+                        dailyRate: b.venue.dailyRate,
+                        minDurationHours: b.venue.minDurationHours,
+                        days: bookingDays(b.fromDate, b.toDate),
+                        amount: b.amount,
+                      }, { hr: v.unitHr, day: v.unitDay, days: v.unitDays })}
+                    </p>
+                    {(() => {
+                      const warning = capacityWarning(b.event?.totalSeats, b.venue.capacity, v.capacityWarning)
+                      return warning ? (
+                        <p data-afa-capacity-warning role="note" style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-amber)', marginTop: 'calc(-1 * var(--afa-space-2))', marginBottom: 'var(--afa-space-4)' }}>
+                          {warning}
+                        </p>
+                      ) : null
+                    })()}
+                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                      {hasUpi !== null && primaryAction(hasUpi) === 'CASH_ONLY' ? (
+                        // BUG-2612-019 - no UPI ID: accepting online would fail with UPI_REQUIRED, so cash only is the primary action.
+                        <Button data-afa-accept-cash-only data-afa-primary onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                          <IconCheck /> {tr.venueDirectPay.acceptCashOnly}
+                        </Button>
+                      ) : (
+                        <Button data-afa-primary onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                          <IconCheck /> {v.confirm}
+                        </Button>
+                      )}
+                      <Button variant="outline" onClick={() => respond(b.id, 'CANCELLED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                        <IconX /> {v.reject}
+                      </Button>
+                      {hasUpi === false && (
+                        <SharedButton variant="text-link" href="/dashboard/venue/edit" data-afa-add-upi style={{ fontSize: 'var(--afa-text-ui)' }}>
+                          {v.addUpiLink}
+                        </SharedButton>
+                      )}
+                      {hasUpi !== false && cashOnlyFor === b.id && (
+                        <Button variant="outline" data-afa-accept-cash-only onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
+                          {tr.venueDirectPay.acceptCashOnly}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+          </div>
+          )}
+
           <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
           {/* F3 - Revenue summary */}
@@ -201,119 +290,99 @@ export default function VenueBookingsPage() {
 
           {/* F3 - Calendar */}
           <Card style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--afa-space-4)' }}>
-              <SharedButton
-                variant="icon"
-                onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDay(null) }}
-                aria-label={v.prevMonth}
-                style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
-              >
-                ←
-              </SharedButton>
-              <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-title)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: 0 }}>
-                {formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale)}
-              </p>
-              <SharedButton
-                variant="icon"
-                onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDay(null) }}
-                aria-label={v.nextMonth}
-                style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
-              >
-                →
-              </SharedButton>
+            {/* BUG-2612-019 - phone (< 640px): one-line toggle; the calendar below is collapsed until it is tapped. Desktop: hidden, calendar always shown. */}
+            <style>{`
+              .afa-cal-toggle { display: none; }
+              @media (max-width: 639px) {
+                .afa-cal-toggle { display: block; }
+                .afa-cal-body[data-collapsed="true"] { display: none; }
+                .afa-cal-body[data-collapsed="false"] { margin-top: var(--afa-space-4); }
+              }
+            `}</style>
+            <div className="afa-cal-toggle">
+            <SharedButton
+              variant="disclosure"
+              data-afa-calendar-toggle
+              aria-expanded={calendarOpen}
+              onClick={() => setCalendarOpen((o) => !o)}
+              style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}
+            >
+              <span>{countText(locale, monthBookingCount, v.calendarToggleOne, v.calendarToggle).replace('{month}', formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale))}</span>
+              <span aria-hidden="true">{calendarOpen ? '\u25B4' : '\u25BE'}</span>
+            </SharedButton>
             </div>
+            <div className="afa-cal-body" data-afa-calendar-body data-collapsed={calendarOpen ? 'false' : 'true'}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--afa-space-4)' }}>
+                <SharedButton
+                  variant="icon"
+                  onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDay(null) }}
+                  aria-label={v.prevMonth}
+                  style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
+                >
+                  ←
+                </SharedButton>
+                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-title)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: 0 }}>
+                  {formatDate(calendarDate(calendarMonth.getFullYear(), calendarMonth.getMonth()), 'monthYear', locale)}
+                </p>
+                <SharedButton
+                  variant="icon"
+                  onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDay(null) }}
+                  aria-label={v.nextMonth}
+                  style={{ fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-1) var(--afa-space-2)' }}
+                >
+                  →
+                </SharedButton>
+              </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)', marginBottom: 'var(--afa-space-1)' }}>
-              {weekdayInitials(locale).map((d, i) => (
-                <div key={i} style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-muted)', padding: 'var(--afa-space-1) 0' }}>{d}</div>
-              ))}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)' }}>
-              {calendarCells.map((day, i) => {
-                if (!day) return <div key={i} />
-                const key = day.toDateString()
-                const dayBookings = bookingsByDate[key] || []
-                const isSelected = selectedDay === key
-                return (
-                  <SharedButton
-                    // bare-reason: calendar day cell: a square grid cell sized by the 7-column grid, holding the date and status dots; not a button shape any variant describes
-                    variant="bare"
-                    key={i}
-                    onClick={() => dayBookings.length > 0 && setSelectedDay(isSelected ? null : key)}
-                    style={{
-                      aspectRatio: '1', borderRadius: 'var(--afa-radius-md)', border: isSelected ? '1px solid var(--afa-selected-border)' : '1px solid var(--afa-tint-08)',
-                      background: isSelected ? 'var(--afa-selected-bg)' : dayBookings.length > 0 ? 'var(--afa-tint-04)' : 'transparent',
-                      cursor: dayBookings.length > 0 ? 'pointer' : 'default',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--afa-space-2px)', padding: 0,
-                    }}
-                  >
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', color: dayBookings.length > 0 ? 'var(--afa-text-primary)' : 'var(--afa-text-muted)' }}>{day.getDate()}</span>
-                    {dayBookings.length > 0 && (
-                      <div style={{ display: 'flex', gap: 'var(--afa-space-2px)' }}>
-                        {dayBookings.slice(0, 3).map((b) => (
-                          <span key={b.id} style={{ width: '5px', height: '5px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status] }} />
-                        ))}
-                      </div>
-                    )}
-                  </SharedButton>
-                )
-              })}
-            </div>
-
-            {selectedDay && bookingsByDate[selectedDay] && (
-              <div style={{ marginTop: 'var(--afa-space-4)', paddingTop: 'var(--afa-space-4)', borderTop: '1px solid var(--afa-tint-08)' }}>
-                {bookingsByDate[selectedDay].map((b) => (
-                  <div key={b.id} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', padding: 'var(--afa-space-1) 0' }}>
-                    <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status], marginRight: 'var(--afa-space-6px)' }} />
-                    {b.event?.title || v.untitledEvent} — {b.venue.name} · {formatINR(b.amount)} · <span style={{ color: 'var(--afa-text-secondary)' }}>{statusLabel(b.status, v)}</span>
-                  </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)', marginBottom: 'var(--afa-space-1)' }}>
+                {weekdayInitials(locale).map((d, i) => (
+                  <div key={i} style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-muted)', padding: 'var(--afa-space-1) 0' }}>{d}</div>
                 ))}
               </div>
-            )}
-          </Card>
-
-          {/* Pending */}
-          <div style={{ marginBottom: 'var(--afa-space-32px)' }}>
-            <h2 data-afa-section="pending" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
-              {v.pending} {pending.length > 0 && `(${pending.length})`}
-            </h2>
-            {pending.length === 0 ? (
-              <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-secondary)' }}>{v.noPending}</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
-                {pending.map((b) => (
-                  <Card key={b.id} style={{ padding: 'var(--afa-space-5)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', flexWrap: 'wrap', marginBottom: 'var(--afa-space-10px)' }}>
-                      <div>
-                        <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
-                        <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>
-                          {v.requestLine.replace('{venue}', b.venue.name).replace('{city}', b.venue.city).replace('{organiser}', b.organiser.orgName)}
-                        </p>
-                      </div>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-title)', color: 'var(--afa-amber)' }}>{formatINR(b.amount)}</span>
-                    </div>
-                    <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
-                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {formatDate(b.fromDate, 'medium', locale)}
-                      {b.fromDate !== b.toDate && ` – ${formatDate(b.toDate, 'medium', locale)}`}
-                    </p>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
-                      <Button onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
-                        <IconCheck /> {v.confirm}
-                      </Button>
-                      <Button variant="outline" onClick={() => respond(b.id, 'CANCELLED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
-                        <IconX /> {v.reject}
-                      </Button>
-                      {cashOnlyFor === b.id && (
-                        <Button variant="outline" data-afa-accept-cash-only onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
-                          {tr.venueDirectPay.acceptCashOnly}
-                        </Button>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 'var(--afa-space-1)' }}>
+                {calendarCells.map((day, i) => {
+                  if (!day) return <div key={i} />
+                  const key = day.toDateString()
+                  const dayBookings = bookingsByDate[key] || []
+                  const isSelected = selectedDay === key
+                  return (
+                    <SharedButton
+                      // bare-reason: calendar day cell: a square grid cell sized by the 7-column grid, holding the date and status dots; not a button shape any variant describes
+                      variant="bare"
+                      key={i}
+                      onClick={() => dayBookings.length > 0 && setSelectedDay(isSelected ? null : key)}
+                      style={{
+                        aspectRatio: '1', borderRadius: 'var(--afa-radius-md)', border: isSelected ? '1px solid var(--afa-selected-border)' : '1px solid var(--afa-tint-08)',
+                        background: isSelected ? 'var(--afa-selected-bg)' : dayBookings.length > 0 ? 'var(--afa-tint-04)' : 'transparent',
+                        cursor: dayBookings.length > 0 ? 'pointer' : 'default',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--afa-space-2px)', padding: 0,
+                      }}
+                    >
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', color: dayBookings.length > 0 ? 'var(--afa-text-primary)' : 'var(--afa-text-muted)' }}>{day.getDate()}</span>
+                      {dayBookings.length > 0 && (
+                        <div style={{ display: 'flex', gap: 'var(--afa-space-2px)' }}>
+                          {dayBookings.slice(0, 3).map((b) => (
+                            <span key={b.id} style={{ width: '5px', height: '5px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status] }} />
+                          ))}
+                        </div>
                       )}
-                    </div>
-                  </Card>
-                ))}
+                    </SharedButton>
+                  )
+                })}
               </div>
-            )}
-          </div>
+
+              {selectedDay && bookingsByDate[selectedDay] && (
+                <div style={{ marginTop: 'var(--afa-space-4)', paddingTop: 'var(--afa-space-4)', borderTop: '1px solid var(--afa-tint-08)' }}>
+                  {bookingsByDate[selectedDay].map((b) => (
+                    <div key={b.id} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', padding: 'var(--afa-space-1) 0' }}>
+                      <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: CAL_STATUS_DOT[b.status], marginRight: 'var(--afa-space-6px)' }} />
+                      {b.event?.title || v.untitledEvent} — {b.venue.name} · {formatINR(b.amount)} · <span style={{ color: 'var(--afa-text-secondary)' }}>{statusLabel(b.status, v)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
 
           {/* Resolved */}
           {resolved.length > 0 && (

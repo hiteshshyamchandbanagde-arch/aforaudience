@@ -16,6 +16,7 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { formatINR } from '@/lib/money-display'
 import { formatHours } from '@/lib/venue-billing'
+import { splitNeedsResponse } from '@/lib/venue-pending-card'
 
 interface Offer {
   id: string
@@ -137,8 +138,126 @@ export default function VenueRequestsPage() {
     }
   }
 
+  // BUG-2612-019 - one request card; the page renders the ones waiting on the caller first.
+  const renderRequest = (r: RequestItem) => {
+    const lastOffer = r.offers[r.offers.length - 1]
+    const canRespond = r.status === 'PENDING' && callerSide && (!lastOffer || lastOffer.proposedBy !== callerSide)
+    const roundsUsed = r.offers.length
+    const statusStyle = STATUS_STYLE[r.status]
+
+    return (
+      <Card key={r.id} style={{ padding: '22px var(--afa-space-6)', marginBottom: 'var(--afa-space-4)' }}>{/* token-ok(spacing-literal): 22px used under 10 times, no exact token (GEN-2609-107) */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--afa-space-1)', gap: 'var(--afa-space-10px)' }}>
+          <div>
+            <p style={{ fontSize: 'var(--afa-text-title)', fontWeight: 600, color: 'var(--afa-text-primary)', margin: 0 }}>
+              {r.event?.title || v.untitledEvent}
+            </p>
+            <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-2px) 0 0' }}>
+              {r.venue.name}, {r.venue.city} · {formatDate(r.requestedDate, 'medium', locale)} · {v.hours.replace('{n}', formatHours(r.durationHours))}
+              {callerSide === 'VENUE_OWNER' && <> · {r.organiser.orgName} ({r.organiser.user.email})</>}
+            </p>
+          </div>
+          <StatusPill tone={statusStyle.tone}>{v[statusStyle.label]}</StatusPill>
+        </div>
+
+        {r.offers.length > 0 && (
+          <div style={{ background: 'var(--afa-surface-inverse)', borderRadius: 'var(--afa-radius-md)', padding: 'var(--afa-space-10px) var(--afa-space-14px)', margin: 'var(--afa-space-4) 0' }}>
+            {r.offers.map((o) => (
+              <div key={o.id} style={{ padding: 'var(--afa-space-1) 0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--afa-text-ui)' }}>
+                  <span style={{ color: 'var(--afa-text-secondary)' }}>
+                    {o.proposedBy === callerSide ? v.youProposed : o.proposedBy === 'ORGANISER' ? v.organiserProposed : v.venueProposed}
+                  </span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--afa-amber)' }}>{formatINR(o.amount)}</span>
+                </div>
+                {o.comment && (
+                  <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', fontStyle: 'italic', margin: 'var(--afa-space-2px) 0 0' }}>
+                    "{o.comment}"
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {r.status === 'PENDING' && (
+          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--afa-text-muted)', margin: '0 0 var(--afa-space-14px)' }}>
+            {v.round.replace('{n}', String(roundsUsed)).replace('{max}', '6')}
+          </p>
+        )}
+
+        {r.status === 'PENDING' && canRespond && (
+          <div>
+            <div style={{ display: 'flex', gap: 'var(--afa-space-2)', marginBottom: 'var(--afa-space-2)' }}>
+              <input
+                type="number"
+                placeholder={lastOffer ? v.counterPlaceholder.replace('{amount}', formatINR(lastOffer.amount)) : v.proposePlaceholder}
+                value={counterInputs[r.id] || ''}
+                onChange={(e) => setCounterInputs((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                min="1"
+                max="10000000"
+                className="avp-field"
+                style={{ flex: 1, padding: 'var(--afa-space-10px) var(--afa-space-14px)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-ui)', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ marginBottom: 'var(--afa-space-3)' }}>
+              <input
+                type="text"
+                placeholder={v.notePlaceholder}
+                value={commentInputs[r.id] || ''}
+                onChange={(e) => setCommentInputs((prev) => ({ ...prev, [r.id]: e.target.value.slice(0, 300) }))}
+                maxLength={300}
+                className="avp-field"
+                style={{ width: '100%', padding: 'var(--afa-space-10px) var(--afa-space-14px)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-ui)', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
+              {lastOffer && (
+                <Button onClick={() => act(r.id, 'accept')} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === r.id ? 0.6 : 1 }}>
+                  <IconCheck /> {v.accept.replace('{amount}', formatINR(lastOffer.amount))}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => act(r.id, 'counter')}
+                disabled={actingOn === r.id || roundsUsed >= 6}
+                style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === r.id || roundsUsed >= 6 ? 0.5 : 1 }}
+              >
+                {lastOffer ? v.counter : v.sendQuote}
+              </Button>
+              <SharedButton
+                variant="outline-error"
+                size="lg"
+                fullWidth={false}
+                onClick={() => act(r.id, 'decline')}
+                disabled={actingOn === r.id}
+                style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}
+              >
+                {v.decline}
+              </SharedButton>
+              {cashOnlyFor === r.id && (
+                <Button variant="outline" data-afa-accept-cash-only onClick={() => act(r.id, 'accept', true)} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}>
+                  {tr.venueDirectPay.acceptCashOnly}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {r.status === 'PENDING' && !canRespond && (
+          <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', fontStyle: 'italic', margin: 0 }}>
+            {v.waiting}
+          </p>
+        )}
+      </Card>
+    )
+  }
+
   if (status === 'loading' || loading) return (<><SiteNav /><DashboardShell><BrandLoader label={tr.dashboardChrome.loading} /></DashboardShell></>)
   if (!session) return (<><SiteNav /><DashboardShell>{null}</DashboardShell></>)
+
+  // BUG-2612-019 - action first: requests waiting on the caller go above everything else.
+  const { needsResponse, rest } = splitNeedsResponse(requests, callerSide)
 
   return (
     <>
@@ -162,6 +281,10 @@ export default function VenueRequestsPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{loadError}</ErrorBanner>
           )}
 
+          {needsResponse.length > 0 && (
+            <div data-afa-section="needs-response">{needsResponse.map(renderRequest)}</div>
+          )}
+
           {/* D2 - accepted deals waiting on direct payment / confirmation. */}
           {/* D2b - a multi-role user (session role not ORGANISER/VENUE_OWNER) still
               sees their bookings: render both sides; each hides itself when empty. */}
@@ -172,119 +295,7 @@ export default function VenueRequestsPage() {
           {requests.length === 0 ? (
             <EmptyState icon={<IconTag size={56} strokeWidth={1} />} caption={v.empty} />
           ) : (
-            requests.map((r) => {
-              const lastOffer = r.offers[r.offers.length - 1]
-              const canRespond = r.status === 'PENDING' && callerSide && (!lastOffer || lastOffer.proposedBy !== callerSide)
-              const roundsUsed = r.offers.length
-              const statusStyle = STATUS_STYLE[r.status]
-
-              return (
-                <Card key={r.id} style={{ padding: '22px var(--afa-space-6)', marginBottom: 'var(--afa-space-4)' }}>{/* token-ok(spacing-literal): 22px used under 10 times, no exact token (GEN-2609-107) */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--afa-space-1)', gap: 'var(--afa-space-10px)' }}>
-                    <div>
-                      <p style={{ fontSize: 'var(--afa-text-title)', fontWeight: 600, color: 'var(--afa-text-primary)', margin: 0 }}>
-                        {r.event?.title || v.untitledEvent}
-                      </p>
-                      <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-2px) 0 0' }}>
-                        {r.venue.name}, {r.venue.city} · {formatDate(r.requestedDate, 'medium', locale)} · {v.hours.replace('{n}', formatHours(r.durationHours))}
-                        {callerSide === 'VENUE_OWNER' && <> · {r.organiser.orgName} ({r.organiser.user.email})</>}
-                      </p>
-                    </div>
-                    <StatusPill tone={statusStyle.tone}>{v[statusStyle.label]}</StatusPill>
-                  </div>
-
-                  {r.offers.length > 0 && (
-                    <div style={{ background: 'var(--afa-surface-inverse)', borderRadius: 'var(--afa-radius-md)', padding: 'var(--afa-space-10px) var(--afa-space-14px)', margin: 'var(--afa-space-4) 0' }}>
-                      {r.offers.map((o) => (
-                        <div key={o.id} style={{ padding: 'var(--afa-space-1) 0' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--afa-text-ui)' }}>
-                            <span style={{ color: 'var(--afa-text-secondary)' }}>
-                              {o.proposedBy === callerSide ? v.youProposed : o.proposedBy === 'ORGANISER' ? v.organiserProposed : v.venueProposed}
-                            </span>
-                            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--afa-amber)' }}>{formatINR(o.amount)}</span>
-                          </div>
-                          {o.comment && (
-                            <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', fontStyle: 'italic', margin: 'var(--afa-space-2px) 0 0' }}>
-                              "{o.comment}"
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {r.status === 'PENDING' && (
-                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--afa-text-muted)', margin: '0 0 var(--afa-space-14px)' }}>
-                      {v.round.replace('{n}', String(roundsUsed)).replace('{max}', '6')}
-                    </p>
-                  )}
-
-                  {r.status === 'PENDING' && canRespond && (
-                    <div>
-                      <div style={{ display: 'flex', gap: 'var(--afa-space-2)', marginBottom: 'var(--afa-space-2)' }}>
-                        <input
-                          type="number"
-                          placeholder={lastOffer ? v.counterPlaceholder.replace('{amount}', formatINR(lastOffer.amount)) : v.proposePlaceholder}
-                          value={counterInputs[r.id] || ''}
-                          onChange={(e) => setCounterInputs((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                          min="1"
-                          max="10000000"
-                          className="avp-field"
-                          style={{ flex: 1, padding: 'var(--afa-space-10px) var(--afa-space-14px)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-ui)', boxSizing: 'border-box' }}
-                        />
-                      </div>
-                      <div style={{ marginBottom: 'var(--afa-space-3)' }}>
-                        <input
-                          type="text"
-                          placeholder={v.notePlaceholder}
-                          value={commentInputs[r.id] || ''}
-                          onChange={(e) => setCommentInputs((prev) => ({ ...prev, [r.id]: e.target.value.slice(0, 300) }))}
-                          maxLength={300}
-                          className="avp-field"
-                          style={{ width: '100%', padding: 'var(--afa-space-10px) var(--afa-space-14px)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-ui)', boxSizing: 'border-box' }}
-                        />
-                      </div>
-                      <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
-                        {lastOffer && (
-                          <Button onClick={() => act(r.id, 'accept')} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === r.id ? 0.6 : 1 }}>
-                            <IconCheck /> {v.accept.replace('{amount}', formatINR(lastOffer.amount))}
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          onClick={() => act(r.id, 'counter')}
-                          disabled={actingOn === r.id || roundsUsed >= 6}
-                          style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === r.id || roundsUsed >= 6 ? 0.5 : 1 }}
-                        >
-                          {lastOffer ? v.counter : v.sendQuote}
-                        </Button>
-                        <SharedButton
-                          variant="outline-error"
-                          size="lg"
-                          fullWidth={false}
-                          onClick={() => act(r.id, 'decline')}
-                          disabled={actingOn === r.id}
-                          style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}
-                        >
-                          {v.decline}
-                        </SharedButton>
-                        {cashOnlyFor === r.id && (
-                          <Button variant="outline" data-afa-accept-cash-only onClick={() => act(r.id, 'accept', true)} disabled={actingOn === r.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-4)', fontSize: 'var(--afa-text-ui)' }}>
-                            {tr.venueDirectPay.acceptCashOnly}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {r.status === 'PENDING' && !canRespond && (
-                    <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', fontStyle: 'italic', margin: 0 }}>
-                      {v.waiting}
-                    </p>
-                  )}
-                </Card>
-              )
-            })
+            rest.map(renderRequest)
           )}
         </div>
       </main>

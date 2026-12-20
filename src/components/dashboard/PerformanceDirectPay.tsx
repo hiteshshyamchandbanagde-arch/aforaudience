@@ -9,7 +9,9 @@
 // tokens only; AFA never shows its own UPI/QR.
 
 import { useEffect, useState } from 'react'
-import { Card, StatusPill, Button, Field, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
+import UtrField from '@/components/dashboard/UtrField'
+import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { performanceCancelOutcomeBody } from '@/components/dashboard/performance-cancel-outcome'
@@ -29,6 +31,7 @@ type Item = {
   payee: PerformanceParty | null
   directPayStatus: string | null
   payerReference: string | null
+  paidMarkedAt?: string | null
   expiresAt: string | null
   cancelledAt: string | null
   confirmedAt?: string | null
@@ -152,6 +155,57 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
             !hasBookingStarted(p.event.startTime ? eventStartInstant(p.event.date, p.event.startTime) : p.event.date)
           const refund = p.directRefundStatus ? REFUND_CHIP[p.directRefundStatus] : null
           const refundOpen = p.directRefundStatus === 'DUE' || p.directRefundStatus === 'AS_AGREED'
+          // BUG-2612-019 part B - the payee (organiser for buy-ins, artist for fees) sees proof first, own UPI/QR collapsed.
+          const payeeBlock = (
+          <div
+            data-afa-payee-block
+            style={{
+              marginTop: 'var(--afa-space-3)',
+              padding: 'var(--afa-space-3)',
+              borderRadius: 'var(--afa-radius-md)',
+              border: '1px solid var(--afa-tint-08)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--afa-space-2)',
+            }}
+          >
+            <div style={{ color: 'var(--afa-text-primary)' }}>
+              {v.amount}: <strong data-afa-payee-amount>{formatINR(p.amount)}</strong>
+            </div>
+            {p.payeeBlock.upiId ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
+                <span style={muted}>{v.upiLabel}:</span>
+                <code data-afa-payee-upi style={{ fontFamily: 'var(--font-mono)', color: 'var(--afa-text-primary)', wordBreak: 'break-all' }}>
+                  {p.payeeBlock.upiId}
+                </code>
+                {iPay && (
+                  <Button variant="outline" type="button" onClick={() => copy(p.id, p.payeeBlock.upiId as string)}>
+                    {copied === p.id ? v.copied : v.copy}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
+            )}
+            {payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) && (
+              // The payee's own UPI QR (never AFA's). Plain img: Blob URL, no next/image domain config.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                data-afa-payee-qr
+                src={payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) as string}
+                alt={v.upiQrAlt.replace('{payee}', p.payeeBlock.name)}
+                style={{ width: '160px', height: '160px', objectFit: 'contain', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)' }}
+              />
+            )}
+            {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
+            {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
+            <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>
+            {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
+            <div data-afa-direct-pay-refund-term style={muted}>{v.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
+            {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
+            {p.expiresAt && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
+          </div>
+          )
           return (
             <Card key={p.id} data-afa-direct-pay-performance={p.id} data-afa-direct-pay-role={iPay ? 'payer' : 'payee'} style={{ padding: 'var(--afa-space-4)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -198,68 +252,30 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                 </div>
               )}
 
-              {waiting && (
-                <div
-                  data-afa-payee-block
-                  style={{
-                    marginTop: 'var(--afa-space-3)',
-                    padding: 'var(--afa-space-3)',
-                    borderRadius: 'var(--afa-radius-md)',
-                    border: '1px solid var(--afa-tint-08)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--afa-space-2)',
-                  }}
-                >
-                  <div style={{ color: 'var(--afa-text-primary)' }}>
-                    {v.amount}: <strong data-afa-payee-amount>{formatINR(p.amount)}</strong>
-                  </div>
-                  {p.payeeBlock.upiId ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
-                      <span style={muted}>{v.upiLabel}:</span>
-                      <code data-afa-payee-upi style={{ fontFamily: 'var(--font-mono)', color: 'var(--afa-text-primary)', wordBreak: 'break-all' }}>
-                        {p.payeeBlock.upiId}
-                      </code>
-                      {iPay && (
-                        <Button variant="outline" type="button" onClick={() => copy(p.id, p.payeeBlock.upiId as string)}>
-                          {copied === p.id ? v.copied : v.copy}
-                        </Button>
-                      )}
-                    </div>
-                  ) : (
-                    <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
-                  )}
-                  {payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) && (
-                    // The payee's own UPI QR (never AFA's). Plain img: Blob URL, no next/image domain config.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      data-afa-payee-qr
-                      src={payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) as string}
-                      alt={v.upiQrAlt.replace('{payee}', p.payeeBlock.name)}
-                      style={{ width: '160px', height: '160px', objectFit: 'contain', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-08)', background: 'var(--afa-surface-inverse)' }}
-                    />
-                  )}
-                  {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
-                  {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
-                  <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>
-                  {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
-                  <div data-afa-direct-pay-refund-term style={muted}>{v.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
-                  {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
-                  {p.expiresAt && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
-                </div>
+              {waiting && iPay && payeeBlock}
+              {waiting && !iPay && (
+                <DirectPayPayeeProof
+                  v={v}
+                  locale={locale}
+                  amount={p.amount}
+                  payerName={p.payer === 'ARTIST' ? p.artistName : p.orgName}
+                  marked={chip === 'paymentMarked'}
+                  paidMarkedAt={p.paidMarkedAt}
+                  reference={p.payerReference}
+                />
               )}
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
                   {iPay && chip === 'awaitingPayment' && (
                     <>
-                      <Field
-                        aria-label={v.referenceLabel}
-                        placeholder={v.referenceLabel}
-                        maxLength={100}
+                      <UtrField
+                        id={p.id}
                         value={refs[p.id] ?? ''}
-                        onChange={(e) => setRefs((r) => ({ ...r, [p.id]: e.target.value }))}
-                        style={{ maxWidth: '280px' }}
+                        onChange={(val) => setRefs((r) => ({ ...r, [p.id]: val }))}
+                        label={v.referenceLabel}
+                        help={s.referenceHelp}
+                        unusual={v.utrUnusual}
                       />
                       <Button type="button" disabled={busy === p.id} onClick={() => act(p.id, 'markPaid')}>
                         {v.iPaid}
@@ -269,7 +285,6 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                   {iPay && chip === 'paymentMarked' && <span style={muted}>{s.waitingPayee}</span>}
                   {!iPay && (
                     <>
-                      {chip === 'awaitingPayment' && <span style={muted}>{s.waitingPayer}</span>}
                       <Button type="button" disabled={busy === p.id} onClick={() => act(p.id, 'confirmReceived')}>
                         {v.confirmReceived}
                       </Button>
@@ -279,6 +294,13 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                     {iPay ? s.cancel : s.decline}
                   </Button>
                 </div>
+              )}
+
+              {waiting && !iPay && (
+                <details data-afa-payee-own-details style={{ marginTop: 'var(--afa-space-3)' }}>
+                  <summary style={{ cursor: 'pointer', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)' }}>{v.yourPaymentDetails}</summary>
+                  {payeeBlock}
+                </details>
               )}
             </Card>
           )
