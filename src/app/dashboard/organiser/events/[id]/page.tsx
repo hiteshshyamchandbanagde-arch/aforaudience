@@ -9,6 +9,7 @@ import BackLink from '@/components/BackLink'
 import PosterShareCard from '@/components/PosterShareCard'
 import { formatEventTimeRange } from '@/lib/eventTime'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import Button from '@/components/ui/Button'
@@ -201,7 +202,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ publish: willPublish }),
       })
-      if (!res.ok) throw new Error(d.publishFailed)
+      // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+      if (!res.ok) throw errorWithVerifyAction(d.publishFailed, await res.json().catch(() => ({})), tr.addPhone.verifyNowAction, currentPathForVerify())
       const updated = await res.json()
       // PATCH /api/events/[id] intentionally returns a bare
       // prisma.event.update() result with no relations - venue,
@@ -233,7 +235,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
         showToast(d.eventUpdated, 'success')
       }
     } catch (err: any) {
-      showToast(err.message || d.publishFailed, 'error')
+      showToast(err.message || d.publishFailed, 'error', err.toastAction)
     } finally {
       setToggling(false)
     }
