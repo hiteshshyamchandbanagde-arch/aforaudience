@@ -164,6 +164,7 @@ export default function WelcomeSequence() {
 
   return (
     <div
+      data-afa-welcome-sequence
       className="afa-backdrop-mount"
       style={{
         position: 'fixed',

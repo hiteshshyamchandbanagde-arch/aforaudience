@@ -641,7 +641,8 @@ function ProfileContent() {
     <>
       <SiteNav />
       <DashboardShell>
-      <main style={{ minHeight: '100vh', background: 'var(--afa-surface-page)', fontFamily: 'var(--font-sans)' }}>
+      {/* BUG-2612-027 - data-afa-chat-clearance: room under the last field for the chat button at 390. */}
+      <main data-afa-chat-clearance style={{ minHeight: '100vh', background: 'var(--afa-surface-page)', fontFamily: 'var(--font-sans)' }}>
         <div
           className="afa-profile-page-container"
           style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(32px, 5vw, 56px) clamp(20px, 5vw, 56px)' }}

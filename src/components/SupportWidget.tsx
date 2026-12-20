@@ -6,6 +6,7 @@ import Button, { variantStyle } from '@/components/ui/Button';
 import { CheckIcon } from '@/components/icons/EventIcons';
 import { ABOVE_CHAT_BUTTON_MOBILE, CHAT_BUTTON_MOBILE_BOTTOM, CHAT_BUTTON_SIZE, CHAT_PANEL_GAP, MOBILE_BREAKPOINT_MAX } from '@/components/mobile/chromeOffsets';
 import { MIN_TOP, setChatButtonLifted, useActionRowClearance } from '@/components/mobile/useActionRowClearance';
+import { supportChatHiddenOn } from '@/lib/support-chat-routes';
 
 /**
  * Floating support widget: chat first, feedback-form fallback.
@@ -96,7 +97,7 @@ const FEEDBACK_CATEGORIES: { value: string; label: string }[] = [
 ];
 
 const SESSION_COUNT_KEY = 'afora_chat_message_count';
-const EXCLUDED_PREFIXES = ['/auth', '/checkout', '/api', '/admin', '/dashboard/messages'];
+// BUG-2612-027 - the excluded routes live in src/lib/support-chat-routes.ts.
 const MAX_ATTACHMENT_DIMENSION = 1280; // px, longest side, before compression
 const JPEG_QUALITY = 0.7;
 const MAX_ATTACHMENT_BYTES = 1_000_000; // matches server's ~1.4MB data-URL cap with base64 overhead
@@ -150,7 +151,7 @@ export default function SupportWidget() {
   // also lifts above any other control under its resting spot; open, the
   // panel covers those controls anyway, so only marked rows move it.
   const restingProbeRef = useRef<HTMLDivElement>(null);
-  const excluded = !!pathname && EXCLUDED_PREFIXES.some((p) => pathname.startsWith(p));
+  const excluded = supportChatHiddenOn(pathname);
   const open = panel !== 'closed';
   const clearance = useActionRowClearance(restingProbeRef, !excluded, {
     avoidControls: !open,
@@ -493,6 +494,9 @@ export default function SupportWidget() {
              DashboardShell's own bar padding, it does not add to them. */
           body.${BUBBLE_ACTIVE_CLASS} { padding-bottom: ${ABOVE_CHAT_BUTTON_MOBILE}; }
           body.${BUBBLE_ACTIVE_CLASS} .afa-shell-bar-clearance { padding-bottom: 0; }
+          /* BUG-2612-027 - a page marked data-afa-chat-clearance (Profile)
+             keeps room for the button even when the body reserve is off. */
+          body:not(.${BUBBLE_ACTIVE_CLASS}) [data-afa-chat-clearance] { padding-bottom: ${ABOVE_CHAT_BUTTON_MOBILE}; }
         }
       `}</style>
       <div

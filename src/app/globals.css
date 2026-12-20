@@ -810,3 +810,10 @@ body:has([data-afa-launch-holding]) .afa-support-chat-btn,
 body:has([data-afa-launch-holding]) .afa-support-chat-panel {
   display: none !important;
 }
+
+/* BUG-2612-027 - the welcome sequence is a full-screen takeover on any URL;
+   the support chat button sat over its form. Hidden while it shows. */
+body:has([data-afa-welcome-sequence]) .afa-support-chat-btn,
+body:has([data-afa-welcome-sequence]) .afa-support-chat-panel {
+  display: none !important;
+}
