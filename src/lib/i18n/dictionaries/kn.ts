@@ -2004,6 +2004,15 @@ const kn: Dictionary = {
       reject: "ತಿರಸ್ಕರಿಸಿ",
       pastRequests: "ಹಿಂದಿನ ವಿನಂತಿಗಳು",
       messageOrganiser: "ಆಯೋಜಕರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ",
+      // BUG-2612-019
+      needsAction: "ನಿಮ್ಮ ಕ್ರಮ ಬೇಕು",
+      calendarToggle: "{month} · {n} ಬುಕಿಂಗ್‌ಗಳು",
+      calendarToggleOne: "{month} · {n} ಬುಕಿಂಗ್",
+      unitHr: "ಗಂ.",
+      unitDay: "ದಿನ",
+      unitDays: "ದಿನಗಳು",
+      capacityWarning: "ಈ ಕಾರ್ಯಕ್ರಮ {seats} ಆಸನಗಳನ್ನು ಮಾರುತ್ತಿದೆ — ನಿಮ್ಮ ಸ್ಥಳದಲ್ಲಿ {capacity} ಜನರಿಗೆ ಮಾತ್ರ ಜಾಗವಿದೆ.",
+      addUpiLink: "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಸ್ವೀಕರಿಸಲು UPI ಸೇರಿಸಿ",
     },
     sales: {
       noAccess: "ಈ ಪುಟಕ್ಕೆ ನಿಮಗೆ ಪ್ರವೇಶವಿಲ್ಲ",
