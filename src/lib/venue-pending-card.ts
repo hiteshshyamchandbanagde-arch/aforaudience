@@ -90,3 +90,22 @@ export type PendingPrimaryAction = 'CONFIRM' | 'CASH_ONLY'
 export function primaryAction(hasUpi: boolean): PendingPrimaryAction {
   return hasUpi ? 'CONFIRM' : 'CASH_ONLY'
 }
+
+/**
+ * BUG-2612-019 - venue-requests page order: requests waiting on the caller
+ * (PENDING, and the last offer is not theirs) go first, in their original
+ * order; everything else follows, also in its original order.
+ */
+export function splitNeedsResponse<T extends { status: string; offers: { proposedBy: string }[] }>(
+  requests: T[],
+  callerSide: string | null | undefined,
+): { needsResponse: T[]; rest: T[] } {
+  const needsResponse: T[] = []
+  const rest: T[] = []
+  for (const r of requests) {
+    const last = r.offers[r.offers.length - 1]
+    const waitingOnCaller = r.status === 'PENDING' && !!callerSide && (!last || last.proposedBy !== callerSide)
+    ;(waitingOnCaller ? needsResponse : rest).push(r)
+  }
+  return { needsResponse, rest }
+}

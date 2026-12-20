@@ -9,6 +9,7 @@ import {
   primaryAction,
   bookingDays,
   timeRange,
+  splitNeedsResponse,
 } from '../src/lib/venue-pending-card'
 
 let passed = 0
@@ -69,6 +70,19 @@ test('capacity: 80/80 is fine, capacity unknown is no warning', () => {
 test('primary action: no UPI -> cash only first; UPI -> confirm', () => {
   assert.equal(primaryAction(false), 'CASH_ONLY')
   assert.equal(primaryAction(true), 'CONFIRM')
+})
+
+test('venue-requests order: waiting on the venue first, rest after, order kept', () => {
+  const reqs = [
+    { id: 'a', status: 'ACCEPTED', offers: [{ proposedBy: 'ORGANISER' }] },
+    { id: 'b', status: 'PENDING', offers: [{ proposedBy: 'VENUE_OWNER' }] },
+    { id: 'c', status: 'PENDING', offers: [{ proposedBy: 'ORGANISER' }] },
+    { id: 'd', status: 'PENDING', offers: [] },
+  ]
+  const { needsResponse, rest } = splitNeedsResponse(reqs, 'VENUE_OWNER')
+  assert.deepEqual(needsResponse.map((r) => r.id), ['c', 'd'])
+  assert.deepEqual(rest.map((r) => r.id), ['a', 'b'])
+  assert.equal(splitNeedsResponse(reqs, null).needsResponse.length, 0)
 })
 
 console.log(`\n${passed} passed`)
