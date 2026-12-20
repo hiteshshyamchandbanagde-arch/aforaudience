@@ -7,6 +7,8 @@ import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
+import { checkEventLimits } from '@/lib/event-limits'
+import { loadVenueSeatCapacity } from '@/lib/event-limits.server'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
 import { getPlatformSettings, getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidVenueBooking } from '@/lib/launch-waves'
@@ -210,18 +212,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const seats = parseInt(totalSeats)
-    if (!seats || seats < 1) {
-      return NextResponse.json({ error: 'Total seats must be at least 1' }, { status: 400 })
+    // BUG-2612-020 - seats within the venue's capacity (1..10,000 with no
+    // venue) and ₹0..₹50,000 per ticket; same validator as the forms and
+    // PATCH /api/events/[id]. 400 with a per-rule `code` and the field.
+    const limitError = checkEventLimits({
+      totalSeats,
+      venueCapacity: await loadVenueSeatCapacity(venueId),
+      isFree: !!isFree,
+      ticketPrice,
+      tierPrices: Array.isArray(ticketTiers) ? ticketTiers.filter((t: any) => t?.sectionName).map((t: any) => t.price) : [],
+    })
+    if (limitError) {
+      return NextResponse.json({ error: limitError.message, code: limitError.code, field: limitError.field, limit: limitError.limit }, { status: 400 })
     }
+    const seats = parseInt(totalSeats)
     // Same unbounded-input gap as venue creation (§9.2) - generous but
     // real-world caps, not a business rule.
     const MAX_EVENT_SEATS = 100_000
-    const MAX_TICKET_PRICE = 10_000_000 // ₹1 crore
     const MAX_PERFORMERS = 500
-    if (seats > MAX_EVENT_SEATS) {
-      return NextResponse.json({ error: `Total seats can't exceed ${MAX_EVENT_SEATS.toLocaleString('en-IN')}.` }, { status: 400 })
-    }
     if (maxPerformers !== undefined && maxPerformers !== null && maxPerformers !== '') {
       const mp = Number(maxPerformers)
       if (!Number.isFinite(mp) || !Number.isInteger(mp) || mp < 1 || mp > MAX_PERFORMERS) {
@@ -244,22 +252,12 @@ export async function POST(req: Request) {
       )
     }
     const resolvedPaymentMode = modeResult.mode
-    if (!isFree && ticketPrice !== undefined && ticketPrice !== null && ticketPrice !== '') {
-      const price = Number(ticketPrice)
-      if (!Number.isFinite(price) || price < 0 || price > MAX_TICKET_PRICE) {
-        return NextResponse.json({ error: `Ticket price must be between ₹0 and ₹${MAX_TICKET_PRICE.toLocaleString('en-IN')}.` }, { status: 400 })
-      }
-    }
     if (Array.isArray(ticketTiers)) {
       for (const t of ticketTiers) {
         if (!t?.sectionName) continue
         const tierSeats = Number(t.totalSeats)
-        const tierPrice = Number(t.price)
         if (Number.isFinite(tierSeats) && (!Number.isInteger(tierSeats) || tierSeats > MAX_EVENT_SEATS)) {
           return NextResponse.json({ error: `Each section's seat count must be a whole number up to ${MAX_EVENT_SEATS.toLocaleString('en-IN')}.` }, { status: 400 })
-        }
-        if (Number.isFinite(tierPrice) && tierPrice > MAX_TICKET_PRICE) {
-          return NextResponse.json({ error: `Price per seat must be at most ₹${MAX_TICKET_PRICE.toLocaleString('en-IN')}.` }, { status: 400 })
         }
       }
     }
