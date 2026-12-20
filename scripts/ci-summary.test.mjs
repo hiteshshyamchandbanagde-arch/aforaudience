@@ -72,4 +72,52 @@ test('CI shards: several reports add up, and a missing shard file is an error', 
   assert.ok(out.includes('::error title=e2e::TICKETS FAILED: BUG-2610-020'), out.join('\n'))
 })
 
+// Failure classes (20 Dec 2026, e2e orchestrator). Regression: on origin/qa
+// there is no FAILURE CLASSES line, so these fail.
+const failing = (title, message, file) => ({ title, file, tests: [{ status: 'unexpected', results: [{ status: 'failed', error: { message } }] }] })
+
+test('failure classes: precondition, product, infra and flaky in one extra line', () => {
+  const out = summary({
+    stats: { expected: 1, unexpected: 4, flaky: 1 },
+    suites: [
+      { title: 'zero-events-copy.spec.ts', specs: [failing('[BUG-2610-020] guest', 'Error: QA has no events in Mumbai\n\nexpect(received).toHaveLength(expected)', 'zero-events-copy.spec.ts')] },
+      { title: 'unfinished-checkout.spec.ts', specs: [failing('atul', 'Error: Atul holds confirmed Jaipur tickets in QA\n\nexpect(received).toBeGreaterThan(expected)', 'unfinished-checkout.spec.ts')] },
+      { title: 'venue-past-requests-icons.spec.ts', specs: [failing('[BUG-2610-025] row', 'Error: expect(locator).toHaveScreenshot(expected)\n\n  1254 pixels (ratio 0.02 of all image pixels) are different.', 'venue-past-requests-icons.spec.ts')] },
+      { title: 'events-load.spec.ts', specs: [failing('load', 'Error: page.goto: net::ERR_CONNECTION_RESET at https://preview/events/', 'events-load.spec.ts')] },
+      { title: 'plurals.spec.ts', specs: [spec('[BUG-2609-082] one', 'flaky'), spec('two', 'expected')] },
+    ],
+  })
+  assert.ok(
+    out.includes('::error title=e2e::FAILURE CLASSES: PRECONDITION 2 (zero-events-copy.spec.ts, unfinished-checkout.spec.ts), PRODUCT 1 (venue-past-requests-icons.spec.ts), INFRA 1 (events-load.spec.ts), FLAKY 1 (plurals.spec.ts)'),
+    out.join('\n')
+  )
+  // Existing lines unchanged.
+  assert.ok(out.includes('::error title=e2e::1 passed, 4 failed, 1 flaky, 0 skipped in 0m 00s'), out.join('\n'))
+})
+
+test('failure classes: a test timeout and a 5xx are INFRA; a timed-out expect is PRODUCT', () => {
+  const out = summary({
+    stats: { unexpected: 3 },
+    suites: [
+      { title: 'a.spec.ts', specs: [failing('t', 'Test timeout of 30000ms exceeded.', 'a.spec.ts')] },
+      { title: 'b.spec.ts', specs: [failing('t', 'Error: /api/events answered HTTP 503 Service Unavailable', 'b.spec.ts')] },
+      { title: 'c.spec.ts', specs: [failing('t', 'Error: Timed out 5000ms waiting for expect(locator).toBeVisible()', 'c.spec.ts')] },
+    ],
+  })
+  assert.ok(out.includes('::error title=e2e::FAILURE CLASSES: PRECONDITION 0, PRODUCT 1 (c.spec.ts), INFRA 2 (a.spec.ts, b.spec.ts), FLAKY 0'), out.join('\n'))
+})
+
+test('failure classes: only flaky is a warning; an orchestrator block in global setup is PRECONDITION', () => {
+  const flakyOnly = summary({ stats: { expected: 1, flaky: 1 }, suites: [{ title: 'p.spec.ts', specs: [spec('x', 'flaky')] }] })
+  assert.ok(flakyOnly.includes('::warning title=e2e::FAILURE CLASSES: PRECONDITION 0, PRODUCT 0, INFRA 0, FLAKY 1 (p.spec.ts)'), flakyOnly.join('\n'))
+  const blocked = summary({ stats: {}, errors: [{ message: 'Error: QA shared-data check "venue-cities" failed: expected an approved venue in Mumbai.' }], suites: [] })
+  assert.ok(blocked[0].startsWith('::error title=e2e::no tests ran - Error: QA shared-data check "venue-cities"'), blocked.join('\n'))
+  assert.ok(blocked.includes('::error title=e2e::FAILURE CLASSES: PRECONDITION 1 (global-setup), PRODUCT 0, INFRA 0, FLAKY 0'), blocked.join('\n'))
+})
+
+test('failure classes: an all-green run adds no line', () => {
+  const out = summary({ stats: { expected: 2 }, suites: [{ title: 'g.spec.ts', specs: [spec('x', 'expected', 'expected')] }] })
+  assert.ok(!out.some((l) => l.includes('FAILURE CLASSES')), out.join('\n'))
+})
+
 console.log(`\n${passed} passed`)

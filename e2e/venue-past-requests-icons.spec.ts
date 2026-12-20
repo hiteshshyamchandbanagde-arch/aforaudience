@@ -10,45 +10,45 @@ import { useRuleViewport } from "./helpers/viewports";
  * read ₹37,417. Now: the app's own calendar and message icons (SVG, same
  * on every phone) and the shared formatINR.
  *
- * As Vinayak. The browser's copy of /api/venues/my-bookings gets one
- * CONFIRMED past booking of ₹37,417 (built from his real one), so the row
- * and its Message Organiser button exist whatever QA's bookings are.
+ * As Vinayak. The browser's copy of /api/venues/my-bookings is one fixed
+ * synthetic CONFIRMED past booking of ₹37,417 (20 Dec: no longer built from
+ * his real one), so the row, its Message Organiser button and its pixels
+ * are the same whatever QA's bookings are.
  * Read-only. At 390 and 1440, with a screenshot baseline of the row.
  */
 
 test.use({ storageState: authFile("vinayak") });
 
+/** A CONFIRMED past booking of ₹37,417 on 1 Oct 2026; every field fixed. */
+const PAST_BOOKING = {
+  id: "e2e-past-icons",
+  venueId: "e2e-past-icons-venue",
+  organiserId: "e2e-past-icons-organiser",
+  eventId: "e2e-past-icons-event",
+  status: "CONFIRMED",
+  amount: 37417,
+  fromDate: "2026-10-01T00:00:00.000Z",
+  toDate: "2026-10-01T00:00:00.000Z",
+  createdAt: "2026-09-30T17:25:00.943Z",
+  paymentMethod: "NONE",
+  directPayStatus: null,
+  venue: { id: "e2e-past-icons-venue", name: "Koregaon Park Lounge", city: "Pune" },
+  organiser: { orgName: "Omkar Live Presents" },
+  event: { id: "e2e-past-icons-event", title: "E2E past icons", date: "2026-10-01T00:00:00.000Z" },
+};
+
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{231A}-\u{23FF}]/u;
 
 test.beforeEach(async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
-  await page.route("**/api/venues/my-bookings**", async (route) => {
-    let res: Awaited<ReturnType<typeof route.fetch>>;
-    let bookings: Record<string, unknown>[];
-    try {
-      res = await route.fetch();
-      bookings = (await res.json()) as Record<string, unknown>[];
-    } catch {
-      return;
-    }
-    const template = bookings[0];
-    expect(template, "Vinayak has a venue booking on QA to copy").toBeTruthy();
-    await route.fulfill({
-      response: res,
-      json: [
-        ...bookings,
-        {
-          ...template,
-          id: "e2e-past-icons",
-          status: "CONFIRMED",
-          amount: 37417,
-          event: { ...(template.event as object), title: "E2E past icons" },
-          fromDate: "2026-10-01T00:00:00.000Z",
-          toDate: "2026-10-01T00:00:00.000Z",
-        },
-      ],
-    });
-  });
+  // The spec owns its data (docs/testing-rules.md T8, 20 Dec 2026): one
+  // fixed synthetic booking, so the screenshot changes only when the UI
+  // does. It used to be copied from Vinayak's latest real booking, and his
+  // new bookings on 20 Dec moved the row by 1254 px. The names are the ones
+  // the baseline was taken with (Koregaon Park Lounge, Omkar Live Presents).
+  await page.route("**/api/venues/my-bookings**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([PAST_BOOKING]) }),
+  );
 });
 
 test("[BUG-2610-025] Past Requests: calendar and message icons are the app's SVG icons, not emoji, and the amount reads ₹37,417", async ({ page, isMobile }) => {

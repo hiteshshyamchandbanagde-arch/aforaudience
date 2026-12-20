@@ -1,13 +1,9 @@
 import fs from "fs";
 import { request, type FullConfig } from "@playwright/test";
 import { AUTH_DIR, PERSONAS, authFile, type PersonaKey } from "./helpers/personas";
-import { hasQaDatabase, warn, withQaDb } from "./helpers/qa-db";
-import { keepFixturesUpcoming } from "./helpers/upcoming-fixtures";
-import { ensurePayAtEntrySeatsFixture } from "./helpers/pay-at-entry-fixture";
-import { keepPersonaCities, keepPersonaLocales } from "./helpers/persona-cities";
+import { hasQaDatabase, warn } from "./helpers/qa-db";
 import { ADMIN_AUTH_FILE, createTempAdmin, deleteTempAdmin } from "./helpers/temp-admin";
-import { launchWavesPreflightMessage } from "./helpers/launch-waves-preflight";
-import { paidBookingsPreflightMessage } from "./helpers/paid-bookings-preflight";
+import { orchestrateHeal, orchestratePreflight } from "./helpers/orchestrator";
 
 /**
  * Runs once before the suite.
@@ -34,10 +30,13 @@ import { paidBookingsPreflightMessage } from "./helpers/paid-bookings-preflight"
  *    warning; seed-health.spec.ts checks it too. Their account language
  *    (GEN-2610-006) is put back to none the same way.
  *
- * Between 1 and 2, the launch-wave pre-flight (HANDOFF Part 71): all four
- * waves must be open on QA, or the run stops with one message naming the
- * closed wave (helpers/launch-waves-preflight.ts). Then Paid bookings must
- * be OFF on QA (helpers/paid-bookings-preflight.ts). Both read-only.
+ * Between 1 and 2, the orchestrator's block checks (helpers/orchestrator.ts,
+ * 20 Dec 2026): the launch-wave pre-flight (HANDOFF Part 71, W1-W3 open),
+ * Paid bookings OFF, and the shared-QA-data conditions listed in
+ * docs/e2e-data-dependence.md. All read-only; if one fails the run stops
+ * with one message naming the check, the rows, the specs and the fix.
+ * Steps 4 and 5 (and the Pay at Entry fixture) are its heal checks. It
+ * writes test-results/orchestrator.json.
  */
 const WARM_UP_BUDGET_MS = 60_000;
 
@@ -62,8 +61,8 @@ export default async function globalSetup(config: FullConfig) {
     await warmUp.dispose();
   }
 
-  await checkLaunchWaves(baseURL);
-  await checkPaidBookingsOff(baseURL);
+  // Block checks (launch waves, Paid bookings, shared QA data): one message, ~1 min.
+  await orchestratePreflight({ baseURL });
 
   if (!hasQaDatabase()) {
     warn(
@@ -77,22 +76,11 @@ export default async function globalSetup(config: FullConfig) {
     await signIn(baseURL, PERSONAS[key], authFile(key));
   }
 
-  if (hasQaDatabase()) {
-    // Before keepFixturesUpcoming, so a first-time create is dated by it too.
-    await withQaDb(ensurePayAtEntrySeatsFixture);
-    const moved = await withQaDb(keepFixturesUpcoming);
-    for (const m of moved) {
-      console.log(`[e2e setup] upcoming fixture "${m.title}" moved from ${m.from.toISOString()} to ${m.to.toISOString()}`);
-    }
-    const cities = await withQaDb(keepPersonaCities);
-    for (const c of cities) {
-      warn("e2e setup", `${c.label}'s saved city was ${c.from ?? "unset"} (changed outside the suite); put back to ${c.to}.`);
-    }
-    const emails = Object.values(PERSONAS).map((p) => p.identifier);
-    for (const l of await withQaDb((db) => keepPersonaLocales(db, emails))) {
-      warn("e2e setup", `${l.email}'s account language was ${l.from}; put back to none.`);
-    }
+  // Heal checks: fixtures, fixture dates, persona cities/locales (data e2e
+  // owns; skipped without the QA database). Writes the summary + report.
+  await orchestrateHeal({ baseURL });
 
+  if (hasQaDatabase()) {
     const { run, password } = await createTempAdmin();
     try {
       await signIn(baseURL, { label: "E2E temp admin", identifier: run.email, password }, ADMIN_AUTH_FILE);
@@ -102,54 +90,6 @@ export default async function globalSetup(config: FullConfig) {
       throw err;
     }
   }
-}
-
-/**
- * Reads the launch-wave hint the app itself serves (backed by the QA
- * PlatformSettings singleton) and throws one clear message if any wave is
- * off. 11 Nov: W1 left OFF turned into ~50 unrelated failures per shard.
- */
-async function checkLaunchWaves(baseURL: string) {
-  const ctx = await request.newContext({ baseURL });
-  let body: unknown;
-  try {
-    const res = await ctx.get("/api/platform-settings/launch-waves/");
-    if (!res.ok()) throw new Error(`HTTP ${res.status()} ${res.statusText()}`);
-    body = await res.json();
-  } catch (err) {
-    throw new Error(
-      `QA pre-flight: could not read the launch waves from ${baseURL}/api/platform-settings/launch-waves/ (${(err as Error).message}). No tests were run.`
-    );
-  } finally {
-    await ctx.dispose();
-  }
-  const message = launchWavesPreflightMessage(body);
-  if (message) throw new Error(message);
-  console.log("[e2e setup] launch waves W1-W3 open");
-}
-
-/**
- * Same idea for the Paid bookings switch: QA mirrors prod with it OFF
- * (decision 1 Dec 2026) and the specs run on pay-at-entry and free events.
- * Throws one clear message if it is ON (helpers/paid-bookings-preflight.ts).
- */
-async function checkPaidBookingsOff(baseURL: string) {
-  const ctx = await request.newContext({ baseURL });
-  let body: unknown;
-  try {
-    const res = await ctx.get("/api/platform-settings/paid-bookings/");
-    if (!res.ok()) throw new Error(`HTTP ${res.status()} ${res.statusText()}`);
-    body = await res.json();
-  } catch (err) {
-    throw new Error(
-      `QA pre-flight: could not read the Paid bookings switch from ${baseURL}/api/platform-settings/paid-bookings/ (${(err as Error).message}). No tests were run.`
-    );
-  } finally {
-    await ctx.dispose();
-  }
-  const message = paidBookingsPreflightMessage(body);
-  if (message) throw new Error(message);
-  console.log("[e2e setup] Paid bookings OFF (QA mirrors prod)");
 }
 
 async function signIn(
