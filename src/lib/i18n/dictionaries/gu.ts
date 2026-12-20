@@ -2004,6 +2004,15 @@ const gu: Dictionary = {
       reject: "નકારો",
       pastRequests: "પાછલી વિનંતીઓ",
       messageOrganiser: "આયોજકને સંદેશ મોકલો",
+      // BUG-2612-019
+      needsAction: "તમારી કાર્યવાહી જરૂરી",
+      calendarToggle: "{month} · {n} બુકિંગ",
+      calendarToggleOne: "{month} · {n} બુકિંગ",
+      unitHr: "કલાક",
+      unitDay: "દિવસ",
+      unitDays: "દિવસ",
+      capacityWarning: "આ ઇવેન્ટ {seats} સીટ વેચી રહી છે — તમારા સ્થળમાં {capacity} લોકોની જગ્યા છે.",
+      addUpiLink: "ઑનલાઇન ચુકવણી સ્વીકારવા UPI ઉમેરો",
     },
     sales: {
       noAccess: "તમને આ પેજની ઍક્સેસ નથી",
