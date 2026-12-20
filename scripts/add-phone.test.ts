@@ -4,7 +4,7 @@
 //
 //   npx tsx scripts/add-phone.test.ts
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 let passed = 0
@@ -107,6 +107,27 @@ async function main() {
     const src = readFileSync(join(ROOT, 'src/components/Toast.tsx'), 'utf8')
     assert.match(src, /showToast: \(message: string, kind\?: ToastKind, action\?: ToastAction\) => void/)
     assert.match(src, /href=\{t\.action\.href\}/)
+  })
+
+  // #835 e2e (20 Dec): QA's "Otp" had an out-of-band CHECK "Otp_purpose_check"
+  // allowing only LOGIN/SIGNUP_VERIFY, so every PHONE_ADD send failed with
+  // 'new row for relation "Otp" violates check constraint'. The migrations
+  // must define the constraint and its latest definition must allow every
+  // OtpPurpose in src/lib/otp.ts.
+  await test('migrations: latest Otp_purpose_check allows every OtpPurpose (incl. PHONE_ADD)', () => {
+    const otpSrc = readFileSync(join(ROOT, 'src/lib/otp.ts'), 'utf8')
+    const union = otpSrc.match(/export type OtpPurpose = ([^\n]+)/)
+    assert.ok(union, 'OtpPurpose type not found in src/lib/otp.ts')
+    const purposes = [...union[1].matchAll(/"([A-Z_]+)"/g)].map((m) => m[1])
+    assert.ok(purposes.includes('PHONE_ADD'), 'OtpPurpose has no PHONE_ADD')
+    const dir = join(ROOT, 'prisma/migrations')
+    const defs = readdirSync(dir)
+      .filter((d) => existsSync(join(dir, d, 'migration.sql')))
+      .sort()
+      .flatMap((d) => [...readFileSync(join(dir, d, 'migration.sql'), 'utf8').matchAll(/ADD CONSTRAINT "Otp_purpose_check"\s+CHECK\s*\(([^;]+)\);/g)].map((m) => ({ d, check: m[1] })))
+    assert.ok(defs.length, 'no migration adds "Otp_purpose_check" (QA has it out-of-band, without PHONE_ADD)')
+    const latest = defs[defs.length - 1]
+    for (const p of purposes) assert.ok(latest.check.includes(`'${p}'`), `${latest.d}: Otp_purpose_check does not allow '${p}'`)
   })
 
   finish()
