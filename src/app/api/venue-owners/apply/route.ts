@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { launchWaveBlock } from '@/lib/platform-settings'
+import { getPlatformSettings, launchWaveBlock } from '@/lib/platform-settings'
+import { PHONE_REQUIRED_BODY, partnerPhoneRequirement } from '@/lib/phone-gate'
 import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 
 // Multi-role support - mirrors /api/organisers/apply exactly, see that
@@ -32,6 +33,12 @@ export async function POST() {
   const existing = await prisma.venueOwner.findUnique({ where: { userId: user.id } })
   if (existing) {
     return NextResponse.json({ error: 'You already have a Venue Owner account.' }, { status: 400 })
+  }
+
+  // BUG-2612-018 B - partners must have a phone (verified while SMS OTP is
+  // on). Only NEW applications are gated; existing partners keep working.
+  if (!partnerPhoneRequirement(user, await getPlatformSettings()).ok) {
+    return NextResponse.json(PHONE_REQUIRED_BODY, { status: 403 })
   }
 
   const isFirstRole = user.role === 'AUDIENCE'
