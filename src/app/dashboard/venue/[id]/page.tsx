@@ -7,6 +7,7 @@ import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import BackLink from '@/components/BackLink'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import { ErrorBanner, PageHead, Card, SectionTitle, StatusPill, Button } from '@/components/dashboard/VenuePortalUI'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
@@ -101,11 +102,12 @@ export default function VenueDetailPage({ params }: { params: Promise<{ id: stri
       // string here was throwing that away. Surfacing via toast instead of
       // the page-level `error` state, since that state blanks the entire
       // page (looked like a navigation/redirect, not an inline error).
-      if (!res.ok) throw new Error(data.error || v.publishFailed)
+      // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+      if (!res.ok) throw errorWithVerifyAction(data.error || v.publishFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       setVenue(data)
       showToast(data.isApproved ? v.published : v.unpublished, 'success')
     } catch (err: any) {
-      showToast(err.message || v.publishFailed, 'error')
+      showToast(err.message || v.publishFailed, 'error', err.toastAction)
     } finally {
       setToggling(false)
     }

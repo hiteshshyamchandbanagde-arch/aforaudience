@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
-import { useToast } from '@/components/Toast'
+import { useToast, type ToastAction } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import SeatSectionEditor, { SeatSection, findDuplicateSectionNames, findIncompleteSections } from '@/components/SeatSectionEditor'
 import FacilitiesPicker from '@/components/FacilitiesPicker'
 import BrandLoader from '@/components/BrandLoader'
@@ -60,9 +61,9 @@ export default function CreateVenuePage() {
   const { showToast } = useToast()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const fail = (message: string) => {
+  const fail = (message: string, action?: ToastAction) => {
     setError(message)
-    showToast(message, 'error')
+    showToast(message, 'error', action)
   }
   const [formData, setFormData] = useState({
     name: '',
@@ -258,8 +259,9 @@ export default function CreateVenuePage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data.error || vc.createFailed)
+        const data = await res.json().catch(() => ({}))
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(data.error || vc.createFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
 
       const newVenue = await res.json()
@@ -268,11 +270,14 @@ export default function CreateVenuePage() {
       // phone gate applies (session.needsPhoneVerification, false when off).
       const needsPhoneVerification = (session?.user as { needsPhoneVerification?: boolean } | undefined)?.needsPhoneVerification === true
       if (!publish && needsPhoneVerification) {
-        showToast(vc.draftUnverified, 'info')
+        showToast(vc.draftUnverified, 'info', {
+          actionLabel: tr.addPhone.verifyNowAction,
+          href: `/verify-phone?next=${encodeURIComponent(`/dashboard/venue/${newVenue.id}`)}`,
+        })
       }
       router.push(`/dashboard/venue/${newVenue.id}`)
     } catch (err: any) {
-      fail(err.message)
+      fail(err.message, err.toastAction)
     } finally {
       setSaving(false)
     }

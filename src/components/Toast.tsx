@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import { ABOVE_CHAT_BUTTON_MOBILE, MOBILE_BREAKPOINT_MAX } from '@/components/mobile/chromeOffsets';
 import { useActionRowClearance, useChatButtonLifted } from '@/components/mobile/useActionRowClearance';
@@ -14,18 +15,27 @@ import { useActionRowClearance, useChatButtonLifted } from '@/components/mobile/
  * back up to notice.
  *
  * Usage: const { showToast } = useToast(); showToast('Something went wrong', 'error')
+ *
+ * BUG-2612-018 - optional third argument `{ actionLabel, href }` adds a link
+ * (e.g. "Verify now" -> /verify-phone?next=...) so a refusal has a way forward.
  */
 
 type ToastKind = 'error' | 'success' | 'info';
+
+export interface ToastAction {
+  actionLabel: string;
+  href: string;
+}
 
 interface Toast {
   id: number;
   message: string;
   kind: ToastKind;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
-  showToast: (message: string, kind?: ToastKind) => void;
+  showToast: (message: string, kind?: ToastKind, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -61,9 +71,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const chatButtonLifted = useChatButtonLifted();
   const atTop = clearance.bottom !== null || clearance.hidden || chatButtonLifted;
 
-  const showToast = useCallback((message: string, kind: ToastKind = 'error') => {
+  const showToast = useCallback((message: string, kind: ToastKind = 'error', action?: ToastAction) => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, kind }]);
+    setToasts((prev) => [...prev, { id, message, kind, action }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, AUTO_DISMISS_MS);
@@ -185,7 +195,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               >
                 {t.kind === 'error' ? '!' : t.kind === 'info' ? 'i' : '✓'}
               </span>
-              <span style={{ flex: 1, fontWeight: 500 }}>{t.message}</span>
+              <span style={{ flex: 1, fontWeight: 500 }}>
+                {t.message}
+                {t.action && (
+                  <>
+                    {' '}
+                    <Link
+                      href={t.action.href}
+                      data-afa-toast-action=""
+                      onClick={() => dismiss(t.id)}
+                      style={{ fontWeight: 700, color: 'var(--afa-fill-solid)', textDecoration: 'underline', whiteSpace: 'nowrap' }}
+                    >
+                      {t.action.actionLabel}
+                    </Link>
+                  </>
+                )}
+              </span>
               <Button
                 variant="icon"
                 aria-label="Dismiss"
