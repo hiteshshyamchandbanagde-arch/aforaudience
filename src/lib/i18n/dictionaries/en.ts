@@ -1485,6 +1485,10 @@ const en = {
       missingFields: "Please fill in the required fields: {fields}.",
       missingSectionPrice: "Please set a price for every section.",
       maxSeatsRange: "Max seats per booking must be between 1 and 10.",
+      seatsOverVenue: "This venue holds {capacity}. Lower total seats to {capacity} or fewer.",
+      seatsOutOfRange: "Total seats must be a whole number from 1 to {max}.",
+      ticketPriceTooHigh: "Ticket price can be at most {max}.",
+      ticketPriceInvalid: "Ticket price must be a number from ₹0 to {max}.",
       venueBeforePublish: "Please attach a venue before publishing, or save as a draft instead.",
       offerBeforePublish: "Please enter an Offer Amount before publishing, or remove the venue.",
       // {max}: a ₹ amount.
