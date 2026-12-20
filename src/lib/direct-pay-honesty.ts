@@ -51,7 +51,7 @@ export function directPayLineKey(
 
 /** Where the organiser's "Pay now" goes: their Requests page, at that booking's payment card. */
 export function payNowHref(bookingId: string): string {
-  return `/dashboard/venue-requests#booking-${bookingId}`
+  return `/dashboard/venue-requests/#booking-${bookingId}`
 }
 
 /** The DOM id of a direct-pay card (the Pay now anchor target). */

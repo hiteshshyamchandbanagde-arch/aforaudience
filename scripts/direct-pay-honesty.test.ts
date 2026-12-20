@@ -63,7 +63,7 @@ test('organiser event page: direct-pay venue line', () => {
   const d = en.organiserDashboard.eventDetail
   assert.equal(d.venueAcceptedPay.replace('{amount}', '₹7,500'), 'Venue accepted — pay ₹7,500')
   assert.equal(d.paymentMarkedWaiting, 'Payment marked — waiting for the venue to confirm')
-  assert.equal(payNowHref('abc'), '/dashboard/venue-requests#booking-abc')
+  assert.equal(payNowHref('abc'), '/dashboard/venue-requests/#booking-abc')
   assert.equal(directPayCardId('abc'), 'booking-abc')
 })
 

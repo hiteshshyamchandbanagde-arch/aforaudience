@@ -163,7 +163,7 @@ test.describe("organiser", () => {
     await expect(page.getByText(/booking pending/i)).toHaveCount(0);
     const payNow = page.locator("[data-afa-pay-now]");
     await expect(payNow).toHaveText("Pay now");
-    await expect(payNow).toHaveAttribute("href", `/dashboard/venue-requests#booking-${BOOKING_ID}`);
+    await expect(payNow).toHaveAttribute("href", `/dashboard/venue-requests/#booking-${BOOKING_ID}`);
 
     await page.getByRole("button", { name: "Check approval status" }).click();
     await expect(page.locator('[data-afa-toast="success"]')).toContainText("Venue accepted — pay ₹7,500", AFTER_WRITE);
