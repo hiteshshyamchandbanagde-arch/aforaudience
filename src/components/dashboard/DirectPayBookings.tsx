@@ -6,6 +6,7 @@
 // AFA never shows its own UPI/QR. Design tokens only.
 
 import { useEffect, useState } from 'react'
+import { directPayCardId } from '@/lib/direct-pay-honesty'
 import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import UtrField from '@/components/dashboard/UtrField'
 import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
@@ -79,9 +80,12 @@ async function fetchItems(side: 'ORGANISER' | 'VENUE_OWNER'): Promise<Item[] | n
 export default function DirectPayBookings({
   side,
   onChange,
+  onCount,
 }: {
   side: 'ORGANISER' | 'VENUE_OWNER'
   onChange?: () => void
+  /** BUG-2612-026 - how many cards this panel shows, so the page's empty state can hide. */
+  onCount?: (n: number) => void
 }) {
   const { locale, t } = useLocale()
   const s = t.venueDirectPay
@@ -97,7 +101,16 @@ export default function DirectPayBookings({
   useEffect(() => {
     let alive = true
     fetchItems(side).then((list) => {
-      if (alive && list) setItems(list)
+      if (alive && list) {
+        setItems(list)
+        onCount?.(list.length)
+        // BUG-2612-021 - "Pay now" links here as #booking-<id>; the cards load
+        // after the page, so scroll to the anchored one once it exists.
+        const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''
+        if (hash && list.some((b) => directPayCardId(b.id) === hash)) {
+          requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }))
+        }
+      }
     })
     return () => {
       alive = false
@@ -224,7 +237,7 @@ export default function DirectPayBookings({
           </div>
           )
           return (
-            <Card key={b.id} data-afa-direct-pay-booking={b.id} style={{ padding: 'var(--afa-space-4)' }}>
+            <Card key={b.id} id={directPayCardId(b.id)} data-afa-direct-pay-booking={b.id} style={{ padding: 'var(--afa-space-4)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
                 <div style={{ fontWeight: 600, color: 'var(--afa-text-primary)' }}>
                   {side === 'ORGANISER' ? b.venue.name : b.organiser.orgName} · {formatDate(b.fromDate, 'medium', locale)}

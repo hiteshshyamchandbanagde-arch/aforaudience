@@ -9,6 +9,7 @@ import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
+import { venueAcceptToastKey, fillAwaitingPaymentToast, showRequestsEmpty } from '@/lib/direct-pay-honesty'
 import { PageHead, Card, StatusPill, Button, EmptyState, IconTag, IconCheck, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
@@ -59,6 +60,10 @@ export default function VenueRequestsPage() {
   const [actingOn, setActingOn] = useState<string | null>(null)
   // D2b - owner with no UPI ID: offer "Accept as cash only" after UPI_REQUIRED.
   const [cashOnlyFor, setCashOnlyFor] = useState<string | null>(null)
+  // BUG-2612-026 - direct-pay cards per side, so "No booking requests yet"
+  // only shows when there are no cards of any kind.
+  const [directPayCounts, setDirectPayCounts] = useState<Record<string, number>>({})
+  const directPayCount = Object.values(directPayCounts).reduce((a, n) => a + n, 0)
 
   const role = (session?.user as any)?.role as string | undefined
   const callerSide: 'ORGANISER' | 'VENUE_OWNER' | null =
@@ -127,8 +132,17 @@ export default function VenueRequestsPage() {
       setCashOnlyFor(null)
       await load()
       setCommentInputs((prev) => ({ ...prev, [reqId]: '' }))
+      // BUG-2612-021 - an owner accepting on the direct-pay path is waiting
+      // for the organiser's money, not confirmed.
+      const req = requests.find((r) => r.id === reqId)
+      const ownerAccept = action === 'accept' && callerSide === 'VENUE_OWNER'
+      const key = ownerAccept ? venueAcceptToastKey('CONFIRMED', cashOnly, data) : null
       showToast(
-        action === 'accept' ? v.accepted : action === 'decline' ? v.declined : v.countered,
+        key === 'awaitingPaymentToast'
+          ? fillAwaitingPaymentToast(tr.venueDashboard.bookings.awaitingPaymentToast, req?.organiser.orgName ?? tr.venueDashboard.bookings.theOrganiser, req?.offers[req.offers.length - 1]?.amount ?? 0)
+          : key === 'cashAcceptedToast'
+            ? tr.venueDashboard.bookings.cashAcceptedToast
+            : action === 'accept' ? v.accepted : action === 'decline' ? v.declined : v.countered,
         'success'
       )
     } catch (err: any) {
@@ -289,10 +303,14 @@ export default function VenueRequestsPage() {
           {/* D2b - a multi-role user (session role not ORGANISER/VENUE_OWNER) still
               sees their bookings: render both sides; each hides itself when empty. */}
           {(callerSide ? [callerSide] : (['ORGANISER', 'VENUE_OWNER'] as const)).map((side) => (
-            <DirectPayBookings key={`${side}-${requests.map((r) => r.status).join()}`} side={side} />
+            <DirectPayBookings
+              key={`${side}-${requests.map((r) => r.status).join()}`}
+              side={side}
+              onCount={(n) => setDirectPayCounts((prev) => (prev[side] === n ? prev : { ...prev, [side]: n }))}
+            />
           ))}
 
-          {requests.length === 0 ? (
+          {showRequestsEmpty(requests.length, directPayCount) ? (
             <EmptyState icon={<IconTag size={56} strokeWidth={1} />} caption={v.empty} />
           ) : (
             rest.map(renderRequest)
