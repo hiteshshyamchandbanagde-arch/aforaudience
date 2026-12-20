@@ -165,7 +165,9 @@ test("[D3] performance direct pay: PAID (Omkar pays Hrithik) and BUY_IN (Hrithik
       );
       await block.scrollIntoViewIfNeeded();
       await block.screenshot({ path: `test-results/d3-${opts.shot}-payee-block-${vp}.png` });
-      await card.getByRole("textbox", { name: "UPI reference (optional)" }).fill(`UTR-D3-${opts.shot}`);
+      // BUG-2612-019 part B - a non-12-digit reference gets the soft warning but still submits.
+      await card.getByRole("textbox", { name: "UPI reference (UTR) — 12 digits" }).fill(`UTR-D3-${opts.shot}`);
+      await expect(card.locator("[data-afa-utr-warning]")).toHaveText("UPI references are usually 12 digits — check it");
       await card.getByRole("button", { name: "I've paid" }).click();
       await expect(card.locator('[data-afa-direct-pay-chip="paymentMarked"]')).toBeVisible();
 
@@ -174,7 +176,11 @@ test("[D3] performance direct pay: PAID (Omkar pays Hrithik) and BUY_IN (Hrithik
       const pCard = payee.locator(`[data-afa-direct-pay-performance="${perfId}"]`);
       await expect(pCard).toHaveAttribute("data-afa-direct-pay-role", "payee");
       await expect(pCard.locator('[data-afa-direct-pay-chip="paymentMarked"]')).toBeVisible();
-      await expect(pCard).toContainText(`UTR-D3-${opts.shot}`);
+      // BUG-2612-019 part B - the payee sees the UTR (with Copy) first; their own UPI/QR sit in a closed details.
+      await expect(pCard.locator("[data-afa-payee-utr]")).toHaveText(`UTR-D3-${opts.shot}`);
+      await expect(pCard.locator("[data-afa-payee-utr-copy]")).toBeVisible();
+      await expect(pCard.locator("details[data-afa-payee-own-details]")).not.toHaveAttribute("open", /.*/);
+      await expect(pCard.locator("details[data-afa-payee-own-details] [data-afa-payee-block]")).toBeHidden();
       await pCard.getByRole("button", { name: "Confirm payment received" }).click();
       await expect(pCard.locator('[data-afa-direct-pay-chip="confirmed"]')).toBeVisible();
 
