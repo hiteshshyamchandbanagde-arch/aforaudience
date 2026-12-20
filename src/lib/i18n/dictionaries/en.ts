@@ -2191,6 +2191,19 @@ const en = {
       reject: "Reject",
       pastRequests: "Past Requests",
       messageOrganiser: "Message Organiser",
+      // BUG-2612-019 - heading of the pending list, now first on the page; followed by the count, e.g. "Needs your action (2)".
+      needsAction: "Needs your action",
+      // Phone-only one-line calendar toggle. {month}: e.g. "December 2026"; {n}: bookings starting that month.
+      calendarToggle: "{month} · {n} bookings",
+      calendarToggleOne: "{month} · {n} booking",
+      // Units in the pending card's rate maths, e.g. "3 hr × ₹2,500 = ₹7,500", "2 days × ₹8,000 = ₹16,000".
+      unitHr: "hr",
+      unitDay: "day",
+      unitDays: "days",
+      // Shown when the event sells more seats than the venue holds. {seats}, {capacity}: numbers.
+      capacityWarning: "This event is selling {seats} seats — your venue holds {capacity}.",
+      // Under "Accept as cash only" when the owner has no UPI ID; links to Edit Your Profile.
+      addUpiLink: "Add UPI to accept online payment",
     },
     // Revenue Overview (/dashboard/venue/sales).
     sales: {
