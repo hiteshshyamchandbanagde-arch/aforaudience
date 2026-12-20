@@ -11,6 +11,7 @@
 //
 // Pure helpers only (no Prisma import) so unit self-tests and client
 // components can use them. Reuses D2's state machine, expiry and chips.
+import { formatINR } from './money-display'
 import {
   type DirectPayAction,
   type DirectPayStatus,
@@ -176,7 +177,7 @@ export function performanceCancelledPushBody(
   days: number
 ): string {
   if (outcome === 'DUE') {
-    return `The confirmed slot at "${eventTitle}" was cancelled. Refund of the ₹${amount} paid is due under the ${days}-day term.`
+    return `The confirmed slot at "${eventTitle}" was cancelled. Refund of the ${formatINR(amount)} paid is due under the ${days}-day term.`
   }
   if (outcome === 'AS_AGREED') {
     return `The confirmed slot at "${eventTitle}" was cancelled. Cancelled inside ${days} days: any refund is as you both agree.`

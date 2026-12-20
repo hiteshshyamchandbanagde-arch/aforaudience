@@ -1,0 +1,136 @@
+// BUG-2612-021 / 025 / 026 (20 Dec 2026) - say what is true while a
+// direct-pay (UPI / cash) venue booking waits for its money.
+//
+// Pure helpers so the copy choice is self-tested
+// (scripts/direct-pay-honesty.test.ts); the pages and API routes only call them.
+import { formatINR } from './money-display'
+
+/** The bit of an accept/reject API response the toast depends on. */
+export interface AcceptResponse {
+  status?: string | null
+  directPayStatus?: string | null
+}
+
+export type VenueAcceptToastKey = 'confirmedToast' | 'awaitingPaymentToast' | 'cashAcceptedToast' | 'rejectedToast'
+
+/**
+ * Which toast a venue owner sees after Accept / Reject. Only a booking the
+ * server really CONFIRMED says "Booking confirmed."; a direct-pay accept is
+ * still waiting for the organiser's payment.
+ */
+export function venueAcceptToastKey(
+  requested: 'CONFIRMED' | 'CANCELLED',
+  cashOnly: boolean,
+  res: AcceptResponse | null | undefined
+): VenueAcceptToastKey {
+  if (requested !== 'CONFIRMED') return 'rejectedToast'
+  if (res?.status === 'CONFIRMED') return 'confirmedToast'
+  if (cashOnly) return 'cashAcceptedToast'
+  return 'awaitingPaymentToast'
+}
+
+/** "Accepted. Waiting for {organiser} to pay {amount}." with the amount as ₹7,500. */
+export function fillAwaitingPaymentToast(template: string, organiser: string, amount: number): string {
+  return template.replace('{organiser}', organiser).replace('{amount}', formatINR(amount))
+}
+
+export type DirectPayLineKey = 'venueAcceptedPay' | 'paymentMarkedWaiting'
+
+/**
+ * Organiser event page: the venue line for a direct-pay booking that is not
+ * CONFIRMED yet. null = not a waiting direct-pay booking (use the normal label).
+ */
+export function directPayLineKey(
+  vb: { status?: string | null; directPayStatus?: string | null } | null | undefined
+): DirectPayLineKey | null {
+  if (!vb || vb.status !== 'PENDING') return null
+  if (vb.directPayStatus === 'AWAITING_PAYMENT') return 'venueAcceptedPay'
+  if (vb.directPayStatus === 'PAID_MARKED') return 'paymentMarkedWaiting'
+  return null
+}
+
+/** Where the organiser's "Pay now" goes: their Requests page, at that booking's payment card. */
+export function payNowHref(bookingId: string): string {
+  return `/dashboard/venue-requests/#booking-${bookingId}`
+}
+
+/** The DOM id of a direct-pay card (the Pay now anchor target). */
+export function directPayCardId(bookingId: string): string {
+  return `booking-${bookingId}`
+}
+
+/** BUG-2612-026 - "No booking requests yet" only when there are no cards of any kind. */
+export function showRequestsEmpty(requestCount: number, directPayCount: number): boolean {
+  return requestCount === 0 && directPayCount === 0
+}
+
+// ---- BUG-2612-025 - push / notification copy, every amount via formatINR ----
+
+export interface PushCopy {
+  title: string
+  body: string
+}
+
+/** Venue owner accepted a fixed-rate booking on the direct-pay path (to the organiser). */
+export function venueDirectAcceptPush(venueName: string, amount: number): PushCopy {
+  return {
+    title: 'Venue request accepted - pay the owner',
+    body: `${venueName} accepted. Pay ${formatINR(amount)} directly within 48 hours, then tap "I've paid".`,
+  }
+}
+
+/** A negotiated deal was accepted on the direct-pay path. `toOrganiser` = the organiser pays next. */
+export function venueDealDirectAcceptPush(venueName: string, amount: number, toOrganiser: boolean): PushCopy {
+  return {
+    title: 'Venue deal accepted - payment next',
+    body: toOrganiser
+      ? `${venueName}: pay ${formatINR(amount)} directly to the owner within 48 hours, then tap "I've paid".`
+      : `The Organiser accepted ${formatINR(amount)} for ${venueName}. Confirm when you receive the payment.`,
+  }
+}
+
+/** A negotiated deal confirmed outright (no direct payment step). */
+export function venueDealConfirmedPush(venueName: string, amount: number): PushCopy {
+  return {
+    title: 'Venue booking confirmed!',
+    body: `Your booking at ${venueName} for ${formatINR(amount)} is confirmed.`,
+  }
+}
+
+/** A counter-offer in a flexible-rate negotiation. */
+export function counterOfferPush(venueName: string, amount: number, comment?: string | null): PushCopy {
+  return {
+    title: 'New counter-offer',
+    body: comment
+      ? `${venueName} negotiation: counter-offer of ${formatINR(amount)} — "${comment}"`
+      : `${venueName} negotiation: counter-offer of ${formatINR(amount)}.`,
+  }
+}
+
+/** Organiser marked a direct venue payment as paid (to the owner). */
+export function directPayPaidMarkedPush(venueName: string, amount: number): PushCopy {
+  return { title: 'Organiser says they have paid', body: `Check you received ${formatINR(amount)} for ${venueName}, then confirm.` }
+}
+
+/** Owner confirmed receipt of a direct venue payment (to the organiser). */
+export function directPayConfirmedPush(venueName: string, amount: number): PushCopy {
+  return { title: 'Venue booking confirmed!', body: `${venueName} confirmed your payment of ${formatINR(amount)}.` }
+}
+
+/** A direct-pay venue booking was cancelled (to the other side). */
+export function directPayCancelledPush(
+  venueName: string,
+  amount: number,
+  outcome: 'DUE' | 'AS_AGREED' | null | undefined,
+  days: number
+): PushCopy {
+  return {
+    title: 'Venue booking cancelled',
+    body:
+      outcome === 'DUE'
+        ? `The booking at ${venueName} was cancelled. Refund of the ${formatINR(amount)} advance is due under the ${days}-day term.`
+        : outcome === 'AS_AGREED'
+          ? `The booking at ${venueName} was cancelled. Cancelled inside ${days} days: any refund is as you both agree.`
+          : `The booking at ${venueName} was cancelled.`,
+  }
+}

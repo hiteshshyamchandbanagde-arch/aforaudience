@@ -19,6 +19,7 @@ import {
 } from '@/lib/performance-direct-pay.server'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { formatINR } from '@/lib/money-display'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -139,7 +140,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const dir = performanceDirection(perf)
-    const amount = dir ? `₹${dir.amount}` : ''
+    const amount = dir ? formatINR(dir.amount) : '' // BUG-2612-025 - ₹7,500
     const title = perf.event.title
     const push =
       action === 'cancelConfirmed'

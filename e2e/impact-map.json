@@ -140,7 +140,8 @@
         "e2e/dashboard-i18n-organiser.spec.ts",
         "e2e/dashboard-page-title.spec.ts",
         "e2e/flex-requests-badge.spec.ts",
-        "e2e/note-reject-banner.spec.ts"
+        "e2e/note-reject-banner.spec.ts",
+        "e2e/direct-pay-honesty.spec.ts"
       ]
     },
     {
@@ -153,7 +154,8 @@
         "e2e/venue-*.spec.ts",
         "e2e/dashboard-i18n-venue.spec.ts",
         "e2e/dashboard-page-title.spec.ts",
-        "e2e/seatmap-add-level.spec.ts"
+        "e2e/seatmap-add-level.spec.ts",
+        "e2e/direct-pay-honesty.spec.ts"
       ]
     },
     {

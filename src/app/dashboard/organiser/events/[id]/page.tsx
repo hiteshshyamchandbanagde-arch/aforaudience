@@ -20,6 +20,7 @@ import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { directPayLineKey, payNowHref } from '@/lib/direct-pay-honesty'
 import { buyInCancelledLineKey } from '@/lib/buy-in-refund-line'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { publicName } from '@/lib/public-name'
@@ -69,7 +70,7 @@ interface EventDetail {
   venue: { id: string; name: string; city: string; address: string } | null
   applications: Application[]
   lineup: Performance[]
-  venueBooking: { id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null } | null
+  venueBooking: { id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null; directPayStatus?: string | null } | null
   specialNotesStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
   specialNotesRejectionReason?: string | null
 }
@@ -132,6 +133,13 @@ function describeDefaultCompensation(event: EventDetail, d: DetailText): string 
 export default function OrganiserEventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t: tr, locale } = useLocale()
   const d = tr.organiserDashboard.eventDetail
+  // BUG-2612-021 - a direct-pay venue booking waiting on money says so
+  // ("Venue accepted — pay ₹7,500"), not "Booking pending". null = normal label.
+  const directPayText = (vb: EventDetail['venueBooking']): string | null => {
+    const key = directPayLineKey(vb)
+    if (!key || !vb) return null
+    return key === 'venueAcceptedPay' ? d.venueAcceptedPay.replace('{amount}', formatINR(vb.amount)) : d.paymentMarkedWaiting
+  }
   const { id } = use(params)
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -150,7 +158,9 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
     }
   }, [status, router])
 
-  const fetchEvent = async () => {
+  // Returns the event it loaded (null on failure) so callers can read it at once.
+  const fetchEvent = async (): Promise<EventDetail | null> => {
+    let fresh: EventDetail | null = null
     try {
       const res = await fetch(`/api/events/${id}/owner`)
       if (!res.ok) {
@@ -159,6 +169,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       }
       const data = await res.json()
       setEvent(data)
+      fresh = data
 
       const statusRes = await fetch('/api/organisers/status')
       if (statusRes.ok) {
@@ -170,6 +181,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
     } finally {
       setLoading(false)
     }
+    return fresh
   }
 
   const applyWalletCredit = async () => {
@@ -221,7 +233,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       // shape the page loaded with initially instead, matching the
       // pattern applyWalletCredit already uses above after its own
       // state-changing PATCH.
-      await fetchEvent()
+      const fresh = await fetchEvent()
       // The server re-checks the venue booking's confirmation status on
       // every call - clicking "publish" on an already-pending event isn't
       // a no-op, it's a legitimate recheck (useful if the venue owner
@@ -233,7 +245,9 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       } else if (updated.status === 'APPROVED') {
         showToast(d.eventPublished, 'success')
       } else if (updated.status === 'PENDING_APPROVAL') {
-        showToast(d.submittedWaiting, 'success')
+        // BUG-2612-021 - a direct-pay booking says where it really is.
+        const line = directPayText(fresh?.venueBooking ?? null)
+        showToast(line ?? d.submittedWaiting, 'success')
       } else {
         showToast(d.eventUpdated, 'success')
       }
@@ -426,15 +440,29 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                 {event.venueBooking && (
                   <>
                     <span
+                      data-afa-venue-booking-line={directPayLineKey(event.venueBooking) ?? event.venueBooking.status}
                       style={{
-                        fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
+                        fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: directPayLineKey(event.venueBooking) ? 'none' : 'uppercase', letterSpacing: '0.05em',
                         padding: '5px var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', // token-ok(spacing-literal): 5px odd value, no exact token (GEN-2609-107)
                         background: (event.venueBooking.status === 'CONFIRMED' ? STATUS_TONE.sage : event.venueBooking.status === 'CANCELLED' ? STATUS_TONE.error : STATUS_TONE.gold).bg,
                         color: (event.venueBooking.status === 'CONFIRMED' ? STATUS_TONE.sage : event.venueBooking.status === 'CANCELLED' ? STATUS_TONE.error : STATUS_TONE.gold).color,
                       }}
                     >
-                      {bookingStatusLabel(event.venueBooking.status, d)}
+                      {directPayText(event.venueBooking) ?? bookingStatusLabel(event.venueBooking.status, d)}
                     </span>
+                    {directPayLineKey(event.venueBooking) === 'venueAcceptedPay' && (
+                      // BUG-2612-021 - straight to the payment card on the Requests page.
+                      <Link
+                        href={payNowHref(event.venueBooking.id)}
+                        data-afa-pay-now
+                        style={{
+                          display: 'inline-block', marginLeft: 'var(--afa-space-2)', fontSize: 'var(--afa-text-ui)', fontWeight: 700,
+                          color: 'var(--afa-text-primary)', textDecoration: 'underline',
+                        }}
+                      >
+                        {d.payNow}
+                      </Link>
+                    )}
                     {!!event.venueBooking.platformFeeAmount && event.venueBooking.platformFeeAmount > 0 && (
                       <div style={{ marginTop: 'var(--afa-space-3)', paddingTop: 'var(--afa-space-3)', borderTop: '1px solid var(--afa-tint-06)' }}>
                         <p data-afa-platform-fee style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: walletBalance > 0 ? 'var(--afa-space-2)' : 0 }}>
