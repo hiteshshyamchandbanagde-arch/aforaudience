@@ -2397,7 +2397,7 @@ const en = {
     upiSave: "Save UPI ID",
     upiSaved: "UPI ID saved",
     acceptCashOnly: "Accept as cash only",
-    upiRequired: "Add your UPI ID in your profile first, or accept as cash only.",
+    upiRequired: "Add your UPI ID in Account Settings first, or accept as cash only.",
     // BUG-2612-019 part B - payee side leads with the proof. {amount} ₹, {payer} who paid, {date} when they marked it paid.
     amountFromPayer: "{amount} from {payer}",
     markedPaidAt: "marked paid {date}",

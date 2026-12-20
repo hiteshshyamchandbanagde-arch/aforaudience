@@ -4,7 +4,9 @@
 //
 //   npx tsx scripts/utr.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { utrHint, normalizeUtr } from '../src/lib/utr'
+import en from '../src/lib/i18n/dictionaries/en'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -38,6 +40,17 @@ test('wrong length -> unusual', () => {
   assert.equal(utrHint('12345'), 'unusual')
   assert.equal(utrHint('1234567890123'), 'unusual')
   assert.equal(utrHint('12345678901'), 'unusual')
+})
+
+// UPI_REQUIRED pointed at "your profile"; the UPI setting lives in Account Settings.
+const UPI_REQUIRED = 'Add your UPI ID in Account Settings first, or accept as cash only.'
+test('UPI_REQUIRED says Account Settings (API routes + en dictionary)', () => {
+  assert.equal(en.venueDirectPay.upiRequired, UPI_REQUIRED)
+  for (const f of ['src/app/api/venue-bookings/[id]/route.ts', 'src/app/api/venue-booking-requests/[id]/route.ts']) {
+    const src = readFileSync(f, 'utf8')
+    assert.ok(src.includes(`'${UPI_REQUIRED}'`), f)
+    assert.ok(!src.includes('in your profile first'), f)
+  }
 })
 
 console.log(`\n${passed} passed`)
