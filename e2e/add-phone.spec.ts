@@ -99,9 +99,15 @@ test("[BUG-2612-018] no phone on file: add a number on /verify-phone, verify by 
   await expect(send).toBeEnabled();
 
   await input.fill(digits);
-  await send.click();
+  // #835: name the cause when no dev OTP shows (status + body of the request).
+  const [sendRes] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/users/me/phone/request") && r.request().method() === "POST"),
+    send.click(),
+  ]);
+  const sendResult = `POST /api/users/me/phone/request -> ${sendRes.status()} ${await sendRes.text().catch(() => "")}`;
+  test.info().annotations.push({ type: "phone-request", description: sendResult });
   const devOtp = card.getByTestId("add-phone-dev-otp");
-  await expect(devOtp).toBeVisible();
+  await expect(devOtp, sendResult).toBeVisible();
   const code = ((await devOtp.locator("strong").textContent()) ?? "").trim();
   expect(code).toMatch(/^\d{6}$/);
   // Nothing saved before the code is checked.
