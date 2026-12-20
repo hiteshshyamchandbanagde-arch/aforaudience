@@ -142,7 +142,12 @@ test("[D2] venue direct pay: request -> accept (UPI shown) -> I've paid -> owner
     await payee.scrollIntoViewIfNeeded();
     await payee.screenshot({ path: `test-results/d2-payee-block-${vp}.png` });
 
-    await card.getByRole("textbox", { name: "UPI reference (optional)" }).fill("UTR-E2E-123");
+    // BUG-2612-019 part B - the field is labelled as the 12-digit UTR; anything else gets a soft warning but still submits.
+    const utr = card.getByRole("textbox", { name: "UPI reference (UTR) — 12 digits" });
+    await utr.fill("ABC");
+    await expect(card.locator("[data-afa-utr-warning]")).toHaveText("UPI references are usually 12 digits — check it");
+    await utr.fill("123456789012");
+    await expect(card.locator("[data-afa-utr-warning]")).toHaveCount(0);
     await card.getByRole("button", { name: "I've paid" }).click();
     await expect(card.locator('[data-afa-direct-pay-chip="paymentMarked"]')).toBeVisible();
 
@@ -151,8 +156,15 @@ test("[D2] venue direct pay: request -> accept (UPI shown) -> I've paid -> owner
     await gotoDashboard(vin, "/dashboard/venue/bookings");
     const vCard = vin.locator(`[data-afa-direct-pay-booking="${bookingId}"]`);
     await expect(vCard.locator('[data-afa-direct-pay-chip="paymentMarked"]')).toBeVisible();
-    await expect(vCard).toContainText("UTR-E2E-123");
-    await vCard.locator("[data-afa-payee-block]").screenshot({ path: `test-results/d2-owner-payee-block-${vp}.png` });
+    // BUG-2612-019 part B - the owner (payee) sees amount + UTR + Copy first; their own UPI/QR only inside a closed details.
+    await expect(vCard.locator("[data-afa-payee-paid-line]")).toContainText("₹4,500 from ");
+    await expect(vCard.locator("[data-afa-payee-utr]")).toHaveText("123456789012");
+    await expect(vCard.locator("[data-afa-payee-utr-copy]")).toBeVisible();
+    const ownDetails = vCard.locator("details[data-afa-payee-own-details]");
+    await expect(ownDetails).not.toHaveAttribute("open", /.*/);
+    await expect(ownDetails.locator("[data-afa-payee-qr]")).toHaveCount(1);
+    await expect(ownDetails.locator("[data-afa-payee-qr]")).toBeHidden();
+    await vCard.locator("[data-afa-payee-proof]").screenshot({ path: `test-results/d2-owner-payee-block-${vp}.png` });
     await vCard.getByRole("button", { name: "Confirm payment received" }).click();
     await expect(vCard.locator('[data-afa-direct-pay-chip="confirmed"]')).toBeVisible();
 
@@ -170,7 +182,7 @@ test("[D2] venue direct pay: request -> accept (UPI shown) -> I've paid -> owner
     const paid = rows.find((r) => r.id === bookingId)!;
     expect(paid.status).toBe("CONFIRMED");
     expect(paid.directPayStatus).toBe("CONFIRMED");
-    expect(paid.payerReference).toBe("UTR-E2E-123");
+    expect(paid.payerReference).toBe("123456789012");
     expect(paid.confirmedAt).toBeTruthy();
     const declined = rows.find((r) => r.id === declineId)!;
     expect(declined.status).toBe("CANCELLED");
