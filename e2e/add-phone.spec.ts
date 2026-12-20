@@ -101,7 +101,8 @@ test("[BUG-2612-018] no phone on file: add a number on /verify-phone, verify by 
   await input.fill(digits);
   // #835: name the cause when no dev OTP shows (status + body of the request).
   const [sendRes] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes("/api/users/me/phone/request") && r.request().method() === "POST"),
+    // trailingSlash: true -> the first hop is a 308 to .../request/; wait for the final answer.
+    page.waitForResponse((r) => r.url().includes("/api/users/me/phone/request") && r.request().method() === "POST" && (r.status() < 300 || r.status() >= 400)),
     send.click(),
   ]);
   const sendResult = `POST /api/users/me/phone/request -> ${sendRes.status()} ${await sendRes.text().catch(() => "")}`;
