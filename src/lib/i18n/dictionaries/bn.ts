@@ -2004,6 +2004,15 @@ const bn: Dictionary = {
       reject: "প্রত্যাখ্যান করুন",
       pastRequests: "আগের অনুরোধ",
       messageOrganiser: "আয়োজককে বার্তা পাঠান",
+      // BUG-2612-019
+      needsAction: "আপনার পদক্ষেপ দরকার",
+      calendarToggle: "{month} · {n}টি বুকিং",
+      calendarToggleOne: "{month} · {n}টি বুকিং",
+      unitHr: "ঘণ্টা",
+      unitDay: "দিন",
+      unitDays: "দিন",
+      capacityWarning: "এই ইভেন্ট {seats}টি আসন বিক্রি করছে — আপনার ভেন্যুতে {capacity} জনের জায়গা আছে।",
+      addUpiLink: "অনলাইন পেমেন্ট নিতে UPI যোগ করুন",
     },
     sales: {
       noAccess: "এই পেজে আপনার অ্যাক্সেস নেই",
