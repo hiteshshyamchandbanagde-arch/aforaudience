@@ -82,6 +82,18 @@ test("[BUG-2610-025] Past Requests: calendar and message icons are the app's SVG
   const iconMid = iconBox!.y + iconBox!.height / 2;
   expect(Math.abs(iconMid - (lineBox!.y + lineBox!.height / 2)), "calendar icon centred on the date line").toBeLessThan(4);
 
-  await row.scrollIntoViewIfNeeded();
+  // At full scroll the page leaves room for the phone tab bar (20 Dec probe:
+  // row bottom 624, nav top 774), so a user sees the whole row. The check
+  // proves it: scrolled to the bottom, the row ends above the bottom nav.
+  if (isMobile) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const nav = page.locator("nav.fixed.bottom-0").first();
+    const [rowAtEnd, navBox] = await Promise.all([row.boundingBox(), nav.boundingBox()]);
+    expect(rowAtEnd && navBox).toBeTruthy();
+    expect(rowAtEnd!.y + rowAtEnd!.height, "last Past Request ends above the tab bar at full scroll").toBeLessThanOrEqual(navBox!.y);
+  }
+  // Centre the row before the capture: scrollIntoViewIfNeeded stops with it
+  // at the viewport bottom, behind the fixed tab bar (#836, 20 Dec).
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await expect(row).toHaveScreenshot(`past-request-row-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
 });
