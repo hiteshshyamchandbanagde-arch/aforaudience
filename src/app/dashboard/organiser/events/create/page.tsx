@@ -21,6 +21,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
 import { EventLimitFieldError } from '@/components/dashboard/EventLimitFieldError'
+import { createdEventId, eventSavedPath } from '@/lib/event-save-redirect'
 import PaymentModePicker, { usePaidBookingsEnabled } from '@/components/dashboard/PaymentModePicker'
 import type { EventPaymentMode } from '@/lib/pay-at-entry'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
@@ -589,18 +590,20 @@ export default function CreateEventPage() {
       }
 
       const newEvent = await res.json()
+      // BUG-2612-022 - land on the new event's organiser page, never "/".
+      const savedPath = eventSavedPath(createdEventId(newEvent))
       // SMS OTP toggle - the "verify your phone" draft note only while the
       // phone gate applies (session.needsPhoneVerification, false when off).
       const needsPhoneVerification = (session?.user as { needsPhoneVerification?: boolean } | undefined)?.needsPhoneVerification === true
       if (!publish && needsPhoneVerification) {
         showToast(c.savedDraftVerify, 'info', {
           actionLabel: tr.addPhone.verifyNowAction,
-          href: `/verify-phone?next=${encodeURIComponent(`/dashboard/organiser/events/${newEvent.id}`)}`,
+          href: `/verify-phone?next=${encodeURIComponent(savedPath)}`,
         })
       } else if (publish && venueId) {
         showToast(c.submittedPending, 'info')
       }
-      router.push(`/dashboard/organiser/events/${newEvent.id}`)
+      router.push(eventSavedPath(createdEventId(newEvent)))
     } catch (err: any) {
       fail(err.message, err.toastAction)
     } finally {

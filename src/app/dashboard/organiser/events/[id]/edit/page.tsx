@@ -22,6 +22,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
 import { EventLimitFieldError } from '@/components/dashboard/EventLimitFieldError'
+import { eventSavedPath } from '@/lib/event-save-redirect'
 import PaymentModePicker, { usePaidBookingsEnabled } from '@/components/dashboard/PaymentModePicker'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
 import { WAVE_BLOCKED_CONTROL_STYLE, paymentTypeBlocked, venueAmountBlocked, waveErrorMessage } from '@/lib/launch-waves-ui'
@@ -590,7 +591,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       }
 
       showToast(ed.eventSaved, 'success')
-      router.push(`/dashboard/organiser/events/${id}`)
+      // BUG-2612-022 - stay on this event's organiser page, never "/".
+      router.push(eventSavedPath(id))
     } catch (err: any) {
       showToast(err.message || ed.saveEventFailed, 'error', err.toastAction)
     } finally {
