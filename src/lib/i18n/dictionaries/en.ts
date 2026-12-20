@@ -997,6 +997,17 @@ const en = {
     tooManyRequests: "Too many codes requested for this number today. Try again tomorrow.",
     notNowButton: "Not now",
     verifyNowAction: "Verify now",
+    // BUG-2612-018 B - Profile Mobile row + partner apply phone step.
+    mobileRowLabel: "Mobile",
+    verifiedBadge: "Verified",
+    notVerifiedBadge: "Not verified",
+    noMobileNumber: "No mobile number",
+    addButton: "Add",
+    changeButton: "Change",
+    cancelButton: "Cancel",
+    partnerNeedsPhone: "Venue owners, organisers and artists need a mobile number so audiences and partners can reach you.",
+    saveNumberButton: "Save number",
+    savingEllipsis: "Saving…",
   },
   homePage: {
     heroEyebrow: "Live Art. Real Moments.",
