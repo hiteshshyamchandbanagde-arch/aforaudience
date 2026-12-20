@@ -53,6 +53,7 @@ const ALLOWED_IS_VERIFIED = new Set([
   'src/app/(public)/artists/[id]/ArtistProfileClientPage.tsx', // badge prop
   'src/app/verify-phone/page.tsx', // "already verified" message from /api/users/me
   'src/components/WelcomeSequence.tsx', // step 2 "already verified" message (display only)
+  'src/app/profile/page.tsx', // BUG-2612-018 B: Mobile row "Verified" label + partnerPhoneRequirement (same pure helper as the apply APIs), from /api/users/me, never the session
 ])
 
 test('no client file outside the allowlist reads isVerified', () => {

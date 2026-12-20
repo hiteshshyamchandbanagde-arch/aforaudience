@@ -125,6 +125,16 @@ async function main() {
     assert.match(src, /status: 404/)
   })
 
+  await test('profile: Mobile row + phone step before each apply, PHONE_REQUIRED handled', () => {
+    const src = read('src/app/profile/page.tsx')
+    assert.match(src, /data-testid="profile-mobile-row"/)
+    assert.match(src, /maskIndianMobile\(phone\)/)
+    assert.match(src, /partnerPhoneRequirement\(\{ phone, isVerified: phoneVerified \}, \{ smsOtpEnabled: smsOn \}\)/)
+    assert.equal((src.match(/data\?\.code === 'PHONE_REQUIRED'/g) ?? []).length, 3, 'all three apply handlers')
+    for (const k of ['organiser', 'venue', 'artist']) assert.match(src, new RegExp(`renderPhoneStep\\('${k}'\\)`), k)
+    assert.match(src, /mode=\{smsOn \? 'otp' : 'save'\}/)
+  })
+
   console.log(`\n${passed} passed, ${failed} failed`)
   if (failed) process.exit(1)
 }
