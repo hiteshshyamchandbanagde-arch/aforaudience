@@ -26,6 +26,7 @@ import { WAVE_BLOCKED_CONTROL_STYLE, paymentTypeBlocked, venueAmountBlocked, wav
 import WaveSoonNote from '@/components/WaveSoonNote'
 import { type EventPaymentMode, initialPickerMode } from '@/lib/pay-at-entry'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { SPECIAL_NOTES_ANCHOR } from '@/lib/event-note-review'
 
 interface SeatSection {
   id?: string
@@ -319,6 +320,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   // auto-fills when the venue itself is being changed away from what was
   // originally attached - a genuinely new pick has no saved amount yet,
   // same as Create's fresh-pick behavior.
+  // BUG-2612-023 - the rejected-note push/banner links to #special-notes;
+  // the form renders after the fetch, so the browser's own hash jump has
+  // nothing to land on. Scroll once the form is there.
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return
+    if (window.location.hash !== `#${SPECIAL_NOTES_ANCHOR}`) return
+    document.getElementById(SPECIAL_NOTES_ANCHOR)?.scrollIntoView({ block: 'start' })
+  }, [loading])
+
   useEffect(() => {
     if (venueId && venueId !== originalVenueId && suggestedAmount !== null) {
       setBookingAmount(String(suggestedAmount))
@@ -844,7 +854,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   ))}
                 </div>
 
-                <div style={{ marginTop: 'var(--afa-space-18px)' }}>
+                <div id={SPECIAL_NOTES_ANCHOR} style={{ marginTop: 'var(--afa-space-18px)', scrollMarginTop: 'var(--afa-space-80px)' }}>
                   <label style={labelStyle}>{f.specialNotes}</label>
                   <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, marginBottom: 'var(--afa-space-6px)' }}>
                     {ed.specialNotesHint}

@@ -24,6 +24,7 @@ import { buyInCancelledLineKey } from '@/lib/buy-in-refund-line'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { publicName } from '@/lib/public-name'
 import { formatVenueAddress } from '@/lib/venue-address'
+import { noteEditUrl } from '@/lib/event-note-review'
 
 interface Application {
   id: string
@@ -69,6 +70,8 @@ interface EventDetail {
   applications: Application[]
   lineup: Performance[]
   venueBooking: { id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null } | null
+  specialNotesStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
+  specialNotesRejectionReason?: string | null
 }
 
 // GEN-2610-007 - the badge's label in the UI language (the Your Events
@@ -321,6 +324,31 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               {tr.organiserDashboard.yourEvents[statusStyle.label]}
             </span>
           </div>
+
+          {/* BUG-2612-023 - a rejected special note used to show its reason
+              only inside Edit Event; say it here, with a way to fix it. */}
+          {event.specialNotesStatus === 'REJECTED' && (
+            <div
+              role="status"
+              data-afa-note-rejected-banner
+              style={{
+                display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--afa-space-3)',
+                background: STATUS_TONE.error.bg, color: STATUS_TONE.error.color,
+                borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-14px) var(--afa-space-4)', marginBottom: 'var(--afa-space-5)',
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 220px' }}>
+                {d.noteRejectedBanner.replace('{reason}', event.specialNotesRejectionReason || '—')}
+              </p>
+              <Link
+                href={noteEditUrl(event.id)}
+                data-afa-edit-note-link
+                style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', textDecoration: 'underline', whiteSpace: 'nowrap' }}
+              >
+                {d.editNote}
+              </Link>
+            </div>
+          )}
 
           <div style={{ marginBottom: 'var(--afa-space-5)' }}>
             {event.venueBooking?.status === 'CONFIRMED' ? (
