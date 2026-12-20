@@ -9,6 +9,9 @@
 // title, e.g. test("[BUG-2609-077] ...") (docs/test-coverage-map.md). A
 // ticket passed when every test carrying it passed; it failed when any did.
 //
+// Last, one FAILURE CLASSES line when anything failed or was flaky:
+// PRECONDITION / PRODUCT / INFRA / FLAKY (see the end of the file).
+//
 // Never changes the job's result: the Playwright step already decides that.
 import fs from "node:fs";
 
@@ -58,11 +61,15 @@ if (errors.length > 0 && passed + failed + flaky === 0) {
 // Ticket IDs in brackets anywhere in a test's full title (file, describe, test).
 const TICKET = /\[((?:BUG|FEAT|GEN)-\d{4}-\d{3})\]/g;
 
-/** Every test result in the report, with its full title. */
+/** Every test result in the report, with its full title, its file and its last error. */
 function* testsIn(suite, titles = []) {
   const path = [...titles, suite.title];
   for (const spec of suite.specs ?? []) {
-    for (const t of spec.tests ?? []) yield { title: [...path, spec.title].join(" "), status: t.status };
+    for (const t of spec.tests ?? []) {
+      const last = (t.results ?? []).at(-1);
+      const error = String(last?.error?.message ?? last?.errors?.[0]?.message ?? "");
+      yield { title: [...path, spec.title].join(" "), status: t.status, file: spec.file ?? path[0], error };
+    }
   }
   for (const child of suite.suites ?? []) yield* testsIn(child, path);
 }
@@ -87,4 +94,48 @@ if (ids.length > 0) {
   emit("notice", `TICKETS PASSED: ${passedIds.join(", ") || "none"}`);
   emit(failedIds.length > 0 ? "error" : "notice", `TICKETS FAILED: ${failedIds.join(", ") || "none"}`);
   if (notRunIds.length > 0) emit("notice", `TICKETS NOT RUN (skipped or left out): ${notRunIds.join(", ")}`);
+}
+
+// Failure classes (20 Dec 2026, e2e orchestrator): one more line, only when
+// something failed or was flaky. PRECONDITION = shared QA data was not as a
+// spec expected (the orchestrator's block message, or an expect labelled
+// with "QA ..." / "... in QA" / "... on QA"); INFRA = the site or browser,
+// not the product (navigation, test timeout, 5xx, connection); FLAKY =
+// passed on a retry; PRODUCT = any other failed assertion.
+const PRECONDITION = /QA shared-data check|QA pre-flight|^(?:Error: )?(?:QA |Precondition)|\b(?:in|on) QA\b/m;
+const INFRA = /net::ERR_|Test timeout of \d+ms exceeded|page\.goto: |navigation|ECONNRESET|ECONNREFUSED|socket hang up|\bHTTP 5\d\d\b|Target page, context or browser has been closed/i;
+
+function failureClass(status, error) {
+  if (status === "flaky") return "FLAKY";
+  const first = error.replace(/\u001b\[[0-9;]*m/g, "").split("\n").slice(0, 3).join("\n");
+  if (PRECONDITION.test(first)) return "PRECONDITION";
+  if (INFRA.test(first)) return "INFRA";
+  return "PRODUCT";
+}
+
+const CLASSES = ["PRECONDITION", "PRODUCT", "INFRA", "FLAKY"];
+const byClass = new Map(CLASSES.map((c) => [c, { count: 0, files: new Set() }]));
+for (const suite of suites) {
+  for (const { status, file, error } of testsIn(suite)) {
+    if (status !== "unexpected" && status !== "flaky") continue;
+    const c = byClass.get(failureClass(status, error));
+    c.count++;
+    c.files.add(String(file).split("/").pop());
+  }
+}
+if (errors.length > 0 && passed + failed + flaky === 0) {
+  // A global-setup failure: the orchestrator's block message is a precondition.
+  const msg = String(errors[0]?.message ?? "");
+  const c = byClass.get(PRECONDITION.test(msg) ? "PRECONDITION" : "INFRA");
+  c.count++;
+  c.files.add("global-setup");
+}
+if (CLASSES.some((k) => byClass.get(k).count > 0)) {
+  const part = (k) => {
+    const { count, files } = byClass.get(k);
+    const names = [...files].slice(0, 5).join(", ") + (files.size > 5 ? ` +${files.size - 5} more` : "");
+    return `${k} ${count}${count ? ` (${names})` : ""}`;
+  };
+  const real = ["PRECONDITION", "PRODUCT", "INFRA"].some((k) => byClass.get(k).count > 0);
+  emit(real ? "error" : "warning", `FAILURE CLASSES: ${CLASSES.map(part).join(", ")}`);
 }
