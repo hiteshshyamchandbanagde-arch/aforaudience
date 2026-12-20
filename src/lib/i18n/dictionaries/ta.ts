@@ -2004,6 +2004,15 @@ const ta: Dictionary = {
       reject: "நிராகரி",
       pastRequests: "முந்தைய கோரிக்கைகள்",
       messageOrganiser: "நிர்வாகிக்கு செய்தி அனுப்பு",
+      // BUG-2612-019
+      needsAction: "உங்கள் நடவடிக்கை தேவை",
+      calendarToggle: "{month} · {n} முன்பதிவுகள்",
+      calendarToggleOne: "{month} · {n} முன்பதிவு",
+      unitHr: "மணி",
+      unitDay: "நாள்",
+      unitDays: "நாட்கள்",
+      capacityWarning: "இந்த நிகழ்ச்சி {seats} இருக்கைகளை விற்கிறது — உங்கள் இடத்தில் {capacity} பேருக்கே இடம் உள்ளது.",
+      addUpiLink: "ஆன்லைன் கட்டணம் பெற UPI சேர்க்கவும்",
     },
     sales: {
       noAccess: "இந்தப் பக்கத்தை அணுக உங்களுக்கு அனுமதி இல்லை",
