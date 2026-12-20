@@ -84,3 +84,28 @@ export function currentPathForVerify(): string {
   if (typeof window === 'undefined') return '/'
   return window.location.pathname + window.location.search
 }
+
+/**
+ * BUG-2612-018 part B (Hitesh, 20 Dec: "partners - venue owner, organiser,
+ * artist - MUST have a phone"). May this user submit a NEW partner
+ * application? Used by all three /api/{venue-owners,organisers,artists}/apply
+ * routes and by the apply UI on /profile.
+ * - SMS OTP ON:  a phone saved AND verified.
+ * - SMS OTP OFF: a phone saved (verification is impossible).
+ * Existing partners are not affected (only new applications call this).
+ */
+export function partnerPhoneRequirement(
+  user: { phone?: string | null; isVerified: boolean },
+  settings: PhoneGateSettings
+): { ok: true } | { ok: false; reason: 'NO_PHONE' | 'NOT_VERIFIED' } {
+  const hasPhone = typeof user.phone === 'string' && user.phone.trim() !== ''
+  if (!hasPhone) return { ok: false, reason: 'NO_PHONE' }
+  if (phoneVerificationRequired(settings) && !user.isVerified) return { ok: false, reason: 'NOT_VERIFIED' }
+  return { ok: true }
+}
+
+/** The 403 body an apply route returns when partnerPhoneRequirement fails. */
+export const PHONE_REQUIRED_BODY = {
+  code: 'PHONE_REQUIRED',
+  error: 'Venue owners, organisers and artists need a mobile number so audiences and partners can reach you.',
+} as const

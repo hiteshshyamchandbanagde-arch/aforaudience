@@ -50,3 +50,23 @@ export const PHONE_IN_USE_BODY = {
   code: 'PHONE_IN_USE',
   error: 'This number is linked to another account. Sign in with it instead.',
 } as const
+
+export type SavePhoneNoOtpDecision = 'ok' | 'INVALID_PHONE' | 'PHONE_IN_USE' | 'SMS_ON'
+
+/**
+ * BUG-2612-018 part B - POST /api/users/me/phone { phone }: while SMS OTP
+ * is OFF (prod today) a number can be saved WITHOUT a code; it stays
+ * unverified (isVerified is never set here). While SMS OTP is ON this path
+ * does not exist (SMS_ON -> 404): the OTP path is the only way.
+ */
+export function savePhoneWithoutOtpDecision(input: {
+  sessionUserId: string
+  phone: string | null
+  existingOwnerId: string | null
+  smsOn: boolean
+}): SavePhoneNoOtpDecision {
+  if (input.smsOn) return 'SMS_ON'
+  if (!input.phone) return 'INVALID_PHONE'
+  if (input.existingOwnerId && input.existingOwnerId !== input.sessionUserId) return 'PHONE_IN_USE'
+  return 'ok'
+}
