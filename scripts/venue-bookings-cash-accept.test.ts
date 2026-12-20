@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { venueAcceptToastKey } from '../src/lib/direct-pay-honesty'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -18,7 +19,11 @@ const page = readFileSync(join(root, 'src/app/dashboard/venue/bookings/page.tsx'
 const panel = readFileSync(join(root, 'src/components/dashboard/DirectPayBookings.tsx'), 'utf8')
 
 test('cash-only accept shows cashAcceptedToast, not "Booking confirmed."', () => {
-  assert.match(page, /cashOnly \? v\.cashAcceptedToast : v\.confirmedToast/)
+  // BUG-2612-021 (20 Dec) - the inline ternary moved into venueAcceptToastKey;
+  // the page must still pass cashOnly through, and cash-only must still win
+  // over the awaiting-payment toast (and never say "Booking confirmed.").
+  assert.match(page, /venueAcceptToastKey\(newStatus, cashOnly, saved\)/)
+  assert.equal(venueAcceptToastKey('CONFIRMED', true, { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' }), 'cashAcceptedToast')
 })
 
 test('venue bookings page refetches when the direct-pay panel changes', () => {
