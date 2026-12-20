@@ -67,6 +67,48 @@ async function main() {
     const src = readFileSync(join(ROOT, 'src/lib/add-phone.ts'), 'utf8')
     assert.match(src, /This number is linked to another account\. Sign in with it instead\./)
   })
+  const { verifyNowAction, errorWithVerifyAction } = await import('../src/lib/phone-gate')
+  await test('verifyNowAction: only for PHONE_NOT_VERIFIED, back to the current path', () => {
+    assert.deepEqual(verifyNowAction({ code: 'PHONE_NOT_VERIFIED' }, 'Verify now', '/dashboard/venue/abc/edit?x=1'), {
+      actionLabel: 'Verify now',
+      href: '/verify-phone?next=%2Fdashboard%2Fvenue%2Fabc%2Fedit%3Fx%3D1',
+    })
+    assert.equal(verifyNowAction({ code: 'UPI_REQUIRED' }, 'Verify now', '/x'), undefined)
+    assert.equal(verifyNowAction({}, 'Verify now', '/x'), undefined)
+    assert.equal(verifyNowAction(null, 'Verify now', '/x'), undefined)
+    const err = errorWithVerifyAction('nope', { code: 'PHONE_NOT_VERIFIED' }, 'Verify now', '/a')
+    assert.equal(err.message, 'nope')
+    assert.equal(err.toastAction?.href, '/verify-phone?next=%2Fa')
+  })
+
+  // Decision 4: every client caller of a gated endpoint offers "Verify now".
+  const CLIENT_GATE_CALLERS = [
+    'src/app/dashboard/venue/create/page.tsx',
+    'src/app/dashboard/venue/[id]/edit/page.tsx',
+    'src/app/dashboard/venue/[id]/page.tsx',
+    'src/app/dashboard/organiser/events/create/page.tsx',
+    'src/app/dashboard/organiser/events/[id]/edit/page.tsx',
+    'src/app/dashboard/organiser/events/[id]/page.tsx',
+    'src/app/dashboard/artist/events/page.tsx',
+    'src/app/(public)/events/[id]/EventDetailClientPage.tsx',
+    'src/app/dashboard/venue-requests/page.tsx',
+    'src/app/dashboard/organiser/payouts/page.tsx',
+  ]
+  for (const f of CLIENT_GATE_CALLERS) {
+    await test(`${f} turns a gate refusal into "Verify now"`, () => {
+      const src = readFileSync(join(ROOT, f), 'utf8')
+      assert.match(src, /\b(errorWithVerifyAction|verifyNowAction)\(/)
+      assert.match(src, /tr\.addPhone\.verifyNowAction/)
+      if (/errorWithVerifyAction\(/.test(src)) assert.match(src, /err\.toastAction/, 'catch must pass err.toastAction to the toast')
+    })
+  }
+
+  await test('Toast supports an optional { actionLabel, href } action', () => {
+    const src = readFileSync(join(ROOT, 'src/components/Toast.tsx'), 'utf8')
+    assert.match(src, /showToast: \(message: string, kind\?: ToastKind, action\?: ToastAction\) => void/)
+    assert.match(src, /href=\{t\.action\.href\}/)
+  })
+
   finish()
 }
 

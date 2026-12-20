@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { currentPathForVerify, verifyNowAction } from "@/lib/phone-gate"
 import { useSession } from "next-auth/react"
 import SiteNav from "@/components/SiteNav"
 import Button from "@/components/ui/Button"
@@ -175,7 +176,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
   // /events/[id]/seats). Needs its own state + render site here or a
   // failed plus-one confirmation would go silently invisible.
   // BUG-2612-017: the error belongs to the row that was tapped only.
-  const [plusOneError, setPlusOneError] = useState<{ performanceId: string; message: string } | null>(null)
+  const [plusOneError, setPlusOneError] = useState<{ performanceId: string; message: string; verifyHref?: string } | null>(null)
   // Display name the server sent; without one, the name the lineup already
   // shows for that row.
   const supportingName = (a: { performanceId: string; name: string | null }) => {
@@ -245,7 +246,8 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
           return next
         })
       } else {
-        setPlusOneError({ performanceId, message: data.error || tr.eventDetailPage.plusOneRetryError })
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" link.
+        setPlusOneError({ performanceId, message: data.error || tr.eventDetailPage.plusOneRetryError, verifyHref: verifyNowAction(data, tr.addPhone.verifyNowAction, currentPathForVerify())?.href })
       }
     } finally {
       setPlusOneBusy(null)
@@ -585,7 +587,15 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
                             </Button>
                           )}
                           {plusOneError?.performanceId === p.id && (
-                            <div data-testid="plus-one-error" style={{ marginTop: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-error-bright)" }}>{plusOneError.message}</div>
+                            <div data-testid="plus-one-error" style={{ marginTop: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-error-bright)" }}>
+                              {plusOneError.message}
+                              {plusOneError.verifyHref && (
+                                <>
+                                  {" "}
+                                  <Link href={plusOneError.verifyHref} style={{ fontWeight: 700, color: "var(--afa-fill-solid)", textDecoration: "underline" }}>{tr.addPhone.verifyNowAction}</Link>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
                       )}

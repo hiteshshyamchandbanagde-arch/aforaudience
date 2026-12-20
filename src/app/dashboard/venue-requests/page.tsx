@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import SiteNav from '@/components/SiteNav'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
@@ -119,7 +120,8 @@ export default function VenueRequestsPage() {
           setCashOnlyFor(reqId)
           throw new Error(tr.venueDirectPay.upiRequired)
         }
-        throw new Error(data.error || v.actionFailed)
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(data.error || v.actionFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
       setCashOnlyFor(null)
       await load()
@@ -129,7 +131,7 @@ export default function VenueRequestsPage() {
         'success'
       )
     } catch (err: any) {
-      showToast(err.message || v.actionFailed, 'error')
+      showToast(err.message || v.actionFailed, 'error', err.toastAction)
     } finally {
       setActingOn(null)
     }

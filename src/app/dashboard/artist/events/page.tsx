@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import SiteNav from '@/components/SiteNav'
 import PosterShareCard from '@/components/PosterShareCard'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import Badge from '@/components/ui/Badge'
@@ -218,11 +219,12 @@ export default function BrowseEventsToApplyPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data.error || a.applyFailed)
+        // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+        throw errorWithVerifyAction(data.error || a.applyFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
       setApplicationStatus((prev) => ({ ...prev, [eventId]: data.status }))
     } catch (err: any) {
-      showToast(err.message || a.applyFailed, 'error')
+      showToast(err.message || a.applyFailed, 'error', err.toastAction)
     } finally {
       setApplying(null)
     }

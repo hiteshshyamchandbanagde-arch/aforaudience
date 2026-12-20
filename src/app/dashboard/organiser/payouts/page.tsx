@@ -7,6 +7,7 @@ import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import { useToast } from '@/components/Toast'
+import { currentPathForVerify, errorWithVerifyAction } from '@/lib/phone-gate'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
@@ -78,12 +79,13 @@ export default function OrganiserPayoutsPage() {
         body: JSON.stringify({ accountId: accountIdInput.trim() }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || o.linkFailed)
+      // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
+      if (!res.ok) throw errorWithVerifyAction(data.error || o.linkFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       setPayout(data)
       setAccountIdInput('')
       showToast(o.linked, 'success')
     } catch (err: any) {
-      showToast(err.message || o.linkFailed, 'error')
+      showToast(err.message || o.linkFailed, 'error', err.toastAction)
     } finally {
       setSaving(false)
     }
