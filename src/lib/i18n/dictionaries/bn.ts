@@ -811,7 +811,9 @@ const bn: Dictionary = {
     fullNameLabel: "পুরো নাম",
     fullNamePlaceholder: "আপনার পুরো নাম",
     usernameLabel: "ইউজারনেম",
-    usernamePlaceholder: "একটি ইউজারনেম বেছে নিন - সর্বজনীনভাবে দেখানো হয় না, আপনার নাম থেকে আলাদা",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "যেমন hitesh_21",
+    usernameHint: "সর্বজনীনভাবে দেখানো হয় না, আপনার নাম থেকে আলাদা",
     suggestedFromInitials: "আপনার আদ্যক্ষর থেকে প্রস্তাবিত:",
     tryMoreSuggestionsTitle: "আরও পরামর্শ চেষ্টা করুন",
     tryMoreButton: "আরও চেষ্টা করুন",
@@ -1299,6 +1301,9 @@ const bn: Dictionary = {
       eventsLoadFailed: "ইভেন্ট লোড করা যায়নি",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "বিশেষ নোট প্রত্যাখ্যাত · কারণ: {reason}",
+      editNote: "নোট সম্পাদনা করুন",
       noAccess: "এই ইভেন্টে আপনার অ্যাক্সেস নেই",
       nextDay: "পরের দিন",
       notFound: "ইভেন্ট পাওয়া যায়নি",
