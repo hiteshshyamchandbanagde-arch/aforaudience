@@ -2003,6 +2003,15 @@ const hi: Dictionary = {
       reject: "अस्वीकार करें",
       pastRequests: "पिछले अनुरोध",
       messageOrganiser: "आयोजक को मैसेज करें",
+      // BUG-2612-019
+      needsAction: "आपकी कार्रवाई ज़रूरी",
+      calendarToggle: "{month} · {n} बुकिंग",
+      calendarToggleOne: "{month} · {n} बुकिंग",
+      unitHr: "घंटे",
+      unitDay: "दिन",
+      unitDays: "दिन",
+      capacityWarning: "यह इवेंट {seats} सीटें बेच रहा है — आपके स्थल में {capacity} लोगों की जगह है।",
+      addUpiLink: "ऑनलाइन भुगतान लेने के लिए UPI जोड़ें",
     },
     sales: {
       noAccess: "आपको इस पेज की पहुँच नहीं है",
