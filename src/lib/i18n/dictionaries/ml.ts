@@ -2004,6 +2004,15 @@ const ml: Dictionary = {
       reject: "നിരസിക്കുക",
       pastRequests: "മുൻ അഭ്യർത്ഥനകൾ",
       messageOrganiser: "സംഘാടകന് സന്ദേശം അയയ്ക്കുക",
+      // BUG-2612-019
+      needsAction: "നിങ്ങളുടെ നടപടി ആവശ്യമാണ്",
+      calendarToggle: "{month} · {n} ബുക്കിംഗുകൾ",
+      calendarToggleOne: "{month} · {n} ബുക്കിംഗ്",
+      unitHr: "മണിക്കൂർ",
+      unitDay: "ദിവസം",
+      unitDays: "ദിവസം",
+      capacityWarning: "ഈ ഇവന്റ് {seats} സീറ്റുകൾ വിൽക്കുന്നു — നിങ്ങളുടെ വേദിയിൽ {capacity} പേർക്കേ ഇടമുള്ളൂ.",
+      addUpiLink: "ഓൺലൈൻ പേയ്‌മെന്റ് സ്വീകരിക്കാൻ UPI ചേർക്കുക",
     },
     sales: {
       noAccess: "ഈ പേജിലേക്ക് നിങ്ങൾക്ക് ആക്സസ് ഇല്ല",
