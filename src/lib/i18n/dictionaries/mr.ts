@@ -2002,6 +2002,15 @@ const mr: Dictionary = {
       reject: "नाकारा",
       pastRequests: "मागील विनंत्या",
       messageOrganiser: "आयोजकांना मेसेज करा",
+      // BUG-2612-019
+      needsAction: "तुमची कृती आवश्यक",
+      calendarToggle: "{month} · {n} बुकिंग",
+      calendarToggleOne: "{month} · {n} बुकिंग",
+      unitHr: "तास",
+      unitDay: "दिवस",
+      unitDays: "दिवस",
+      capacityWarning: "हा इव्हेंट {seats} जागा विकत आहे — तुमच्या स्थळात {capacity} लोकांची जागा आहे.",
+      addUpiLink: "ऑनलाइन पेमेंट घेण्यासाठी UPI जोडा",
     },
     sales: {
       noAccess: "तुम्हाला या पेजचा प्रवेश नाही",
