@@ -2013,6 +2013,15 @@ const de: Dictionary = {
       reject: "Ablehnen",
       pastRequests: "Frühere Anfragen",
       messageOrganiser: "Nachricht an Veranstalter",
+      // BUG-2612-019
+      needsAction: "Wartet auf dich",
+      calendarToggle: "{month} · {n} Buchungen",
+      calendarToggleOne: "{month} · {n} Buchung",
+      unitHr: "Std.",
+      unitDay: "Tag",
+      unitDays: "Tage",
+      capacityWarning: "Diese Veranstaltung verkauft {seats} Plätze — dein Ort fasst {capacity}.",
+      addUpiLink: "UPI hinzufügen, um Online-Zahlungen anzunehmen",
     },
     sales: {
       noAccess: "Du hast keinen Zugriff auf diese Seite",
