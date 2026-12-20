@@ -20,6 +20,9 @@ import { useLocale } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
+import { EventLimitFieldError } from '@/components/dashboard/EventLimitFieldError'
+import { eventSavedPath } from '@/lib/event-save-redirect'
 import PaymentModePicker, { usePaidBookingsEnabled } from '@/components/dashboard/PaymentModePicker'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
 import { WAVE_BLOCKED_CONTROL_STYLE, paymentTypeBlocked, venueAmountBlocked, waveErrorMessage } from '@/lib/launch-waves-ui'
@@ -176,6 +179,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
+  // BUG-2612-020 - a seats/price limit error, shown inline at its field.
+  const [limitError, setLimitError] = useState<{ field: EventLimitField; message: string } | null>(null)
 
   const [formData, setFormData] = useState({
     title: '', description: '', type: 'OPEN_MIC', date: '', startTime: '', endTime: '',
@@ -258,6 +263,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const venueAmountBlockedByWave = !!venueId && venueId !== originalVenueId && venueAmountBlocked(bookingAmount, directOpen)
 
   const selectedVenue = venues.find((v) => v.id === venueId)
+  // Editing the flagged field (or the venue) clears its inline error.
+  useEffect(() => {
+    setLimitError(null)
+  }, [formData.totalSeats, ticketPrice, tierPrices, venueId, isFree])
   // Level-aware (28 Jul): grouped by (level, zoneName) so a same-named
   // zone on two different levels prices independently instead of merging.
   const numberedZoneSections: SeatSection[] =
@@ -501,6 +510,20 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         // Paid save in place.
         ? venueSections.map((s) => ({ sectionName: s.name, level: s.level || '', price: 0, totalSeats: Number(s.seats) }))
         : []
+    // BUG-2612-020 - same limits the server enforces (lib/event-limits).
+    const limit = checkEventLimits({
+      totalSeats: totalSeatsValue,
+      venueCapacity: selectedVenue ? venueSeatCapacity({ ...selectedVenue, numberedSeatCount: selectedVenue.seats?.length ?? null }) : null,
+      isFree,
+      ticketPrice: usingTierPricing ? null : ticketPrice,
+      tierPrices: ticketTiers.map((t) => t.price),
+    })
+    if (limit) {
+      const message = eventLimitMessage(limit, f, formatINR)
+      setLimitError({ field: limit.field, message })
+      showToast(message, 'error')
+      return
+    }
     setSaving(true)
 
     try {
@@ -534,6 +557,12 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
+        const serverLimit = limitErrorFromResponse(data)
+        if (serverLimit) {
+          const message = eventLimitMessage(serverLimit, f, formatINR)
+          setLimitError({ field: serverLimit.field, message })
+          throw new Error(message)
+        }
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
         throw errorWithVerifyAction(waveErrorMessage(data, tr.launchWaves, ed.updateFailed), data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
@@ -562,7 +591,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       }
 
       showToast(ed.eventSaved, 'success')
-      router.push(`/dashboard/organiser/events/${id}`)
+      // BUG-2612-022 - stay on this event's organiser page, never "/".
+      router.push(eventSavedPath(id))
     } catch (err: any) {
       showToast(err.message || ed.saveEventFailed, 'error', err.toastAction)
     } finally {
@@ -1152,11 +1182,13 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-14px)' }}>
                     {f.totalCapacity.replace('{seats}', seatsText(locale, f, venueSections.reduce((sum, s) => sum + (Number(s.seats) || 0), 0))).replace('{sections}', sectionsText(locale, f, venueSections.length))}
                   </p>
+                  <EventLimitFieldError testId="event-limit-error-tiers" message={limitError ? limitError.message : null} />
                 </div>
               ) : (
                 <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                   <label style={labelStyle}>{f.totalSeatsLabel}</label>
-                  <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" style={inputStyle} required />
+                  <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" style={inputStyle} required aria-invalid={limitError?.field === 'totalSeats'} />
+                  <EventLimitFieldError testId="event-limit-error-seats" message={limitError?.field === 'totalSeats' ? limitError.message : null} />
                 </div>
               )}
 
@@ -1187,7 +1219,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
               {!isFree && !usingTierPricing && (
                 <div>
                   <label style={labelStyle}>{f.ticketPriceLabel}</label>
-                  <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" style={inputStyle} />
+                  <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" style={inputStyle} aria-invalid={limitError?.field === 'ticketPrice'} />
+                  <EventLimitFieldError testId="event-limit-error-price" message={limitError?.field === 'ticketPrice' ? limitError.message : null} />
                 </div>
               )}
             </section>

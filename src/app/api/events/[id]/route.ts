@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { checkEventLimits } from '@/lib/event-limits'
+import { loadVenueSeatCapacity } from '@/lib/event-limits.server'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
 import { parseAmount } from '@/lib/money-validation'
 import { requirePhoneVerification } from '@/lib/verification'
@@ -213,19 +215,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // ticketPrice field that doesn't apply to tiered venues. Same bounds
     // as POST /api/events.
     const MAX_EVENT_SEATS_EDIT = 100_000
-    const MAX_TICKET_PRICE_EDIT = 10_000_000
     if (Array.isArray(ticketTiers)) {
       for (const t of ticketTiers) {
         if (!t?.sectionName) continue
         const tierSeats = Number(t.totalSeats)
-        const tierPrice = Number(t.price)
         if (Number.isFinite(tierSeats) && (!Number.isInteger(tierSeats) || tierSeats > MAX_EVENT_SEATS_EDIT)) {
           return NextResponse.json({ error: `Each section's seat count must be a whole number up to ${MAX_EVENT_SEATS_EDIT.toLocaleString('en-IN')}.` }, { status: 400 })
         }
-        if (Number.isFinite(tierPrice) && tierPrice > MAX_TICKET_PRICE_EDIT) {
-          return NextResponse.json({ error: `Price per seat must be at most ₹${MAX_TICKET_PRICE_EDIT.toLocaleString('en-IN')}.` }, { status: 400 })
-        }
       }
+    }
+    // BUG-2612-020 - same limits as POST /api/events: seats within the
+    // venue's capacity (1..10,000 with no venue), ₹0..₹50,000 per ticket.
+    // Only the fields this edit sends are checked, so saving an unrelated
+    // field never trips on an event saved before the limits existed.
+    const limitError = checkEventLimits({
+      totalSeats,
+      venueCapacity: totalSeats !== undefined && totalSeats !== null && totalSeats !== '' ? await loadVenueSeatCapacity(event.venueId) : null,
+      isFree: isFree !== undefined ? Boolean(isFree) : event.isFree,
+      ticketPrice,
+      tierPrices: Array.isArray(ticketTiers) ? ticketTiers.filter((t: any) => t?.sectionName).map((t: any) => t.price) : [],
+    })
+    if (limitError) {
+      return NextResponse.json({ error: limitError.message, code: limitError.code, field: limitError.field, limit: limitError.limit }, { status: 400 })
     }
     const validTiers = Array.isArray(ticketTiers)
       ? ticketTiers.filter((t: any) => t?.sectionName && Number(t.price) >= 0 && Number(t.totalSeats) > 0)
