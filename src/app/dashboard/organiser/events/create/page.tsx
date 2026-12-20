@@ -19,6 +19,8 @@ import { presetLabels, longEventText, seatsText, sectionsText, weekdayName } fro
 import { useLocale } from '@/lib/i18n/translate'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
+import { EventLimitFieldError } from '@/components/dashboard/EventLimitFieldError'
 import PaymentModePicker, { usePaidBookingsEnabled } from '@/components/dashboard/PaymentModePicker'
 import type { EventPaymentMode } from '@/lib/pay-at-entry'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
@@ -135,6 +137,8 @@ export default function CreateEventPage() {
   const [venues, setVenues] = useState<VenueOption[]>([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // BUG-2612-020 - a seats/price limit error, shown inline at its field.
+  const [limitError, setLimitError] = useState<{ field: EventLimitField; message: string } | null>(null)
   // Surfaces an error both inline (existing banner, kept for context/
   // accessibility) and as a toast (visible without scrolling back up -
   // this form is long and the submit button sits well below the fold).
@@ -395,6 +399,7 @@ export default function CreateEventPage() {
       return
     }
     if (error) setError('')
+    if (limitError) setLimitError(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     formData, paymentMode, ticketPrice, surpriseAct, venueId, bookingAmount,
@@ -462,6 +467,22 @@ export default function CreateEventPage() {
           totalSeats: Number(s.seats),
         }))
       : undefined
+
+    // BUG-2612-020 - same limits the server enforces (lib/event-limits).
+    const limit = checkEventLimits({
+      totalSeats: totalSeatsValue,
+      venueCapacity: selectedVenue ? venueSeatCapacity({ ...selectedVenue, numberedSeatCount: selectedVenue.seats?.length ?? null }) : null,
+      isFree,
+      ticketPrice: usingTierPricing ? null : ticketPrice,
+      tierPrices: ticketTiers?.map((t) => t.price) ?? [],
+    })
+    if (limit) {
+      const message = eventLimitMessage(limit, f, formatINR)
+      setLimitError({ field: limit.field, message })
+      fail(message)
+      setSaving(false)
+      return
+    }
 
     const seatsCap = Number(maxSeatsPerBooking)
     if (!seatsCap || seatsCap < 1 || seatsCap > 10) {
@@ -557,6 +578,12 @@ export default function CreateEventPage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
+        const serverLimit = limitErrorFromResponse(data)
+        if (serverLimit) {
+          const message = eventLimitMessage(serverLimit, f, formatINR)
+          setLimitError({ field: serverLimit.field, message })
+          throw new Error(message)
+        }
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
         throw errorWithVerifyAction(waveErrorMessage(data, tr.launchWaves, c.createFailed), data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
@@ -897,17 +924,20 @@ export default function CreateEventPage() {
                   <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-14px)' }}>
                     {f.totalCapacity.replace('{seats}', seatsText(locale, f, venueSections.reduce((sum, s) => sum + (Number(s.seats) || 0), 0))).replace('{sections}', sectionsText(locale, f, venueSections.length))}
                   </p>
+                  <EventLimitFieldError testId="event-limit-error-tiers" message={limitError ? limitError.message : null} />
                 </div>
               ) : (
                 <>
                   <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                     <label style={labelStyle}>{f.totalSeatsLabel}</label>
-                    <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" placeholder={f.totalSeatsPlaceholder} style={inputStyle} required />
+                    <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" placeholder={f.totalSeatsPlaceholder} style={inputStyle} required aria-invalid={limitError?.field === 'totalSeats'} />
+                    <EventLimitFieldError testId="event-limit-error-seats" message={limitError?.field === 'totalSeats' ? limitError.message : null} />
                   </div>
                   {!isFree && (
                     <div>
                       <label style={labelStyle}>{f.ticketPriceLabel}</label>
-                      <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" placeholder={f.ticketPricePlaceholder} style={inputStyle} />
+                      <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" placeholder={f.ticketPricePlaceholder} style={inputStyle} aria-invalid={limitError?.field === 'ticketPrice'} />
+                      <EventLimitFieldError testId="event-limit-error-price" message={limitError?.field === 'ticketPrice' ? limitError.message : null} />
                     </div>
                   )}
                 </>
