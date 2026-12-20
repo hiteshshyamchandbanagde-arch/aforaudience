@@ -811,7 +811,9 @@ const gu: Dictionary = {
     fullNameLabel: "પૂરું નામ",
     fullNamePlaceholder: "તમારું પૂરું નામ",
     usernameLabel: "યુઝરનેમ",
-    usernamePlaceholder: "યુઝરનેમ પસંદ કરો - જાહેરમાં બતાવવામાં આવતું નથી, તમારા નામથી અલગ",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "દા.ત. hitesh_21",
+    usernameHint: "જાહેરમાં બતાવવામાં આવતું નથી, તમારા નામથી અલગ",
     suggestedFromInitials: "તમારા આદ્યાક્ષરો પરથી સૂચવેલ:",
     tryMoreSuggestionsTitle: "વધુ સૂચનો અજમાવો",
     tryMoreButton: "વધુ અજમાવો",
@@ -1299,6 +1301,9 @@ const gu: Dictionary = {
       eventsLoadFailed: "ઇવેન્ટ્સ લોડ થઈ શકી નહીં",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "વિશેષ નોંધ નકારી · કારણ: {reason}",
+      editNote: "નોંધ સંપાદિત કરો",
       noAccess: "તમને આ ઇવેન્ટની ઍક્સેસ નથી",
       nextDay: "બીજા દિવસે",
       notFound: "ઇવેન્ટ મળી નહીં",

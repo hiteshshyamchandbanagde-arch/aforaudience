@@ -811,7 +811,9 @@ const te: Dictionary = {
     fullNameLabel: "పూర్తి పేరు",
     fullNamePlaceholder: "మీ పూర్తి పేరు",
     usernameLabel: "యూజర్‌నేమ్",
-    usernamePlaceholder: "యూజర్‌నేమ్‌ను ఎంచుకోండి - బహిరంగంగా చూపబడదు, మీ పేరు నుండి వేరుగా ఉంటుంది",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "ఉదా. hitesh_21",
+    usernameHint: "బహిరంగంగా చూపబడదు, మీ పేరు నుండి వేరుగా ఉంటుంది",
     suggestedFromInitials: "మీ ఇనిషియల్స్ నుండి సూచించబడింది:",
     tryMoreSuggestionsTitle: "మరిన్ని సూచనలను ప్రయత్నించండి",
     tryMoreButton: "మరిన్ని ప్రయత్నించండి",
@@ -1299,6 +1301,9 @@ const te: Dictionary = {
       eventsLoadFailed: "ఈవెంట్‌లను లోడ్ చేయడం విఫలమైంది",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "ప్రత్యేక గమనిక తిరస్కరించబడింది · కారణం: {reason}",
+      editNote: "గమనికను సవరించండి",
       noAccess: "ఈ ఈవెంట్‌కు మీకు యాక్సెస్ లేదు",
       nextDay: "మరుసటి రోజు",
       notFound: "ఈవెంట్ కనుగొనబడలేదు",

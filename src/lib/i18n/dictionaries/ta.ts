@@ -811,7 +811,9 @@ const ta: Dictionary = {
     fullNameLabel: "முழுப் பெயர்",
     fullNamePlaceholder: "உங்கள் முழுப் பெயர்",
     usernameLabel: "பயனர்பெயர்",
-    usernamePlaceholder: "பயனர்பெயரைத் தேர்ந்தெடுக்கவும் - பொதுவில் காட்டப்படாது, உங்கள் பெயரிலிருந்து தனி",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "எ.கா. hitesh_21",
+    usernameHint: "பொதுவில் காட்டப்படாது, உங்கள் பெயரிலிருந்து தனி",
     suggestedFromInitials: "உங்கள் முதலெழுத்துகளிலிருந்து பரிந்துரைக்கப்பட்டது:",
     tryMoreSuggestionsTitle: "மேலும் பரிந்துரைகளை முயற்சிக்கவும்",
     tryMoreButton: "மேலும் முயற்சிக்கவும்",
@@ -1299,6 +1301,9 @@ const ta: Dictionary = {
       eventsLoadFailed: "நிகழ்வுகளை ஏற்ற முடியவில்லை",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "சிறப்புக் குறிப்பு நிராகரிக்கப்பட்டது · காரணம்: {reason}",
+      editNote: "குறிப்பைத் திருத்து",
       noAccess: "இந்த நிகழ்வை அணுக உங்களுக்கு அனுமதி இல்லை",
       nextDay: "மறுநாள்",
       notFound: "நிகழ்வு கிடைக்கவில்லை",

@@ -811,7 +811,9 @@ const ml: Dictionary = {
     fullNameLabel: "മുഴുവൻ പേര്",
     fullNamePlaceholder: "നിങ്ങളുടെ മുഴുവൻ പേര്",
     usernameLabel: "യൂസർനെയിം",
-    usernamePlaceholder: "ഒരു യൂസർനെയിം തിരഞ്ഞെടുക്കുക - പരസ്യമായി കാണിക്കില്ല, നിങ്ങളുടെ പേരിൽ നിന്ന് വേറിട്ടത്",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "ഉദാ. hitesh_21",
+    usernameHint: "പരസ്യമായി കാണിക്കില്ല, നിങ്ങളുടെ പേരിൽ നിന്ന് വേറിട്ടത്",
     suggestedFromInitials: "നിങ്ങളുടെ ഇനീഷ്യലുകളിൽ നിന്ന് നിർദ്ദേശിച്ചത്:",
     tryMoreSuggestionsTitle: "കൂടുതൽ നിർദ്ദേശങ്ങൾ ശ്രമിക്കുക",
     tryMoreButton: "കൂടുതൽ ശ്രമിക്കുക",
@@ -1299,6 +1301,9 @@ const ml: Dictionary = {
       eventsLoadFailed: "ഇവന്റുകൾ ലോഡ് ചെയ്യാനായില്ല",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "പ്രത്യേക കുറിപ്പ് നിരസിച്ചു · കാരണം: {reason}",
+      editNote: "കുറിപ്പ് എഡിറ്റ് ചെയ്യുക",
       noAccess: "ഈ ഇവന്റിലേക്ക് നിങ്ങൾക്ക് പ്രവേശനമില്ല",
       nextDay: "അടുത്ത ദിവസം",
       notFound: "ഇവന്റ് കണ്ടെത്തിയില്ല",

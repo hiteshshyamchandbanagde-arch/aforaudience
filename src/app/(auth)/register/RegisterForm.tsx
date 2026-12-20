@@ -552,6 +552,10 @@ export default function RegisterForm() {
                 onChange={handleChange}
                 style={inputStyle(!!fieldErrors.username || usernameStatus === "taken" || usernameStatus === "invalid")}
               />
+              {/* BUG-2612-027 - the "not public" note was the placeholder and was cut off at 390. */}
+              <p data-afa-username-hint style={{ margin: "var(--afa-space-1) 0 0", fontSize: "var(--afa-text-small)", color: "var(--afa-text-primary)", opacity: 0.6 }}>
+                {tr.registerPage.usernameHint}
+              </p>
               {usernameStatus === "idle" && initialsSuggestions.length > 0 && (
                 <div style={{ marginTop: "var(--afa-space-2)" }}>
                   <p style={{ margin: 0, fontSize: "var(--afa-text-small)", color: "var(--afa-text-primary)", opacity: 0.6 }}>

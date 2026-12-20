@@ -3,6 +3,7 @@ import { resolveDesignColors } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
 import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
 import { ticketAmountLabel } from "@/lib/ticket-amount-label"
+import { renderNoteRejectedEmailHtml, type NoteRejectedMessage } from "@/lib/event-note-review"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
@@ -93,6 +94,24 @@ export async function sendCorporateInquiryEmail(
       </ul>
       <p>This is a direct lead, not a platform booking - reach out to them directly to discuss and confirm. You can also view all your inquiries from your AforAudience dashboard.</p>
     `,
+  })
+}
+
+// BUG-2612-023 - organiser's special note was rejected by admin. Same
+// suppression + no-key fallback as every other sender here.
+export async function sendNoteRejectedEmail(to: string, msg: NoteRejectedMessage, absoluteUrl: string) {
+  if (suppressTestRecipient("note-rejected", to)) return
+  if (!resend) {
+    console.warn("[email] RESEND_API_KEY not set, skipping note-rejected send")
+    return
+  }
+
+  await resend.emails.send({
+    from: FROM,
+    to,
+    replyTo: "info@aforaudience.com",
+    subject: msg.title,
+    html: renderNoteRejectedEmailHtml(msg, absoluteUrl),
   })
 }
 

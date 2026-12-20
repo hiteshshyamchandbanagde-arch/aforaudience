@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
+import { sendNoteRejectedEmail } from '@/lib/email'
+import { buildNoteRejectedMessage } from '@/lib/event-note-review'
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
@@ -62,6 +65,31 @@ export async function PATCH(req: Request) {
       specialNotesReviewedAt: new Date(),
     },
   })
+
+  // BUG-2612-023 - the organiser is told when their note is rejected
+  // (push + email; the event page also shows a banner). Before this the
+  // reason only showed inside Edit Event, so nobody knew to look.
+  if (action === 'reject') {
+    const organiserUser = await prisma.organiser.findUnique({
+      where: { id: updated.organiserId },
+      select: { user: { select: { id: true, email: true } } },
+    })
+    const user = organiserUser?.user
+    if (user) {
+      const msg = buildNoteRejectedMessage({
+        eventId: updated.id,
+        eventTitle: updated.title,
+        reason: updated.specialNotesRejectionReason || reason,
+      })
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+      notifyAfterResponse(async () => {
+        await Promise.all([
+          sendPushToUser(user.id, msg),
+          user.email ? sendNoteRejectedEmail(user.email, msg, `${appUrl}${msg.url}`) : Promise.resolve(),
+        ])
+      }, 'note-rejected')
+    }
+  }
 
   return NextResponse.json(updated)
 }

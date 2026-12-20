@@ -1,0 +1,60 @@
+// BUG-2612-023 (20 Dec 2026) - what an organiser is told when admin
+// reviews their event "special note", and the toast the admin sees.
+// Pure module (no imports) so scripts/event-note-review.test.ts runs
+// without DATABASE_URL.
+
+/** Anchor on the Edit Event page's special-note field. */
+export const SPECIAL_NOTES_ANCHOR = 'special-notes'
+
+/** Edit Event page, scrolled to the special-note field. */
+export function noteEditUrl(eventId: string): string {
+  return `/dashboard/organiser/events/${eventId}/edit#${SPECIAL_NOTES_ANCHOR}`
+}
+
+export interface NoteRejectedMessage {
+  title: string
+  body: string
+  url: string
+}
+
+/** "Your note for {event} needs changes: {reason}" - push + email text. */
+export function buildNoteRejectedMessage(input: { eventId: string; eventTitle: string; reason: string }): NoteRejectedMessage {
+  const title = input.eventTitle.trim() || 'your event'
+  const reason = input.reason.trim()
+  return {
+    title: 'Special note needs changes',
+    body: `Your note for ${title} needs changes: ${reason}`,
+    url: noteEditUrl(input.eventId),
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/** Email HTML for the rejected note; organiser-supplied text is escaped. */
+export function renderNoteRejectedEmailHtml(msg: NoteRejectedMessage, absoluteUrl: string): string {
+  return `
+      <p>${escapeHtml(msg.body)}</p>
+      <p><a href="${escapeHtml(absoluteUrl)}">Edit the note</a></p>
+      <p>Your note stays hidden from the event page until an admin approves the new version.</p>
+    `
+}
+
+/** An event is live (publicly visible) once admin approved it. */
+export function isEventLive(status: string | null | undefined): boolean {
+  return status === 'APPROVED'
+}
+
+/** Toast after admin approves/rejects a special note. */
+export function noteReviewToast(action: 'approve' | 'reject', eventStatus: string | null | undefined): string {
+  if (action === 'reject') return 'Rejected. The organiser has been notified.'
+  return isEventLive(eventStatus)
+    ? 'Approved — now visible on the event page.'
+    : 'Approved — it will show on the event page once the event is live.'
+}

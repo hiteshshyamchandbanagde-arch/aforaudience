@@ -810,7 +810,9 @@ const hi: Dictionary = {
     fullNameLabel: "पूरा नाम",
     fullNamePlaceholder: "आपका पूरा नाम",
     usernameLabel: "यूज़रनेम",
-    usernamePlaceholder: "यूज़रनेम चुनें - सार्वजनिक रूप से नहीं दिखता, आपके नाम से अलग",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "जैसे hitesh_21",
+    usernameHint: "सार्वजनिक रूप से नहीं दिखता, आपके नाम से अलग",
     suggestedFromInitials: "आपके इनिशियल्स से सुझाव:",
     tryMoreSuggestionsTitle: "और सुझाव देखें",
     tryMoreButton: "और देखें",
@@ -1298,6 +1300,9 @@ const hi: Dictionary = {
       eventsLoadFailed: "इवेंट लोड नहीं हो पाए",
     },
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "विशेष नोट अस्वीकार · कारण: {reason}",
+      editNote: "नोट संपादित करें",
       noAccess: "आपके पास इस इवेंट की पहुँच नहीं है",
       nextDay: "अगले दिन",
       notFound: "इवेंट नहीं मिला",

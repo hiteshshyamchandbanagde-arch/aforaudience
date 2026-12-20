@@ -865,7 +865,9 @@ const en = {
     fullNameLabel: "Full Name",
     fullNamePlaceholder: "Your full name",
     usernameLabel: "Username",
-    usernamePlaceholder: "Choose a username - not shown publicly, separate from your name",
+    // BUG-2612-027 - short enough to fit at 390; the explanation moved to usernameHint.
+    usernamePlaceholder: "e.g. hitesh_21",
+    usernameHint: "Not shown publicly, separate from your name",
     suggestedFromInitials: "Suggested from your initials:",
     tryMoreSuggestionsTitle: "Try more suggestions",
     tryMoreButton: "Try more",
@@ -1393,6 +1395,9 @@ const en = {
     // Event detail (/dashboard/organiser/events/[id]). The status badge
     // reuses yourEvents.status*; application pills use dashboardChrome.
     eventDetail: {
+      // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
+      noteRejectedBanner: "Special note rejected · Reason: {reason}",
+      editNote: "Edit note",
       noAccess: "You do not have access to this event",
       // After an overnight event's time range: "23:00 – 02:00 (next day)".
       nextDay: "next day",
