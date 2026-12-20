@@ -102,6 +102,17 @@ async function main() {
     })
   }
 
+  await test('maskIndianMobile: +91 98xxx xx690, passthrough, empty -> null', () => {
+    const mask = addPhone.maskIndianMobile as ((p: string | null | undefined) => string | null) | undefined
+    assert.equal(typeof mask, 'function', 'maskIndianMobile missing')
+    if (!mask) return
+    assert.equal(mask('+919876543690'), '+91 98xxx xx690')
+    assert.equal(mask('9876543690'), '+91 98xxx xx690')
+    assert.equal(mask('+14155550100'), '+14155550100')
+    assert.equal(mask(null), null)
+    assert.equal(mask(''), null)
+  })
+
   const ROUTE = 'src/app/api/users/me/phone/route.ts'
   await test(`${ROUTE}: session, decision, never sets isVerified, generic PHONE_IN_USE`, () => {
     assert.ok(existsSync(join(ROOT, ROUTE)), `${ROUTE} missing`)

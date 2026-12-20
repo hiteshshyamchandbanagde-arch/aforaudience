@@ -70,3 +70,16 @@ export function savePhoneWithoutOtpDecision(input: {
   if (input.existingOwnerId && input.existingOwnerId !== input.sessionUserId) return 'PHONE_IN_USE'
   return 'ok'
 }
+
+/**
+ * BUG-2612-018 B - Profile Mobile row: "+919876543690" -> "+91 98xxx xx690"
+ * (first 2 and last 3 digits shown). Anything that isn't a +91 10-digit
+ * number is returned as-is (older rows), null/empty -> null.
+ */
+export function maskIndianMobile(phone: string | null | undefined): string | null {
+  if (!phone || !phone.trim()) return null
+  const n = normaliseIndianMobile(phone)
+  if (!n) return phone
+  const d = n.slice(3)
+  return `+91 ${d.slice(0, 2)}xxx xx${d.slice(7)}`
+}

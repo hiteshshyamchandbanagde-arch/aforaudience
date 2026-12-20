@@ -17,6 +17,10 @@ import { FILL_SOLID_TINT } from '@/lib/statusStyle'
 // file) and the welcome sequence's phone step. Never rendered while SMS
 // OTP is off - its callers already skip/redirect then, and the endpoints
 // 404 anyway.
+//
+// BUG-2612-018 B - mode="save" is the SMS-OTP-OFF variant (Profile Mobile
+// row, partner apply step): number -> Save, via POST /api/users/me/phone,
+// saved UNVERIFIED. Callers pick the mode from /api/auth/sms-otp.
 
 const labelStyle = { fontSize: 'var(--afa-text-ui)', fontWeight: 500, color: 'var(--afa-text-primary)', opacity: 0.7, display: 'block', marginBottom: 'var(--afa-space-6px)' }
 
@@ -36,10 +40,16 @@ const codeInputStyle = {
 export default function AddPhoneCard({
   onVerified,
   onSkip,
+  skipLabel,
+  mode = 'otp',
 }: {
   onVerified: (phone: string) => void
   /** When given, a "Not now" link is shown (welcome sequence). */
   onSkip?: () => void
+  /** Label for the onSkip link (default "Not now"). */
+  skipLabel?: string
+  /** 'otp' = code to the number (SMS OTP on); 'save' = save it unverified (SMS OTP off). */
+  mode?: 'otp' | 'save'
 }) {
   const { update } = useSession()
   const { t: tr } = useLocale()
@@ -98,6 +108,19 @@ export default function AddPhoneCard({
     setCode('')
   }
 
+  const saveNumber = async (phoneDigits: string) => {
+    if (submitting) return
+    if (!/^\d{10}$/.test(phoneDigits)) {
+      setError(tr.addPhone.invalidNumber)
+      return
+    }
+    const data = await post('/api/users/me/phone', { phone: `+91${phoneDigits}` }, tr.addPhone.couldNotSend)
+    if (!data) return
+    await update()
+    onVerified(data.phone ?? `+91${phoneDigits}`)
+  }
+  const submitNumber = (phoneDigits: string) => (mode === 'save' ? saveNumber(phoneDigits) : sendCode(phoneDigits))
+
   // Same as /verify-phone (BUG-2609-063): read the field on submit, since
   // SMS autofill may not fire onChange.
   const verify = async () => {
@@ -116,7 +139,7 @@ export default function AddPhoneCard({
   }
 
   return (
-    <div data-testid="add-phone-card">
+    <div data-testid="add-phone-card" data-mode={mode}>
       {error && (
         <ErrorBanner style={{ marginBottom: 'var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>{error}</ErrorBanner>
       )}
@@ -143,17 +166,19 @@ export default function AddPhoneCard({
               placeholder={tr.addPhone.tenDigitPlaceholder}
               value={digits}
               onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              onKeyDown={(e) => e.key === 'Enter' && sendCode(digits)}
+              onKeyDown={(e) => e.key === 'Enter' && submitNumber(digits)}
               style={{ flex: 1, minWidth: 0, padding: 'var(--afa-space-3) var(--afa-space-14px)', border: 'none', background: 'transparent', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-body)', outline: 'none', boxSizing: 'border-box' }}
             />
           </div>
           <Button
             variant="form-submit"
-            onClick={() => sendCode(digits)}
+            onClick={() => submitNumber(digits)}
             disabled={submitting}
             style={{ opacity: submitting ? 0.6 : 1 }}
           >
-            {submitting ? tr.loginPage.sendingEllipsis : tr.addPhone.sendCodeButton}
+            {mode === 'save'
+              ? submitting ? tr.addPhone.savingEllipsis : tr.addPhone.saveNumberButton
+              : submitting ? tr.loginPage.sendingEllipsis : tr.addPhone.sendCodeButton}
           </Button>
         </>
       ) : (
@@ -195,7 +220,7 @@ export default function AddPhoneCard({
       {onSkip && (
         <div style={{ marginTop: 'var(--afa-space-4)' }}>
           <Button variant="link" onClick={onSkip} disabled={submitting}>
-            {tr.addPhone.notNowButton}
+            {skipLabel ?? tr.addPhone.notNowButton}
           </Button>
         </div>
       )}
