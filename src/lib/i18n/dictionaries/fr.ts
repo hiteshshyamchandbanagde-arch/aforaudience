@@ -2010,6 +2010,15 @@ const fr: Dictionary = {
       reject: "Refuser",
       pastRequests: "Demandes passées",
       messageOrganiser: "Envoyer un message à l'organisateur",
+      // BUG-2612-019
+      needsAction: "À traiter",
+      calendarToggle: "{month} · {n} réservations",
+      calendarToggleOne: "{month} · {n} réservation",
+      unitHr: "h",
+      unitDay: "jour",
+      unitDays: "jours",
+      capacityWarning: "Cet événement vend {seats} places — votre lieu en accueille {capacity}.",
+      addUpiLink: "Ajoutez un UPI pour accepter le paiement en ligne",
     },
     sales: {
       noAccess: "Vous n'avez pas accès à cette page",
