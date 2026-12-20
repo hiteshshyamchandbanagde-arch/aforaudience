@@ -17,6 +17,7 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/lib/venue-pending-card'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 
 interface BookingRequest {
@@ -26,9 +27,10 @@ interface BookingRequest {
   amount: number
   status: string
   createdAt: string
-  venue: { id: string; name: string; city: string }
+  // BUG-2612-019 - capacity/rate and event times/seats feed the pending card line and the capacity warning.
+  venue: { id: string; name: string; city: string; capacity?: number | null; rateType?: string | null; hourlyRate?: number | null; dailyRate?: number | null; minDurationHours?: number | null }
   organiser: { orgName: string }
-  event: { id: string; title: string; date: string } | null
+  event: { id: string; title: string; date: string; startTime?: string | null; endTime?: string | null; totalSeats?: number | null } | null
   // D2 - set on direct-payment bookings (shown in the DirectPayBookings panel).
   directPayStatus?: string | null
 }
@@ -75,6 +77,8 @@ export default function VenueBookingsPage() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   // BUG-2612-019 - phone only: the month calendar starts collapsed.
   const [calendarOpen, setCalendarOpen] = useState(false)
+  // BUG-2612-019 - does the owner have a UPI ID or QR? null = not known yet (today's buttons until it is).
+  const [hasUpi, setHasUpi] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -98,6 +102,11 @@ export default function VenueBookingsPage() {
   useEffect(() => {
     if (session?.user) {
       fetchBookings()
+      // BUG-2612-019 - read UPI the way Edit Your Profile does.
+      fetch('/api/venue-owners/me')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) setHasUpi(Boolean(d.upiId || d.upiQrUrl)) })
+        .catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
@@ -209,18 +218,48 @@ export default function VenueBookingsPage() {
                       </div>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-title)', color: 'var(--afa-amber)' }}>{formatINR(b.amount)}</span>
                     </div>
-                    <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
-                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {formatDate(b.fromDate, 'medium', locale)}
-                      {b.fromDate !== b.toDate && ` – ${formatDate(b.toDate, 'medium', locale)}`}
+                    {/* BUG-2612-019 - date · time range · rate maths, e.g. "27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500". */}
+                    <p data-afa-pending-line style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
+                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {pendingCardLine({
+                        date: formatDate(b.fromDate, 'medium', locale) + (b.fromDate !== b.toDate ? ` – ${formatDate(b.toDate, 'medium', locale)}` : ''),
+                        startTime: b.event?.startTime,
+                        endTime: b.event?.endTime,
+                        rateType: b.venue.rateType,
+                        hourlyRate: b.venue.hourlyRate,
+                        dailyRate: b.venue.dailyRate,
+                        minDurationHours: b.venue.minDurationHours,
+                        days: bookingDays(b.fromDate, b.toDate),
+                        amount: b.amount,
+                      }, { hr: v.unitHr, day: v.unitDay, days: v.unitDays })}
                     </p>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
-                      <Button onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
-                        <IconCheck /> {v.confirm}
-                      </Button>
+                    {(() => {
+                      const warning = capacityWarning(b.event?.totalSeats, b.venue.capacity, v.capacityWarning)
+                      return warning ? (
+                        <p data-afa-capacity-warning role="note" style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-amber)', marginTop: 'calc(-1 * var(--afa-space-2))', marginBottom: 'var(--afa-space-4)' }}>
+                          {warning}
+                        </p>
+                      ) : null
+                    })()}
+                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                      {hasUpi !== null && primaryAction(hasUpi) === 'CASH_ONLY' ? (
+                        // BUG-2612-019 - no UPI ID: accepting online would fail with UPI_REQUIRED, so cash only is the primary action.
+                        <Button data-afa-accept-cash-only data-afa-primary onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                          <IconCheck /> {tr.venueDirectPay.acceptCashOnly}
+                        </Button>
+                      ) : (
+                        <Button data-afa-primary onClick={() => respond(b.id, 'CONFIRMED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
+                          <IconCheck /> {v.confirm}
+                        </Button>
+                      )}
                       <Button variant="outline" onClick={() => respond(b.id, 'CANCELLED')} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', opacity: actingOn === b.id ? 0.6 : 1 }}>
                         <IconX /> {v.reject}
                       </Button>
-                      {cashOnlyFor === b.id && (
+                      {hasUpi === false && (
+                        <SharedButton variant="text-link" href="/dashboard/venue/edit" data-afa-add-upi style={{ fontSize: 'var(--afa-text-ui)' }}>
+                          {v.addUpiLink}
+                        </SharedButton>
+                      )}
+                      {hasUpi !== false && cashOnlyFor === b.id && (
                         <Button variant="outline" data-afa-accept-cash-only onClick={() => respond(b.id, 'CONFIRMED', true)} disabled={actingOn === b.id} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
                           {tr.venueDirectPay.acceptCashOnly}
                         </Button>
