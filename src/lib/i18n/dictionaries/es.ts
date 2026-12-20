@@ -2008,6 +2008,15 @@ const es: Dictionary = {
       reject: "Rechazar",
       pastRequests: "Solicitudes anteriores",
       messageOrganiser: "Enviar mensaje al organizador",
+      // BUG-2612-019
+      needsAction: "Requiere tu acción",
+      calendarToggle: "{month} · {n} reservas",
+      calendarToggleOne: "{month} · {n} reserva",
+      unitHr: "h",
+      unitDay: "día",
+      unitDays: "días",
+      capacityWarning: "Este evento vende {seats} entradas — tu local tiene capacidad para {capacity}.",
+      addUpiLink: "Añade UPI para aceptar pagos online",
     },
     sales: {
       noAccess: "No tienes acceso a esta página",
