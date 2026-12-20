@@ -13,6 +13,7 @@ import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
 import { usePrompt } from '@/components/ConfirmDialog'
+import { noteReviewToast } from '@/lib/event-note-review'
 
 // /dashboard/admin/feedback — Admin Dashboard v1 (design.md §9.1)
 //
@@ -310,7 +311,9 @@ function AdminFeedbackBoard() {
         showToast(data.error || 'Failed to update — please try again.', 'error')
         return
       }
-      showToast(action === 'approve' ? 'Approved - now visible on the event page.' : 'Rejected - organiser will see the reason.', 'success')
+      // BUG-2612-023 - approve only says "now visible" when the event is live.
+      const updated = await res.json().catch(() => ({}))
+      showToast(noteReviewToast(action, updated?.status), 'success')
       setEventNotes((prev) => prev.filter((n) => n.id !== id))
     } catch {
       showToast('Failed to update — please try again.', 'error')
