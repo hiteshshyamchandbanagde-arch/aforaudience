@@ -1,11 +1,12 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { dueAtEntryLine } from '@/lib/pay-at-entry'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
 import { useLocale } from '@/lib/i18n/translate'
-import { contributionLine } from '@/lib/contribution-line'
+import { goingCopy } from '@/lib/contribution-line'
+import { shareLink } from '@/lib/share-link'
 import { ticketEmailNoteKey } from '@/lib/ticket-delivery-state'
 
 // The "contribution moment" - shown right after a user's seats are
@@ -38,11 +39,15 @@ import { ticketEmailNoteKey } from '@/lib/ticket-delivery-state'
 type ContributionMomentProps = {
   seatSummary: string
   venueLabel: string
-  supporterCount: number
-  // 30 Nov follow-up - who the booking supports (contribution-line.ts):
-  // the +1's artist / headliner, else the organiser, else the event.
-  artistName: string | null
-  organiserName?: string | null
+  // GEN-2612-016 - seats, not bookings: this booking's seats, the
+  // event's live total, first booking or not, and what is left (null =
+  // no capacity set -> the "left" line is omitted).
+  seatCount: number
+  seatsBooked: number
+  isFirstBooking: boolean
+  seatsLeft: number | null
+  // For the Share button's link (/events/{eventId}).
+  eventId: string
   eventTitle: string
   // QA walkthrough 30 Nov 2026 - pay-at-entry bookings: what is still due at
   // the door. Null / missing for free and online-paid bookings.
@@ -65,14 +70,23 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 function ContributionBody({
   seatSummary,
   venueLabel,
-  supporterCount,
-  artistName,
-  organiserName,
+  seatCount,
+  seatsBooked,
+  isFirstBooking,
+  seatsLeft,
+  eventId,
   eventTitle,
   dueAtEntry,
   onClose,
 }: Omit<ContributionMomentProps, 'onViewTicket'>) {
   const { t: tr } = useLocale()
+  const copy = goingCopy(tr.checkoutPage, { seats: seatCount, totalSeatsBooked: seatsBooked, isFirstBooking, seatsLeft, eventTitle })
+  const [shareNote, setShareNote] = useState<string | null>(null)
+  async function onShare() {
+    const url = `${window.location.origin}/events/${eventId}`
+    const result = await shareLink({ url, title: eventTitle })
+    setShareNote(result === 'copied' ? tr.checkoutPage.linkCopied : result === 'failed' ? url : null)
+  }
   return (
     <>
       <div style={{ marginBottom: 'var(--afa-space-5)' }}>
@@ -82,8 +96,8 @@ function ContributionBody({
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--afa-amber)', marginBottom: 'var(--afa-space-2)' }}>
         CONFIRMED
       </div>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 900, color: 'var(--afa-text-primary)', margin: 0, lineHeight: 1.05 }}>
-        You&rsquo;re going.
+      <h1 data-afa-going-headline style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 900, color: 'var(--afa-text-primary)', margin: 0, lineHeight: 1.05 }}>
+        {copy.headline}
       </h1>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2)' }}>
         {seatSummary} · {venueLabel}
@@ -117,7 +131,7 @@ function ContributionBody({
             }}
           >
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-page-title)', fontWeight: 800, color: 'var(--afa-text-primary)' }}>
-              {supporterCount}
+              {seatCount}
             </span>
           </div>
         </div>
@@ -128,8 +142,19 @@ function ContributionBody({
           YOUR CONTRIBUTION
         </div>
         <p data-afa-contribution-line style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body)', lineHeight: 1.6, color: 'var(--afa-text-primary)' }}>
-          {contributionLine(tr.checkoutPage, supporterCount, { artistName, organiserName, eventTitle })}
+          {copy.line}
+          {copy.leftLine && <> <span data-afa-seats-left>{copy.leftLine}</span></>}
         </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-3)', marginTop: 'var(--afa-space-3)' }}>
+          <Button variant="outline-neutral" size="sm" onClick={onShare} data-afa-going-share>
+            {tr.checkoutPage.shareCta}
+          </Button>
+          {shareNote && (
+            <span role="status" data-afa-share-note style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', wordBreak: 'break-all' }}>
+              {shareNote}
+            </span>
+          )}
+        </div>
       </div>
     </>
   )

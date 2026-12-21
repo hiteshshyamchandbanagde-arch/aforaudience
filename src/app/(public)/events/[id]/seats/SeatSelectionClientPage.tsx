@@ -89,9 +89,12 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
   const [contributionMoment, setContributionMoment] = useState<{
     seatSummary: string
     venueLabel: string
-    supporterCount: number
-    artistName: string | null
-    organiserName: string | null
+    // GEN-2612-016 - seats, not bookings.
+    seatCount: number
+    seatsBooked: number
+    isFirstBooking: boolean
+    seatsLeft: number | null
+    eventId: string
     eventTitle: string
     dueAtEntry: number | null
     deliveredAt: string | null
@@ -203,9 +206,11 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
             setContributionMoment({
               seatSummary,
               venueLabel: b.event.venue ? `${b.event.venue.name}, ${b.event.venue.city}` : b.event.title,
-              supporterCount: b.event.supporterCount,
-              artistName: b.event.artistName,
-              organiserName: b.event.organiserName ?? null,
+              seatCount: b.seatCount ?? totalSelected,
+              seatsBooked: b.event.seatsBooked ?? totalSelected,
+              isFirstBooking: !!b.isFirstBooking,
+              seatsLeft: b.event.seatsLeft ?? null,
+              eventId: b.event.id,
               eventTitle: b.event.title,
               dueAtEntry: dueAtEntryAmount(b.paymentMethod, b.totalAmount),
               deliveredAt: b.deliveredAt ?? null,
@@ -465,9 +470,11 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
         <ContributionMoment
           seatSummary={contributionMoment.seatSummary}
           venueLabel={contributionMoment.venueLabel}
-          supporterCount={contributionMoment.supporterCount}
-          artistName={contributionMoment.artistName}
-          organiserName={contributionMoment.organiserName}
+          seatCount={contributionMoment.seatCount}
+          seatsBooked={contributionMoment.seatsBooked}
+          isFirstBooking={contributionMoment.isFirstBooking}
+          seatsLeft={contributionMoment.seatsLeft}
+          eventId={contributionMoment.eventId}
           eventTitle={contributionMoment.eventTitle}
           dueAtEntry={contributionMoment.dueAtEntry}
           deliveredAt={contributionMoment.deliveredAt}

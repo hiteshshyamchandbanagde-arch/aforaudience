@@ -53,6 +53,9 @@ type BookingState = {
     createdAt: string
     // BUG-2612-028 - set only once the ticket email really went.
     deliveredAt?: string | null
+    // GEN-2612-016
+    seatCount?: number
+    isFirstBooking?: boolean
     event: {
       id: string
       title: string
@@ -63,6 +66,9 @@ type BookingState = {
       supporterCount: number
       artistName: string | null
       organiserName?: string | null
+      // GEN-2612-016
+      seatsBooked?: number
+      seatsLeft?: number | null
     }
   }
   payment: {
@@ -426,9 +432,11 @@ export default function CheckoutPage() {
         <ContributionMoment
           seatSummary={seatSummary}
           venueLabel={venueLabel}
-          supporterCount={state.booking.event.supporterCount}
-          artistName={state.booking.event.artistName}
-          organiserName={state.booking.event.organiserName}
+          seatCount={state.booking.seatCount ?? 1}
+          seatsBooked={state.booking.event.seatsBooked ?? state.booking.seatCount ?? 1}
+          isFirstBooking={!!state.booking.isFirstBooking}
+          seatsLeft={state.booking.event.seatsLeft ?? null}
+          eventId={state.booking.event.id}
           eventTitle={state.booking.event.title}
           deliveredAt={state.booking.deliveredAt ?? null}
           onClose={() => router.push('/events')}

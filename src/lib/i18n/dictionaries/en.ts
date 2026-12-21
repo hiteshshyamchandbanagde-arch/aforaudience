@@ -684,9 +684,15 @@ const en = {
     emailedTicketNote: "We've also emailed the ticket to you. Show the QR at the door — screen or print is fine.",
     // BUG-2612-028 - shown instead while the ticket email has not gone yet (or failed).
     emailTicketShortlyNote: "We'll email your ticket shortly — it's always in My Tickets.",
-    // 30 Nov follow-up - "You're going" screen: {name} = the artist (or organiser) supported; AtEvent when neither exists.
-    contributionLine: "You're one of {count} people supporting {name}'s show — every seat helps decide if this show happens.",
-    contributionLineAtEvent: "You're one of {count} people supporting the show at {event} — every seat helps decide if this show happens.",
+    // GEN-2612-016 - "You're going" screen (contribution-line.ts goingCopy): counts seats, no "helps decide" claim.
+    youreInSeatsOne: "You're in – {seats} seat",
+    youreInSeatsMany: "You're in – {seats} seats",
+    firstToBookLine: "You're the first to book for {event}.",
+    seatsBookedSoFarLine: "{totalSeats} seats booked so far for {event}.",
+    seatsLeftOne: "{left} seat left — bring more friends.",
+    seatsLeftMany: "{left} seats left — bring more friends.",
+    shareCta: "Share",
+    linkCopied: "Link copied",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
     backToEventLabel: "← Back to event",
