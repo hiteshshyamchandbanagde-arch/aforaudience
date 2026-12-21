@@ -90,6 +90,8 @@ test.describe("venue owner", () => {
       .filter({ has: page.locator("[data-afa-primary]") })
       .last();
     await card.locator("[data-afa-primary]").click();
+    // BUG-2612-035 - accepting now asks first in the in-app dialog.
+    await page.locator("[data-afa-confirm-ok]").click();
 
     const toast = page.locator('[data-afa-toast="success"]');
     await expect(toast).toBeVisible(AFTER_WRITE);
