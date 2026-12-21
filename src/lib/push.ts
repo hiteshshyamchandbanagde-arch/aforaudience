@@ -12,11 +12,8 @@ if (configured) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!)
 }
 
-export interface PushPayload {
-  title: string
-  body: string
-  url?: string // where notificationclick should focus/open
-}
+import type { PushPayload } from "@/lib/push-types"
+export type { PushPayload }
 
 /**
  * Sends a push notification to every subscription a user has (they may

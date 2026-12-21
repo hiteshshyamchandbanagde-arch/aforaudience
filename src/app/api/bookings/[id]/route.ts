@@ -6,6 +6,7 @@ import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
+import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
 
 // GET /api/bookings/[id]
 //
@@ -249,6 +250,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -261,6 +263,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -298,6 +301,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { razorpayRefundId: refund.refundId },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     } catch (refundErr) {
       console.error('Razorpay refund failed, rolling back booking status:', refundErr)
