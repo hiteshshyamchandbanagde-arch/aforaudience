@@ -20,7 +20,7 @@ import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
-import { cancelSheetCopy, computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
@@ -160,11 +160,20 @@ const RULE_KEY = { '14plus': 'cancelSheetRule14Plus', '50pct': 'cancelSheetRule5
 // refund: one line says nothing was paid and the seats are released.
 function RefundLines({ p, tr, seats }: { p: RefundPreview; tr: Dictionary; seats: number }) {
   const copy = cancelSheetCopy(p)
+  const lines = cancelSheetLines(p)
   if (copy !== 'refund') {
     const seatsText = seats === 1 ? tr.ticketsPage.cancelSheetSeatsOne : tr.ticketsPage.cancelSheetSeatsMany.replace('{count}', String(seats))
     const line = (copy === 'atEntry' ? tr.ticketsPage.cancelSheetNothingPaidAtEntry : tr.ticketsPage.cancelSheetNothingPaidFree).replace('{seats}', seatsText)
+    const freeRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', padding: 'var(--afa-space-2) 0', borderBottom: '1px solid var(--afa-border-resting)', marginBottom: 'var(--afa-space-3)' }
     return (
       <div data-afa-refund-lines data-afa-cancel-copy={copy}>
+        {lines.includes('paid') && (
+          // A FREE ticket keeps its Paid line, reading "Free" (never ₹0).
+          <div style={freeRow} data-afa-refund-line="paid">
+            <span>{tr.ticketsPage.cancelSheetPaidLabel}</span>
+            <span style={{ color: 'var(--afa-text-primary)', fontWeight: 600 }}>{tr.eventDetailPage.freeAmount}</span>
+          </div>
+        )}
         <p style={{ margin: 0 }} data-afa-refund-line="nothing-paid">{line}</p>
         <p style={{ margin: 'var(--afa-space-3) 0 0', fontSize: 'var(--afa-text-small)' }}>{tr.ticketsPage.cancelSheetNoUndo}</p>
       </div>

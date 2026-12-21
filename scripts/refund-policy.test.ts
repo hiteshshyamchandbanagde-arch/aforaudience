@@ -4,7 +4,7 @@
 //
 //   npx tsx scripts/refund-policy.test.ts
 import assert from 'node:assert/strict'
-import { cancelSheetCopy, computeRefund, eventStartInstant } from '../src/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant } from '../src/lib/refund-policy'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -96,6 +96,18 @@ test('BUG-2612-053: the cancel sheet copy chooser', () => {
   assert.equal(cancelSheetCopy(computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(10), NOW)), 'free')
   // Under 7 days a paid ticket still shows Paid / Refund ₹0 (it was paid).
   assert.equal(cancelSheetCopy(computeRefund(PAID, daysOut(2), NOW)), 'refund')
+})
+
+test('FIX-1: FREE keeps its Paid line (reads Free), no Refund line; pay at entry shows only the nothing-paid line', () => {
+  const free = computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(10), NOW)
+  assert.deepEqual(cancelSheetLines(free), ['paid', 'nothing-paid'])
+  // Free stays free under 7 days out too: still no Refund line.
+  assert.deepEqual(cancelSheetLines(computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(2), NOW)), ['paid', 'nothing-paid'])
+  assert.deepEqual(cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)), ['nothing-paid'])
+  assert.ok(!cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)).includes('paid'))
+  const paid = cancelSheetLines(computeRefund(PAID, daysOut(10), NOW))
+  assert.deepEqual(paid.slice(0, 2), ['paid', 'refund'])
+  assert.deepEqual(cancelSheetLines(computeRefund(PAID, daysOut(2), NOW)), ['paid', 'refund'])
 })
 
 console.log(`\n${passed} passed.`)

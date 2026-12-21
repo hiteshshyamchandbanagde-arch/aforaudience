@@ -88,3 +88,17 @@ export function cancelSheetCopy(p: Pick<RefundPreview, 'tier' | 'paid'>): Cancel
   if (p.tier === 'free' || p.paid <= 0) return 'free'
   return 'refund'
 }
+
+// FIX-1 (21 Dec 2026) - the lines the cancel sheet shows, in order. A FREE
+// (₹0) ticket keeps its Paid line reading "Free" above the nothing-to-refund
+// sentence (no Refund line); a PAY_AT_ENTRY ticket shows only the
+// "You haven't paid anything" sentence; a paid ticket shows Paid / Refund
+// (and the withheld fee when its tier keeps it).
+export type CancelSheetLine = 'paid' | 'refund' | 'fee' | 'nothing-paid'
+
+export function cancelSheetLines(p: Pick<RefundPreview, 'tier' | 'paid' | 'feeWithheld'>): CancelSheetLine[] {
+  const copy = cancelSheetCopy(p)
+  if (copy === 'atEntry') return ['nothing-paid']
+  if (copy === 'free') return ['paid', 'nothing-paid']
+  return p.feeWithheld ? ['paid', 'refund', 'fee'] : ['paid', 'refund']
+}
