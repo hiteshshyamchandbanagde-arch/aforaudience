@@ -15,9 +15,9 @@ export type EditFieldError = { field: EditErrorField; message: string }
 
 export type EditValidationMode = 'publishDraft' | 'save'
 
-/** "publishDraft" only when a DRAFT is being published; a live event's edit is a plain save. */
-export function editValidationMode(eventStatus: string | null | undefined, publishOverride?: boolean): EditValidationMode {
-  return eventStatus === 'DRAFT' && publishOverride === true ? 'publishDraft' : 'save'
+/** "publishDraft" only when a DRAFT is being published; a live (APPROVED) event's edit is a plain save. */
+export function editValidationMode(eventStatus: string | null | undefined, publishing: boolean): EditValidationMode {
+  return eventStatus === 'DRAFT' && publishing ? 'publishDraft' : 'save'
 }
 
 export interface EditValidationText extends EventLimitText {

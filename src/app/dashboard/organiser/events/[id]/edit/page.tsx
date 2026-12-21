@@ -21,7 +21,8 @@ import { useLocale } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
-import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
+import { eventLimitMessage, limitErrorFromResponse, venueSeatCapacity } from '@/lib/event-limits'
+import { collectEventEditErrors, editErrorToast, editValidationMode, type EditErrorField, type EditFieldError } from '@/lib/event-edit-validation'
 import { EventLimitFieldError } from '@/components/dashboard/EventLimitFieldError'
 import { eventSavedPath } from '@/lib/event-save-redirect'
 import PaymentModePicker, { usePaidBookingsEnabled } from '@/components/dashboard/PaymentModePicker'
@@ -183,7 +184,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   // BUG-2612-037 - which button started the save (labels only).
   const [savingAction, setSavingAction] = useState<SaveAction | null>(null)
   // BUG-2612-020 - a seats/price limit error, shown inline at its field.
-  const [limitError, setLimitError] = useState<{ field: EventLimitField; message: string } | null>(null)
+  // BUG-2612-042 - every field error at once (was: one toast at a time).
+  const [fieldErrors, setFieldErrors] = useState<EditFieldError[]>([])
+  const fieldError = (field: EditErrorField) => fieldErrors.find((e) => e.field === field)?.message ?? null
 
   const [formData, setFormData] = useState({
     title: '', description: '', type: 'OPEN_MIC', date: '', startTime: '', endTime: '',
@@ -268,8 +271,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const selectedVenue = venues.find((v) => v.id === venueId)
   // Editing the flagged field (or the venue) clears its inline error.
   useEffect(() => {
-    setLimitError(null)
-  }, [formData.totalSeats, ticketPrice, tierPrices, venueId, isFree])
+    setFieldErrors([])
+  }, [formData.totalSeats, ticketPrice, tierPrices, venueId, isFree, defaultFeeAmount, defaultBuyInAmount, defaultCompensationType, bookingAmount])
   // Level-aware (28 Jul): grouped by (level, zoneName) so a same-named
   // zone on two different levels prices independently instead of merging.
   const numberedZoneSections: SeatSection[] =
@@ -456,46 +459,18 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     setPlusOnesRequired(String(Math.max(0, Math.min(num, 20))))
   }
 
+  // BUG-2612-042 - scroll to and focus the first invalid field (after the error renders).
+  const focusFirstError = (field: EditErrorField) => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-afa-edit-field="${field}"]`)
+      if (!el) return
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.focus({ preventScroll: true })
+    })
+  }
+
   const save = async (publishOverride?: boolean) => {
     const publishing = publishOverride !== undefined ? publishOverride : event?.status !== 'DRAFT'
-    // Validation-gap cluster fix (26 Jul) - same as the create page: these
-    // previously had no client-side check, blank sailed through to Publish.
-    const MAX_INR_AMOUNT = 10_000_000
-    if (publishing && venueId && !bookingAmount) {
-      showToast(f.offerBeforePublish, 'error')
-      return
-    }
-    if (venueAmountBlockedByWave) {
-      showToast(tr.launchWaves.paidVenueSoonNote, 'error')
-      return
-    }
-    if (bookingAmount && Number(bookingAmount) > MAX_INR_AMOUNT) {
-      showToast(f.offerTooHigh.replace('{max}', formatINR(MAX_INR_AMOUNT)), 'error')
-      return
-    }
-    if (publishing && defaultCompensationType === 'PAID' && !defaultFeeAmount) {
-      showToast(f.feeBeforePublish, 'error')
-      return
-    }
-    if (defaultFeeAmount && Number(defaultFeeAmount) > MAX_INR_AMOUNT) {
-      showToast(f.feeTooHigh.replace('{max}', formatINR(MAX_INR_AMOUNT)), 'error')
-      return
-    }
-    if (publishing && defaultCompensationType === 'BUY_IN' && !defaultBuyInAmount) {
-      showToast(f.buyInBeforePublish, 'error')
-      return
-    }
-    if (defaultBuyInAmount && Number(defaultBuyInAmount) > MAX_INR_AMOUNT) {
-      showToast(f.buyInTooHigh.replace('{max}', formatINR(MAX_INR_AMOUNT)), 'error')
-      return
-    }
-    if (usingTierPricing && !isFree) {
-      const missingPrice = venueSections.some((s) => !tierPrices[tierKey(s)] || Number(tierPrices[tierKey(s)]) <= 0)
-      if (missingPrice) {
-        showToast(f.missingSectionPrice, 'error')
-        return
-      }
-    }
     const totalSeatsValue = usingTierPricing
       ? String(venueSections.reduce((sum, s) => sum + (Number(s.seats) || 0), 0))
       : formData.totalSeats
@@ -513,18 +488,32 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         // Paid save in place.
         ? venueSections.map((s) => ({ sectionName: s.name, level: s.level || '', price: 0, totalSeats: Number(s.seats) }))
         : []
-    // BUG-2612-020 - same limits the server enforces (lib/event-limits).
-    const limit = checkEventLimits({
+    // BUG-2612-042 - all errors at once, inline under each field, copy that
+    // fits the state (a live event's edit never says "before publishing"),
+    // focus + scroll to the first one, one toast at most.
+    const mode = editValidationMode(event?.status, publishing)
+    const errors = collectEventEditErrors({
+      mode,
+      requireAmounts: publishing,
+      venueId,
+      bookingAmount,
+      venueAmountBlockedByWave,
+      defaultCompensationType,
+      defaultFeeAmount,
+      defaultBuyInAmount,
+      usingTierPricing,
+      isFree,
+      tierPricesMissing: venueSections.some((s) => !tierPrices[tierKey(s)] || Number(tierPrices[tierKey(s)]) <= 0),
       totalSeats: totalSeatsValue,
       venueCapacity: selectedVenue ? venueSeatCapacity({ ...selectedVenue, numberedSeatCount: selectedVenue.seats?.length ?? null }) : null,
-      isFree,
       ticketPrice: usingTierPricing ? null : ticketPrice,
       tierPrices: ticketTiers.map((t) => t.price),
-    })
-    if (limit) {
-      const message = eventLimitMessage(limit, f, formatINR)
-      setLimitError({ field: limit.field, message })
-      showToast(message, 'error')
+    }, { ...f, paidVenueSoonNote: tr.launchWaves.paidVenueSoonNote }, formatINR)
+    if (errors.length > 0) {
+      setFieldErrors(errors)
+      const toast = editErrorToast(errors, mode, ed.fixToSave)
+      if (toast) showToast(toast, 'error')
+      focusFirstError(errors[0].field)
       return
     }
     setSaving(true)
@@ -563,7 +552,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         const serverLimit = limitErrorFromResponse(data)
         if (serverLimit) {
           const message = eventLimitMessage(serverLimit, f, formatINR)
-          setLimitError({ field: serverLimit.field, message })
+          setFieldErrors([{ field: serverLimit.field, message }])
+          focusFirstError(serverLimit.field)
           throw new Error(message)
         }
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
@@ -1170,6 +1160,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                             <input
                               type="number"
                               value={tierPrices[tierKey(s)] || ''}
+                              data-afa-edit-field="ticketTiers"
+                              aria-invalid={!!fieldError('ticketTiers') && (!tierPrices[tierKey(s)] || Number(tierPrices[tierKey(s)]) <= 0)}
                               onChange={(e) => setTierPrices((prev) => ({ ...prev, [tierKey(s)]: e.target.value }))}
                               min="0"
                               placeholder={f.pricePlaceholder}
@@ -1185,13 +1177,13 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginTop: 'var(--afa-space-14px)' }}>
                     {f.totalCapacity.replace('{seats}', seatsText(locale, f, venueSections.reduce((sum, s) => sum + (Number(s.seats) || 0), 0))).replace('{sections}', sectionsText(locale, f, venueSections.length))}
                   </p>
-                  <EventLimitFieldError testId="event-limit-error-tiers" message={limitError ? limitError.message : null} />
+                  <EventLimitFieldError testId="event-limit-error-tiers" message={fieldError('ticketTiers')} />
                 </div>
               ) : (
                 <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
                   <label style={labelStyle}>{f.totalSeatsLabel}</label>
-                  <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" style={inputStyle} required aria-invalid={limitError?.field === 'totalSeats'} />
-                  <EventLimitFieldError testId="event-limit-error-seats" message={limitError?.field === 'totalSeats' ? limitError.message : null} />
+                  <input type="number" name="totalSeats" value={formData.totalSeats} onChange={handleChange} min="1" style={inputStyle} required data-afa-edit-field="totalSeats" aria-invalid={!!fieldError('totalSeats')} />
+                  <EventLimitFieldError testId="event-limit-error-seats" message={fieldError('totalSeats')} />
                 </div>
               )}
 
@@ -1222,8 +1214,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
               {!isFree && !usingTierPricing && (
                 <div>
                   <label style={labelStyle}>{f.ticketPriceLabel}</label>
-                  <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" style={inputStyle} aria-invalid={limitError?.field === 'ticketPrice'} />
-                  <EventLimitFieldError testId="event-limit-error-price" message={limitError?.field === 'ticketPrice' ? limitError.message : null} />
+                  <input type="number" value={ticketPrice} onChange={(e) => setTicketPrice(e.target.value)} min="0" style={inputStyle} data-afa-edit-field="ticketPrice" aria-invalid={!!fieldError('ticketPrice')} />
+                  <EventLimitFieldError testId="event-limit-error-price" message={fieldError('ticketPrice')} />
                 </div>
               )}
             </section>
@@ -1264,11 +1256,13 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 </div>
               )}
               {defaultCompensationType === 'PAID' && (
-                <input type="number" value={defaultFeeAmount} onChange={(e) => setDefaultFeeAmount(e.target.value)} min="0" max="10000000" placeholder={f.feePlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} />
+                <input type="number" value={defaultFeeAmount} onChange={(e) => setDefaultFeeAmount(e.target.value)} min="0" max="10000000" placeholder={f.feePlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} data-afa-edit-field="defaultFeeAmount" aria-invalid={!!fieldError('defaultFeeAmount')} />
               )}
+              <EventLimitFieldError testId="event-edit-error-fee" message={fieldError('defaultFeeAmount')} />
               {defaultCompensationType === 'BUY_IN' && (
-                <input type="number" value={defaultBuyInAmount} onChange={(e) => setDefaultBuyInAmount(e.target.value)} min="0" placeholder={f.buyInPlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} />
+                <input type="number" value={defaultBuyInAmount} onChange={(e) => setDefaultBuyInAmount(e.target.value)} min="0" placeholder={f.buyInPlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} data-afa-edit-field="defaultBuyInAmount" aria-invalid={!!fieldError('defaultBuyInAmount')} />
               )}
+              <EventLimitFieldError testId="event-edit-error-buyin" message={fieldError('defaultBuyInAmount')} />
             </section>
 
             <section style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
@@ -1303,7 +1297,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     </div>
                   )}
                   <label style={labelStyle}>{f.offerAmount} {venueId !== originalVenueId && <span style={{ fontWeight: 400, opacity: 0.6 }}>{f.offerAmountPrefilledHint}</span>}</label>
-                  <input type="number" value={bookingAmount} onChange={(e) => setBookingAmount(e.target.value)} min="0" max="10000000" style={inputStyle} />
+                  <input type="number" value={bookingAmount} onChange={(e) => setBookingAmount(e.target.value)} min="0" max="10000000" style={inputStyle} data-afa-edit-field="bookingAmount" aria-invalid={!!fieldError('bookingAmount')} />
+                  {/* The wave note below already says it; no second line for that one. */}
+                  <EventLimitFieldError testId="event-edit-error-offer" message={venueAmountBlockedByWave ? null : fieldError('bookingAmount')} />
                   {venueAmountBlockedByWave && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
                       <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
