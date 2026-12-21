@@ -5,7 +5,6 @@ import { test, expect, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
 import { JAIPUR_EVENT_TITLE, openArtistEventsAllCities } from "./helpers/events";
-import { HRITHIK_UPCOMING_EVENT_ID } from "./helpers/upcoming-fixtures";
 
 /**
  * BUG-2610-023: the artist's Browse Events page (/dashboard/artist/events),
@@ -109,7 +108,13 @@ test("[BUG-2610-023] artist share poster: no stray blocks; the link is this depl
   const qr = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
   expect(qr, "the poster's QR decodes").not.toBeNull();
   const origin = new URL(baseURL!).origin;
-  expect(qr!.data, "QR names this deployment, not aforaudience.vercel.app").toBe(`${origin}/events/${HRITHIK_UPCOMING_EVENT_ID}`);
+  // The event is the one on the card the poster sits in (data independence,
+  // docs/e2e-data-dependence.md): Hrithik's nearest upcoming performance on
+  // QA can be a hand-made event, not always HRITHIK_UPCOMING_EVENT_ID. The
+  // origin (the point of BUG-2610-023) stays strict.
+  const eventId = await poster.locator("xpath=ancestor::*[@data-afa-browse-event][1]").getAttribute("data-afa-browse-event");
+  expect(eventId, "the poster sits in an event card").toBeTruthy();
+  expect(qr!.data, "QR names this deployment, not aforaudience.vercel.app").toBe(`${origin}/events/${eventId}`);
 
   // The right edge beside the venue lines and above the footer, where the
   // three blocks sat (x 1015-1075, y 872-1190), is plain page background.
