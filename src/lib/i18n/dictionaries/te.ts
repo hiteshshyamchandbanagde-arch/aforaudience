@@ -19,6 +19,11 @@ const te: Dictionary = {
     byEventDate: "ఈవెంట్ తేదీ ప్రకారం",
     dialogConfirm: "నిర్ధారించండి",
     dialogCancel: "రద్దు చేయండి",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "{name} దరఖాస్తును ఆమోదించాలా?",
+    confirmRejectApplication: "{name} దరఖాస్తును తిరస్కరించాలా?",
+    confirmAcceptRequest: "{date} కోసం {name} అభ్యర్థనను అంగీకరించాలా?",
+    confirmDeclineRequest: "{date} కోసం {name} అభ్యర్థనను తిరస్కరించాలా?",
     dialogOk: "సరే",
     applicationClosed: "మూసివేయబడింది",
     pastDivider: "గతం",
@@ -1391,6 +1396,10 @@ const te: Dictionary = {
       offerTooHigh: "ఆఫర్ మొత్తం {max} మించకూడదు.",
       feeBeforePublish: "ప్రచురించే ముందు దయచేసి ఒక్కో కళాకారుడి ఫీజు నమోదు చేయండి, లేదా ఉచితం/Buy-in ఎంచుకోండి.",
       feeTooHigh: "ఒక్కో కళాకారుడి ఫీజు {max} మించకూడదు.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "దయచేసి ఆఫర్ మొత్తాన్ని నమోదు చేయండి, లేదా వేదికను తీసివేయండి.",
+      feeRequired: "దయచేసి ఒక్కో కళాకారుడి ఫీజు నమోదు చేయండి, లేదా ఉచితం/Buy-in ఎంచుకోండి.",
+      buyInRequired: "దయచేసి Buy-in మొత్తాన్ని నమోదు చేయండి, లేదా ఉచితం/చెల్లింపు ఎంచుకోండి.",
       buyInBeforePublish: "ప్రచురించే ముందు దయచేసి Buy-in మొత్తాన్ని నమోదు చేయండి, లేదా ఉచితం/చెల్లింపు ఎంచుకోండి.",
       buyInTooHigh: "Buy-in మొత్తం {max} మించకూడదు.",
       eventDetails: "ఈవెంట్ వివరాలు",
@@ -1546,6 +1555,8 @@ const te: Dictionary = {
       updateFailed: "ఈవెంట్ అప్‌డేట్ చేయడం విఫలమైంది",
       bookVenueFailed: "వేదిక బుక్ చేయడం విఫలమైంది",
       eventSaved: "ఈవెంట్ సేవ్ అయింది.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "సేవ్ చేయడానికి వీటిని సరిచేయండి",
       saveEventFailed: "ఈవెంట్ సేవ్ చేయడం విఫలమైంది",
       saveFailed: "సేవ్ విఫలమైంది",
       saved: "సేవ్ అయింది.",
