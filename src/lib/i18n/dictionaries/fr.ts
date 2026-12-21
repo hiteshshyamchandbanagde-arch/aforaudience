@@ -13,6 +13,8 @@ import type { Dictionary } from "../translate"
 // is a UI-text addition only.
 const fr: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "Enregistrement du brouillon...",
     noResultsMatchTemplate: 'Aucun·e {items} ne correspond à "{query}"',
     nounEvents: "événements",
     nounArtists: "artistes",
@@ -1893,6 +1895,8 @@ const fr: Dictionary = {
       publishVenue: "Publier le lieu",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "Nom de la section",
       noSections: "Aucune zone pour l'instant. Ajoutez-en une pour concevoir votre plan de salle — par ex. \"Premier rang VIP\", \"Générale\", \"Balcon\".",
       sectionNamePlaceholder: "Nom de la zone (par ex. Zone {n})",
       seats: "Places",
