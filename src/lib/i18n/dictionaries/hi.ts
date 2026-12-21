@@ -18,6 +18,11 @@ const hi: Dictionary = {
     byEventDate: "इवेंट की तारीख़ के अनुसार",
     dialogConfirm: "पुष्टि करें",
     dialogCancel: "रद्द करें",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "{name} का आवेदन स्वीकृत करें?",
+    confirmRejectApplication: "{name} का आवेदन अस्वीकार करें?",
+    confirmAcceptRequest: "{date} के लिए {name} का अनुरोध स्वीकार करें?",
+    confirmDeclineRequest: "{date} के लिए {name} का अनुरोध अस्वीकार करें?",
     dialogOk: "ठीक है",
     applicationClosed: "बंद",
     pastDivider: "पिछले",
@@ -1390,6 +1395,10 @@ const hi: Dictionary = {
       offerTooHigh: "ऑफ़र की रकम {max} से ज़्यादा नहीं हो सकती।",
       feeBeforePublish: "प्रकाशित करने से पहले कृपया हर कलाकार की फ़ीस डालें, या मुफ़्त/Buy-in चुनें।",
       feeTooHigh: "हर कलाकार की फ़ीस {max} से ज़्यादा नहीं हो सकती।",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "कृपया ऑफ़र की रकम डालें, या स्थल हटा दें।",
+      feeRequired: "कृपया हर कलाकार की फ़ीस डालें, या मुफ़्त/Buy-in चुनें।",
+      buyInRequired: "कृपया Buy-in की रकम डालें, या मुफ़्त/पेड चुनें।",
       buyInBeforePublish: "प्रकाशित करने से पहले कृपया Buy-in की रकम डालें, या मुफ़्त/पेड चुनें।",
       buyInTooHigh: "Buy-in की रकम {max} से ज़्यादा नहीं हो सकती।",
       eventDetails: "इवेंट की जानकारी",
@@ -1545,6 +1554,8 @@ const hi: Dictionary = {
       updateFailed: "इवेंट अपडेट नहीं हो सका",
       bookVenueFailed: "स्थल बुक नहीं हो सका",
       eventSaved: "इवेंट सेव हो गया।",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "सेव करने के लिए इन्हें ठीक करें",
       saveEventFailed: "इवेंट सेव नहीं हो सका",
       saveFailed: "सेव नहीं हो सका",
       saved: "सेव हो गया।",
