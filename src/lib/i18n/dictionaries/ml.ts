@@ -19,6 +19,11 @@ const ml: Dictionary = {
     byEventDate: "ഇവന്റ് തീയതി പ്രകാരം",
     dialogConfirm: "സ്ഥിരീകരിക്കുക",
     dialogCancel: "റദ്ദാക്കുക",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "{name} എന്നവരുടെ അപേക്ഷ അംഗീകരിക്കണോ?",
+    confirmRejectApplication: "{name} എന്നവരുടെ അപേക്ഷ നിരസിക്കണോ?",
+    confirmAcceptRequest: "{date} ന് {name} എന്നവരുടെ അഭ്യർത്ഥന സ്വീകരിക്കണോ?",
+    confirmDeclineRequest: "{date} ന് {name} എന്നവരുടെ അഭ്യർത്ഥന നിരസിക്കണോ?",
     dialogOk: "ശരി",
     applicationClosed: "അടച്ചു",
     pastDivider: "കഴിഞ്ഞവ",
@@ -1391,6 +1396,10 @@ const ml: Dictionary = {
       offerTooHigh: "ഓഫർ തുക {max} കവിയാൻ പാടില്ല.",
       feeBeforePublish: "പ്രസിദ്ധീകരിക്കുന്നതിന് മുമ്പ് ദയവായി ഓരോ കലാകാരനുമുള്ള ഫീസ് നൽകുക, അല്ലെങ്കിൽ സൗജന്യം/Buy-in തിരഞ്ഞെടുക്കുക.",
       feeTooHigh: "ഓരോ കലാകാരനുമുള്ള ഫീസ് {max} കവിയാൻ പാടില്ല.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "ദയവായി ഓഫർ തുക നൽകുക, അല്ലെങ്കിൽ വേദി നീക്കം ചെയ്യുക.",
+      feeRequired: "ദയവായി ഓരോ കലാകാരനുമുള്ള ഫീസ് നൽകുക, അല്ലെങ്കിൽ സൗജന്യം/Buy-in തിരഞ്ഞെടുക്കുക.",
+      buyInRequired: "ദയവായി Buy-in തുക നൽകുക, അല്ലെങ്കിൽ സൗജന്യം/പ്രതിഫലമുള്ളത് തിരഞ്ഞെടുക്കുക.",
       buyInBeforePublish: "പ്രസിദ്ധീകരിക്കുന്നതിന് മുമ്പ് ദയവായി Buy-in തുക നൽകുക, അല്ലെങ്കിൽ സൗജന്യം/പ്രതിഫലമുള്ളത് തിരഞ്ഞെടുക്കുക.",
       buyInTooHigh: "Buy-in തുക {max} കവിയാൻ പാടില്ല.",
       eventDetails: "ഇവന്റ് വിവരങ്ങൾ",
@@ -1546,6 +1555,8 @@ const ml: Dictionary = {
       updateFailed: "ഇവന്റ് അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
       bookVenueFailed: "വേദി ബുക്ക് ചെയ്യാനായില്ല",
       eventSaved: "ഇവന്റ് സേവ് ചെയ്തു.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "സേവ് ചെയ്യാൻ ഇവ ശരിയാക്കുക",
       saveEventFailed: "ഇവന്റ് സേവ് ചെയ്യാനായില്ല",
       saveFailed: "സേവ് ചെയ്യാനായില്ല",
       saved: "സേവ് ചെയ്തു.",
