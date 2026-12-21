@@ -89,14 +89,18 @@ export async function POST(req: Request) {
     if (performanceId) {
       const performance = await prisma.performance.findUnique({
         where: { id: performanceId },
-        include: { artist: true },
+        include: { artist: true, event: { select: { title: true } } },
       })
       if (performance) {
+        // GEN-2612-020 - name the reviewer and the show.
+        const reviewer = user.displayName || user.name || 'Someone'
         notifyAfterResponse(
           () =>
             sendPushToUser(performance.artist.userId, {
-              title: `New ${Number(rating)}★ review`,
-              body: comment?.trim() ? `"${comment.trim().slice(0, 80)}"` : 'Someone rated your performance.',
+              title: `New ${Number(rating)}★ review for ${performance.event.title}`,
+              body: comment?.trim()
+                ? `${reviewer}: "${comment.trim().slice(0, 80)}"`
+                : `${reviewer} rated your set at ${performance.event.title} ${Number(rating)}★.`,
               url: '/dashboard/artist',
             }),
           'review-artist'
@@ -115,7 +119,9 @@ export async function POST(req: Request) {
           () =>
             sendPushToUser(event.organiser.userId, {
               title: `New ${Number(rating)}★ review for ${event.title}`,
-              body: comment?.trim() ? `"${comment.trim().slice(0, 80)}"` : 'A new review came in.',
+              body: comment?.trim()
+                ? `${user.displayName || user.name || 'Someone'}: "${comment.trim().slice(0, 80)}"`
+                : `${user.displayName || user.name || 'Someone'} rated ${event.title} ${Number(rating)}★.`,
               url: `/dashboard/organiser/events/${eventId}`,
             }),
           'review-organiser'

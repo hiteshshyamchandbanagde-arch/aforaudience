@@ -129,7 +129,8 @@ export async function POST(req: Request) {
         () =>
           sendPushToUser(event.organiser.userId, {
             title: 'New application to review',
-            body: `An artist applied to perform at "${event.title}".`,
+            // GEN-2612-020 - name the artist.
+            body: `${user.displayName || user.name || 'An artist'} applied to perform at "${event.title}".`,
             url: `/dashboard/organiser/events/${eventId}`,
           }),
         'new-application'

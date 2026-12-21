@@ -4,6 +4,7 @@ import { generateTicketPdf, TicketData } from "@/lib/ticket-pdf"
 import { formatSeatLabels } from "@/lib/seat-labels"
 import { sendTicketEmail } from "@/lib/email"
 import { sendPushToUser } from "@/lib/push"
+import { buildSalesMilestonePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
 import { ensureTicketCode } from "@/lib/assign-ticket-code"
 import { formatDate } from "@/lib/format-date"
 import QRCode from "qrcode"
@@ -110,7 +111,17 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       booking.eventId,
       booking.event.organiser.userId,
       booking.event.totalSeats,
-      booking.seats as Record<string, number>
+      booking.seats as Record<string, number>,
+      // GEN-2612-020 - the push names who booked what, for how much.
+      {
+        name: personName(booking.user),
+        seats: booking.bookingSeats.length > 0
+          ? booking.bookingSeats.length
+          : Object.values(bookingSections({ status: booking.status, seats: booking.seats, plusOnes: booking._count.plusOnes })).reduce((s, n) => s + n, 0),
+        eventTitle: booking.event.title,
+        totalAmount: Number(booking.totalAmount) || 0,
+        paymentMethod: booking.paymentMethod,
+      }
     ).catch((err) => console.error('[push] sales-milestone notify failed', err))
 
     const ticketData: TicketData = {
@@ -244,7 +255,8 @@ async function notifySalesMilestone(
   eventId: string,
   organiserUserId: string,
   totalSeats: number,
-  thisBookingSeats: Record<string, number>
+  thisBookingSeats: Record<string, number>,
+  facts: BookingFacts
 ): Promise<void> {
   if (!totalSeats || totalSeats <= 0) return
 
@@ -261,23 +273,9 @@ async function notifySalesMilestone(
 
   const half = totalSeats / 2
 
-  if (previousSold < totalSeats && newSold >= totalSeats) {
-    await sendPushToUser(organiserUserId, {
-      title: "Sold out! 🎉",
-      body: "Your event is completely sold out.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  } else if (previousSold < half && newSold >= half) {
-    await sendPushToUser(organiserUserId, {
-      title: "Halfway there",
-      body: "Your event has sold 50% of its seats.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  } else if (previousSold === 0 && newSold > 0) {
-    await sendPushToUser(organiserUserId, {
-      title: "First ticket sold!",
-      body: "Someone just booked a ticket to your event.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  }
+  let kind: SalesMilestone | null = null
+  if (previousSold < totalSeats && newSold >= totalSeats) kind = "soldOut"
+  else if (previousSold < half && newSold >= half) kind = "half"
+  else if (previousSold === 0 && newSold > 0) kind = "first"
+  if (kind) await sendPushToUser(organiserUserId, buildSalesMilestonePush(kind, facts, eventId))
 }

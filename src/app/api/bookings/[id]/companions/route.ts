@@ -20,7 +20,7 @@ async function requireOwner(bookingId: string) {
   const userId = (session.user as any).id
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
-  const booking = await prisma.booking.findUnique({ where: { id: bookingId } })
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { event: { select: { title: true } } } })
   if (!booking) return { error: NextResponse.json({ error: 'Booking not found' }, { status: 404 }) }
   if (booking.userId !== user.id && user.role !== 'ADMIN') {
     return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
@@ -148,7 +148,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     addUserIds.map((taggedUserId: string) =>
       sendPushToUser(taggedUserId, {
         title: "You've been tagged",
-        body: `${taggerName} tagged you as their companion for an upcoming show. Confirm on your Tickets page.`,
+        // GEN-2612-020 - name the show.
+        body: `${taggerName} tagged you as their companion for ${booking.event.title}. Confirm on your Tickets page.`,
         url: '/tickets',
       })
     )

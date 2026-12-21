@@ -81,4 +81,19 @@ test('every audience cancel path tells the organiser (after the response)', () =
   assert.match(helper, /notifyAfterResponse\(/)
 })
 
+test('GEN-2612-020 audit: no vague push wording left in the senders', () => {
+  const files: Record<string, RegExp[]> = {
+    'src/lib/ticket-delivery.ts': [/Someone just booked a ticket/, /Your event is completely sold out/, /Your event has sold 50%/],
+    'src/app/api/reviews/route.ts': [/'Someone rated your performance\.'/, /'A new review came in\.'/],
+    'src/app/api/applications/route.ts': [/`An artist applied to perform/],
+    'src/app/api/events/[id]/tour-lineup/route.ts': [/added you to a Tour stop/],
+    'src/app/api/bookings/[id]/companions/route.ts': [/for an upcoming show/],
+  }
+  for (const [file, banned] of Object.entries(files)) {
+    const src = readFileSync(file, 'utf8')
+    for (const re of banned) assert.doesNotMatch(src, re, `${file} still has ${re}`)
+  }
+  assert.match(readFileSync('src/lib/ticket-delivery.ts', 'utf8'), /buildSalesMilestonePush\(kind, facts, eventId\)/)
+})
+
 console.log(`\n${passed} passed`)
