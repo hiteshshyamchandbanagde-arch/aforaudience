@@ -94,6 +94,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
     organiserName: string | null
     eventTitle: string
     dueAtEntry: number | null
+    deliveredAt: string | null
   } | null>(null)
 
   // Audience-adjustable booking fee (28 Jul) - unchanged from EventDetail,
@@ -207,6 +208,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
               organiserName: b.event.organiserName ?? null,
               eventTitle: b.event.title,
               dueAtEntry: dueAtEntryAmount(b.paymentMethod, b.totalAmount),
+              deliveredAt: b.deliveredAt ?? null,
             })
           }
         } catch {
@@ -468,6 +470,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
           organiserName={contributionMoment.organiserName}
           eventTitle={contributionMoment.eventTitle}
           dueAtEntry={contributionMoment.dueAtEntry}
+          deliveredAt={contributionMoment.deliveredAt}
           onClose={() => router.push("/events")}
           onViewTicket={() => router.push("/tickets")}
         />

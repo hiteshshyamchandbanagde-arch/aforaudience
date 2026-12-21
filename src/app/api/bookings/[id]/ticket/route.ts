@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma'
 import { generateTicketPdf, type TicketData } from '@/lib/ticket-pdf'
 import { formatSeatLabels } from '@/lib/seat-labels'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
+import { ticketErrorRedirect } from '@/lib/ticket-download-error'
 
 // GET /api/bookings/[id]/ticket
 //
@@ -21,11 +22,13 @@ import { ensureTicketCode } from '@/lib/assign-ticket-code'
 //   3. Sidesteps stale-cache bugs: if we ever update the ticket layout,
 //      old bookings' next download gets the new layout automatically.
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let bookingIdForError: string | null = null
   try {
     const { id } = await params
+    bookingIdForError = id
 
     const session = await getServerSession(authOptions)
     if (!session?.user) {
@@ -102,6 +105,10 @@ export async function GET(
     })
   } catch (err) {
     console.error('[ticket.GET] error:', err)
+    // BUG-2612-028 - a browser gets the friendly page (Retry + My
+    // Tickets), never this raw JSON.
+    const friendly = ticketErrorRedirect(req, bookingIdForError)
+    if (friendly) return NextResponse.redirect(friendly, 303)
     return NextResponse.json(
       { error: 'Failed to generate ticket' },
       { status: 500 }

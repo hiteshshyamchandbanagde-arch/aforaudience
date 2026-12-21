@@ -131,6 +131,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         expiresAt: booking.expiresAt,
         isExpired,
         createdAt: booking.createdAt,
+        // BUG-2612-028 - set only once the ticket email really went; the
+        // You're-going screen says "emailed" only then.
+        deliveredAt: booking.deliveredAt,
         // BUG-2609-086 - the My Tickets cancel sheet shows these exact
         // numbers (paid / refund / booking fee), computed here by the
         // same helper PATCH refunds with.

@@ -682,6 +682,8 @@ const en = {
     viewMyTicketsArrow: "View my tickets →",
     browseMoreEvents: "Browse more events",
     emailedTicketNote: "We've also emailed the ticket to you. Show the QR at the door — screen or print is fine.",
+    // BUG-2612-028 - shown instead while the ticket email has not gone yet (or failed).
+    emailTicketShortlyNote: "We'll email your ticket shortly — it's always in My Tickets.",
     // 30 Nov follow-up - "You're going" screen: {name} = the artist (or organiser) supported; AtEvent when neither exists.
     contributionLine: "You're one of {count} people supporting {name}'s show — every seat helps decide if this show happens.",
     contributionLineAtEvent: "You're one of {count} people supporting the show at {event} — every seat helps decide if this show happens.",
@@ -726,6 +728,10 @@ const en = {
   },
   ticketsPage: {
     pageTitle: "My Tickets",
+    // BUG-2612-028 - /tickets/ticket-error/: the ticket PDF could not be made.
+    ticketErrorTitle: "We couldn't make your ticket PDF",
+    ticketErrorBody: "Something went wrong on our side. Try again, or open My Tickets — your ticket and its QR are there and work at the door.",
+    ticketErrorRetry: "Try again",
     pageSubtitle: "Reserved bookings need to be paid to lock in your seats. Confirmed bookings are yours.",
     failedToLoadFallback: "Failed to load your tickets",
     youveBeenTagged: "You've been tagged",

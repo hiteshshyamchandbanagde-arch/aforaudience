@@ -51,6 +51,8 @@ type BookingState = {
     expiresAt: string | null
     isExpired: boolean
     createdAt: string
+    // BUG-2612-028 - set only once the ticket email really went.
+    deliveredAt?: string | null
     event: {
       id: string
       title: string
@@ -428,6 +430,7 @@ export default function CheckoutPage() {
           artistName={state.booking.event.artistName}
           organiserName={state.booking.event.organiserName}
           eventTitle={state.booking.event.title}
+          deliveredAt={state.booking.deliveredAt ?? null}
           onClose={() => router.push('/events')}
           onViewTicket={() => router.push('/tickets')}
         />

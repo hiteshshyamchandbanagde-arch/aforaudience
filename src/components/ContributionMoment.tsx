@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
 import { useLocale } from '@/lib/i18n/translate'
 import { contributionLine } from '@/lib/contribution-line'
+import { ticketEmailNoteKey } from '@/lib/ticket-delivery-state'
 
 // The "contribution moment" - shown right after a user's seats are
 // confirmed (free/no-payment booking, or a paid booking's payment
@@ -46,6 +47,9 @@ type ContributionMomentProps = {
   // QA walkthrough 30 Nov 2026 - pay-at-entry bookings: what is still due at
   // the door. Null / missing for free and online-paid bookings.
   dueAtEntry?: number | null
+  // BUG-2612-028 - Booking.deliveredAt: "emailed" only when the ticket
+  // email really went, else "we'll email it shortly".
+  deliveredAt?: string | null
   onClose: () => void
   onViewTicket: () => void
 }
@@ -131,14 +135,15 @@ function ContributionBody({
   )
 }
 
-// Same copy as the old confirmed-state screen's tr.checkoutPage.emailedTicketNote
-// (src/lib/i18n/dictionaries/en.ts) - carried forward as hardcoded English,
-// matching the rest of this screen's copy, rather than wired through the
-// 11-locale dictionary (see build report's flagged i18n scope call).
-function EmailedTicketNote() {
+// BUG-2612-028 - "We've also emailed the ticket" only when it really
+// went (deliveredAt set); otherwise "We'll email your ticket shortly -
+// it's always in My Tickets". Both from tr.checkoutPage.
+function EmailedTicketNote({ deliveredAt }: { deliveredAt?: string | null }) {
+  const { t: tr } = useLocale()
+  const key = ticketEmailNoteKey(deliveredAt)
   return (
-    <p style={{ margin: 'var(--afa-space-3) 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', lineHeight: 1.6, color: 'var(--afa-text-secondary)', textAlign: 'center' }}>
-      We&rsquo;ve also emailed the ticket to you. Show the QR at the door — screen or print is fine.
+    <p data-afa-ticket-email-note={key} style={{ margin: 'var(--afa-space-3) 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', lineHeight: 1.6, color: 'var(--afa-text-secondary)', textAlign: 'center' }}>
+      {tr.checkoutPage[key]}
     </p>
   )
 }
@@ -192,7 +197,7 @@ export default function ContributionMoment(props: ContributionMomentProps) {
         <ContributionBody {...props} />
         <div style={{ marginTop: 'auto', paddingTop: 'var(--afa-space-6)' }}>
           <ViewTicketButton onViewTicket={props.onViewTicket} />
-          <EmailedTicketNote />
+          <EmailedTicketNote deliveredAt={props.deliveredAt} />
         </div>
       </div>
 
@@ -218,7 +223,7 @@ export default function ContributionMoment(props: ContributionMomentProps) {
           <ContributionBody {...props} />
           <div style={{ marginTop: 'var(--afa-space-6)' }}>
             <ViewTicketButton onViewTicket={props.onViewTicket} />
-            <EmailedTicketNote />
+            <EmailedTicketNote deliveredAt={props.deliveredAt} />
           </div>
         </div>
       </div>

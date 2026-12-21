@@ -137,7 +137,13 @@ export type TicketEmailInput = {
   // BUG-2609-053 - the customer-facing reference (AFA-XXXX-XXXX). Null
   // only if assignment failed; the raw booking id is shown instead.
   ticketCode: string | null
-  ticketPdf: Uint8Array
+  // BUG-2612-028 - null when the PDF could not be generated: the mail
+  // still goes, with the QR inline and a link to My Tickets instead.
+  ticketPdf: Uint8Array | null
+  // QR PNG for the no-PDF fallback (inline, cid:ticket-qr).
+  ticketQrPng?: Uint8Array | null
+  // Absolute link to My Tickets, shown in the no-PDF fallback.
+  ticketsUrl?: string
   // QA walkthrough 30 Nov 2026 - a pay-at-entry booking has not been paid:
   // the amount row says "Due at entry", never "Amount paid".
   payAtEntry?: boolean
@@ -177,8 +183,10 @@ const TICKETS_FROM =
   process.env.EMAIL_FROM_TICKETS ||
   "AforAudience Tickets <tickets@mail.aforaudience.com>"
 
-export async function sendTicketEmail(input: TicketEmailInput) {
-  if (suppressTestRecipient("ticket", input.to)) return
+// BUG-2612-028 - returns true only when Resend accepted the mail, so
+// the caller can tell "emailed" from "skipped" (no key / test address).
+export async function sendTicketEmail(input: TicketEmailInput): Promise<boolean> {
+  if (suppressTestRecipient("ticket", input.to)) return false
   if (!resend) {
     // Local dev / mis-configured env — log so the flow is still
     // testable end-to-end without a real Resend key.
@@ -186,27 +194,40 @@ export async function sendTicketEmail(input: TicketEmailInput) {
       "[email] RESEND_API_KEY not set, skipping ticket send. Booking:",
       input.bookingId
     )
-    return
+    return false
   }
 
-  await resend.emails.send({
+  const attachments = input.ticketPdf
+    ? [
+        {
+          filename: `aforaudience-ticket-${input.ticketCode ?? input.bookingId}.pdf`,
+          content: Buffer.from(input.ticketPdf).toString("base64"),
+        },
+      ]
+    : input.ticketQrPng
+      ? [{ filename: "ticket-qr.png", content: Buffer.from(input.ticketQrPng).toString("base64"), contentId: "ticket-qr" }]
+      : []
+  const { error } = await resend.emails.send({
     from: TICKETS_FROM,
     to: input.to,
     replyTo: "info@aforaudience.com",
     subject: `You're in! ${input.eventTitle}`,
     html: renderTicketEmailHtml(input, await emailColors()),
-    attachments: [
-      {
-        filename: `aforaudience-ticket-${input.ticketCode ?? input.bookingId}.pdf`,
-        content: Buffer.from(input.ticketPdf).toString("base64"),
-      },
-    ],
+    attachments,
   })
+  if (error) throw new Error(error.message)
+  return true
 }
 
 // The ticket email's HTML, apart from the send, so it can be rendered
 // (and checked) without a mail going out.
-export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "ticketPdf">, c: EmailColors): string {
+// ticketPdf left out = rendered as the normal "attached" mail.
+export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "ticketPdf"> & { ticketPdf?: Uint8Array | null }, c: EmailColors): string {
+  // BUG-2612-028 - no PDF: say where the ticket is instead of "attached".
+  const hasPdf = input.ticketPdf !== null
+  const ticketsLink = input.ticketsUrl
+    ? `<a href="${escapeHtml(input.ticketsUrl)}" style="color: ${c.label};">My Tickets</a>`
+    : "My Tickets"
   const hasFee = input.bookingFeeAmount > 0
   const label = `font-size: 10px; font-weight: 700; color: ${c.label}; letter-spacing: 0.06em; margin-bottom: 4px;`
 
@@ -268,7 +289,7 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
         <p style="font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
           Hi ${escapeHtml(input.attendeeName)}, your booking for
           <strong>${escapeHtml(input.eventTitle)}</strong> is confirmed.
-          Your ticket is attached to this email as a PDF.
+          ${hasPdf ? "Your ticket is attached to this email as a PDF." : `Your ticket is always in ${ticketsLink} on AforAudience.`}
         </p>
 
         <table role="presentation" cellspacing="0" cellpadding="0" style="width: 100%; background: ${c.card}; border-radius: 12px; padding: 20px; margin-bottom: 24px; border-collapse: separate;">
@@ -301,8 +322,9 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
           </tr>
         </table>
 
+        ${!hasPdf && input.ticketQrPng ? `<div style="text-align: center; margin: 0 0 16px;"><img src="cid:ticket-qr" width="160" height="160" alt="Ticket QR code" style="display: inline-block;" /></div>` : ""}
         <p style="font-size: 13px; color: ${c.muted}; line-height: 1.6; margin: 0 0 8px;">
-          Show the QR on the attached PDF at the door — screen or print is fine.
+          ${hasPdf ? "Show the QR on the attached PDF at the door — screen or print is fine." : `Show this QR, or the one in ${ticketsLink}, at the door — screen or print is fine.`}
           Doors typically open 15 minutes before showtime.
         </p>
         <p style="font-size: 13px; color: ${c.muted}; line-height: 1.6; margin: 0 0 24px;">
