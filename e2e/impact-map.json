@@ -142,6 +142,7 @@
         "e2e/dashboard-page-title.spec.ts",
         "e2e/flex-requests-badge.spec.ts",
         "e2e/note-reject-banner.spec.ts",
+        "e2e/note-approved-banner.spec.ts",
         "e2e/direct-pay-honesty.spec.ts",
         "e2e/event-limits-redirect.spec.ts",
         "e2e/toast-once.spec.ts",
@@ -231,7 +232,9 @@
         "e2e/add-phone.spec.ts",
         "e2e/location-chip-accounts.spec.ts",
         "e2e/welcome-role.spec.ts",
-        "e2e/register-polish.spec.ts"
+        "e2e/register-polish.spec.ts",
+        "e2e/push-account-switch.mobile.spec.ts",
+        "e2e/signout-pwa-session.mobile.spec.ts"
       ]
     },
     {
