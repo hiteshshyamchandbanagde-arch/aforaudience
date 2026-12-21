@@ -37,3 +37,42 @@ export async function subscribeAndSave() {
     body: JSON.stringify({ subscription: sub.toJSON() }),
   });
 }
+
+// BUG-2612-048 - sign-out on a shared phone: drop this device's row on the
+// server (by endpoint) while the session still exists, so the next account
+// signed in here doesn't inherit pushes and the old one stops getting them
+// on a phone it left. The browser subscription itself is kept - the next
+// sign-in re-links it (relinkPushSubscription) without a permission prompt.
+// Never throws and never waits more than 3s: sign-out must always happen.
+export async function releasePushSubscription(): Promise<void> {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const reg = await Promise.race([
+      navigator.serviceWorker.getRegistration(),
+      new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000)),
+    ]);
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 3000);
+    await fetch('/api/push/subscribe', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+      signal: ctrl.signal,
+    }).finally(() => clearTimeout(t));
+  } catch {
+    // Offline or no push support: nothing to release / sign out anyway.
+  }
+}
+
+// BUG-2612-048 - on sign-in and on every signed-in app load, move this
+// device's endpoint to whoever is signed in now (the server upserts by
+// endpoint and reassigns userId). Only when permission is already granted,
+// so this never prompts.
+export async function relinkPushSubscription(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  await subscribeAndSave();
+}

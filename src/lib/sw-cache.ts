@@ -1,5 +1,6 @@
 import { signOut } from 'next-auth/react'
 import { clearOfflineTickets } from './offline-tickets'
+import { releasePushSubscription } from './push-subscribe'
 
 // BUG-2609-088. The service worker's runtime cache (public/sw.js,
 // `afora-runtime-<CACHE_VERSION>`) holds the navigation HTML it falls
@@ -65,6 +66,8 @@ export async function clearSwRuntimeCache(): Promise<void> {
 export async function signOutAndClearCache(options?: Parameters<typeof signOut>[0]) {
   clearOfflineTickets()
   await Promise.all([
+    // BUG-2612-048 - this device's push row leaves with the session.
+    releasePushSubscription(),
     clearSwRuntimeCache(),
     fetch('/api/user/location', { method: 'DELETE' }).catch(() => {
       // Offline: the cookie stays, the sign-out must still happen.
