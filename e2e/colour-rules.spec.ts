@@ -110,7 +110,8 @@ test.describe("signed in as Atul", () => {
   test("[GEN-2609-118] booking confirmed ('You're going'): the count circle is amber, not orange; only View My Ticket is orange", async ({ page }) => {
     await gotoCheckout(page, CONFIRMED_BOOKING);
     const sheet = page.locator(".cm-mobile, .cm-modal-mount").filter({ visible: true });
-    await expect(sheet.getByRole("heading", { name: /You.re going/ })).toBeVisible();
+    // GEN-2612-016 renamed the heading "You're going" -> "You're in – N seat(s)".
+    await expect(sheet.getByRole("heading", { name: /You.re in – \d+ seats?/ })).toBeVisible();
     const viewTicket = sheet.getByRole("button", { name: "View My Ticket" });
     await expect(viewTicket).toBeVisible();
     // 30 Nov follow-up: the line names the artist / organiser, never "{event title}'s show".
