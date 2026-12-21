@@ -16,7 +16,7 @@ import Button from '@/components/ui/Button'
 import { STATUS_TONE } from '@/lib/statusStyle'
 import { formatDate } from '@/lib/format-date'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
-import { useConfirm } from '@/components/ConfirmDialog'
+import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
@@ -28,6 +28,7 @@ import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { publicName } from '@/lib/public-name'
 import { formatVenueAddress } from '@/lib/venue-address'
 import { noteEditUrl } from '@/lib/event-note-review'
+import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
 
 interface Application {
   id: string
@@ -75,6 +76,8 @@ interface EventDetail {
   venueBooking: { id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null; directPayStatus?: string | null } | null
   specialNotesStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
   specialNotesRejectionReason?: string | null
+  // BUG-2612-054 - FLAG_CANCEL_EVENT, read on the server (GET .../owner).
+  cancelEventEnabled?: boolean
 }
 
 // GEN-2610-007 - the badge's label in the UI language (the Your Events
@@ -132,10 +135,24 @@ function describeDefaultCompensation(event: EventDetail, d: DetailText): string 
   return withAmount(d.compBuyIn, event.defaultBuyInAmount)
 }
 
+// BUG-2612-054 - "3 tickets, a confirmed venue booking and 1 artist".
+function commitmentsList(b: Pick<UnpublishBlockers, 'tickets' | 'venueBookings' | 'venueConfirmed' | 'artists'>, d: DetailText, locale: string): string {
+  const parts: string[] = []
+  if (b.tickets > 0) parts.push(b.tickets === 1 ? d.commitTicketsOne : d.commitTicketsMany.replace('{count}', String(b.tickets)))
+  if (b.venueBookings > 0) parts.push(b.venueConfirmed ? d.commitVenueConfirmed : d.commitVenuePending)
+  if (b.artists > 0) parts.push(b.artists === 1 ? d.commitArtistsOne : d.commitArtistsMany.replace('{count}', String(b.artists)))
+  try {
+    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
+  } catch {
+    return parts.join(', ')
+  }
+}
+
 export default function OrganiserEventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t: tr, locale } = useLocale()
   const d = tr.organiserDashboard.eventDetail
   const confirmAction = useConfirm()
+  const promptAction = usePrompt()
   // BUG-2612-021 - a direct-pay venue booking waiting on money says so
   // ("Venue accepted — pay ₹7,500"), not "Booking pending". null = normal label.
   const directPayText = (vb: EventDetail['venueBooking']): string | null => {
@@ -151,6 +168,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
   const [error, setError] = useState('')
   const { showToast } = useToast()
   const [toggling, setToggling] = useState(false)
+  const [cancellingEvent, setCancellingEvent] = useState(false)
   const [actingOn, setActingOn] = useState<string | null>(null)
   const [walletBalance, setWalletBalance] = useState(0)
   const [applyingWallet, setApplyingWallet] = useState(false)
@@ -220,6 +238,17 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ publish: willPublish }),
       })
+      // BUG-2612-054 A - Unpublish with tickets / a venue booking / artists
+      // attached is refused: say what is attached and offer the way out.
+      if (!willPublish && res.status === 409) {
+        const data = await res.json().catch(() => ({}))
+        if (data.code === EVENT_HAS_COMMITMENTS && data.blockers) {
+          setToggling(false)
+          await explainUnpublishBlocked(data.blockers, !!data.cancelEventEnabled)
+          return
+        }
+        throw new Error(data.error || d.publishFailed)
+      }
       // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
       if (!res.ok) throw errorWithVerifyAction(d.publishFailed, await res.json().catch(() => ({})), tr.addPhone.verifyNowAction, currentPathForVerify())
       const updated = await res.json()
@@ -258,6 +287,93 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       showToast(err.message || d.publishFailed, 'error', err.toastAction)
     } finally {
       setToggling(false)
+    }
+  }
+
+  const explainUnpublishBlocked = async (blockers: UnpublishBlockers, cancelEnabled: boolean) => {
+    const body = d.unpublishBlockedBody.replace('{list}', commitmentsList(blockers, d, locale))
+    if (!cancelEnabled) {
+      await confirmAction({
+        title: d.unpublishBlockedTitle,
+        body: (
+          <div data-afa-unpublish-blocked>
+            <p style={{ margin: 0 }}>{body}</p>
+            <p style={{ margin: 'var(--afa-space-3) 0 0' }}>
+              {d.unpublishContactSupport.split('{email}')[0]}
+              <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+              {d.unpublishContactSupport.split('{email}')[1] ?? ''}
+            </p>
+          </div>
+        ),
+        alertOnly: true,
+      })
+      return
+    }
+    const ok = await confirmAction({
+      title: d.unpublishBlockedTitle,
+      body: <p data-afa-unpublish-blocked style={{ margin: 0 }}>{body}</p>,
+      confirmLabel: d.cancelEventInstead,
+      cancelLabel: d.keepEvent,
+      destructive: true,
+    })
+    if (ok) await cancelEvent()
+  }
+
+  // BUG-2612-054 B - Cancel event (FLAG_CANCEL_EVENT): name the event, say
+  // what happens, require a 10-300 character reason, then one POST.
+  const cancelEvent = async () => {
+    if (!event) return
+    let preview: { counts?: { tickets: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean } = {}
+    try {
+      const res = await fetch(`/api/events/${event.id}/cancel`)
+      preview = await res.json()
+      if (!res.ok) throw new Error((preview as any).error || d.cancelEventFailed)
+    } catch (err: any) {
+      showToast(err.message || d.cancelEventFailed, 'error')
+      return
+    }
+    if (preview.alreadyCancelled) { await fetchEvent(); return }
+    const c = preview.counts ?? { tickets: 0, venueBookings: 0, artists: 0 }
+    const tickets = c.tickets === 1 ? d.commitTicketsOne : d.commitTicketsMany.replace('{count}', String(c.tickets))
+    const artists = c.artists === 1 ? d.commitArtistsOne : d.commitArtistsMany.replace('{count}', String(c.artists))
+    let reason = ''
+    let tooShortOrLong = false
+    for (;;) {
+      const text = await promptAction({
+        title: d.cancelEventTitle.replace('{title}', event.title),
+        body: (
+          <div data-afa-cancel-event-dialog>
+            <p style={{ margin: 0 }}>{d.cancelEventBody.replace('{tickets}', tickets).replace('{artists}', artists)}</p>
+            {tooShortOrLong && <p role="alert" style={{ margin: 'var(--afa-space-3) 0 0', color: 'var(--afa-error-bright)' }}>{d.cancelEventReasonError}</p>}
+          </div>
+        ),
+        inputLabel: d.cancelEventReasonLabel,
+        defaultValue: reason,
+        emptyError: d.cancelEventReasonError,
+        confirmLabel: d.cancelEvent,
+        cancelLabel: d.keepEvent,
+        destructive: true,
+      })
+      if (text === null) return
+      reason = text.trim()
+      tooShortOrLong = reason.length < CANCEL_REASON_MIN || reason.length > CANCEL_REASON_MAX
+      if (!tooShortOrLong) break
+    }
+    setCancellingEvent(true)
+    try {
+      const res = await fetch(`/api/events/${event.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || d.cancelEventFailed)
+      await fetchEvent()
+      showToast(d.eventCancelledToast, 'success')
+    } catch (err: any) {
+      showToast(err.message || d.cancelEventFailed, 'error')
+    } finally {
+      setCancellingEvent(false)
     }
   }
 
@@ -638,6 +754,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                 </Link>
               </>
             )}
+            {/* BUG-2612-054 - a cancelled event can't be published again. */}
+            {event.status !== 'CANCELLED' && (
             <Button
               variant="primary"
               size="lg"
@@ -664,6 +782,20 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                 ? d.checkApproval
                 : d.publishEvent}
             </Button>
+            )}
+            {event.cancelEventEnabled && event.status !== 'CANCELLED' && event.status !== 'COMPLETED' && (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth={false}
+                data-afa-cancel-event
+                onClick={cancelEvent}
+                disabled={cancellingEvent}
+                style={{ color: 'var(--afa-error-bright)', background: 'transparent', border: '1px solid var(--afa-error-bright)', opacity: cancellingEvent ? 0.6 : 1 }}
+              >
+                {cancellingEvent ? d.updating : d.cancelEvent}
+              </Button>
+            )}
           </div>
         </div>
       </main>

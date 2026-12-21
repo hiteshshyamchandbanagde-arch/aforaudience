@@ -253,6 +253,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // so this checks the real current booking state rather than assuming.
     let resolvedStatus: string | undefined
     if (publish !== undefined) {
+      // BUG-2612-054 - a cancelled event stays cancelled (tickets, venue and
+      // artists were already released and told).
+      if (event.status === 'CANCELLED') {
+        return NextResponse.json({ error: 'This event was cancelled and can no longer be published or unpublished.', code: 'EVENT_CANCELLED' }, { status: 400 })
+      }
       if (publish) {
         const verifyError = await requirePhoneVerification(user, 'publishing this event')
         if (verifyError) return verifyError
