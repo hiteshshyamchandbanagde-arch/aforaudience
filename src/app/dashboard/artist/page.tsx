@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/format-date'
 import { countText } from '@/lib/i18n/plural'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { performanceCancelOutcomeBody } from '@/components/dashboard/performance-cancel-outcome'
 import { performanceDirection } from '@/lib/performance-direct-pay'
 import { PageTitle } from '@/components/dashboard/PageTitle'
@@ -221,6 +222,14 @@ export default function ArtistDashboard() {
   }, [session])
 
   const respondToTourInvite = async (consentId: string, accept: boolean) => {
+    // BUG-2612-035 - accept / decline a tour invite asks first, naming the organiser and the tour.
+    const inv = tourInvites.find((i) => i.id === consentId)
+    if (inv && !(await confirm(localisedConfirm(
+      accept ? 'accept' : 'decline',
+      accept ? tr.common.confirmAcceptInvite : tr.common.confirmDeclineInvite,
+      { name: inv.tour.organiser.orgName, target: inv.tour.title },
+      accept ? a.accept : a.decline,
+    )))) return
     setRespondingTour(consentId)
     try {
       const res = await fetch(`/api/tour-invites/${consentId}/respond`, {

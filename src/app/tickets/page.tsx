@@ -19,6 +19,7 @@ import Button from '@/components/ui/Button'
 import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
@@ -459,6 +460,14 @@ export default function MyTicketsPage() {
   }, [userId])
 
   const respondToTag = async (tagId: string, accept: boolean) => {
+    // BUG-2612-035 - confirm / decline a companion tag asks first, naming who tagged you and the event.
+    const tag = pendingTags.find((t) => t.id === tagId)
+    if (tag && !(await confirm(localisedConfirm(
+      accept ? 'accept' : 'decline',
+      accept ? tr.common.confirmAcceptTag : tr.common.confirmDeclineTag,
+      { name: tag.taggedBy.displayName || tag.taggedBy.name, target: tag.booking.event.title },
+      accept ? tr.ticketsPage.confirmButton : tr.ticketsPage.declineButton,
+    )))) return
     setRespondingTag(tagId)
     try {
       const res = await fetch(`/api/companions/${tagId}/respond`, {
