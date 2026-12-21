@@ -1,6 +1,9 @@
 import { ticketAmountRows } from "@/lib/ticket-amount-label"
 import { PDFDocument, rgb, PDFPage, type RGB } from "pdf-lib"
 import { embedPdfFonts, type MixedFont } from "@/lib/pdf-fonts"
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"
 import QRCode from "qrcode"
 import { resolveDesignColors, toPdfRgb } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
@@ -148,14 +151,25 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   const marginX = 48
   let cursorY = PAGE_H - 60
 
+  // BUG-2612-051 - the current logo mark (the arch-A the app header
+  // shows, NEW_LOGO_ASSETS) before the wordmark. A missing file never
+  // blocks the ticket: the wordmark alone is drawn.
+  let wordmarkX = marginX
+  const markPng = await loadTicketLogoPng()
+  if (markPng) {
+    const mark = await doc.embedPng(markPng)
+    const markSize = 40
+    page.drawImage(mark, { x: marginX, y: cursorY - 10, width: markSize, height: markSize })
+    wordmarkX += markSize + 8
+  }
   serifBold.draw(page, "A", {
-    x: marginX,
+    x: wordmarkX,
     y: cursorY,
     size: 28,
     ...COLOR.logoA,
   })
   serifBold.draw(page, "forAudience", {
-    x: marginX + serifBold.widthOfTextAtSize("A", 28) + 2,
+    x: wordmarkX + serifBold.widthOfTextAtSize("A", 28) + 2,
     y: cursorY,
     size: 22,
     ...COLOR.ink,
@@ -393,6 +407,22 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────
+
+let logoPng: Promise<Uint8Array | null> | null = null
+/** The current logo mark (public/brand/v2/mark-512.png), or null if unreadable. */
+export function loadTicketLogoPng(): Promise<Uint8Array | null> {
+  if (!logoPng) {
+    const file = path.join(process.cwd(), "public", ...NEW_LOGO_ASSETS.mark512.split("/").filter(Boolean))
+    logoPng = readFile(file)
+      .then((b) => new Uint8Array(b))
+      .catch((err) => {
+        console.error("[ticket-pdf] logo mark unreadable, wordmark only:", (err as Error).message)
+        logoPng = null
+        return null
+      })
+  }
+  return logoPng
+}
 
 function drawHairline(page: PDFPage, COLOR: TicketPdfColors, x: number, y: number, w: number) {
   page.drawRectangle({

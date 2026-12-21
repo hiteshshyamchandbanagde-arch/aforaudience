@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
-import { PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
+import { loadPosterLogoSrc, PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
 import { getSceneStatusBatch } from '@/lib/scene-status'
 import QRCode from 'qrcode'
 import { formatDate } from '@/lib/format-date'
@@ -90,6 +90,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
   const envLabel = process.env.NEXT_PUBLIC_ENV_LABEL
   const isQA = envLabel?.toLowerCase().includes('qa') ?? false
   const fonts = await loadPosterFonts()
+  // BUG-2612-051 - the current (arch-A) logo, as in the app header.
+  const logoSrc = await loadPosterLogoSrc()
   // GEN-2609-119 - resolved once per request; see lib/poster-colors.ts.
   const c = await loadPosterColors()
   const envBadge = c.envBadge(isQA)
@@ -110,10 +112,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
       >
         {/* Faint oversized logo mark in the background, so the
             coming-soon state never reads as empty */}
-        <PosterLogoWatermark />
+        <PosterLogoWatermark src={logoSrc} />
 
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '56px' }}>
-          <PosterLogoTile />
+          <PosterLogoTile src={logoSrc} />
           <div style={{ display: 'flex', fontSize: '22px', fontWeight: 700, color: POSTER_LOGO.wordmark }}>AforAudience</div>
           {envLabel && (
             <div style={{ display: 'flex', marginLeft: '10px', padding: '3px 10px', fontSize: '13px', fontWeight: 700, color: envBadge.color, background: envBadge.background, borderRadius: '999px' }}>

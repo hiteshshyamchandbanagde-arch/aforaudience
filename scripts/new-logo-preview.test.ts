@@ -194,8 +194,9 @@ test('round 2: every in-app wordmark carries the v2 mark (renders nothing when O
   }
   const bw = readFileSync('src/components/brand/BrandWordmark.tsx', 'utf8')
   assert.equal(bw.split('A</span>forAudience').length - 1, 1, 'BrandWordmark renders the wordmark once')
-  // Not now (final traced files, ~5 Jan): posters keep the current mark.
-  assert.ok(!readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8').includes('NewLogo'))
+  // BUG-2612-051 (21 Dec, Hitesh's ticket): posters now show the header's
+  // v2 mark (was "posters keep the current mark" until ~5 Jan).
+  assert.match(readFileSync('src/app/api/posters/poster-logo.tsx', 'utf8'), /NEW_LOGO_ASSETS\.mark512/)
 })
 
 // House lights down (Hitesh, 12 Dec): the phone curtain is gone.

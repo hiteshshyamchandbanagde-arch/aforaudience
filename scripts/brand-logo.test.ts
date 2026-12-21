@@ -88,8 +88,11 @@ for (const [name, file] of Object.entries(SURFACES)) {
   })
 }
 
-test('loader, splash and poster logo draw from brand-logo.ts', () => {
-  for (const file of [SURFACES.loader, SURFACES.splash, SURFACES.posterLogo]) {
+// BUG-2612-051 (21 Dec): the share posters moved to the current arch-A
+// mark (scripts/poster-logo.test.ts), so the poster logo no longer draws
+// from brand-logo.ts; loader and splash still do.
+test('loader and splash draw from brand-logo.ts', () => {
+  for (const file of [SURFACES.loader, SURFACES.splash]) {
     const src = read(file)
     assert.match(src, /from ['"]@\/lib\/brand-logo['"]/, `${file} does not import brand-logo`)
     assert.match(src, /LOGO_BEAM_PATH/, `${file} does not use LOGO_BEAM_PATH`)

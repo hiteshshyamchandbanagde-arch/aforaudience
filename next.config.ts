@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   // (src/lib/pdf-fonts.ts). They are not imported, so tracing must be
   // told to ship them with the API functions.
   outputFileTracingIncludes: {
-    "/api/**/*": ["./src/server-fonts/**/*.ttf"],
+    "/api/**/*": ["./src/server-fonts/**/*.ttf", "./public/brand/v2/mark-512.png"],
   },
 };
 

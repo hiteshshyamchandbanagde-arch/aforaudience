@@ -14,14 +14,24 @@ import path from 'path'
 // dependency for 3 static files.
 export async function loadPosterFonts() {
   const dir = path.join(process.cwd(), 'public', 'fonts')
-  const [black, bold, regular] = await Promise.all([
+  // BUG-2612-051/028 - Playfair has no Devanagari: a Marathi/Hindi
+  // title, venue or name fell back to whatever Satori could find (or
+  // boxes). Noto Sans Devanagari (the same server-only files the ticket
+  // PDF embeds, src/server-fonts/) is loaded too; Satori falls back
+  // through every loaded font glyph by glyph.
+  const serverFonts = path.join(process.cwd(), 'src', 'server-fonts')
+  const [black, bold, regular, devaBold, devaRegular] = await Promise.all([
     readFile(path.join(dir, 'PlayfairDisplay-Black.woff')),
     readFile(path.join(dir, 'PlayfairDisplay-Bold.woff')),
     readFile(path.join(dir, 'PlayfairDisplay-Regular.woff')),
+    readFile(path.join(serverFonts, 'NotoSansDevanagari-Bold.ttf')),
+    readFile(path.join(serverFonts, 'NotoSansDevanagari-Regular.ttf')),
   ])
   return [
     { name: 'Poster Serif', data: black, weight: 900 as const, style: 'normal' as const },
     { name: 'Poster Serif', data: bold, weight: 700 as const, style: 'normal' as const },
     { name: 'Poster Serif', data: regular, weight: 400 as const, style: 'normal' as const },
+    { name: 'Poster Devanagari', data: devaBold, weight: 700 as const, style: 'normal' as const },
+    { name: 'Poster Devanagari', data: devaRegular, weight: 400 as const, style: 'normal' as const },
   ]
 }
