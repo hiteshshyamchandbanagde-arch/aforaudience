@@ -83,7 +83,8 @@
         "e2e/event-card-price.spec.ts",
         "e2e/saved-events.spec.ts",
         "e2e/competition-show.spec.ts",
-        "e2e/filter-sheet-focus.mobile.spec.ts", "e2e/event-cancel.spec.ts"
+        "e2e/filter-sheet-focus.mobile.spec.ts", "e2e/event-cancel.spec.ts",
+        "e2e/companion-tagging-reach.spec.ts"
       ]
     },
     {
@@ -213,7 +214,8 @@
       "specs": [
         "e2e/ticket-*.spec.ts",
         "e2e/offline-tickets.spec.ts",
-        "e2e/unfinished-checkout.spec.ts", "e2e/event-cancel.spec.ts"
+        "e2e/unfinished-checkout.spec.ts", "e2e/event-cancel.spec.ts",
+        "e2e/companion-tagging-reach.spec.ts"
       ]
     },
     {
