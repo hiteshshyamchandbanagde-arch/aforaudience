@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // correctness.
 const bn: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "খসড়া সেভ হচ্ছে...",
     noResultsMatchTemplate: '"{query}" এর সাথে কোনো {items} মেলেনি',
     nounEvents: "ইভেন্ট",
     nounArtists: "শিল্পী",
@@ -1887,6 +1889,8 @@ const bn: Dictionary = {
       publishVenue: "ভেন্যু প্রকাশ করুন",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "সেকশনের নাম",
       noSections: "এখনও কোনো বিভাগ নেই। আসনের লেআউট তৈরি শুরু করতে একটি যোগ করুন — যেমন \"VIP সামনের সারি\", \"সাধারণ\", \"ব্যালকনি\"।",
       sectionNamePlaceholder: "বিভাগের নাম (যেমন বিভাগ {n})",
       seats: "আসন",
