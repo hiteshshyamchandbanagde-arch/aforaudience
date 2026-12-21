@@ -1,5 +1,6 @@
 import { ticketAmountRows } from "@/lib/ticket-amount-label"
-import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont, type RGB } from "pdf-lib"
+import { PDFDocument, rgb, PDFPage, type RGB } from "pdf-lib"
+import { embedPdfFonts, type MixedFont } from "@/lib/pdf-fonts"
 import QRCode from "qrcode"
 import { resolveDesignColors, toPdfRgb } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
@@ -13,7 +14,8 @@ import { formatDate } from "@/lib/format-date"
 // feel like a keepsake. Playfair-esque serif for headings, warm paper
 // background, accent-coloured labels, generous whitespace.
 //
-// Fonts: pdf-lib only ships with the 14 standard PDF fonts (Helvetica,
+// Fonts (BUG-2612-028): Noto Sans + Noto Sans Devanagari via src/lib/pdf-fonts.ts.
+// Historical note - pdf-lib only ships with the 14 standard PDF fonts (Helvetica,
 // Times-Roman, Courier + bold/italic variants). No Playfair Display
 // available without embedding a custom TTF, which would balloon the
 // serverless function size and slow cold starts. Times-Roman + Bold gets
@@ -130,10 +132,15 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
     ...COLOR.paper,
   })
 
-  const serif = await doc.embedFont(StandardFonts.TimesRoman)
-  const serifBold = await doc.embedFont(StandardFonts.TimesRomanBold)
-  const sans = await doc.embedFont(StandardFonts.Helvetica)
-  const sansBold = await doc.embedFont(StandardFonts.HelveticaBold)
+  // BUG-2612-028 - Unicode fonts (Noto Sans + Noto Sans Devanagari),
+  // never the WinAnsi StandardFonts: a Marathi/Hindi title, name or
+  // venue threw "WinAnsi cannot encode" and no ticket was produced.
+  // The serif/sans names stay so the layout below reads as before.
+  const fonts = await embedPdfFonts(doc)
+  const serif = fonts.regular
+  const serifBold = fonts.bold
+  const sans = fonts.regular
+  const sansBold = fonts.bold
 
   // ── Top brand bar ─────────────────────────────────────────────────────
   // Ember "A" + wordmark, small QA/live indicator (removed for prod
@@ -141,18 +148,16 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   const marginX = 48
   let cursorY = PAGE_H - 60
 
-  page.drawText("A", {
+  serifBold.draw(page, "A", {
     x: marginX,
     y: cursorY,
     size: 28,
-    font: serifBold,
     ...COLOR.logoA,
   })
-  page.drawText("forAudience", {
+  serifBold.draw(page, "forAudience", {
     x: marginX + serifBold.widthOfTextAtSize("A", 28) + 2,
     y: cursorY,
     size: 22,
-    font: serifBold,
     ...COLOR.ink,
   })
 
@@ -160,11 +165,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   const tagline = "Where art finds its crowd"
   const taglineSize = 10
   const taglineWidth = sans.widthOfTextAtSize(tagline, taglineSize)
-  page.drawText(tagline, {
+  sans.draw(page, tagline, {
     x: PAGE_W - marginX - taglineWidth,
     y: cursorY + 8,
     size: taglineSize,
-    font: sans,
     ...COLOR.bodyMuted,
   })
 
@@ -183,11 +187,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
       : Object.values(t.seats || {}).reduce((sum, q) => sum + Number(q || 0), 0) || 1
   const admitText = admitCount <= 1 ? "ADMIT ONE" : `ADMIT ${admitCount}`
   cursorY -= 44
-  page.drawText(admitText, {
+  sansBold.draw(page, admitText, {
     x: marginX,
     y: cursorY,
     size: 10,
-    font: sansBold,
     ...COLOR.accentText,
     // pdf-lib doesn't do letter-spacing natively; workaround via manual
     // char-by-char draw isn't worth it for one line.
@@ -201,11 +204,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   const titleMaxWidth = PAGE_W - marginX * 2 - 180 // reserve right side for QR
   const titleLines = wrap(t.eventTitle, serifBold, titleSize, titleMaxWidth, 2)
   for (const line of titleLines) {
-    page.drawText(line, {
+    serifBold.draw(page, line, {
       x: marginX,
       y: cursorY,
       size: titleSize,
-      font: serifBold,
       ...COLOR.ink,
     })
     cursorY -= titleSize + 4
@@ -214,30 +216,27 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   // ── Event date/time/venue (all italic-ish via serif regular) ──────────
   cursorY -= 12
   const dateStr = formatDate(t.eventDate, 'longWithYear')
-  page.drawText(dateStr, {
+  serif.draw(page, dateStr, {
     x: marginX,
     y: cursorY,
     size: 13,
-    font: serif,
     ...COLOR.bodyMuted,
   })
   cursorY -= 18
   const timeStr = `${t.eventStartTime} — ${t.eventEndTime}`
-  page.drawText(timeStr, {
+  serif.draw(page, timeStr, {
     x: marginX,
     y: cursorY,
     size: 13,
-    font: serif,
     ...COLOR.bodyMuted,
   })
   if (t.venueName) {
     cursorY -= 18
     const venueStr = t.venueCity ? `${t.venueName}, ${t.venueCity}` : t.venueName
-    page.drawText(truncate(venueStr, sans, 12, titleMaxWidth), {
+    sans.draw(page, truncate(venueStr, sans, 12, titleMaxWidth), {
       x: marginX,
       y: cursorY,
       size: 12,
-      font: sans,
       ...COLOR.bodyMuted,
     })
   }
@@ -268,11 +267,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   // Caption under QR
   const qrCaption = "Scan at the door"
   const qrCaptionWidth = sans.widthOfTextAtSize(qrCaption, 9)
-  page.drawText(qrCaption, {
+  sans.draw(page, qrCaption, {
     x: qrX + qrDrawSize / 2 - qrCaptionWidth / 2,
     y: qrY - 14,
     size: 9,
-    font: sans,
     ...COLOR.bodyMuted,
   })
 
@@ -333,11 +331,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   if (goingWith.length > 0) {
     cursorY -= 40
     const goingWithLabel = "GOING WITH"
-    page.drawText(goingWithLabel, {
+    sansBold.draw(page, goingWithLabel, {
       x: col1X,
       y: cursorY + 14,
       size: 8,
-      font: sansBold,
       ...COLOR.accentText,
     })
     const goingWithValue = goingWith
@@ -346,11 +343,10 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
     const goingWithLines = wrap(goingWithValue, sans, 11, PAGE_W - marginX * 2, 2)
     let gwy = cursorY - 4
     for (const line of goingWithLines) {
-      page.drawText(line, {
+      sans.draw(page, line, {
         x: col1X,
         y: gwy,
         size: 11,
-        font: sans,
         ...COLOR.ink,
       })
       gwy -= 15
@@ -368,31 +364,28 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   ]
   let ry = footerY + 30
   for (const line of rulesLines) {
-    page.drawText(line, {
+    sans.draw(page, line, {
       x: marginX,
       y: ry,
       size: 9,
-      font: sans,
       ...COLOR.bodyMuted,
     })
     ry -= 12
   }
 
   // Very bottom brand line
-  page.drawText("aforaudience.com  ·  info@aforaudience.com", {
+  sans.draw(page, "aforaudience.com  ·  info@aforaudience.com", {
     x: marginX,
     y: 40,
     size: 9,
-    font: sans,
     ...COLOR.bodyMuted,
   })
   const rightSlug = "Where art finds its crowd."
   const rightSlugWidth = serif.widthOfTextAtSize(rightSlug, 10)
-  page.drawText(rightSlug, {
+  serif.draw(page, rightSlug, {
     x: PAGE_W - marginX - rightSlugWidth,
     y: 40,
     size: 10,
-    font: serif,
     ...COLOR.accentText,
   })
 
@@ -424,33 +417,31 @@ function drawUnderline(page: PDFPage, COLOR: TicketPdfColors, x: number, y: numb
 function drawDetail(
   page: PDFPage,
   COLOR: TicketPdfColors,
-  labelFont: PDFFont,
-  valueFont: PDFFont,
+  labelFont: MixedFont,
+  valueFont: MixedFont,
   x: number,
   y: number,
   label: string,
   value: string,
   valueSize = 13
 ) {
-  page.drawText(label, {
+  labelFont.draw(page, label, {
     x,
     y: y + 20,
     size: 8,
-    font: labelFont,
     ...COLOR.accentText,
   })
-  page.drawText(truncate(value, valueFont, valueSize, 240), {
+  valueFont.draw(page, truncate(value, valueFont, valueSize, 240), {
     x,
     y,
     size: valueSize,
-    font: valueFont,
     ...COLOR.ink,
   })
 }
 
 function wrap(
   text: string,
-  font: PDFFont,
+  font: MixedFont,
   size: number,
   maxWidth: number,
   maxLines: number
@@ -479,7 +470,7 @@ function wrap(
   return lines.length ? lines : [text]
 }
 
-function truncate(text: string, font: PDFFont, size: number, maxWidth: number): string {
+function truncate(text: string, font: MixedFont, size: number, maxWidth: number): string {
   if (font.widthOfTextAtSize(text, size) <= maxWidth) return text
   let s = text
   while (s.length > 1 && font.widthOfTextAtSize(s + "…", size) > maxWidth) {

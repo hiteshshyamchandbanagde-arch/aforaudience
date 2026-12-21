@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // BUG-2612-028 - the ticket PDF (download, email attachment, admin
+  // redelivery) reads its Noto fonts from disk at runtime
+  // (src/lib/pdf-fonts.ts). They are not imported, so tracing must be
+  // told to ship them with the API functions.
+  outputFileTracingIncludes: {
+    "/api/**/*": ["./src/server-fonts/**/*.ttf"],
+  },
 };
 
 export default nextConfig;
