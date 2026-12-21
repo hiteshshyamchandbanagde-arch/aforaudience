@@ -183,3 +183,30 @@ export function parseCancelReason(v: unknown): { ok: true; value: string } | { o
   if (s.length > CANCEL_REASON_MAX) return { ok: false, error: `The reason can be at most ${CANCEL_REASON_MAX} characters.` }
   return { ok: true, value: s }
 }
+
+// ---- Notices (push + email copy). English, like the other server pushes. ----
+
+export type CancellationMessage = { title: string; body: string; url: string }
+
+/**
+ * The words each party gets. `dateLabel` is the event day already formatted
+ * (India time); `refundDue` is the venue money the owner has to return.
+ */
+export function cancellationMessage(
+  notice: CancellationNotice,
+  ev: { id: string; title: string; dateLabel: string; reason: string },
+  formatMoney: (n: number) => string,
+): CancellationMessage {
+  const head = `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
+  const reason = `Reason: ${ev.reason}`
+  if (notice.kind === 'audience') {
+    return { title: `Cancelled: ${ev.title}`, body: `${head} ${reason} Your seats are released.`, url: '/tickets' }
+  }
+  if (notice.kind === 'venueOwner') {
+    const refund = notice.refundDue > 0
+      ? ` The organiser had paid ${formatMoney(notice.refundDue)} for the venue: a full refund of ${formatMoney(notice.refundDue)} is due to them.`
+      : ''
+    return { title: `Venue booking cancelled: ${ev.title}`, body: `${head} ${reason} Your venue booking for it is cancelled.${refund}`, url: '/dashboard/venue/bookings' }
+  }
+  return { title: `Show cancelled: ${ev.title}`, body: `${head} ${reason} Your slot is released.`, url: '/dashboard/artist' }
+}

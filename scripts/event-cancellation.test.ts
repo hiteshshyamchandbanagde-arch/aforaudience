@@ -3,6 +3,7 @@
 //   npx tsx scripts/event-cancellation.test.ts
 import assert from 'node:assert/strict'
 import {
+  cancellationMessage,
   isActiveBooking,
   isActiveVenueBooking,
   parseCancelReason,
@@ -136,6 +137,20 @@ test('the reason is required, 10-300 characters after trimming', () => {
   assert.deepEqual(parseCancelReason('  1234567890 '), { ok: true, value: '1234567890' })
   assert.equal(parseCancelReason('x'.repeat(300)).ok, true)
   assert.equal(parseCancelReason('x'.repeat(301)).ok, false)
+})
+
+test('notices: ticket holder, venue owner (with refund due) and artist', () => {
+  const ev = { id: 'e1', title: 'Open Mic', dateLabel: '24 Dec 2026', reason: 'The venue flooded.' }
+  const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+  const a = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b' }, ev, inr)
+  assert.equal(a.body, 'Open Mic on 24 Dec 2026 was cancelled by the organiser. Reason: The venue flooded. Your seats are released.')
+  assert.equal(a.url, '/tickets')
+  const v = cancellationMessage({ kind: 'venueOwner', userId: 'o', venueBookingId: 'v', refundDue: 7500, venueName: 'Hall' }, ev, inr)
+  assert.match(v.body, /full refund of ₹7,500 is due/)
+  const v0 = cancellationMessage({ kind: 'venueOwner', userId: 'o', venueBookingId: 'v', refundDue: 0, venueName: 'Hall' }, ev, inr)
+  assert.doesNotMatch(v0.body, /refund/)
+  const r = cancellationMessage({ kind: 'artist', userId: 'x', applicationId: 'p' }, ev, inr)
+  assert.match(r.body, /Reason: The venue flooded\. Your slot is released\./)
 })
 
 console.log(`\n${passed} passed`)

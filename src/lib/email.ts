@@ -324,3 +324,22 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;")
 }
+
+// BUG-2612-054 - an organiser cancelled an event: ticket holders and the
+// venue owner get the same words as their push. Same suppression + no-key
+// fallback as every other sender here.
+export async function sendEventCancelledEmail(to: string, msg: { title: string; body: string }, absoluteUrl: string) {
+  if (suppressTestRecipient("event-cancelled", to)) return
+  if (!resend) {
+    console.warn("[email] RESEND_API_KEY not set, skipping event-cancelled send")
+    return
+  }
+
+  await resend.emails.send({
+    from: FROM,
+    to,
+    replyTo: "info@aforaudience.com",
+    subject: msg.title,
+    html: `<p>${escapeHtml(msg.body)}</p><p><a href="${escapeHtml(absoluteUrl)}">Open AforAudience</a></p>`,
+  })
+}
