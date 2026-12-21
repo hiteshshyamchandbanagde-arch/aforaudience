@@ -7,6 +7,8 @@ import type { Dictionary } from "../translate"
 // picked for immediate everyday readability over formal correctness.
 const hi: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "ड्राफ़्ट सेव हो रहा है...",
     noResultsMatchTemplate: '"{query}" से कोई {items} मेल नहीं खाता',
     nounEvents: "इवेंट्स",
     nounArtists: "कलाकार",
@@ -1886,6 +1888,8 @@ const hi: Dictionary = {
       publishVenue: "स्थल प्रकाशित करें",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "सेक्शन का नाम",
       noSections: "अभी कोई सेक्शन नहीं। अपना बैठने का लेआउट बनाना शुरू करने के लिए एक जोड़ें — जैसे \"VIP फ़्रंट रो\", \"जनरल\", \"बालकनी\"।",
       sectionNamePlaceholder: "सेक्शन का नाम (जैसे सेक्शन {n})",
       seats: "सीटें",
