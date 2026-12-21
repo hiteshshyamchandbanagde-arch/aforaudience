@@ -12,6 +12,8 @@ import type { Dictionary } from "../translate"
 // a UI-text addition only.
 const es: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "Guardando borrador...",
     noResultsMatchTemplate: 'Ningún/a {items} coincide con "{query}"',
     nounEvents: "eventos",
     nounArtists: "artistas",
@@ -1891,6 +1893,8 @@ const es: Dictionary = {
       publishVenue: "Publicar recinto",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "Nombre de la sección",
       noSections: "Aún no hay secciones. Añade una para empezar a diseñar la distribución de asientos — p. ej. \"Primera fila VIP\", \"General\", \"Balcón\".",
       sectionNamePlaceholder: "Nombre de la sección (p. ej. Sección {n})",
       seats: "Asientos",
