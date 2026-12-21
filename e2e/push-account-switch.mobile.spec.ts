@@ -64,6 +64,13 @@ async function stubPush(context: BrowserContext, endpoint: string) {
       toJSON: () => ({ endpoint: ep, expirationTime: null, keys: { p256dh: "BE2Ep256dhStubKeyForTests", auth: "e2eAuthStub" } }),
       unsubscribe: async () => true,
     };
+    // grantPermissions alone is not enough: headless Chromium still reports
+    // Notification.permission as "denied", so relinkPushSubscription()
+    // returned before saving anything (FIX-3, 21 Dec). A real phone that
+    // granted permission reports "granted"; the stub says the same.
+    if (typeof Notification !== "undefined") {
+      Object.defineProperty(Notification, "permission", { get: () => "granted", configurable: true });
+    }
     if (typeof PushManager !== "undefined") {
       PushManager.prototype.getSubscription = async () => fake as unknown as PushSubscription;
       PushManager.prototype.subscribe = async () => fake as unknown as PushSubscription;
