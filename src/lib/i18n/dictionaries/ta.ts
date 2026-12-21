@@ -19,6 +19,11 @@ const ta: Dictionary = {
     byEventDate: "நிகழ்வு தேதியின்படி",
     dialogConfirm: "உறுதிசெய்",
     dialogCancel: "ரத்துசெய்",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "{name} அவர்களின் விண்ணப்பத்தை அங்கீகரிக்கவா?",
+    confirmRejectApplication: "{name} அவர்களின் விண்ணப்பத்தை நிராகரிக்கவா?",
+    confirmAcceptRequest: "{date} க்கான {name} அவர்களின் கோரிக்கையை ஏற்கவா?",
+    confirmDeclineRequest: "{date} க்கான {name} அவர்களின் கோரிக்கையை நிராகரிக்கவா?",
     dialogOk: "சரி",
     applicationClosed: "மூடப்பட்டது",
     pastDivider: "கடந்தவை",
@@ -1391,6 +1396,10 @@ const ta: Dictionary = {
       offerTooHigh: "சலுகைத் தொகை {max}-ஐ மீறக்கூடாது.",
       feeBeforePublish: "வெளியிடும் முன் ஒரு கலைஞருக்கான கட்டணத்தை உள்ளிடவும், அல்லது இலவசம்/Buy-in தேர்வு செய்யவும்.",
       feeTooHigh: "ஒரு கலைஞருக்கான கட்டணம் {max}-ஐ மீறக்கூடாது.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "சலுகைத் தொகையை உள்ளிடவும், அல்லது அரங்கை நீக்கவும்.",
+      feeRequired: "ஒரு கலைஞருக்கான கட்டணத்தை உள்ளிடவும், அல்லது இலவசம்/Buy-in தேர்வு செய்யவும்.",
+      buyInRequired: "Buy-in தொகையை உள்ளிடவும், அல்லது இலவசம்/ஊதியம் தேர்வு செய்யவும்.",
       buyInBeforePublish: "வெளியிடும் முன் Buy-in தொகையை உள்ளிடவும், அல்லது இலவசம்/ஊதியம் தேர்வு செய்யவும்.",
       buyInTooHigh: "Buy-in தொகை {max}-ஐ மீறக்கூடாது.",
       eventDetails: "நிகழ்வு விவரங்கள்",
@@ -1546,6 +1555,8 @@ const ta: Dictionary = {
       updateFailed: "நிகழ்வைப் புதுப்பிக்க முடியவில்லை",
       bookVenueFailed: "அரங்கை முன்பதிவு செய்ய முடியவில்லை",
       eventSaved: "நிகழ்வு சேமிக்கப்பட்டது.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "சேமிக்க இவற்றைச் சரிசெய்யவும்",
       saveEventFailed: "நிகழ்வைச் சேமிக்க முடியவில்லை",
       saveFailed: "சேமிக்க முடியவில்லை",
       saved: "சேமிக்கப்பட்டது.",
