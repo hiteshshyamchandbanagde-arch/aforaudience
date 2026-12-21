@@ -23,6 +23,11 @@ const es: Dictionary = {
     byEventDate: "por fecha del evento",
     dialogConfirm: "Confirmar",
     dialogCancel: "Cancelar",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "¿Aprobar la solicitud de {name}?",
+    confirmRejectApplication: "¿Rechazar la solicitud de {name}?",
+    confirmAcceptRequest: "¿Aceptar la solicitud de {name} para el {date}?",
+    confirmDeclineRequest: "¿Rechazar la solicitud de {name} para el {date}?",
     dialogOk: "Aceptar",
     applicationClosed: "Cerrada",
     pastDivider: "Pasados",
@@ -1395,6 +1400,10 @@ const es: Dictionary = {
       offerTooHigh: "El importe de oferta no puede superar {max}.",
       feeBeforePublish: "Introduce una tarifa por artista antes de publicar, o elige Gratis/Buy-in.",
       feeTooHigh: "La tarifa por artista no puede superar {max}.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "Introduce un importe de oferta, o quita el espacio.",
+      feeRequired: "Introduce una tarifa por artista, o elige Gratis/Buy-in.",
+      buyInRequired: "Introduce un importe de Buy-in, o elige Gratis/Pagado.",
       buyInBeforePublish: "Introduce un importe de Buy-in antes de publicar, o elige Gratis/Pagado.",
       buyInTooHigh: "El importe de Buy-in no puede superar {max}.",
       eventDetails: "Detalles del evento",
@@ -1550,6 +1559,8 @@ const es: Dictionary = {
       updateFailed: "No se pudo actualizar el evento",
       bookVenueFailed: "No se pudo reservar el espacio",
       eventSaved: "Evento guardado.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "Corrige esto para guardar",
       saveEventFailed: "No se pudo guardar el evento",
       saveFailed: "No se pudo guardar",
       saved: "Guardado.",
