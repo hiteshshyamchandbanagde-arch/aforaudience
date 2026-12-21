@@ -24,6 +24,11 @@ const fr: Dictionary = {
     byEventDate: "par date de l'événement",
     dialogConfirm: "Confirmer",
     dialogCancel: "Annuler",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "Approuver la candidature de {name} ?",
+    confirmRejectApplication: "Refuser la candidature de {name} ?",
+    confirmAcceptRequest: "Accepter la demande de {name} pour le {date} ?",
+    confirmDeclineRequest: "Refuser la demande de {name} pour le {date} ?",
     dialogOk: "OK",
     applicationClosed: "Clôturée",
     pastDivider: "Passés",
@@ -1397,6 +1402,10 @@ const fr: Dictionary = {
       offerTooHigh: "Le montant proposé ne peut pas dépasser {max}.",
       feeBeforePublish: "Veuillez saisir un cachet par artiste avant de publier, ou choisissez Gratuit/Buy-in.",
       feeTooHigh: "Le cachet par artiste ne peut pas dépasser {max}.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "Saisissez un montant proposé, ou retirez le lieu.",
+      feeRequired: "Saisissez un cachet par artiste, ou choisissez Gratuit/Buy-in.",
+      buyInRequired: "Saisissez un montant de Buy-in, ou choisissez Gratuit/Rémunéré.",
       buyInBeforePublish: "Veuillez saisir un montant de Buy-in avant de publier, ou choisissez Gratuit/Rémunéré.",
       buyInTooHigh: "Le montant du Buy-in ne peut pas dépasser {max}.",
       eventDetails: "Détails de l'événement",
@@ -1552,6 +1561,8 @@ const fr: Dictionary = {
       updateFailed: "Impossible de mettre à jour l'événement",
       bookVenueFailed: "Impossible de réserver le lieu",
       eventSaved: "Événement enregistré.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "Corrigez ces points pour enregistrer",
       saveEventFailed: "Impossible d'enregistrer l'événement",
       saveFailed: "Échec de l'enregistrement",
       saved: "Enregistré.",
