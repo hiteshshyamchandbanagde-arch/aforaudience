@@ -93,8 +93,8 @@ test('wave-blocked venue amount is one error on the offer field', () => {
 test('mode: publishDraft only when a DRAFT is published', () => {
   assert.equal(editValidationMode('DRAFT', true), 'publishDraft')
   assert.equal(editValidationMode('DRAFT', false), 'save')
-  assert.equal(editValidationMode('LIVE', undefined), 'save')
-  assert.equal(editValidationMode('LIVE', true), 'save')
+  assert.equal(editValidationMode('APPROVED', true), 'save')
+  assert.equal(editValidationMode(undefined, true), 'save')
 })
 
 console.log(`\n${passed} passed`)
