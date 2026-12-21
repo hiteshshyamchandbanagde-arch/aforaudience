@@ -149,6 +149,8 @@ test.describe("@needs-db Flexible Requests badge", () => {
       if (frame === page.mainFrame()) reloaded = true;
     });
     await card.getByRole("button", { name: "Decline" }).click();
+    // BUG-2612-035 - declining now asks first in the in-app dialog.
+    await page.locator("[data-afa-confirm-ok]").click();
     await expect(page.getByText("Request declined.")).toBeVisible(AFTER_WRITE);
 
     await expect.poll(async () => (await flexBadges(page))[0], AFTER_WRITE).toBe(before.VENUE_OWNER - 1);

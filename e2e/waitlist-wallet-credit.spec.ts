@@ -130,6 +130,8 @@ test.describe("@needs-db waitlist and wallet credit", () => {
         // data-afa-* hooks (the English text is still checked): the organiser page follows the UI language (GEN-2610-007).
         await expect(organiserPage.locator("[data-afa-default-compensation]")).toHaveText("Buy-in — ₹300");
         await organiserPage.locator('[data-afa-review="approve"]').first().click();
+        // BUG-2612-035 - approving now asks first in the in-app dialog.
+        await organiserPage.locator("[data-afa-confirm-ok]").click();
         await expect(organiserPage.locator("[data-afa-toast]").filter({ hasText: /application approved/i })).toBeVisible(AFTER_WRITE);
       });
 
