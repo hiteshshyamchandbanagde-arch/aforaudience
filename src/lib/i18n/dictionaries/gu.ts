@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // everyday readability over formal correctness.
 const gu: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "ડ્રાફ્ટ સેવ થઈ રહ્યો છે...",
     noResultsMatchTemplate: '"{query}" સાથે કોઈ {items} મેળ ખાતું નથી',
     nounEvents: "ઇવેન્ટ્સ",
     nounArtists: "કલાકારો",
@@ -1887,6 +1889,8 @@ const gu: Dictionary = {
       publishVenue: "સ્થળ પ્રકાશિત કરો",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "વિભાગનું નામ",
       noSections: "હજી કોઈ વિભાગ નથી. તમારું બેઠક લેઆઉટ બનાવવાનું શરૂ કરવા એક ઉમેરો — દા.ત. \"VIP આગળની હરોળ\", \"જનરલ\", \"બાલ્કની\".",
       sectionNamePlaceholder: "વિભાગનું નામ (દા.ત. વિભાગ {n})",
       seats: "સીટો",
