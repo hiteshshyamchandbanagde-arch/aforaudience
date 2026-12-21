@@ -7,6 +7,7 @@ import { useModalSheet } from '@/lib/use-modal-sheet'
 import { useLocale } from '@/lib/i18n/translate'
 import { goingCopy } from '@/lib/contribution-line'
 import { shareLink } from '@/lib/share-link'
+import CompanionTagger from '@/components/CompanionTagger'
 import { ticketEmailNoteKey } from '@/lib/ticket-delivery-state'
 
 // The "contribution moment" - shown right after a user's seats are
@@ -48,6 +49,8 @@ type ContributionMomentProps = {
   seatsLeft: number | null
   // For the Share button's link (/events/{eventId}).
   eventId: string
+  // BUG-2612-029 - for the "Who's coming with you?" tag step (>= 2 seats).
+  bookingId?: string
   eventTitle: string
   // QA walkthrough 30 Nov 2026 - pay-at-entry bookings: what is still due at
   // the door. Null / missing for free and online-paid bookings.
@@ -75,10 +78,12 @@ function ContributionBody({
   isFirstBooking,
   seatsLeft,
   eventId,
+  bookingId,
   eventTitle,
   dueAtEntry,
   onClose,
 }: Omit<ContributionMomentProps, 'onViewTicket'>) {
+  const [tagSkipped, setTagSkipped] = useState(false)
   const { t: tr } = useLocale()
   const copy = goingCopy(tr.checkoutPage, { seats: seatCount, totalSeatsBooked: seatsBooked, isFirstBooking, seatsLeft, eventTitle })
   const [shareNote, setShareNote] = useState<string | null>(null)
@@ -156,6 +161,21 @@ function ContributionBody({
           )}
         </div>
       </div>
+
+      {/* BUG-2612-029 - tagging was reachable only from online checkout.
+          Any booking with 2+ seats (pay-at-entry, free) can tag up to
+          seats - 1 AFA friends here; skippable, same consent flow. */}
+      {bookingId && seatCount >= 2 && !tagSkipped && (
+        <div data-afa-going-tag style={{ marginTop: 'var(--afa-space-4)' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
+            {tr.checkoutPage.whosComingWithYou}
+          </div>
+          <CompanionTagger bookingId={bookingId} />
+          <Button variant="secondary-reveal" onClick={() => setTagSkipped(true)} data-afa-going-tag-skip>
+            {tr.checkoutPage.tagSkipForNow}
+          </Button>
+        </div>
+      )}
     </>
   )
 }

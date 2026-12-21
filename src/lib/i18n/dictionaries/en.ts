@@ -693,6 +693,10 @@ const en = {
     seatsLeftMany: "{left} seats left — bring more friends.",
     shareCta: "Share",
     linkCopied: "Link copied",
+    // BUG-2612-029 - companion tagging on You're going / My Tickets.
+    whosComingWithYou: "Who's coming with you?",
+    tagSkipForNow: "Skip for now",
+    tagFriendsCta: "Tag friends",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
     backToEventLabel: "← Back to event",

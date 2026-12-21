@@ -24,6 +24,8 @@ import { cancelSheetCopy, computeRefund, eventStartInstant as refundStartInstant
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
+import CompanionTagger from '@/components/CompanionTagger'
+import { showTagFriends } from '@/lib/companion-slots'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -356,6 +358,8 @@ export default function MyTicketsPage() {
   const [pendingTags, setPendingTags] = useState<PendingCompanionTag[]>([])
   const [acceptedTags, setAcceptedTags] = useState<AcceptedCompanionTag[]>([])
   const [respondingTag, setRespondingTag] = useState<string | null>(null)
+  // BUG-2612-029 - the booking whose "Tag friends" panel is open.
+  const [taggingBooking, setTaggingBooking] = useState<string | null>(null)
   // BUG-2610-001 - set when the network is down: the saved snapshot for
   // the last signed-in user on this device, or null if there is none.
   const [offline, setOffline] = useState<{ snapshot: OfflineTicketsSnapshot | null } | null>(null)
@@ -1054,6 +1058,24 @@ export default function MyTicketsPage() {
                           </span>
                         ))}
                       </p>
+                    )}
+
+                    {/* BUG-2612-029 - tag friends from My Tickets (pay-at-entry
+                        and free bookings never reach checkout, where tagging
+                        used to live). Same UI + consent + APIs. */}
+                    {!offlineView && (taggingBooking === b.id || showTagFriends({ status: eff, seats: ticketQty(b), tags: b.companionTags ?? [], isPast: isPastEvent(b) })) && (
+                      <div data-afa-tag-friends style={{ padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
+                        {taggingBooking === b.id ? (
+                          <CompanionTagger
+                            bookingId={b.id}
+                            onTagsChange={(tags) => setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, companionTags: tags } : x)))}
+                          />
+                        ) : (
+                          <Button variant="outline-neutral" size="sm" onClick={() => setTaggingBooking(b.id)} data-afa-tag-friends-open style={ACTION_STYLE}>
+                            {tr.checkoutPage.tagFriendsCta}
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

@@ -95,6 +95,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
     isFirstBooking: boolean
     seatsLeft: number | null
     eventId: string
+    bookingId: string
     eventTitle: string
     dueAtEntry: number | null
     deliveredAt: string | null
@@ -211,6 +212,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
               isFirstBooking: !!b.isFirstBooking,
               seatsLeft: b.event.seatsLeft ?? null,
               eventId: b.event.id,
+              bookingId: b.id,
               eventTitle: b.event.title,
               dueAtEntry: dueAtEntryAmount(b.paymentMethod, b.totalAmount),
               deliveredAt: b.deliveredAt ?? null,
@@ -475,6 +477,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
           isFirstBooking={contributionMoment.isFirstBooking}
           seatsLeft={contributionMoment.seatsLeft}
           eventId={contributionMoment.eventId}
+          bookingId={contributionMoment.bookingId}
           eventTitle={contributionMoment.eventTitle}
           dueAtEntry={contributionMoment.dueAtEntry}
           deliveredAt={contributionMoment.deliveredAt}
