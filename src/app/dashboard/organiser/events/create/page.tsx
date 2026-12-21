@@ -1,5 +1,6 @@
 'use client'
 
+import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -138,6 +139,8 @@ export default function CreateEventPage() {
   const [venues, setVenues] = useState<VenueOption[]>([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // BUG-2612-037 - which button started the save (labels only).
+  const [savingAction, setSavingAction] = useState<SaveAction | null>(null)
   // BUG-2612-020 - a seats/price limit error, shown inline at its field.
   const [limitError, setLimitError] = useState<{ field: EventLimitField; message: string } | null>(null)
   // Surfaces an error both inline (existing banner, kept for context/
@@ -1068,10 +1071,10 @@ export default function CreateEventPage() {
                 type="button"
                 disabled={saving}
                 data-afa-publish-event
-                onClick={() => submit(true)}
+                onClick={() => { setSavingAction('publish'); submit(true) }}
                 style={{ opacity: saving ? 0.6 : 1 }}
               >
-                {saving ? f.publishing : f.publishEvent}
+                {saveButtonLabel('publish', saving ? savingAction : null, f.publishEvent, f.publishing)}
               </Button>
               <Button
                 variant="outline-neutral"
@@ -1079,9 +1082,9 @@ export default function CreateEventPage() {
                 fullWidth={false}
                 type="button"
                 disabled={saving}
-                onClick={() => submit(false)}
+                onClick={() => { setSavingAction('draft'); submit(false) }}
               >
-                {f.saveDraft}
+                {saveButtonLabel('draft', saving ? savingAction : null, f.saveDraft, tr.common.savingDraft)}
               </Button>
               <Link href="/dashboard/organiser" style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.6, textDecoration: 'none', marginLeft: 'var(--afa-space-1)' }}>
                 {f.cancel}

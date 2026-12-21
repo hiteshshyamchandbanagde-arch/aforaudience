@@ -1,5 +1,6 @@
 'use client'
 
+import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, use, useCallback } from 'react'
@@ -179,6 +180,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
+  // BUG-2612-037 - which button started the save (labels only).
+  const [savingAction, setSavingAction] = useState<SaveAction | null>(null)
   // BUG-2612-020 - a seats/price limit error, shown inline at its field.
   const [limitError, setLimitError] = useState<{ field: EventLimitField; message: string } | null>(null)
 
@@ -1318,10 +1321,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 fullWidth={false}
                 type="button"
                 disabled={saving}
-                onClick={() => save(event.status === 'APPROVED' ? true : undefined)}
+                onClick={() => { setSavingAction('publish'); save(event.status === 'APPROVED' ? true : undefined) }}
                 style={{ opacity: saving ? 0.6 : 1 }}
               >
-                {saving ? ed.saving : event.status === 'APPROVED' ? ed.saveChanges : ed.saveAndPublish}
+                {saveButtonLabel('publish', saving ? savingAction : null, event.status === 'APPROVED' ? ed.saveChanges : ed.saveAndPublish, ed.saving)}
               </Button>
               {event.status !== 'APPROVED' && (
                 <Button
@@ -1330,9 +1333,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   fullWidth={false}
                   type="button"
                   disabled={saving}
-                  onClick={() => save(false)}
+                  onClick={() => { setSavingAction('draft'); save(false) }}
                 >
-                  {f.saveDraft}
+                  {saveButtonLabel('draft', saving ? savingAction : null, f.saveDraft, tr.common.savingDraft)}
                 </Button>
               )}
               <Link href={`/dashboard/organiser/events/${id}`} style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.6, textDecoration: 'none' }}>

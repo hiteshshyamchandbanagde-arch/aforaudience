@@ -1,5 +1,6 @@
 'use client'
 
+import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -61,6 +62,8 @@ export default function CreateVenuePage() {
   const { showToast } = useToast()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // BUG-2612-037 - which button started the save (labels only).
+  const [savingAction, setSavingAction] = useState<SaveAction | null>(null)
   const fail = (message: string, action?: ToastAction) => {
     setError(message)
     showToast(message, 'error', action)
@@ -565,12 +568,12 @@ export default function CreateVenuePage() {
             {/* Actions */}
             <div data-afa-action-row style={{ display: 'flex', gap: 'var(--afa-space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
               {seatingChoice === 'GENERAL_ADMISSION' && (
-                <SharedButton variant="solid" size="md" fullWidth={false} type="button" disabled={saving} onClick={() => submit(true)}>
-                  {saving ? vc.publishing : view.publishVenue}
+                <SharedButton variant="solid" size="md" fullWidth={false} type="button" disabled={saving} onClick={() => { setSavingAction('publish'); submit(true) }}>
+                  {saveButtonLabel('publish', saving ? savingAction : null, view.publishVenue, vc.publishing)}
                 </SharedButton>
               )}
-              <SharedButton variant="outline-neutral" size="md" fullWidth={false} type="button" disabled={saving} onClick={() => submit(false)}>
-                {ve.saveDraft}
+              <SharedButton variant="outline-neutral" size="md" fullWidth={false} type="button" disabled={saving} onClick={() => { setSavingAction('draft'); submit(false) }}>
+                {saveButtonLabel('draft', saving ? savingAction : null, ve.saveDraft, tr.common.savingDraft)}
               </SharedButton>
               <Link href="/dashboard/venue" onClick={clearDraft} style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-secondary)', textDecoration: 'none', marginLeft: 'var(--afa-space-1)' }}>
                 {tr.dashboardChrome.cancel}

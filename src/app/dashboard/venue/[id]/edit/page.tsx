@@ -1,5 +1,6 @@
 'use client'
 
+import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, use } from 'react'
@@ -86,6 +87,8 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
   const ve = tr.venueDashboard.venueEdit
   const view = tr.venueDashboard.venueView
   const [saving, setSaving] = useState(false)
+  // BUG-2612-037 - which button started the save (labels only).
+  const [savingAction, setSavingAction] = useState<SaveAction | null>(null)
   const [formData, setFormData] = useState({ name: '', address: '', city: '', state: '', country: '', lat: '', lng: '', placeId: '', acousticRating: '', mapsUrl: '' })
   const [facilities, setFacilities] = useState<string[]>([])
   const [sections, setSections] = useState<SeatSection[]>([])
@@ -513,10 +516,10 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
                 fullWidth={false}
                 type="button"
                 disabled={saving}
-                onClick={() => save(true)}
+                onClick={() => { setSavingAction('publish'); save(true) }}
                 style={{ opacity: saving ? 0.6 : 1 }}
               >
-                {saving ? tr.dashboardChrome.saving : venue.isApproved ? ve.saveChanges : ve.savePublish}
+                {saveButtonLabel('publish', saving ? savingAction : null, venue.isApproved ? ve.saveChanges : ve.savePublish, tr.dashboardChrome.saving)}
               </Button>
               {venue.isApproved ? (
                 <Button
@@ -525,7 +528,7 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
                   fullWidth={false}
                   type="button"
                   disabled={saving}
-                  onClick={() => save(false)}
+                  onClick={() => { setSavingAction('draft'); save(false) }}
                 >
                   {ve.saveUnpublish}
                 </Button>
@@ -536,9 +539,9 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
                   fullWidth={false}
                   type="button"
                   disabled={saving}
-                  onClick={() => save(undefined)}
+                  onClick={() => { setSavingAction('draft'); save(undefined) }}
                 >
-                  {ve.saveDraft}
+                  {saveButtonLabel('draft', saving ? savingAction : null, ve.saveDraft, tr.common.savingDraft)}
                 </Button>
               )}
               <Link href={`/dashboard/venue/${id}`} style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.6, textDecoration: 'none' }}>
