@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // never translated. Native read pending: docs/i18n/mr-review.md.
 const mr: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "ड्राफ्ट सेव्ह होत आहे...",
     noResultsMatchTemplate: '"{query}" शी जुळणारे कोणतेही {items} नाहीत',
     nounEvents: "इव्हेंट्स",
     nounArtists: "कलाकार",
@@ -1885,6 +1887,8 @@ const mr: Dictionary = {
       publishVenue: "स्थळ प्रकाशित करा",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "विभागाचे नाव",
       noSections: "अजून कोणतेही विभाग नाहीत. बसण्याचा लेआउट तयार करायला सुरुवात करण्यासाठी एक जोडा — उदा. \"VIP पुढची रांग\", \"जनरल\", \"बाल्कनी\".",
       sectionNamePlaceholder: "विभागाचे नाव (उदा. विभाग {n})",
       seats: "सीट्स",
