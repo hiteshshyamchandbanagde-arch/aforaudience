@@ -19,8 +19,9 @@ on:
     # Off the top of the hour: GitHub delays or DROPS scheduled runs under
     # load, worst at :00 (the 02:00 slot never fired on 4 Oct). A second,
     # later slot is the backup; the shared queue serialises them.
-    - cron: "23 1 * * *" # 01:23 UTC = 06:53 IST
-    - cron: "41 4 * * *" # 04:41 UTC = 10:11 IST (backup)
+    # Nightly at ~1 AM IST (Hitesh, 21 Dec 2026), after the 9 PM daily build.
+    - cron: "37 19 * * *" # 19:37 UTC = 01:07 IST
+    - cron: "41 22 * * *" # 22:41 UTC = 04:11 IST (backup)
   workflow_dispatch: {}
 
 # One run per ref. A newer push makes the older run pointless, so it is
@@ -46,7 +47,8 @@ jobs:
   # Decides OUTSIDE the shared queue whether tonight's run is needed.
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Up to ~5 h waiting for daily development (GEN-2612-011) + the checks.
+    timeout-minutes: 320
     outputs:
       run: ${{ steps.gate.outputs.run }}
     steps:
@@ -96,6 +98,19 @@ jobs:
             fi
           done
           echo "run=true" >> "$GITHUB_OUTPUT"
+
+      # GEN-2612-011 (Hitesh, 21 Dec 2026, standing): before the nightly runs,
+      # wait while daily development is still going (cc-autopilot / e2e-preview
+      # runs queued or in progress), then run. Waits here, OUTSIDE the shared
+      # e2e queue, so a nightly is never cancelled as a superseded pending run.
+      # Capped at 300 min, then runs anyway; API trouble never blocks it.
+      - uses: actions/checkout@v5
+        if: github.event_name == 'schedule' && steps.gate.outputs.run == 'true'
+      - name: Wait for daily development runs to finish
+        if: github.event_name == 'schedule' && steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-wait-dev-runs.mjs --interval-sec 300 --cap-min 300
 
   e2e-qa:
     needs: gate
