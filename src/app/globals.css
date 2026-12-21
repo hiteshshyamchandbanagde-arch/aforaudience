@@ -708,13 +708,15 @@ select:-webkit-autofill {
    `compact` flag adds .afa-auth-compact, and on desktop these tighten the
    gaps RegisterForm reads (each falls back to its usual spacing anywhere
    else, so phones and the other auth pages are unchanged). Nothing is
-   removed or reordered; a form that still can't fit scrolls with the page. */
+   removed or reordered; a form that still can't fit scrolls with the page.
+   BUG-2612-027 added the username hint (+22 px, page 881 > 864): the card's
+   top/bottom padding went 24 -> 16 and the field gap 12 -> 10 to take it back. */
 @media (min-width: 1024px) {
   .afa-auth-compact {
     --afa-register-header-gap: var(--afa-space-4);
-    --afa-register-card-pad: var(--afa-space-6) var(--afa-space-32px);
+    --afa-register-card-pad: var(--afa-space-4) var(--afa-space-32px);
     --afa-register-divider-gap: var(--afa-space-3);
-    --afa-register-field-gap: var(--afa-space-3);
+    --afa-register-field-gap: var(--afa-space-10px);
     --afa-register-submit-gap: var(--afa-space-4);
     --afa-register-terms-gap: var(--afa-space-10px);
     --afa-register-footer-gap: var(--afa-space-14px);
