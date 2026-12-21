@@ -19,6 +19,11 @@ const en = {
     // BUG-2609-086 - default buttons of the shared in-app confirm dialog.
     dialogConfirm: "Confirm",
     dialogCancel: "Cancel",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "Approve {name}'s application?",
+    confirmRejectApplication: "Reject {name}'s application?",
+    confirmAcceptRequest: "Accept {name}'s request for {date}?",
+    confirmDeclineRequest: "Decline {name}'s request for {date}?",
     dialogOk: "OK",
     applicationClosed: "Closed",
     pastDivider: "Past",
@@ -1497,6 +1502,10 @@ const en = {
       offerTooHigh: "Offer Amount can't exceed {max}.",
       feeBeforePublish: "Please enter a Fee per artist before publishing, or choose Free/Buy-in instead.",
       feeTooHigh: "Fee per artist can't exceed {max}.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "Enter an Offer Amount, or remove the venue.",
+      feeRequired: "Enter a Fee per artist, or choose Free/Buy-in.",
+      buyInRequired: "Enter a Buy-in amount, or choose Free/Paid.",
       buyInBeforePublish: "Please enter a Buy-in amount before publishing, or choose Free/Paid instead.",
       buyInTooHigh: "Buy-in amount can't exceed {max}.",
       eventDetails: "Event Details",
@@ -1667,6 +1676,8 @@ const en = {
       updateFailed: "Failed to update event",
       bookVenueFailed: "Failed to book venue",
       eventSaved: "Event saved.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "Fix these to save",
       saveEventFailed: "Failed to save event",
       saveFailed: "Save failed",
       saved: "Saved.",
