@@ -7,6 +7,8 @@ const en = {
   // existed identically on every one of those search boxes, not just
   // venue-owners where it was first caught.
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "Saving draft...",
     noResultsMatchTemplate: 'No {items} match "{query}"',
     nounEvents: "events",
     nounArtists: "artists",
@@ -2060,6 +2062,8 @@ const en = {
     // The register/edit venue form's shared pieces: SeatSectionEditor,
     // FacilitiesPicker, City/AddressAutocomplete, HelpIcon.
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "Section name",
       noSections: "No sections yet. Add one to start designing your seating layout — e.g. \"VIP Front Row\", \"General\", \"Balcony\".",
       // {n}: the row number.
       sectionNamePlaceholder: "Section name (e.g. Section {n})",
