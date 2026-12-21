@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // correctness.
 const kn: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "ಡ್ರಾಫ್ಟ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
     noResultsMatchTemplate: '"{query}" ಗೆ ಯಾವುದೇ {items} ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ',
     nounEvents: "ಈವೆಂಟ್‌ಗಳು",
     nounArtists: "ಕಲಾವಿದರು",
@@ -1887,6 +1889,8 @@ const kn: Dictionary = {
       publishVenue: "ಸ್ಥಳವನ್ನು ಪ್ರಕಟಿಸಿ",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "ವಿಭಾಗದ ಹೆಸರು",
       noSections: "ಇನ್ನೂ ವಿಭಾಗಗಳಿಲ್ಲ. ನಿಮ್ಮ ಆಸನ ವಿನ್ಯಾಸವನ್ನು ರೂಪಿಸಲು ಒಂದನ್ನು ಸೇರಿಸಿ — ಉದಾ. \"VIP ಮುಂದಿನ ಸಾಲು\", \"ಸಾಮಾನ್ಯ\", \"ಬಾಲ್ಕನಿ\".",
       sectionNamePlaceholder: "ವಿಭಾಗದ ಹೆಸರು (ಉದಾ. ವಿಭಾಗ {n})",
       seats: "ಸೀಟುಗಳು",
