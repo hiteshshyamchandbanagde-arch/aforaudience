@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // correctness.
 const ml: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "ഡ്രാഫ്റ്റ് സേവ് ചെയ്യുന്നു...",
     noResultsMatchTemplate: '"{query}" യുമായി ഒരു {items} പോലും പൊരുത്തപ്പെടുന്നില്ല',
     nounEvents: "ഇവന്റുകൾ",
     nounArtists: "കലാകാരന്മാർ",
@@ -1887,6 +1889,8 @@ const ml: Dictionary = {
       publishVenue: "വേദി പ്രസിദ്ധീകരിക്കുക",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "വിഭാഗത്തിന്റെ പേര്",
       noSections: "ഇതുവരെ വിഭാഗങ്ങളില്ല. ഇരിപ്പിട ലേഔട്ട് രൂപകൽപ്പന ചെയ്യാൻ തുടങ്ങാൻ ഒന്ന് ചേർക്കുക — ഉദാ. \"VIP മുൻനിര\", \"ജനറൽ\", \"ബാൽക്കണി\".",
       sectionNamePlaceholder: "വിഭാഗത്തിന്റെ പേര് (ഉദാ. വിഭാഗം {n})",
       seats: "സീറ്റുകൾ",
