@@ -114,9 +114,10 @@ test.describe("signed in as Atul", () => {
     await expect(sheet.getByRole("heading", { name: /You.re in – \d+ seats?/ })).toBeVisible();
     const viewTicket = sheet.getByRole("button", { name: "View My Ticket" });
     await expect(viewTicket).toBeVisible();
-    // 30 Nov follow-up: the line names the artist / organiser, never "{event title}'s show".
+    // GEN-2612-016 replaced the "people supporting ..." line with one of two seat-count shapes;
+    // the 30 Nov rule (never "{event title}'s show") still holds.
     const line = sheet.locator("[data-afa-contribution-line]");
-    await expect(line).toContainText(/people supporting (.+'s show|the show at )/);
+    await expect(line).toContainText(/You.re the first to book for .+\.|\d+ seats booked so far for .+\./);
     await expect(line).not.toContainText("Solo Stand-up Showcase's show");
 
     const fillSolid = await tokenColour(page, "--afa-fill-solid");
