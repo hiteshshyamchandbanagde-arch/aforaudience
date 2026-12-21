@@ -183,10 +183,11 @@ const TICKETS_FROM =
   process.env.EMAIL_FROM_TICKETS ||
   "AforAudience Tickets <tickets@mail.aforaudience.com>"
 
-// BUG-2612-028 - returns true only when Resend accepted the mail, so
-// the caller can tell "emailed" from "skipped" (no key / test address).
-export async function sendTicketEmail(input: TicketEmailInput): Promise<boolean> {
-  if (suppressTestRecipient("ticket", input.to)) return false
+// BUG-2612-028 - resolves true only when Resend accepted the mail, so
+// the caller can tell "emailed" from "skipped" (suppressed test address
+// -> undefined, no RESEND_API_KEY -> false).
+export async function sendTicketEmail(input: TicketEmailInput): Promise<boolean | undefined> {
+  if (suppressTestRecipient("ticket", input.to)) return
   if (!resend) {
     // Local dev / mis-configured env — log so the flow is still
     // testable end-to-end without a real Resend key.

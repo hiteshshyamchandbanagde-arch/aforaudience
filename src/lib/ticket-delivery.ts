@@ -149,7 +149,7 @@ export async function deliverTicket(bookingId: string): Promise<void> {
 
     let sent = false
     try {
-      sent = await sendTicketEmail({
+      sent = true === await sendTicketEmail({
         to: booking.user.email,
         payAtEntry: ticketData.payAtEntry,
         attendeeName: ticketData.attendeeName,
