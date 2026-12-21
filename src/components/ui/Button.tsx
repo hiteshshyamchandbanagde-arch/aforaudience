@@ -834,6 +834,16 @@ export default function Button(props: ButtonProps) {
 
   if ('href' in props && props.href) {
     const { variant: _v, children: _c, fullWidth: _fw, size: _s, selected: _sel, icon: _ic, style: _st, className: _cl, href, ...anchorRest } = props as ButtonAsLink
+    // An /api/ route (e.g. the ticket PDF) is a file download, not a page:
+    // next/link would prefetch it and, with trailingSlash, rewrite the href
+    // to ".../ticket/" once hydrated. A plain <a> keeps the href exact.
+    if (isApiHref(href)) {
+      return (
+        <a href={href} style={merged} className={className} {...anchorRest}>
+          {content}
+        </a>
+      )
+    }
     return (
       <Link href={href} style={merged} className={className} {...anchorRest}>
         {content}
@@ -847,4 +857,9 @@ export default function Button(props: ButtonProps) {
       {content}
     </button>
   )
+}
+
+/** True for a same-origin /api/ href; Button renders those as a plain <a>. */
+export function isApiHref(href: string): boolean {
+  return /^\/api(\/|$|\?)/.test(href)
 }

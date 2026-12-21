@@ -20,6 +20,8 @@ import { formatINR } from '@/lib/money-display'
 import { venueAcceptToastKey, fillAwaitingPaymentToast } from '@/lib/direct-pay-honesty'
 import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/lib/venue-pending-card'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
 
 interface BookingRequest {
   id: string
@@ -61,6 +63,7 @@ function weekdayInitials(locale: string) {
 export default function VenueBookingsPage() {
   const { locale, t: tr } = useLocale()
   const v = tr.venueDashboard.bookings
+  const confirmAction = useConfirm()
   const chrome = tr.dashboardChrome
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -129,6 +132,18 @@ export default function VenueBookingsPage() {
   }, [session])
 
   const respond = async (bookingId: string, newStatus: 'CONFIRMED' | 'CANCELLED', cashOnly = false) => {
+    // BUG-2612-035 - confirm / reject a booking request asks first, naming the organiser and date.
+    const target = bookings.find((b) => b.id === bookingId)
+    if (target) {
+      const accept = newStatus === 'CONFIRMED'
+      const ok = await confirmAction(localisedConfirm(
+        accept ? 'accept' : 'decline',
+        accept ? tr.common.confirmAcceptRequest : tr.common.confirmDeclineRequest,
+        { name: target.organiser.orgName, date: formatDate(target.fromDate, 'medium', locale) },
+        accept ? (cashOnly ? tr.venueDirectPay.acceptCashOnly : v.confirm) : v.reject,
+      ))
+      if (!ok) return
+    }
     setActingOn(bookingId)
     try {
       const res = await fetch(`/api/venue-bookings/${bookingId}`, {

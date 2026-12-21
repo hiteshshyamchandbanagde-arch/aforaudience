@@ -1,11 +1,14 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { dueAtEntryLine } from '@/lib/pay-at-entry'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
 import { useLocale } from '@/lib/i18n/translate'
-import { contributionLine } from '@/lib/contribution-line'
+import { goingCopy } from '@/lib/contribution-line'
+import { shareLink } from '@/lib/share-link'
+import CompanionTagger from '@/components/CompanionTagger'
+import { ticketEmailNoteKey } from '@/lib/ticket-delivery-state'
 
 // The "contribution moment" - shown right after a user's seats are
 // confirmed (free/no-payment booking, or a paid booking's payment
@@ -37,15 +40,24 @@ import { contributionLine } from '@/lib/contribution-line'
 type ContributionMomentProps = {
   seatSummary: string
   venueLabel: string
-  supporterCount: number
-  // 30 Nov follow-up - who the booking supports (contribution-line.ts):
-  // the +1's artist / headliner, else the organiser, else the event.
-  artistName: string | null
-  organiserName?: string | null
+  // GEN-2612-016 - seats, not bookings: this booking's seats, the
+  // event's live total, first booking or not, and what is left (null =
+  // no capacity set -> the "left" line is omitted).
+  seatCount: number
+  seatsBooked: number
+  isFirstBooking: boolean
+  seatsLeft: number | null
+  // For the Share button's link (/events/{eventId}).
+  eventId: string
+  // BUG-2612-029 - for the "Who's coming with you?" tag step (>= 2 seats).
+  bookingId?: string
   eventTitle: string
   // QA walkthrough 30 Nov 2026 - pay-at-entry bookings: what is still due at
   // the door. Null / missing for free and online-paid bookings.
   dueAtEntry?: number | null
+  // BUG-2612-028 - Booking.deliveredAt: "emailed" only when the ticket
+  // email really went, else "we'll email it shortly".
+  deliveredAt?: string | null
   onClose: () => void
   onViewTicket: () => void
 }
@@ -61,14 +73,25 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 function ContributionBody({
   seatSummary,
   venueLabel,
-  supporterCount,
-  artistName,
-  organiserName,
+  seatCount,
+  seatsBooked,
+  isFirstBooking,
+  seatsLeft,
+  eventId,
+  bookingId,
   eventTitle,
   dueAtEntry,
   onClose,
 }: Omit<ContributionMomentProps, 'onViewTicket'>) {
+  const [tagSkipped, setTagSkipped] = useState(false)
   const { t: tr } = useLocale()
+  const copy = goingCopy(tr.checkoutPage, { seats: seatCount, totalSeatsBooked: seatsBooked, isFirstBooking, seatsLeft, eventTitle })
+  const [shareNote, setShareNote] = useState<string | null>(null)
+  async function onShare() {
+    const url = `${window.location.origin}/events/${eventId}`
+    const result = await shareLink({ url, title: eventTitle })
+    setShareNote(result === 'copied' ? tr.checkoutPage.linkCopied : result === 'failed' ? url : null)
+  }
   return (
     <>
       <div style={{ marginBottom: 'var(--afa-space-5)' }}>
@@ -78,8 +101,8 @@ function ContributionBody({
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--afa-amber)', marginBottom: 'var(--afa-space-2)' }}>
         CONFIRMED
       </div>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 900, color: 'var(--afa-text-primary)', margin: 0, lineHeight: 1.05 }}>
-        You&rsquo;re going.
+      <h1 data-afa-going-headline style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 900, color: 'var(--afa-text-primary)', margin: 0, lineHeight: 1.05 }}>
+        {copy.headline}
       </h1>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-small)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2)' }}>
         {seatSummary} · {venueLabel}
@@ -113,7 +136,7 @@ function ContributionBody({
             }}
           >
             <span style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-page-title)', fontWeight: 800, color: 'var(--afa-text-primary)' }}>
-              {supporterCount}
+              {seatCount}
             </span>
           </div>
         </div>
@@ -124,21 +147,48 @@ function ContributionBody({
           YOUR CONTRIBUTION
         </div>
         <p data-afa-contribution-line style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body)', lineHeight: 1.6, color: 'var(--afa-text-primary)' }}>
-          {contributionLine(tr.checkoutPage, supporterCount, { artistName, organiserName, eventTitle })}
+          {copy.line}
+          {copy.leftLine && <> <span data-afa-seats-left>{copy.leftLine}</span></>}
         </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-3)', marginTop: 'var(--afa-space-3)' }}>
+          <Button variant="outline-neutral" size="sm" onClick={onShare} data-afa-going-share>
+            {tr.checkoutPage.shareCta}
+          </Button>
+          {shareNote && (
+            <span role="status" data-afa-share-note style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', wordBreak: 'break-all' }}>
+              {shareNote}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* BUG-2612-029 - tagging was reachable only from online checkout.
+          Any booking with 2+ seats (pay-at-entry, free) can tag up to
+          seats - 1 AFA friends here; skippable, same consent flow. */}
+      {bookingId && seatCount >= 2 && !tagSkipped && (
+        <div data-afa-going-tag style={{ marginTop: 'var(--afa-space-4)' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
+            {tr.checkoutPage.whosComingWithYou}
+          </div>
+          <CompanionTagger bookingId={bookingId} />
+          <Button variant="secondary-reveal" onClick={() => setTagSkipped(true)} data-afa-going-tag-skip>
+            {tr.checkoutPage.tagSkipForNow}
+          </Button>
+        </div>
+      )}
     </>
   )
 }
 
-// Same copy as the old confirmed-state screen's tr.checkoutPage.emailedTicketNote
-// (src/lib/i18n/dictionaries/en.ts) - carried forward as hardcoded English,
-// matching the rest of this screen's copy, rather than wired through the
-// 11-locale dictionary (see build report's flagged i18n scope call).
-function EmailedTicketNote() {
+// BUG-2612-028 - "We've also emailed the ticket" only when it really
+// went (deliveredAt set); otherwise "We'll email your ticket shortly -
+// it's always in My Tickets". Both from tr.checkoutPage.
+function EmailedTicketNote({ deliveredAt }: { deliveredAt?: string | null }) {
+  const { t: tr } = useLocale()
+  const key = ticketEmailNoteKey(deliveredAt)
   return (
-    <p style={{ margin: 'var(--afa-space-3) 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', lineHeight: 1.6, color: 'var(--afa-text-secondary)', textAlign: 'center' }}>
-      We&rsquo;ve also emailed the ticket to you. Show the QR at the door — screen or print is fine.
+    <p data-afa-ticket-email-note={key} style={{ margin: 'var(--afa-space-3) 0 0', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', lineHeight: 1.6, color: 'var(--afa-text-secondary)', textAlign: 'center' }}>
+      {tr.checkoutPage[key]}
     </p>
   )
 }
@@ -192,7 +242,7 @@ export default function ContributionMoment(props: ContributionMomentProps) {
         <ContributionBody {...props} />
         <div style={{ marginTop: 'auto', paddingTop: 'var(--afa-space-6)' }}>
           <ViewTicketButton onViewTicket={props.onViewTicket} />
-          <EmailedTicketNote />
+          <EmailedTicketNote deliveredAt={props.deliveredAt} />
         </div>
       </div>
 
@@ -218,7 +268,7 @@ export default function ContributionMoment(props: ContributionMomentProps) {
           <ContributionBody {...props} />
           <div style={{ marginTop: 'var(--afa-space-6)' }}>
             <ViewTicketButton onViewTicket={props.onViewTicket} />
-            <EmailedTicketNote />
+            <EmailedTicketNote deliveredAt={props.deliveredAt} />
           </div>
         </div>
       </div>

@@ -61,6 +61,17 @@ const PRECACHE_URLS = [
   '/apple-touch-icon.png',
 ];
 
+// BUG-2612-045 - pages whose HTML depends on who is signed in: network
+// only, never put in or served from the runtime cache, so a sign-out in one
+// window can't leave another showing the old account. Offline they get
+// /offline.html. Same list as src/lib/auth-no-store.ts NO_STORE_PREFIXES
+// (scripts/auth-no-store.test.ts keeps the two in sync).
+const NO_STORE_PREFIXES = ['/api/auth', '/profile', '/register', '/login', '/dashboard', '/settings', '/verify-phone', '/verify-email', '/messages'];
+
+function isNoStorePath(pathname) {
+  return NO_STORE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
+
 // Static public files that are safe to serve stale. Everything here is
 // the same for every user.
 const STATIC_FILE_PATHS = ['/manifest.webmanifest', '/robots.txt', '/sitemap.xml'];
@@ -142,6 +153,12 @@ self.addEventListener('fetch', (event) => {
   // Same rule for the router's page payloads - see BUG-2609-088 above.
   if (isRouterRequest(request, url)) return;
 
+  // Signed-in pages: network only, never cached (BUG-2612-045).
+  if (request.mode === 'navigate' && isNoStorePath(url.pathname)) {
+    event.respondWith(networkOnlyWithOfflinePage(request));
+    return;
+  }
+
   // Navigation requests: network-first with cache and offline fallbacks.
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstWithOfflineFallback(request));
@@ -197,6 +214,16 @@ async function networkFirstWithOfflineFallback(request) {
     if (offline) return offline;
     // Last resort — synthetic 503. Should be rare.
     return unavailableResponse();
+  }
+}
+
+// BUG-2612-045 - per-user HTML that must never come from a cache.
+async function networkOnlyWithOfflinePage(request) {
+  try {
+    return await fetch(request, { cache: 'no-store' });
+  } catch (err) {
+    const offline = await caches.match('/offline.html');
+    return offline || unavailableResponse();
   }
 }
 

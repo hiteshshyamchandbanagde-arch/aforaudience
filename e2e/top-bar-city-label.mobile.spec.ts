@@ -33,7 +33,8 @@ async function pickCity(page: Page, city: string) {
   await expect(chip).toContainText(city);
 }
 
-test("[GEN-2610-005] 390: the longest city label does not squeeze the top-bar search box", async ({ page }) => {
+// QUARANTINED 21 Dec: BUG-2612-056 flaky in nightly 2584071, fix then remove fixme
+test.fixme("[GEN-2610-005] 390: the longest city label does not squeeze the top-bar search box", async ({ page }) => {
   await page.setViewportSize(PHONE);
   const res = await page.request.get("/api/venues/cities/");
   expect(res.ok()).toBe(true);

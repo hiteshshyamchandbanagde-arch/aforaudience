@@ -4,8 +4,11 @@ import { generateTicketPdf, TicketData } from "@/lib/ticket-pdf"
 import { formatSeatLabels } from "@/lib/seat-labels"
 import { sendTicketEmail } from "@/lib/email"
 import { sendPushToUser } from "@/lib/push"
+import { buildSalesMilestonePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
 import { ensureTicketCode } from "@/lib/assign-ticket-code"
 import { formatDate } from "@/lib/format-date"
+import QRCode from "qrcode"
+import { DELIVERY_SENDING, deliveryClaimWhere, deliveryResult } from "@/lib/ticket-delivery-state"
 
 // ---------------------------------------------------------------------------
 // Ticket delivery orchestrator.
@@ -21,8 +24,9 @@ import { formatDate } from "@/lib/format-date"
 // free events) but still uses the same claim for consistency and to be
 // robust if the endpoint is ever retried.
 //
-// Concurrency control: we claim delivery by setting `Booking.deliveredAt`
-// atomically via a conditional update (`WHERE deliveredAt IS NULL`). If
+// Concurrency control: we claim delivery atomically with a conditional
+// update (deliveredAt IS NULL and no attempt in flight; BUG-2612-028
+// marks the attempt with deliveryError = SENDING). If
 // the update affects 0 rows, someone else already claimed it and we bail.
 // If it affects 1 row, we own the delivery attempt.
 //
@@ -56,13 +60,13 @@ export async function deliverTicket(bookingId: string): Promise<void> {
   try {
     // Claim delivery. updateMany because update() would throw on 0
     // rows; we want the graceful "someone else has it" branch.
+    // BUG-2612-028 - the claim marks the attempt (deliveryError =
+    // SENDING); deliveredAt is set only once the email really went
+    // (src/lib/ticket-delivery-state.ts).
     const claim = await prisma.booking.updateMany({
-      where: {
-        id: bookingId,
-        deliveredAt: null,
-      },
+      where: deliveryClaimWhere(bookingId),
       data: {
-        deliveredAt: new Date(),
+        deliveryError: DELIVERY_SENDING,
       },
     })
     if (claim.count === 0) {
@@ -107,7 +111,17 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       booking.eventId,
       booking.event.organiser.userId,
       booking.event.totalSeats,
-      booking.seats as Record<string, number>
+      booking.seats as Record<string, number>,
+      // GEN-2612-020 - the push names who booked what, for how much.
+      {
+        name: personName(booking.user),
+        seats: booking.bookingSeats.length > 0
+          ? booking.bookingSeats.length
+          : Object.values(bookingSections({ status: booking.status, seats: booking.seats, plusOnes: booking._count.plusOnes })).reduce((s, n) => s + n, 0),
+        eventTitle: booking.event.title,
+        totalAmount: Number(booking.totalAmount) || 0,
+        paymentMethod: booking.paymentMethod,
+      }
     ).catch((err) => console.error('[push] sales-milestone notify failed', err))
 
     const ticketData: TicketData = {
@@ -131,19 +145,22 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       purchasedAt: booking.createdAt,
     }
 
-    let pdfBytes: Uint8Array
+    // BUG-2612-028 - a PDF failure no longer stops the email: it goes
+    // without the attachment (inline QR + My Tickets link) and is logged.
+    let pdfBytes: Uint8Array | null = null
+    let pdfError: string | null = null
+    let qrPng: Uint8Array | null = null
     try {
       pdfBytes = await generateTicketPdf(ticketData)
     } catch (err) {
-      await recordFailure(
-        bookingId,
-        `PDF generation failed: ${(err as Error).message}`
-      )
-      return
+      pdfError = (err as Error).message
+      console.error("[deliverTicket] PDF generation failed for", bookingId, "- emailing without attachment:", pdfError)
+      qrPng = await QRCode.toBuffer(booking.id, { type: "png", width: 320, margin: 1 }).catch(() => null)
     }
 
+    let sent = false
     try {
-      await sendTicketEmail({
+      sent = true === await sendTicketEmail({
         to: booking.user.email,
         payAtEntry: ticketData.payAtEntry,
         attendeeName: ticketData.attendeeName,
@@ -168,15 +185,14 @@ export async function deliverTicket(bookingId: string): Promise<void> {
         bookingId: ticketData.bookingId,
         ticketCode: ticketData.ticketCode,
         ticketPdf: pdfBytes,
+        ticketQrPng: qrPng,
+        ticketsUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://aforaudience.com"}/tickets/`,
       })
     } catch (err) {
-      await recordFailure(
-        bookingId,
-        `Email send failed: ${(err as Error).message}`
-      )
+      await recordResult(bookingId, deliveryResult({ sent: false, pdfError, sendError: (err as Error).message }))
       return
     }
-    // Success — deliveredAt is already set from the claim; nothing to update.
+    await recordResult(bookingId, deliveryResult({ sent, pdfError }))
   } catch (err) {
     // Absolute last-resort — never propagate to caller.
     console.error("[deliverTicket] Unexpected error for", bookingId, err)
@@ -191,17 +207,27 @@ export async function deliverTicket(bookingId: string): Promise<void> {
   }
 }
 
-// Called after a failed delivery attempt. We keep the deliveredAt claim
-// set so we don't accidentally re-send on the next webhook retry — the
-// retry pathway lives in an admin endpoint (later), which explicitly
-// clears deliveredAt before calling deliverTicket() again.
+// Called after a failed delivery attempt. BUG-2612-028: deliveredAt
+// stays null (it means "the email went"); the reason replaces the
+// SENDING claim, so the admin "Delivery failed" filter lists it and a
+// later attempt (webhook retry, admin redeliver) may try again.
 async function recordFailure(bookingId: string, reason: string): Promise<void> {
   console.error("[deliverTicket] Failure for", bookingId, "→", reason)
   await prisma.booking
     .update({
       where: { id: bookingId },
-      data: { deliveryError: reason.slice(0, 500) },
+      data: { deliveredAt: null, deliveryError: reason.slice(0, 500) },
     })
+    .catch(() => {
+      /* nothing left to try */
+    })
+}
+
+async function recordResult(bookingId: string, data: { deliveredAt: Date | null; deliveryError: string | null }): Promise<void> {
+  if (!data.deliveredAt) console.error("[deliverTicket] Not delivered", bookingId, "→", data.deliveryError)
+  else if (data.deliveryError) console.warn("[deliverTicket] Delivered with note", bookingId, "→", data.deliveryError)
+  await prisma.booking
+    .update({ where: { id: bookingId }, data })
     .catch(() => {
       /* nothing left to try */
     })
@@ -229,7 +255,8 @@ async function notifySalesMilestone(
   eventId: string,
   organiserUserId: string,
   totalSeats: number,
-  thisBookingSeats: Record<string, number>
+  thisBookingSeats: Record<string, number>,
+  facts: BookingFacts
 ): Promise<void> {
   if (!totalSeats || totalSeats <= 0) return
 
@@ -246,23 +273,9 @@ async function notifySalesMilestone(
 
   const half = totalSeats / 2
 
-  if (previousSold < totalSeats && newSold >= totalSeats) {
-    await sendPushToUser(organiserUserId, {
-      title: "Sold out! 🎉",
-      body: "Your event is completely sold out.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  } else if (previousSold < half && newSold >= half) {
-    await sendPushToUser(organiserUserId, {
-      title: "Halfway there",
-      body: "Your event has sold 50% of its seats.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  } else if (previousSold === 0 && newSold > 0) {
-    await sendPushToUser(organiserUserId, {
-      title: "First ticket sold!",
-      body: "Someone just booked a ticket to your event.",
-      url: `/dashboard/organiser/events/${eventId}`,
-    })
-  }
+  let kind: SalesMilestone | null = null
+  if (previousSold < totalSeats && newSold >= totalSeats) kind = "soldOut"
+  else if (previousSold < half && newSold >= half) kind = "half"
+  else if (previousSold === 0 && newSold > 0) kind = "first"
+  if (kind) await sendPushToUser(organiserUserId, buildSalesMilestonePush(kind, facts, eventId))
 }

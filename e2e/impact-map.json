@@ -83,7 +83,8 @@
         "e2e/event-card-price.spec.ts",
         "e2e/saved-events.spec.ts",
         "e2e/competition-show.spec.ts",
-        "e2e/filter-sheet-focus.mobile.spec.ts"
+        "e2e/filter-sheet-focus.mobile.spec.ts", "e2e/event-cancel.spec.ts",
+        "e2e/companion-tagging-reach.spec.ts"
       ]
     },
     {
@@ -141,8 +142,13 @@
         "e2e/dashboard-page-title.spec.ts",
         "e2e/flex-requests-badge.spec.ts",
         "e2e/note-reject-banner.spec.ts",
+        "e2e/note-approved-banner.spec.ts",
         "e2e/direct-pay-honesty.spec.ts",
-        "e2e/event-limits-redirect.spec.ts"
+        "e2e/event-limits-redirect.spec.ts",
+        "e2e/toast-once.spec.ts",
+        "e2e/event-save-no-home-flash.spec.ts",
+        "e2e/event-edit-validation.spec.ts",
+        "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts"
       ]
     },
     {
@@ -156,7 +162,8 @@
         "e2e/dashboard-i18n-venue.spec.ts",
         "e2e/dashboard-page-title.spec.ts",
         "e2e/seatmap-add-level.spec.ts",
-        "e2e/direct-pay-honesty.spec.ts"
+        "e2e/direct-pay-honesty.spec.ts",
+        "e2e/flex-requests-badge.spec.ts"
       ]
     },
     {
@@ -185,7 +192,8 @@
         "e2e/design-system-*.spec.ts",
         "e2e/goal-token-lock.spec.ts",
         "e2e/chart-tooltip.spec.ts",
-        "e2e/money-axis.spec.ts"
+        "e2e/money-axis.spec.ts",
+        "e2e/confirm-approve-reject.spec.ts"
       ]
     },
     {
@@ -207,7 +215,8 @@
       "specs": [
         "e2e/ticket-*.spec.ts",
         "e2e/offline-tickets.spec.ts",
-        "e2e/unfinished-checkout.spec.ts"
+        "e2e/unfinished-checkout.spec.ts", "e2e/event-cancel.spec.ts",
+        "e2e/companion-tagging-reach.spec.ts"
       ]
     },
     {
@@ -223,7 +232,9 @@
         "e2e/add-phone.spec.ts",
         "e2e/location-chip-accounts.spec.ts",
         "e2e/welcome-role.spec.ts",
-        "e2e/register-polish.spec.ts"
+        "e2e/register-polish.spec.ts",
+        "e2e/push-account-switch.mobile.spec.ts",
+        "e2e/signout-pwa-session.mobile.spec.ts"
       ]
     },
     {

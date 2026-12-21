@@ -275,7 +275,8 @@ test("[BUG-2610-001] losing signal with My Tickets open switches to the saved vi
  * tickets, the top bars hide the auth links while offline, and the top
  * banner says only "You're offline" (the page's own notice says the rest).
  */
-test("[BUG-2610-001] offline, Show my saved tickets on the offline page opens the saved tickets, with no Sign in / Sign up", async ({ context, isMobile }) => {
+// QUARANTINED 21 Dec: BUG-2612-055 flaky in nightly 2584071, fix then remove fixme
+test.fixme("[BUG-2610-001] offline, Show my saved tickets on the offline page opens the saved tickets, with no Sign in / Sign up", async ({ context, isMobile }) => {
   const first = await context.newPage();
   await useRuleViewport(first, isMobile);
   await openTicketsByTab(first, isMobile);

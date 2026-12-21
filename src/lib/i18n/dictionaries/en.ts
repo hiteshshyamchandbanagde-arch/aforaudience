@@ -7,6 +7,8 @@ const en = {
   // existed identically on every one of those search boxes, not just
   // venue-owners where it was first caught.
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "Saving draft...",
     noResultsMatchTemplate: 'No {items} match "{query}"',
     nounEvents: "events",
     nounArtists: "artists",
@@ -17,6 +19,15 @@ const en = {
     // BUG-2609-086 - default buttons of the shared in-app confirm dialog.
     dialogConfirm: "Confirm",
     dialogCancel: "Cancel",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "Approve {name}'s application?",
+    confirmRejectApplication: "Reject {name}'s application?",
+    confirmAcceptRequest: "Accept {name}'s request for {date}?",
+    confirmDeclineRequest: "Decline {name}'s request for {date}?",
+    confirmAcceptInvite: "Accept {name}'s invite to {target}?",
+    confirmDeclineInvite: "Decline {name}'s invite to {target}?",
+    confirmAcceptTag: "Confirm you went to {target} with {name}?",
+    confirmDeclineTag: "Decline {name}'s tag for {target}?",
     dialogOk: "OK",
     applicationClosed: "Closed",
     pastDivider: "Past",
@@ -578,6 +589,7 @@ const en = {
     notificationsOffTitle: "Notifications off - tap to enable",
   },
   eventDetailPage: {
+    cancelledByOrganiser: "Cancelled by the organiser",
     notFound: "Event not found.",
     pricePerSeat: "{price} per seat",
     tabOverview: "Overview",
@@ -670,9 +682,21 @@ const en = {
     viewMyTicketsArrow: "View my tickets →",
     browseMoreEvents: "Browse more events",
     emailedTicketNote: "We've also emailed the ticket to you. Show the QR at the door — screen or print is fine.",
-    // 30 Nov follow-up - "You're going" screen: {name} = the artist (or organiser) supported; AtEvent when neither exists.
-    contributionLine: "You're one of {count} people supporting {name}'s show — every seat helps decide if this show happens.",
-    contributionLineAtEvent: "You're one of {count} people supporting the show at {event} — every seat helps decide if this show happens.",
+    // BUG-2612-028 - shown instead while the ticket email has not gone yet (or failed).
+    emailTicketShortlyNote: "We'll email your ticket shortly — it's always in My Tickets.",
+    // GEN-2612-016 - "You're going" screen (contribution-line.ts goingCopy): counts seats, no "helps decide" claim.
+    youreInSeatsOne: "You're in – {seats} seat",
+    youreInSeatsMany: "You're in – {seats} seats",
+    firstToBookLine: "You're the first to book for {event}.",
+    seatsBookedSoFarLine: "{totalSeats} seats booked so far for {event}.",
+    seatsLeftOne: "{left} seat left — bring more friends.",
+    seatsLeftMany: "{left} seats left — bring more friends.",
+    shareCta: "Share",
+    linkCopied: "Link copied",
+    // BUG-2612-029 - companion tagging on You're going / My Tickets.
+    whosComingWithYou: "Who's coming with you?",
+    tagSkipForNow: "Skip for now",
+    tagFriendsCta: "Tag friends",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
     backToEventLabel: "← Back to event",
@@ -714,6 +738,10 @@ const en = {
   },
   ticketsPage: {
     pageTitle: "My Tickets",
+    // BUG-2612-028 - /tickets/ticket-error/: the ticket PDF could not be made.
+    ticketErrorTitle: "We couldn't make your ticket PDF",
+    ticketErrorBody: "Something went wrong on our side. Try again, or open My Tickets — your ticket and its QR are there and work at the door.",
+    ticketErrorRetry: "Try again",
     pageSubtitle: "Reserved bookings need to be paid to lock in your seats. Confirmed bookings are yours.",
     failedToLoadFallback: "Failed to load your tickets",
     youveBeenTagged: "You've been tagged",
@@ -760,6 +788,11 @@ const en = {
     cancelSheetNoUndo: "This can't be undone.",
     cancelSheetKeep: "Keep ticket",
     cancelSheetLoadFailed: "Couldn't check your refund. Please try again.",
+    refundNothingPaidAtEntry: "Pay at entry - nothing paid on AforAudience",
+    cancelSheetNothingPaidAtEntry: "You haven't paid anything — pay at entry was due at the venue. Your {seats} will be released.",
+    cancelSheetNothingPaidFree: "This ticket was free, so there's nothing to refund. Your {seats} will be released.",
+    cancelSheetSeatsOne: "1 seat",
+    cancelSheetSeatsMany: "{count} seats",
     // FEAT-2608-006 - date-based sections so tickets aren't one flat list.
     sectionToday: "Today",
     sectionThisWeekend: "This weekend",
@@ -1396,6 +1429,24 @@ const en = {
     // Event detail (/dashboard/organiser/events/[id]). The status badge
     // reuses yourEvents.status*; application pills use dashboardChrome.
     eventDetail: {
+      unpublishBlockedTitle: "This event can't be unpublished",
+      unpublishBlockedBody: "This event has {list}. Unpublishing would hide it without telling them.",
+      commitTicketsOne: "1 ticket",
+      commitTicketsMany: "{count} tickets",
+      commitVenueConfirmed: "a confirmed venue booking",
+      commitVenuePending: "a venue booking",
+      commitArtistsOne: "1 artist",
+      commitArtistsMany: "{count} artists",
+      cancelEventInstead: "Cancel event instead",
+      unpublishContactSupport: "To cancel it, contact us at {email}.",
+      keepEvent: "Keep event",
+      cancelEvent: "Cancel event",
+      cancelEventTitle: "Cancel {title}?",
+      cancelEventBody: "{tickets} will be cancelled and their holders told. The venue owner and {artists} will be told too. This can't be undone.",
+      cancelEventReasonLabel: "Reason (10-300 characters, sent to everyone told)",
+      cancelEventReasonError: "Please write a reason of 10 to 300 characters.",
+      eventCancelledToast: "Event cancelled. Everyone attached is being told.",
+      cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
       editNote: "Edit note",
@@ -1495,6 +1546,10 @@ const en = {
       offerTooHigh: "Offer Amount can't exceed {max}.",
       feeBeforePublish: "Please enter a Fee per artist before publishing, or choose Free/Buy-in instead.",
       feeTooHigh: "Fee per artist can't exceed {max}.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "Enter an Offer Amount, or remove the venue.",
+      feeRequired: "Enter a Fee per artist, or choose Free/Buy-in.",
+      buyInRequired: "Enter a Buy-in amount, or choose Free/Paid.",
       buyInBeforePublish: "Please enter a Buy-in amount before publishing, or choose Free/Paid instead.",
       buyInTooHigh: "Buy-in amount can't exceed {max}.",
       eventDetails: "Event Details",
@@ -1665,6 +1720,8 @@ const en = {
       updateFailed: "Failed to update event",
       bookVenueFailed: "Failed to book venue",
       eventSaved: "Event saved.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "Fix these to save",
       saveEventFailed: "Failed to save event",
       saveFailed: "Save failed",
       saved: "Saved.",
@@ -2060,6 +2117,8 @@ const en = {
     // The register/edit venue form's shared pieces: SeatSectionEditor,
     // FacilitiesPicker, City/AddressAutocomplete, HelpIcon.
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "Section name",
       noSections: "No sections yet. Add one to start designing your seating layout — e.g. \"VIP Front Row\", \"General\", \"Balcony\".",
       // {n}: the row number.
       sectionNamePlaceholder: "Section name (e.g. Section {n})",

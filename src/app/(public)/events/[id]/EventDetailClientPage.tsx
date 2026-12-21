@@ -157,7 +157,7 @@ type PlusOneRowStatus = {
   audienceOnlyBlocked?: boolean
 }
 
-export default function EventDetailPage({ event, canReview, bookingSoon = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null }) {
+export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null; cancelled?: { title: string; date: string } | null }) {
   const bookingPaused = bookingSoon !== null
   const { t: tr, locale } = useLocale()
   const router = useRouter()
@@ -290,7 +290,18 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null }
     return (
       <main style={{ minHeight: "100vh", background: "var(--afa-surface-page)", fontFamily: "var(--font-sans)" }}>
         <SiteNav backHref="/events" backLabel={tr.nav.backToEvents} />
-        <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--afa-space-48px) var(--afa-space-6)", color: "var(--afa-text-primary)" }}>{tr.eventDetailPage.notFound}</div>
+        {cancelled ? (
+          // BUG-2612-054 - an organiser-cancelled event: a banner, no booking.
+          <div data-afa-event-cancelled style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--afa-space-48px) var(--afa-space-6)", color: "var(--afa-text-primary)" }}>
+            <h1 style={{ fontSize: "var(--afa-text-title)", margin: "0 0 var(--afa-space-2)" }}>{cancelled.title}</h1>
+            <p style={{ margin: "0 0 var(--afa-space-4)", color: "var(--afa-text-muted)" }}>{formatDate(cancelled.date, "medium", locale)}</p>
+            <div role="status" style={{ padding: "var(--afa-space-4)", borderRadius: "var(--afa-radius-md)", background: "var(--afa-error-tint)", color: "var(--afa-error-bright)", fontWeight: 600 }}>
+              {tr.eventDetailPage.cancelledByOrganiser}
+            </div>
+          </div>
+        ) : (
+          <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--afa-space-48px) var(--afa-space-6)", color: "var(--afa-text-primary)" }}>{tr.eventDetailPage.notFound}</div>
+        )}
       </main>
     )
   }

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getGaAvailable } from '@/lib/event-occupancy'
+import { isFlagOn } from '@/lib/feature-flags'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -82,7 +83,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       availableSeats = await getGaAvailable({ id, totalSeats })
     }
 
-    return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking })
+    // BUG-2612-054 - the server-side flag rides along so the client page
+    // shows "Cancel event" only when FLAG_CANCEL_EVENT=1.
+    return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

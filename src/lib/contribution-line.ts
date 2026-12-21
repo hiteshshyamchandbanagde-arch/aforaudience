@@ -24,20 +24,59 @@ export function resolveSupportedArtistName(
   return nameOf(lineup[0]?.artist.user)
 }
 
-export type ContributionLineCopy = {
-  /** {count}, {name} */
-  contributionLine: string
-  /** {count}, {event} */
-  contributionLineAtEvent: string
+// GEN-2612-016 (approved by Hitesh, 21 Dec) - the screen said "You're one
+// of {count} people supporting ... every seat helps decide if this show
+// happens": no minimum-audience rule exists, "1 people" read wrong, and it
+// counted bookings, not seats. Now it counts SEATS and says only what is
+// true:
+//   headline  "You're in – {seats} seat(s)"
+//   line      first booking -> "You're the first to book for {event}."
+//             else          -> "{totalSeats} seats booked so far for {event}."
+//   left      "{left} seat(s) left — bring more friends." (omitted when
+//             capacity is unknown/unlimited (0) or nothing is left)
+// Pure; scripts/contribution-line.test.ts.
+
+export type GoingCopy = {
+  /** {seats} */
+  youreInSeatsOne: string
+  /** {seats} */
+  youreInSeatsMany: string
+  /** {event} */
+  firstToBookLine: string
+  /** {totalSeats}, {event} */
+  seatsBookedSoFarLine: string
+  /** {left} */
+  seatsLeftOne: string
+  /** {left} */
+  seatsLeftMany: string
 }
 
-export function contributionLine(
-  copy: ContributionLineCopy,
-  supporterCount: number,
-  target: { artistName?: string | null; organiserName?: string | null; eventTitle: string }
-): string {
-  const name = target.artistName?.trim() || target.organiserName?.trim()
-  const count = String(supporterCount)
-  if (name) return copy.contributionLine.replace('{count}', count).replace('{name}', name)
-  return copy.contributionLineAtEvent.replace('{count}', count).replace('{event}', target.eventTitle)
+export type GoingFacts = {
+  /** Seats in this booking. */
+  seats: number
+  /** Seats held across the event's live bookings, this one included. */
+  totalSeatsBooked: number
+  /** No other live booking for the event. */
+  isFirstBooking: boolean
+  /** Seats still open; null = unlimited / unknown. */
+  seatsLeft: number | null
+  eventTitle: string
+}
+
+export function goingCopy(copy: GoingCopy, f: GoingFacts): { headline: string; line: string; leftLine: string | null } {
+  const seats = Math.max(1, Math.floor(f.seats || 0))
+  const headline = (seats === 1 ? copy.youreInSeatsOne : copy.youreInSeatsMany).replace('{seats}', String(seats))
+  const total = Math.max(seats, Math.floor(f.totalSeatsBooked || 0))
+  const line = f.isFirstBooking
+    ? copy.firstToBookLine.replace('{event}', f.eventTitle)
+    : copy.seatsBookedSoFarLine.replace('{totalSeats}', String(total)).replace('{event}', f.eventTitle)
+  const left = f.seatsLeft == null ? null : Math.floor(f.seatsLeft)
+  const leftLine = left == null || left <= 0 ? null : (left === 1 ? copy.seatsLeftOne : copy.seatsLeftMany).replace('{left}', String(left))
+  return { headline, line, leftLine }
+}
+
+/** Seats one booking holds: numbered seats if any, else the GA section counts. */
+export function bookingSeatCount(numberedSeats: number, sections: Record<string, number>): number {
+  if (numberedSeats > 0) return numberedSeats
+  return Object.values(sections).reduce((s, n) => s + (Number(n) || 0), 0)
 }

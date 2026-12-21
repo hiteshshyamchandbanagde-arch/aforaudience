@@ -4,7 +4,7 @@
 //
 //   npx tsx scripts/refund-policy.test.ts
 import assert from 'node:assert/strict'
-import { computeRefund, eventStartInstant } from '../src/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant } from '../src/lib/refund-policy'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -64,6 +64,50 @@ test('eventStartInstant puts the start time on the event date', () => {
   const s = eventStartInstant('2026-12-04T13:00:00.000Z', '18:30')
   assert.equal(s.getHours(), 18)
   assert.equal(s.getMinutes(), 30)
+})
+
+// BUG-2612-053 - a pay-at-entry reservation of 2 x ₹99 (totalAmount 198)
+// was shown as "Paid ₹198 · Refund ₹198" on the cancel sheet.
+const AT_ENTRY = { totalAmount: 198, bookingFeeAmount: 0, paymentMethod: 'AT_ENTRY' }
+
+test('BUG-2612-053: a pay-at-entry booking claims no payment and no refund', () => {
+  for (const d of [30, 10, 2]) {
+    const r = computeRefund(AT_ENTRY, daysOut(d), NOW)
+    assert.deepEqual(r, { tier: 'atEntry', paid: 0, refund: 0, bookingFee: 0, feeWithheld: false }, `${d} days out`)
+  }
+})
+
+test('BUG-2612-053: a pay-at-entry booking after the show is still past', () => {
+  assert.equal(computeRefund(AT_ENTRY, daysOut(-1), NOW).tier, 'past')
+  assert.equal(computeRefund(AT_ENTRY, daysOut(-1), NOW).paid, 0)
+})
+
+test('BUG-2612-053: ONLINE paid bookings keep the paid/refund numbers', () => {
+  const r = computeRefund({ ...PAID, paymentMethod: 'ONLINE' }, daysOut(30), NOW)
+  assert.equal(r.tier, '14plus')
+  assert.equal(r.paid, PAID.totalAmount)
+  assert.equal(cancelSheetCopy(r), 'refund')
+  // A legacy row with no paymentMethod behaves as before.
+  assert.equal(cancelSheetCopy(computeRefund({ ...PAID, paymentMethod: 'NONE' }, daysOut(10), NOW)), 'refund')
+})
+
+test('BUG-2612-053: the cancel sheet copy chooser', () => {
+  assert.equal(cancelSheetCopy(computeRefund(AT_ENTRY, daysOut(10), NOW)), 'atEntry')
+  assert.equal(cancelSheetCopy(computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(10), NOW)), 'free')
+  // Under 7 days a paid ticket still shows Paid / Refund ₹0 (it was paid).
+  assert.equal(cancelSheetCopy(computeRefund(PAID, daysOut(2), NOW)), 'refund')
+})
+
+test('FIX-1: FREE keeps its Paid line (reads Free), no Refund line; pay at entry shows only the nothing-paid line', () => {
+  const free = computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(10), NOW)
+  assert.deepEqual(cancelSheetLines(free), ['paid', 'nothing-paid'])
+  // Free stays free under 7 days out too: still no Refund line.
+  assert.deepEqual(cancelSheetLines(computeRefund({ totalAmount: 0, bookingFeeAmount: 0, paymentMethod: 'NONE' }, daysOut(2), NOW)), ['paid', 'nothing-paid'])
+  assert.deepEqual(cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)), ['nothing-paid'])
+  assert.ok(!cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)).includes('paid'))
+  const paid = cancelSheetLines(computeRefund(PAID, daysOut(10), NOW))
+  assert.deepEqual(paid.slice(0, 2), ['paid', 'refund'])
+  assert.deepEqual(cancelSheetLines(computeRefund(PAID, daysOut(2), NOW)), ['paid', 'refund'])
 })
 
 console.log(`\n${passed} passed.`)

@@ -663,6 +663,27 @@ select:-webkit-autofill {
    hover-lift-card note above re: the phantom-tap issue on touchscreens). */
 .ga-remove-btn:hover { color: var(--afa-fill-solid) !important; }
 .ga-add-row:hover { border-color: rgba(255, 90, 54, 0.5) !important; color: var(--afa-text-primary) !important; }
+/* BUG-2612-031 - GA section rows. One row (name | seats | price+Free | ✕)
+   only when the editor is wide enough for every value; below that the
+   name goes full width and seats/price/remove share the next line, each
+   wide enough for 5-digit seats and ₹50,000. A container query, not a
+   viewport one, because the editor sits inside a padded card. */
+.afa-section-rows { container-type: inline-size; }
+.afa-section-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(7.5rem, 1fr) minmax(9rem, 1fr) auto;
+  grid-template-areas: "name seats price remove";
+  gap: var(--afa-space-10px);
+  align-items: start;
+}
+.afa-section-row .ga-remove-btn { align-self: center; }
+.afa-section-field { display: block; min-width: 0; }
+@container (max-width: 520px) {
+  .afa-section-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "name name name" "seats price remove";
+  }
+}
 .afa-path-card:hover { transform: translateY(-2px); }
 
 /* GEN-2609-003 - Mobile Redesign Phase 1: nav shell + push transitions.
@@ -687,13 +708,15 @@ select:-webkit-autofill {
    `compact` flag adds .afa-auth-compact, and on desktop these tighten the
    gaps RegisterForm reads (each falls back to its usual spacing anywhere
    else, so phones and the other auth pages are unchanged). Nothing is
-   removed or reordered; a form that still can't fit scrolls with the page. */
+   removed or reordered; a form that still can't fit scrolls with the page.
+   BUG-2612-027 added the username hint (+22 px, page 881 > 864): the card's
+   top/bottom padding went 24 -> 16 and the field gap 12 -> 10 to take it back. */
 @media (min-width: 1024px) {
   .afa-auth-compact {
     --afa-register-header-gap: var(--afa-space-4);
-    --afa-register-card-pad: var(--afa-space-6) var(--afa-space-32px);
+    --afa-register-card-pad: var(--afa-space-4) var(--afa-space-32px);
     --afa-register-divider-gap: var(--afa-space-3);
-    --afa-register-field-gap: var(--afa-space-3);
+    --afa-register-field-gap: var(--afa-space-10px);
     --afa-register-submit-gap: var(--afa-space-4);
     --afa-register-terms-gap: var(--afa-space-10px);
     --afa-register-footer-gap: var(--afa-space-14px);

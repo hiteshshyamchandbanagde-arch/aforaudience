@@ -137,7 +137,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         () =>
           sendPushToUser(artist.userId, {
             title: "You've been invited to a Tour!",
-            body: `${organiser.orgName} added you to a Tour stop - please confirm.`,
+            // GEN-2612-020 - name the stop.
+            body: `${organiser.orgName} added you to the Tour stop "${event.title}" - please confirm.`,
             url: '/dashboard/artist',
           }),
         'tour-artist-invite'

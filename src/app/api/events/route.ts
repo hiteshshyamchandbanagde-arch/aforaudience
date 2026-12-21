@@ -4,7 +4,8 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
-import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
+import { sendPushToUser, sendPushToRole, notifyAfterResponse } from '@/lib/push'
+import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
 import { checkEventLimits } from '@/lib/event-limits'
@@ -551,6 +552,14 @@ export async function POST(req: Request) {
 
     if (tour) {
       await recomputeTourStatus(tour.id)
+    }
+
+    // GEN-2612-015 - a new event with a special note pings the admins.
+    if (isNewPendingNote({ textChanged: true, statusAfter: event.specialNotesStatus })) {
+      notifyAfterResponse(
+        () => sendPushToRole('ADMIN', buildNotePendingAdminMessage({ eventTitle: event.title, organiserName: organiser.orgName })),
+        'note-pending-admin'
+      )
     }
 
     return NextResponse.json(event, { status: 201 })

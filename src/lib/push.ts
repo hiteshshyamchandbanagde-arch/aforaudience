@@ -12,11 +12,9 @@ if (configured) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!)
 }
 
-export interface PushPayload {
-  title: string
-  body: string
-  url?: string // where notificationclick should focus/open
-}
+import type { PushPayload } from "@/lib/push-types"
+import { pushDeliveryLog } from "@/lib/push-log"
+export type { PushPayload }
 
 /**
  * Sends a push notification to every subscription a user has (they may
@@ -35,7 +33,10 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
   }
 
   const subs = await prisma.pushSubscription.findMany({ where: { userId } })
-  if (subs.length === 0) return
+  if (subs.length === 0) {
+    console.log(JSON.stringify(pushDeliveryLog({ label: payload.title, userId, subscriptions: 0, results: [] })))
+    return
+  }
 
   const body = JSON.stringify(payload)
 
@@ -60,8 +61,8 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
     TTL: 60 * 60,
   }
 
-  await Promise.all(
-    subs.map(async (sub) => {
+  const results = await Promise.all(
+    subs.map(async (sub): Promise<{ ok: boolean; statusCode?: number | null; removed?: boolean }> => {
       try {
         await webpush.sendNotification(
           {
@@ -71,15 +72,22 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
           body,
           pushOptions
         )
+        return { ok: true }
       } catch (err: any) {
         if (err?.statusCode === 404 || err?.statusCode === 410) {
-          await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {})
-        } else {
-          console.error("[push] send failed for", sub.id, err?.statusCode, err?.message)
+          const removed = await prisma.pushSubscription
+            .delete({ where: { id: sub.id } })
+            .then(() => true)
+            .catch(() => false)
+          return { ok: false, statusCode: err.statusCode, removed }
         }
+        console.error("[push] send failed for", sub.id, err?.statusCode, err?.message)
+        return { ok: false, statusCode: err?.statusCode ?? null }
       }
     })
   )
+
+  console.log(JSON.stringify(pushDeliveryLog({ label: payload.title, userId, subscriptions: subs.length, results })))
 }
 
 /** Same as sendPushToUser, but fans out to every user of a given role. */

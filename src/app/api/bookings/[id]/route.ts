@@ -3,9 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
-import { getSupporterCount } from '@/lib/event-occupancy'
-import { resolveSupportedArtistName } from '@/lib/contribution-line'
+import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
+import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
+import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
 
 // GET /api/bookings/[id]
 //
@@ -111,6 +112,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       booking.plusOnes.map((p) => p.performance.artist.user),
       booking.event.lineup
     )
+    // GEN-2612-016 - the You're-going screen counts SEATS: this
+    // booking's, the event's live total (CONFIRMED + unexpired PENDING,
+    // same rule as occupancy), whether this is the first booking, and
+    // what is left (null when the event has no capacity set).
+    const holding = await prisma.booking.findMany({
+      where: { eventId: booking.eventId, ...holdingBookingWhere(now) },
+      select: { id: true, status: true, seats: true, _count: { select: { bookingSeats: true, plusOnes: true } } },
+    })
+    const seatsOf = (b: { status: string; seats: unknown; _count: { bookingSeats: number; plusOnes: number } }) =>
+      bookingSeatCount(b._count.bookingSeats, bookingSections({ status: b.status, seats: b.seats, plusOnes: b._count.plusOnes }))
+    const thisSeats = bookingSeatCount(numberedSeats.length, bookingSections({ status: booking.status, seats: booking.seats, plusOnes: booking.plusOnes.length }))
+    const totalSeatsBooked = holding.reduce((sum: number, b: Parameters<typeof seatsOf>[0]) => sum + seatsOf(b), 0)
+    const isFirstBooking = !holding.some((b: { id: string }) => b.id !== booking.id)
+    const seatsLeft = booking.event.totalSeats > 0 ? Math.max(0, booking.event.totalSeats - totalSeatsBooked) : null
     const organiserName =
       booking.event.organiser?.orgName?.trim() ||
       booking.event.organiser?.user.displayName ||
@@ -131,6 +146,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         expiresAt: booking.expiresAt,
         isExpired,
         createdAt: booking.createdAt,
+        // BUG-2612-028 - set only once the ticket email really went; the
+        // You're-going screen says "emailed" only then.
+        deliveredAt: booking.deliveredAt,
+        // GEN-2612-016 - seats in this booking / first booking for the event.
+        seatCount: thisSeats,
+        isFirstBooking,
         // BUG-2609-086 - the My Tickets cancel sheet shows these exact
         // numbers (paid / refund / booking fee), computed here by the
         // same helper PATCH refunds with.
@@ -148,6 +169,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
               }
             : null,
           supporterCount,
+          // GEN-2612-016
+          seatsBooked: totalSeatsBooked,
+          seatsLeft,
           artistName,
           organiserName,
         },
@@ -172,6 +196,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 const TIER_NOTE: Record<RefundTier, string> = {
   past: 'past',
   free: 'free',
+  atEntry: 'pay at entry',
   '14plus': '>=14 days',
   '50pct': '7-14 days',
   under7: '<7 days',
@@ -225,6 +250,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -237,6 +263,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -274,6 +301,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { razorpayRefundId: refund.refundId },
       })
+      notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
     } catch (refundErr) {
       console.error('Razorpay refund failed, rolling back booking status:', refundErr)

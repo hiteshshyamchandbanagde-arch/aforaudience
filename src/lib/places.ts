@@ -12,6 +12,13 @@
 
 const PLACES_API_BASE = 'https://places.googleapis.com/v1'
 
+// BUG-2612-030 - every Places answer we STORE (venue city/state/address)
+// must be English. Without an explicit language Google answers in the
+// caller's/place's language, so a venue saved from a Hindi device came
+// back as city "नई दिल्ली" and city filters for "New Delhi" missed it.
+// Display may localise later; storage stays English.
+export const PLACES_LANGUAGE = 'en'
+
 function getApiKey(): string {
   const key = process.env.GOOGLE_PLACES_API_KEY
   if (!key) {
@@ -56,6 +63,7 @@ export async function autocompletePlaces(input: string, sessionToken: string, mo
       // India-first, per this platform's current market - doesn't hard
       // exclude other countries, just biases ranking toward it.
       regionCode: 'IN',
+      languageCode: PLACES_LANGUAGE,
     }),
   })
 
@@ -97,7 +105,7 @@ export interface PlaceLocation {
 export async function getPlaceDetails(placeId: string, sessionToken: string, includeAddress = false): Promise<PlaceLocation> {
   const fieldMask = includeAddress ? 'addressComponents,location,formattedAddress' : 'addressComponents,location'
   const res = await fetch(
-    `${PLACES_API_BASE}/places/${encodeURIComponent(placeId)}?sessionToken=${encodeURIComponent(sessionToken)}`,
+    `${PLACES_API_BASE}/places/${encodeURIComponent(placeId)}?sessionToken=${encodeURIComponent(sessionToken)}&languageCode=${PLACES_LANGUAGE}`,
     {
       headers: {
         'X-Goog-Api-Key': getApiKey(),

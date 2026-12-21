@@ -19,10 +19,13 @@ import Button from '@/components/ui/Button'
 import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
-import { computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
+import CompanionTagger from '@/components/CompanionTagger'
+import { showTagFriends } from '@/lib/companion-slots'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -142,6 +145,7 @@ function previewRefund(b: BookingItem, tr: Dictionary): { amount: number; label:
   switch (p.tier) {
     case 'past': return { amount: 0, label: tr.ticketsPage.refundEventHappened }
     case 'free': return { amount: 0, label: tr.ticketsPage.refundFreeTicket }
+    case 'atEntry': return { amount: 0, label: tr.ticketsPage.refundNothingPaidAtEntry }
     case '14plus': return { amount: p.refund, label: tr.ticketsPage.refund14PlusTemplate.replace('{amount}', amount) }
     case '50pct': return { amount: p.refund, label: tr.ticketsPage.refund50PercentTemplate.replace('{amount}', amount) }
     default: return { amount: 0, label: tr.ticketsPage.refundLessThan7Days }
@@ -152,12 +156,34 @@ const RULE_KEY = { '14plus': 'cancelSheetRule14Plus', '50pct': 'cancelSheetRule5
 
 // The cancel sheet's body: paid, refund (with its rule) and, when the tier
 // keeps it, the booking fee - three separate lines.
-function RefundLines({ p, tr }: { p: RefundPreview; tr: Dictionary }) {
+// BUG-2612-053 - a pay-at-entry or free ticket never claims a payment or a
+// refund: one line says nothing was paid and the seats are released.
+function RefundLines({ p, tr, seats }: { p: RefundPreview; tr: Dictionary; seats: number }) {
+  const copy = cancelSheetCopy(p)
+  const lines = cancelSheetLines(p)
+  if (copy !== 'refund') {
+    const seatsText = seats === 1 ? tr.ticketsPage.cancelSheetSeatsOne : tr.ticketsPage.cancelSheetSeatsMany.replace('{count}', String(seats))
+    const line = (copy === 'atEntry' ? tr.ticketsPage.cancelSheetNothingPaidAtEntry : tr.ticketsPage.cancelSheetNothingPaidFree).replace('{seats}', seatsText)
+    const freeRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', padding: 'var(--afa-space-2) 0', borderBottom: '1px solid var(--afa-border-resting)', marginBottom: 'var(--afa-space-3)' }
+    return (
+      <div data-afa-refund-lines data-afa-cancel-copy={copy}>
+        {lines.includes('paid') && (
+          // A FREE ticket keeps its Paid line, reading "Free" (never ₹0).
+          <div style={freeRow} data-afa-refund-line="paid">
+            <span>{tr.ticketsPage.cancelSheetPaidLabel}</span>
+            <span style={{ color: 'var(--afa-text-primary)', fontWeight: 600 }}>{tr.eventDetailPage.freeAmount}</span>
+          </div>
+        )}
+        <p style={{ margin: 0 }} data-afa-refund-line="nothing-paid">{line}</p>
+        <p style={{ margin: 'var(--afa-space-3) 0 0', fontSize: 'var(--afa-text-small)' }}>{tr.ticketsPage.cancelSheetNoUndo}</p>
+      </div>
+    )
+  }
   const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
   const rule = p.tier in RULE_KEY ? tr.ticketsPage[RULE_KEY[p.tier as keyof typeof RULE_KEY]] : null
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', padding: 'var(--afa-space-2) 0', borderBottom: '1px solid var(--afa-border-resting)' }
   return (
-    <div data-afa-refund-lines>
+    <div data-afa-refund-lines data-afa-cancel-copy="refund">
       <div style={row} data-afa-refund-line="paid">
         <span>{tr.ticketsPage.cancelSheetPaidLabel}</span>
         <span style={{ color: 'var(--afa-text-primary)', fontWeight: 600 }}>{p.paid > 0 ? rupees(p.paid) : tr.eventDetailPage.freeAmount}</span>
@@ -245,10 +271,14 @@ function effectiveStatus(b: BookingItem): string {
 // otherwise; Ref is the same ticketCode already shown elsewhere on this
 // page. StubRow's own `whiteSpace: nowrap` + ellipsis handles a long
 // multi-tier name list without needing truncation logic here.
+function ticketQty(b: BookingItem): number {
+  return b.seatLabels && b.seatLabels.length > 0 ? b.seatLabels.length : Object.values(b.seats).reduce((sum, n) => sum + n, 0)
+}
+
 function stubCells(b: BookingItem, tr: Dictionary) {
   // BUG-2610-003 - from the API: section names, or a numbered booking's seat tiers.
   const tierNames = b.tierNames ?? Object.keys(b.seats)
-  const qty = b.seatLabels && b.seatLabels.length > 0 ? b.seatLabels.length : Object.values(b.seats).reduce((sum, n) => sum + n, 0)
+  const qty = ticketQty(b)
   return [
     { label: tr.ticketsPage.stubTierLabel, value: tierNames.length > 0 ? tierNames.join(', ') : '—' },
     { label: tr.ticketsPage.stubQtyLabel, value: qty || '—', align: 'center' as const },
@@ -337,6 +367,8 @@ export default function MyTicketsPage() {
   const [pendingTags, setPendingTags] = useState<PendingCompanionTag[]>([])
   const [acceptedTags, setAcceptedTags] = useState<AcceptedCompanionTag[]>([])
   const [respondingTag, setRespondingTag] = useState<string | null>(null)
+  // BUG-2612-029 - the booking whose "Tag friends" panel is open.
+  const [taggingBooking, setTaggingBooking] = useState<string | null>(null)
   // BUG-2610-001 - set when the network is down: the saved snapshot for
   // the last signed-in user on this device, or null if there is none.
   const [offline, setOffline] = useState<{ snapshot: OfflineTicketsSnapshot | null } | null>(null)
@@ -459,6 +491,14 @@ export default function MyTicketsPage() {
   }, [userId])
 
   const respondToTag = async (tagId: string, accept: boolean) => {
+    // BUG-2612-035 - confirm / decline a companion tag asks first, naming who tagged you and the event.
+    const tag = pendingTags.find((t) => t.id === tagId)
+    if (tag && !(await confirm(localisedConfirm(
+      accept ? 'accept' : 'decline',
+      accept ? tr.common.confirmAcceptTag : tr.common.confirmDeclineTag,
+      { name: tag.taggedBy.displayName || tag.taggedBy.name, target: tag.booking.event.title },
+      accept ? tr.ticketsPage.confirmButton : tr.ticketsPage.declineButton,
+    )))) return
     setRespondingTag(tagId)
     try {
       const res = await fetch(`/api/companions/${tagId}/respond`, {
@@ -499,7 +539,7 @@ export default function MyTicketsPage() {
       }
       const ok = await confirm({
         title: tr.ticketsPage.cancelSheetTitle,
-        body: <RefundLines p={preview} tr={tr} />,
+        body: <RefundLines p={preview} tr={tr} seats={ticketQty(b)} />,
         confirmLabel: tr.ticketsPage.cancelTicketButton,
         cancelLabel: tr.ticketsPage.cancelSheetKeep,
         destructive: true,
@@ -797,6 +837,7 @@ export default function MyTicketsPage() {
               return (
                 <div
                   key={b.id}
+                  data-afa-ticket-card={b.id}
                   role={inert ? undefined : 'link'}
                   tabIndex={inert ? undefined : 0}
                   aria-busy={isNavigating}
@@ -1026,6 +1067,24 @@ export default function MyTicketsPage() {
                           </span>
                         ))}
                       </p>
+                    )}
+
+                    {/* BUG-2612-029 - tag friends from My Tickets (pay-at-entry
+                        and free bookings never reach checkout, where tagging
+                        used to live). Same UI + consent + APIs. */}
+                    {!offlineView && (taggingBooking === b.id || showTagFriends({ status: eff, seats: ticketQty(b), tags: b.companionTags ?? [], isPast: isPastEvent(b) })) && (
+                      <div data-afa-tag-friends style={{ padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
+                        {taggingBooking === b.id ? (
+                          <CompanionTagger
+                            bookingId={b.id}
+                            onTagsChange={(tags) => setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, companionTags: tags } : x)))}
+                          />
+                        ) : (
+                          <Button variant="outline-neutral" size="sm" onClick={() => setTaggingBooking(b.id)} data-afa-tag-friends-open style={ACTION_STYLE}>
+                            {tr.checkoutPage.tagFriendsCta}
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

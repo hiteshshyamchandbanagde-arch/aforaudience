@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import { ABOVE_CHAT_BUTTON_MOBILE, MOBILE_BREAKPOINT_MAX } from '@/components/mobile/chromeOffsets';
 import { useActionRowClearance, useChatButtonLifted } from '@/components/mobile/useActionRowClearance';
+import { isDuplicateToast } from '@/lib/toast-dedupe';
 
 /**
  * Global toast/snackbar. Fixed-position, so it's visible regardless of
@@ -73,7 +74,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((message: string, kind: ToastKind = 'error', action?: ToastAction) => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, kind, action }]);
+    // BUG-2612-032 - the same text and kind already showing: show it once.
+    setToasts((prev) => (isDuplicateToast(prev, { message, kind }) ? prev : [...prev, { id, message, kind, action }]));
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, AUTO_DISMISS_MS);

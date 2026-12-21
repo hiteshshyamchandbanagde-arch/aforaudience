@@ -102,6 +102,37 @@ export function readTempAdminRun(): TempAdminRun | null {
 }
 
 /**
+ * FIX-2 item 8 (21 Dec): global setup and teardown run in the same process,
+ * so setup also keeps its run here. Teardown uses this one, never whatever
+ * RUN_FILE says by then: CI runs several `playwright test` invocations one
+ * after another in one checkout, and when a step hits its time limit the
+ * interrupted run's teardown can still be going while the next step's setup
+ * has written its own RUN_FILE and ADMIN_AUTH_FILE (night branch, 21 Dec:
+ * the smoke step lost e2e/.auth/temp-admin.json mid-run).
+ */
+export const TEMP_ADMIN_RUN_ENV = "AFA_E2E_TEMP_ADMIN_RUN";
+
+/** This process's own temp admin run (set by createTempAdmin), else RUN_FILE's. */
+export function ownTempAdminRun(): TempAdminRun | null {
+  const own = process.env[TEMP_ADMIN_RUN_ENV];
+  return own ? (JSON.parse(own) as TempAdminRun) : readTempAdminRun();
+}
+
+/**
+ * Removes RUN_FILE and ADMIN_AUTH_FILE only while they are `run`'s: if
+ * another invocation's setup has written its own since, they are left
+ * alone. Returns whether they were removed.
+ */
+export function removeRunFiles(run: TempAdminRun, files = { runFile: RUN_FILE, authFile: ADMIN_AUTH_FILE }): boolean {
+  if (!fs.existsSync(files.runFile)) return false;
+  const current = JSON.parse(fs.readFileSync(files.runFile, "utf8")) as TempAdminRun;
+  if (current.id !== run.id) return false;
+  fs.rmSync(files.runFile, { force: true });
+  fs.rmSync(files.authFile, { force: true });
+  return true;
+}
+
+/**
  * Creates the run's temp admin and records GOAL_TOKEN's starting value.
  * Returns the in-memory password for the one sign-in global-setup does.
  */
@@ -144,6 +175,7 @@ export async function createTempAdmin(): Promise<{ run: TempAdminRun; password: 
   }));
 
   fs.writeFileSync(RUN_FILE, JSON.stringify(run, null, 2));
+  process.env[TEMP_ADMIN_RUN_ENV] = JSON.stringify(run);
   return { run, password };
 }
 
@@ -169,8 +201,7 @@ export async function restoreGoalToken(run: TempAdminRun): Promise<boolean> {
 export async function deleteTempAdmin(run: TempAdminRun) {
   if (!ADMIN_EMAIL.test(run.email)) throw new Error(`[e2e temp admin] Refusing to delete ${run.email}.`);
   await withQaDb((client) => removeAdminRows(client, [run.id], run));
-  fs.rmSync(RUN_FILE, { force: true });
-  fs.rmSync(ADMIN_AUTH_FILE, { force: true });
+  removeRunFiles(run);
 }
 
 /** Temp admins a crashed or cancelled run left behind (older than STALE_AFTER_MINUTES). */

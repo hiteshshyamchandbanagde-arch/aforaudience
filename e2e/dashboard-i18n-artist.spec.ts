@@ -36,7 +36,10 @@ type Locale = keyof typeof DICTS;
 // Read the same in every language. "Buy-in" is AFA's name for the slot
 // type: hi.ts and mr.ts keep it in Latin script (as the artist marketing
 // copy does); whether it should be is on Hitesh's Hindi/Marathi read.
-const PROPER_NOUNS = ["AforAudience", "AFA", "Instagram", "YouTube", "Google", "Buy-in"];
+// UPI / UPI ID / UTR are payment-system names, kept in Latin script in every
+// locale (same as dashboard-i18n-venue.spec.ts); the artist direct-pay panel
+// shows them once Hrithik holds a direct-pay slot on QA (FIX-1, 21 Dec).
+const PROPER_NOUNS = ["AforAudience", "AFA", "Instagram", "YouTube", "Google", "Buy-in", "UPI ID", "UPI", "UTR"];
 
 // Expected headings, per language (dictionaries: artistDashboard.applicationsTitle / browseTitle, dashboardChrome.more).
 const HEADINGS: Record<Locale, { applications: string; browse: string; more: string }> = {

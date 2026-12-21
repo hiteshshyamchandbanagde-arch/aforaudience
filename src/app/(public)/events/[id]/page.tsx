@@ -73,6 +73,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // page 404s the moment an event is over, which would also hide the
   // Hype Score badge/reviews it's specifically meant to surface.
   // DRAFT / PENDING_APPROVAL / CANCELLED remain excluded.
+  // BUG-2612-054 - an organiser-cancelled event says so instead of "not found".
+  if (event && event.status === 'CANCELLED') {
+    return <EventDetailClientPage event={null} canReview={false} cancelled={{ title: event.title, date: event.date.toISOString() }} />
+  }
   if (!event || !['APPROVED', 'COMPLETED'].includes(event.status)) {
     return <EventDetailClientPage event={null} canReview={false} />
   }

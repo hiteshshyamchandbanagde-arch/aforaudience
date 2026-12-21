@@ -12,6 +12,11 @@ import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidT
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { isTourStopBookable, recomputeTourStatus } from '@/lib/tours'
+import { EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL } from '@/lib/event-cancellation'
+import { loadUnpublishBlockers } from '@/lib/event-cancellation.server'
+import { isFlagOn } from '@/lib/feature-flags'
+import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
+import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -112,9 +117,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // there. Clearing the field entirely drops status back to NONE
     // (nothing left to review) and wipes any prior rejection reason.
     let specialNotesUpdate: Record<string, unknown> | undefined
+    let noteChanged = false
     if (specialNotes !== undefined) {
       const trimmed = specialNotes ? String(specialNotes).trim().slice(0, SPECIAL_NOTES_MAX_LENGTH) : ''
       const changed = trimmed !== (event.specialNotes || '')
+      noteChanged = changed
       specialNotesUpdate = {
         specialNotes: trimmed || null,
         specialNotesStatus: !trimmed ? 'NONE' : changed ? 'PENDING' : event.specialNotesStatus,
@@ -250,6 +257,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // so this checks the real current booking state rather than assuming.
     let resolvedStatus: string | undefined
     if (publish !== undefined) {
+      // BUG-2612-054 - a cancelled event stays cancelled (tickets, venue and
+      // artists were already released and told).
+      if (event.status === 'CANCELLED') {
+        return NextResponse.json({ error: 'This event was cancelled and can no longer be published or unpublished.', code: 'EVENT_CANCELLED' }, { status: 400 })
+      }
       if (publish) {
         const verifyError = await requirePhoneVerification(user, 'publishing this event')
         if (verifyError) return verifyError
@@ -275,6 +287,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         }
       }
       if (!publish) {
+        // BUG-2612-054 A - Unpublish used to hide a sold event silently.
+        // With live tickets, an active venue booking or approved artists,
+        // refuse and say what is attached (the UI offers Cancel event or
+        // support instead). Ships ON, not behind a flag.
+        const blockers = await loadUnpublishBlockers(event.id)
+        if (blockers.blocked) {
+          return NextResponse.json(
+            {
+              error: 'This event has tickets, a venue booking or artists attached. Unpublishing would hide it without telling them.',
+              code: EVENT_HAS_COMMITMENTS,
+              blockers,
+              cancelEventEnabled: isFlagOn('CANCEL_EVENT'),
+              supportEmail: SUPPORT_EMAIL,
+            },
+            { status: 409 }
+          )
+        }
         resolvedStatus = 'DRAFT'
       } else if (!event.venueId) {
         return NextResponse.json({ error: 'A venue must be attached before publishing. Save as a draft to continue without one.' }, { status: 400 })
@@ -432,6 +461,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     if (event.tourId && resolvedStatus) {
       await recomputeTourStatus(event.tourId)
+    }
+
+    // GEN-2612-015 - every new pending special note pings the admins.
+    if (isNewPendingNote({ textChanged: noteChanged, statusAfter: updated.specialNotesStatus })) {
+      notifyAfterResponse(async () => {
+        const org = await prisma.organiser.findUnique({ where: { id: event.organiserId }, select: { orgName: true } })
+        await sendPushToRole('ADMIN', buildNotePendingAdminMessage({ eventTitle: updated.title, organiserName: org?.orgName }))
+      }, 'note-pending-admin')
     }
 
     return NextResponse.json(updated)

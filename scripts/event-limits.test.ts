@@ -145,11 +145,18 @@ test('PATCH /api/events/[id] uses checkEventLimits and returns its code', () => 
 })
 
 test('create and edit forms check limits before submitting', () => {
-  for (const p of ['src/app/dashboard/organiser/events/create/page.tsx', 'src/app/dashboard/organiser/events/[id]/edit/page.tsx']) {
-    const src = read(p)
-    assert.match(src, /from '@\/lib\/event-limits'/, p)
-    assert.match(src, /checkEventLimits\(/, p)
-  }
+  const create = read('src/app/dashboard/organiser/events/create/page.tsx')
+  assert.match(create, /from '@\/lib\/event-limits'/)
+  assert.match(create, /checkEventLimits\(/)
+  // BUG-2612-042 - the edit form collects every error at once through
+  // lib/event-edit-validation, which runs checkEventLimits for seats and price.
+  const edit = read('src/app/dashboard/organiser/events/[id]/edit/page.tsx')
+  assert.match(edit, /from '@\/lib\/event-limits'/)
+  assert.match(edit, /from '@\/lib\/event-edit-validation'/)
+  assert.match(edit, /collectEventEditErrors\(/)
+  const collector = read('src/lib/event-edit-validation.ts')
+  assert.match(collector, /from '\.\/event-limits'/)
+  assert.match(collector, /checkEventLimits\(/)
 })
 
 console.log(`\n${passed} passed`)

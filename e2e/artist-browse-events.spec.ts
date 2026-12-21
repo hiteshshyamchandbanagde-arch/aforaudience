@@ -97,7 +97,10 @@ test("[BUG-2610-023] artist Browse Events: Apply to Perform has the primary fill
 test("[BUG-2610-023] artist share poster: no stray blocks; the link is this deployment's origin", async ({ page, isMobile, baseURL }) => {
   await useRuleViewport(page, isMobile);
   // Hrithik has an active performance on this upcoming fixture, so its card shows his poster.
-  const poster = page.locator('main img[src^="/api/posters/artist/"]').first();
+  // FIX-3 (21 Dec): the fixture's own card, not the first poster on the page: a hand-made
+  // QA event listed first put a different card (other text above the poster) in the
+  // baseline shot below, a sub-pixel shift (docs/e2e-data-dependence.md).
+  const poster = page.locator(`[data-afa-browse-event="${HRITHIK_UPCOMING_EVENT_ID}"] img[src^="/api/posters/artist/"]`);
   await openArtistEventsAllCities(page, poster);
   const src = (await poster.getAttribute("src"))!;
   const res = await page.request.get(src);
@@ -109,7 +112,13 @@ test("[BUG-2610-023] artist share poster: no stray blocks; the link is this depl
   const qr = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
   expect(qr, "the poster's QR decodes").not.toBeNull();
   const origin = new URL(baseURL!).origin;
-  expect(qr!.data, "QR names this deployment, not aforaudience.vercel.app").toBe(`${origin}/events/${HRITHIK_UPCOMING_EVENT_ID}`);
+  // The event is the one on the card the poster sits in (data independence,
+  // docs/e2e-data-dependence.md): Hrithik's nearest upcoming performance on
+  // QA can be a hand-made event, not always HRITHIK_UPCOMING_EVENT_ID. The
+  // origin (the point of BUG-2610-023) stays strict.
+  const eventId = await poster.locator("xpath=ancestor::*[@data-afa-browse-event][1]").getAttribute("data-afa-browse-event");
+  expect(eventId, "the poster sits in an event card").toBeTruthy();
+  expect(qr!.data, "QR names this deployment, not aforaudience.vercel.app").toBe(`${origin}/events/${eventId}`);
 
   // The right edge beside the venue lines and above the footer, where the
   // three blocks sat (x 1015-1075, y 872-1190), is plain page background.

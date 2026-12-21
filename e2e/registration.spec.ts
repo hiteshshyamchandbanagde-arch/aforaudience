@@ -25,7 +25,7 @@ import { deleteRegisteredTestUsers } from "./helpers/cleanup";
  * so the online-paid "Jaipur Mic Gala 100" has no seat link and no
  * checkout. The run now ends the way a booking ends on prod today: the seat
  * and its amount are on the seat page, Reserve confirms it, and the
- * "You're going" screen names the seat. The booking goes with the account
+ * "You're in – 1 seat" screen names the seat. The booking goes with the account
  * in afterAll; global-setup also sweeps the fixture's stray bookings.
  */
 
@@ -114,8 +114,9 @@ test("new audience member registers, verifies (signed in by the code), passes th
     await reserveButton.click();
 
     // No checkout for pay at entry: the booking is CONFIRMED straight away
-    // and the "You're going" screen names the numbered seat.
-    await expect(page.getByRole("heading", { name: /you.re going/i })).toBeVisible({ timeout: 15_000 });
+    // and the confirmation screen names the numbered seat. GEN-2612-016
+    // renamed its heading "You're going" -> "You're in – 1 seat".
+    await expect(page.getByRole("heading", { name: /you.re in – 1 seat/i })).toBeVisible({ timeout: 15_000 });
     // The screen is rendered once per layout (one copy hidden at 1440): take the visible one.
     await expect(page.getByText(`SEAT ${seat.label} · ROW`).filter({ visible: true }).first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/checkout\//);

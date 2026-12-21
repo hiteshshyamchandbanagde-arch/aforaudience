@@ -12,7 +12,8 @@ import BrandLoader from '@/components/BrandLoader'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
-import { usePrompt } from '@/components/ConfirmDialog'
+import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
+import { adminApprovalConfirm, adminGenreConfirm, adminNoteConfirm } from '@/lib/confirm-action-copy'
 import { noteReviewToast } from '@/lib/event-note-review'
 
 // /dashboard/admin/feedback — Admin Dashboard v1 (design.md §9.1)
@@ -148,6 +149,7 @@ function AdminFeedbackBoard() {
   const searchParams = useSearchParams()
   const { showToast } = useToast()
   const prompt = usePrompt()
+  const confirm = useConfirm()
 
   const [items, setItems] = useState<FeedbackItem[]>([])
   const [resolvedItems, setResolvedItems] = useState<FeedbackItem[]>([])
@@ -263,7 +265,9 @@ function AdminFeedbackBoard() {
     router.replace('/dashboard/admin/feedback')
   }
 
-  const actOnGenreRequest = async (id: string, action: 'approve' | 'reject') => {
+  // BUG-2612-035 - every approve / reject asks first, naming its target.
+  const actOnGenreRequest = async (id: string, action: 'approve' | 'reject', genre: string) => {
+    if (!(await confirm(adminGenreConfirm(action, genre)))) return
     setActioningGenreId(id)
     try {
       const res = await fetch('/api/admin/genre-requests', {
@@ -289,10 +293,12 @@ function AdminFeedbackBoard() {
   // above), so the organiser knows what to fix rather than just seeing
   // their note silently never appear. BUG-2609-086 - asked in the shared
   // in-app dialog (usePrompt), not the browser's window.prompt().
-  const actOnEventNote = async (id: string, action: 'approve' | 'reject') => {
+  // BUG-2612-035 - approve asks first too; reject keeps its reason field in the same dialog.
+  const actOnEventNote = async (id: string, action: 'approve' | 'reject', eventTitle: string) => {
     let reason: string | null = null
+    if (action === 'approve' && !(await confirm(adminNoteConfirm('approve', eventTitle)))) return
     if (action === 'reject') {
-      reason = await prompt({ title: 'Reject this note?', inputLabel: 'Reason (shown to the organiser)', confirmLabel: 'Reject', destructive: true })
+      reason = await prompt({ ...adminNoteConfirm('reject', eventTitle), inputLabel: 'Reason (shown to the organiser)' })
       if (reason === null) return // cancelled
       if (!reason.trim()) {
         showToast('A rejection reason is required.', 'error')
@@ -322,7 +328,9 @@ function AdminFeedbackBoard() {
     }
   }
 
-  const actOnApproval = async (type: 'organiser' | 'venueOwner', id: string, action: 'approve' | 'reject') => {
+  // BUG-2612-035 - Hitesh mis-tapped Approve once: one tap, no confirm, no undo.
+  const actOnApproval = async (type: 'organiser' | 'venueOwner', id: string, action: 'approve' | 'reject', name: string | null | undefined) => {
+    if (!(await confirm(adminApprovalConfirm(action, name, type === 'organiser' ? 'Organiser' : 'Venue Owner')))) return
     setActioningApprovalId(id)
     try {
       const res = await fetch('/api/admin/approvals', {
@@ -630,8 +638,8 @@ function AdminFeedbackBoard() {
                       {o.bio && <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6, marginTop: 'var(--afa-space-1)' }}>{o.bio}</div>}
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
-                      <ApproveButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'approve')} />
-                      <RejectButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'reject')} />
+                      <ApproveButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'approve', o.user.name || o.orgName)} />
+                      <RejectButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'reject', o.user.name || o.orgName)} />
                     </div>
                   </div>
                 </div>
@@ -649,8 +657,8 @@ function AdminFeedbackBoard() {
                       <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>{v.user.email}</div>
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
-                      <ApproveButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'approve')} />
-                      <RejectButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'reject')} />
+                      <ApproveButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'approve', v.user.name || v.user.email)} />
+                      <RejectButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'reject', v.user.name || v.user.email)} />
                     </div>
                   </div>
                 </div>
@@ -683,8 +691,8 @@ function AdminFeedbackBoard() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
                     <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{g.value}</div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
-                      <ApproveButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'approve')} />
-                      <RejectButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'reject')} />
+                      <ApproveButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'approve', g.value)} />
+                      <RejectButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'reject', g.value)} />
                     </div>
                   </div>
                 </div>
@@ -719,8 +727,8 @@ function AdminFeedbackBoard() {
                       <div style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.8, lineHeight: 1.5 }}>{n.specialNotes}</div>
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
-                      <ApproveButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'approve')} />
-                      <RejectButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'reject')} />
+                      <ApproveButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'approve', n.title)} />
+                      <RejectButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'reject', n.title)} />
                     </div>
                   </div>
                 </div>
