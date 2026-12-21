@@ -1,6 +1,6 @@
 import { request, type FullConfig } from "@playwright/test";
 import { warn } from "./helpers/qa-db";
-import { ADMIN_AUTH_FILE, deleteTempAdmin, readTempAdminRun, restoreGoalToken } from "./helpers/temp-admin";
+import { ADMIN_AUTH_FILE, deleteTempAdmin, ownTempAdminRun, restoreGoalToken } from "./helpers/temp-admin";
 
 /**
  * Runs once after the suite, whatever the result: removes the run's temp
@@ -10,7 +10,8 @@ import { ADMIN_AUTH_FILE, deleteTempAdmin, readTempAdminRun, restoreGoalToken } 
  * the revalidate route, as the admin (the route is admin-only).
  */
 export default async function globalTeardown(config: FullConfig) {
-  const run = readTempAdminRun();
+  // Its own run, not RUN_FILE's: a later invocation may have replaced it (helpers/temp-admin.ts).
+  const run = ownTempAdminRun();
   if (!run) return;
 
   try {
