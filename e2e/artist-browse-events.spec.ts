@@ -5,6 +5,7 @@ import { test, expect, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
 import { JAIPUR_EVENT_TITLE, openArtistEventsAllCities } from "./helpers/events";
+import { HRITHIK_UPCOMING_EVENT_ID } from "./helpers/upcoming-fixtures";
 
 /**
  * BUG-2610-023: the artist's Browse Events page (/dashboard/artist/events),
@@ -96,7 +97,10 @@ test("[BUG-2610-023] artist Browse Events: Apply to Perform has the primary fill
 test("[BUG-2610-023] artist share poster: no stray blocks; the link is this deployment's origin", async ({ page, isMobile, baseURL }) => {
   await useRuleViewport(page, isMobile);
   // Hrithik has an active performance on this upcoming fixture, so its card shows his poster.
-  const poster = page.locator('main img[src^="/api/posters/artist/"]').first();
+  // FIX-3 (21 Dec): the fixture's own card, not the first poster on the page: a hand-made
+  // QA event listed first put a different card (other text above the poster) in the
+  // baseline shot below, a sub-pixel shift (docs/e2e-data-dependence.md).
+  const poster = page.locator(`[data-afa-browse-event="${HRITHIK_UPCOMING_EVENT_ID}"] img[src^="/api/posters/artist/"]`);
   await openArtistEventsAllCities(page, poster);
   const src = (await poster.getAttribute("src"))!;
   const res = await page.request.get(src);
