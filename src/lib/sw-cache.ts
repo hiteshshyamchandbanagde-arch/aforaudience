@@ -73,7 +73,22 @@ export async function signOutAndClearCache(options?: Parameters<typeof signOut>[
       // Offline: the cookie stays, the sign-out must still happen.
     }),
   ])
-  return signOut(options)
+  // BUG-2612-045 - end the server session first (no client redirect), then
+  // a hard navigation: a full page load from the network, so no client
+  // router state or cached page can keep the old account on screen.
+  const target = options?.callbackUrl ?? '/'
+  const result = await signOut({ ...options, redirect: false })
+  hardNavigate(target)
+  return result
+}
+
+/** A full document load (not the client router), replacing this history entry. */
+export function hardNavigate(url: string): void {
+  try {
+    window.location.replace(url)
+  } catch {
+    // Not in a browser: nothing to navigate.
+  }
 }
 
 // Covers the path signOutAndClearCache can't: a session that expired on
