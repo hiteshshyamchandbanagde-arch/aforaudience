@@ -143,7 +143,10 @@
         "e2e/note-reject-banner.spec.ts",
         "e2e/direct-pay-honesty.spec.ts",
         "e2e/event-limits-redirect.spec.ts",
-        "e2e/toast-once.spec.ts"
+        "e2e/toast-once.spec.ts",
+        "e2e/event-save-no-home-flash.spec.ts",
+        "e2e/event-edit-validation.spec.ts",
+        "e2e/waitlist-wallet-credit.spec.ts"
       ]
     },
     {
@@ -157,7 +160,8 @@
         "e2e/dashboard-i18n-venue.spec.ts",
         "e2e/dashboard-page-title.spec.ts",
         "e2e/seatmap-add-level.spec.ts",
-        "e2e/direct-pay-honesty.spec.ts"
+        "e2e/direct-pay-honesty.spec.ts",
+        "e2e/flex-requests-badge.spec.ts"
       ]
     },
     {
@@ -186,7 +190,8 @@
         "e2e/design-system-*.spec.ts",
         "e2e/goal-token-lock.spec.ts",
         "e2e/chart-tooltip.spec.ts",
-        "e2e/money-axis.spec.ts"
+        "e2e/money-axis.spec.ts",
+        "e2e/confirm-approve-reject.spec.ts"
       ]
     },
     {
