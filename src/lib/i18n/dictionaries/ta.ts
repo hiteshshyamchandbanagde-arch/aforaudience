@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // correctness.
 const ta: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "வரைவு சேமிக்கப்படுகிறது...",
     noResultsMatchTemplate: '"{query}" உடன் {items} எதுவும் பொருந்தவில்லை',
     nounEvents: "நிகழ்வுகள்",
     nounArtists: "கலைஞர்கள்",
@@ -1887,6 +1889,8 @@ const ta: Dictionary = {
       publishVenue: "அரங்கை வெளியிடு",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "பிரிவின் பெயர்",
       noSections: "இன்னும் பிரிவுகள் இல்லை. உங்கள் இருக்கை அமைப்பை வடிவமைக்கத் தொடங்க ஒன்றைச் சேர்க்கவும் — எ.கா. \"VIP முன் வரிசை\", \"பொது\", \"பால்கனி\".",
       sectionNamePlaceholder: "பிரிவின் பெயர் (எ.கா. பிரிவு {n})",
       seats: "இருக்கைகள்",
