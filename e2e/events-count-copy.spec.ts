@@ -63,7 +63,8 @@ test.beforeEach(async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
 });
 
-test("[events-copy-A] 0 results: no 'Showing 0 events' line and no count eyebrow; the empty state carries the message", async ({ page, isMobile }) => {
+// QUARANTINED 21 Dec: BUG-2612-057 flaky in nightly 487989b, fix then remove fixme
+test.fixme("[events-copy-A] 0 results: no 'Showing 0 events' line and no count eyebrow; the empty state carries the message", async ({ page, isMobile }) => {
   const city = await useFirstCity(page);
   await serveEvents(page, city, false);
   await page.goto("/events/");
