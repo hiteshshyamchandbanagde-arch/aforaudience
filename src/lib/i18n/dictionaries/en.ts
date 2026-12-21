@@ -589,6 +589,7 @@ const en = {
     notificationsOffTitle: "Notifications off - tap to enable",
   },
   eventDetailPage: {
+    cancelledByOrganiser: "Cancelled by the organiser",
     notFound: "Event not found.",
     pricePerSeat: "{price} per seat",
     tabOverview: "Overview",
@@ -771,6 +772,11 @@ const en = {
     cancelSheetNoUndo: "This can't be undone.",
     cancelSheetKeep: "Keep ticket",
     cancelSheetLoadFailed: "Couldn't check your refund. Please try again.",
+    refundNothingPaidAtEntry: "Pay at entry - nothing paid on AforAudience",
+    cancelSheetNothingPaidAtEntry: "You haven't paid anything — pay at entry was due at the venue. Your {seats} will be released.",
+    cancelSheetNothingPaidFree: "This ticket was free, so there's nothing to refund. Your {seats} will be released.",
+    cancelSheetSeatsOne: "1 seat",
+    cancelSheetSeatsMany: "{count} seats",
     // FEAT-2608-006 - date-based sections so tickets aren't one flat list.
     sectionToday: "Today",
     sectionThisWeekend: "This weekend",
@@ -1407,6 +1413,24 @@ const en = {
     // Event detail (/dashboard/organiser/events/[id]). The status badge
     // reuses yourEvents.status*; application pills use dashboardChrome.
     eventDetail: {
+      unpublishBlockedTitle: "This event can't be unpublished",
+      unpublishBlockedBody: "This event has {list}. Unpublishing would hide it without telling them.",
+      commitTicketsOne: "1 ticket",
+      commitTicketsMany: "{count} tickets",
+      commitVenueConfirmed: "a confirmed venue booking",
+      commitVenuePending: "a venue booking",
+      commitArtistsOne: "1 artist",
+      commitArtistsMany: "{count} artists",
+      cancelEventInstead: "Cancel event instead",
+      unpublishContactSupport: "To cancel it, contact us at {email}.",
+      keepEvent: "Keep event",
+      cancelEvent: "Cancel event",
+      cancelEventTitle: "Cancel {title}?",
+      cancelEventBody: "{tickets} will be cancelled and their holders told. The venue owner and {artists} will be told too. This can't be undone.",
+      cancelEventReasonLabel: "Reason (10-300 characters, sent to everyone told)",
+      cancelEventReasonError: "Please write a reason of 10 to 300 characters.",
+      eventCancelledToast: "Event cancelled. Everyone attached is being told.",
+      cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
       editNote: "Edit note",
