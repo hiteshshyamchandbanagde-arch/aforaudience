@@ -824,6 +824,7 @@ export default function MyTicketsPage() {
               return (
                 <div
                   key={b.id}
+                  data-afa-ticket-card={b.id}
                   role={inert ? undefined : 'link'}
                   tabIndex={inert ? undefined : 0}
                   aria-busy={isNavigating}
