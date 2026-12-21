@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useLocale } from '@/lib/i18n/translate'
 import Button from '@/components/ui/Button'
@@ -38,6 +38,11 @@ export default function CompanionTagger({ bookingId, onTagsChange }: { bookingId
   const [companionSearching, setCompanionSearching] = useState(false)
   const [companionBusy, setCompanionBusy] = useState(false)
   const [companionError, setCompanionError] = useState('')
+  // FIX-1 (21 Dec): set once the user ticks/unticks consent. The first load
+  // below can land after that tick (slow function, desktop renders two
+  // copies); it must not put consent back to the server's older value,
+  // which unmounted the search box and its results mid-search.
+  const consentTouched = useRef(false)
 
   // Load existing companion tags/consent once the booking is known.
   // Independent of payment state - tagging is available on PENDING
@@ -50,7 +55,7 @@ export default function CompanionTagger({ bookingId, onTagsChange }: { bookingId
         const res = await fetch(`/api/bookings/${bookingId}/companions`)
         if (!res.ok || cancelled) return
         const data = await res.json()
-        setCompanionConsent(!!data.companionTaggingConsent)
+        if (!consentTouched.current) setCompanionConsent(!!data.companionTaggingConsent)
         setCompanionTags(data.tags || [])
         setCompanionMax(typeof data.maxCompanions === 'number' ? data.maxCompanions : null)
       } catch {
@@ -91,6 +96,7 @@ export default function CompanionTagger({ bookingId, onTagsChange }: { bookingId
   const toggleCompanionConsent = async (checked: boolean) => {
     if (!bookingId) return
     setCompanionError('')
+    consentTouched.current = true
     setCompanionConsent(checked) // optimistic
     try {
       const res = await fetch(`/api/bookings/${bookingId}/companions`, {
