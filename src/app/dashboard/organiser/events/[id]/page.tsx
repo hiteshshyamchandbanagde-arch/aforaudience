@@ -15,6 +15,8 @@ import DashboardShell from '@/components/DashboardShell'
 import Button from '@/components/ui/Button'
 import { STATUS_TONE } from '@/lib/statusStyle'
 import { formatDate } from '@/lib/format-date'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
+import { useConfirm } from '@/components/ConfirmDialog'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
@@ -133,6 +135,7 @@ function describeDefaultCompensation(event: EventDetail, d: DetailText): string 
 export default function OrganiserEventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t: tr, locale } = useLocale()
   const d = tr.organiserDashboard.eventDetail
+  const confirmAction = useConfirm()
   // BUG-2612-021 - a direct-pay venue booking waiting on money says so
   // ("Venue accepted — pay ₹7,500"), not "Booking pending". null = normal label.
   const directPayText = (vb: EventDetail['venueBooking']): string | null => {
@@ -258,7 +261,16 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
     }
   }
 
-  const reviewApplication = async (applicationId: string, newStatus: 'APPROVED' | 'REJECTED') => {
+  // BUG-2612-035 - approve / reject an artist asks first, naming the artist.
+  const reviewApplication = async (applicationId: string, newStatus: 'APPROVED' | 'REJECTED', artistName: string) => {
+    const approve = newStatus === 'APPROVED'
+    const ok = await confirmAction(localisedConfirm(
+      approve ? 'approve' : 'reject',
+      approve ? tr.common.confirmApproveApplication : tr.common.confirmRejectApplication,
+      { name: artistName },
+      approve ? d.approve : d.reject,
+    ))
+    if (!ok) return
     setActingOn(applicationId)
     try {
       // Approval no longer carries a per-artist compensation override — the
@@ -570,7 +582,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                             variant="success"
                             size="sm"
                             fullWidth={false}
-                            onClick={() => reviewApplication(app.id, 'APPROVED')}
+                            onClick={() => reviewApplication(app.id, 'APPROVED', publicName({ stageName: app.artist.stageName, ...app.artist.user }))}
                             disabled={actingOn === app.id}
                           >
                             {d.approve}
@@ -580,7 +592,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                             variant="outline-error"
                             size="sm"
                             fullWidth={false}
-                            onClick={() => reviewApplication(app.id, 'REJECTED')}
+                            onClick={() => reviewApplication(app.id, 'REJECTED', publicName({ stageName: app.artist.stageName, ...app.artist.user }))}
                             disabled={actingOn === app.id}
                           >
                             {d.reject}
