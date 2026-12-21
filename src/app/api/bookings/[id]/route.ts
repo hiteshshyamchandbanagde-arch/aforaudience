@@ -172,6 +172,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 const TIER_NOTE: Record<RefundTier, string> = {
   past: 'past',
   free: 'free',
+  atEntry: 'pay at entry',
   '14plus': '>=14 days',
   '50pct': '7-14 days',
   under7: '<7 days',
