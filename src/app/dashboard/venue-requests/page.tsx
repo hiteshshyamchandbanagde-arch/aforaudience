@@ -13,6 +13,8 @@ import { venueAcceptToastKey, fillAwaitingPaymentToast, showRequestsEmpty } from
 import { PageHead, Card, StatusPill, Button, EmptyState, IconTag, IconCheck, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { formatINR } from '@/lib/money-display'
@@ -49,6 +51,7 @@ const STATUS_STYLE: Record<string, { tone: StatusPillTone; label: keyof Dictiona
 export default function VenueRequestsPage() {
   const { locale, t: tr } = useLocale()
   const v = tr.organiserDashboard.venueRequests
+  const confirmAction = useConfirm()
   const { data: session, status } = useSession()
   const router = useRouter()
   const [requests, setRequests] = useState<RequestItem[]>([])
@@ -112,6 +115,18 @@ export default function VenueRequestsPage() {
   }, [(session?.user as any)?.id])
 
   const act = async (reqId: string, action: 'accept' | 'decline' | 'counter', cashOnly = false) => {
+    // BUG-2612-035 - accept / decline ask first, naming who asked and for which date.
+    const target = requests.find((r) => r.id === reqId)
+    if (target && action !== 'counter') {
+      const lastAmount = target.offers[target.offers.length - 1]?.amount
+      const ok = await confirmAction(localisedConfirm(
+        action,
+        action === 'accept' ? tr.common.confirmAcceptRequest : tr.common.confirmDeclineRequest,
+        { name: callerSide === 'VENUE_OWNER' ? target.organiser.orgName : target.venue.name, date: formatDate(target.requestedDate, 'medium', locale) },
+        action === 'decline' ? v.decline : cashOnly ? tr.venueDirectPay.acceptCashOnly : v.accept.replace('{amount}', formatINR(lastAmount ?? 0)),
+      ))
+      if (!ok) return
+    }
     setActingOn(reqId)
     try {
       const res = await fetch(`/api/venue-booking-requests/${reqId}`, {
