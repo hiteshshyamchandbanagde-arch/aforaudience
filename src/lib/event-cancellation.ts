@@ -1,0 +1,185 @@
+// BUG-2612-054 (night 21 Dec 2026) - Unpublish guard + organiser "Cancel event".
+//
+// Pure helpers only (no prisma), so the rules are self-tested in
+// scripts/event-cancellation.test.ts and the API routes just load rows,
+// call these and write what they return.
+//
+// A. Unpublish used to be one tap that hid a sold event: audience tickets,
+//    a paid venue booking and approved artists stayed in place and nobody
+//    was told. unpublishBlockers() lists what an Unpublish would strand;
+//    the API refuses with EVENT_HAS_COMMITMENTS when any count is > 0.
+// B. planEventCancellation() is the one-transaction plan for "Cancel event"
+//    (behind FLAG_CANCEL_EVENT): which rows change and who is told.
+
+export const EVENT_HAS_COMMITMENTS = 'EVENT_HAS_COMMITMENTS'
+export const ONLINE_PAID_BOOKINGS = 'ONLINE_PAID_BOOKINGS'
+export const SUPPORT_EMAIL = 'info@aforaudience.com'
+export const CANCEL_REASON_MIN = 10
+export const CANCEL_REASON_MAX = 300
+
+export type BookingRow = {
+  id: string
+  userId: string
+  status: string
+  paymentMethod?: string | null
+  totalAmount: number
+  expiresAt?: Date | string | null
+}
+
+export type VenueBookingRow = {
+  id: string
+  status: string
+  directPayStatus?: string | null
+  paidMarkedAt?: Date | string | null
+  confirmedAt?: Date | string | null
+  amount: number
+  /** The venue owner's User id (who gets told). */
+  ownerUserId?: string | null
+  venueName?: string | null
+}
+
+export type ApplicationRow = {
+  id: string
+  status: string
+  /** The artist's User id (who gets told). */
+  artistUserId?: string | null
+}
+
+/** An audience booking that still holds seats: CONFIRMED, or PENDING and not yet expired. */
+export function isActiveBooking(b: BookingRow, now: Date = new Date()): boolean {
+  if (b.status === 'CONFIRMED') return true
+  if (b.status !== 'PENDING') return false
+  return !b.expiresAt || new Date(b.expiresAt).getTime() > now.getTime()
+}
+
+/** A venue booking that is neither cancelled/declined nor an expired/cancelled direct payment. */
+export function isActiveVenueBooking(vb: VenueBookingRow): boolean {
+  if (vb.status !== 'PENDING' && vb.status !== 'CONFIRMED') return false
+  return vb.directPayStatus !== 'EXPIRED' && vb.directPayStatus !== 'CANCELLED'
+}
+
+/** Money the organiser marked paid (or the owner confirmed) on a direct-pay venue booking. */
+export function venueMoneyPaid(vb: VenueBookingRow): boolean {
+  return vb.directPayStatus === 'PAID_MARKED' || vb.directPayStatus === 'CONFIRMED' || vb.paidMarkedAt != null
+}
+
+/** A ticket bought through AFA's online checkout (real money AFA would have to refund). */
+export function isOnlinePaid(b: BookingRow): boolean {
+  return b.paymentMethod === 'ONLINE' && b.totalAmount > 0
+}
+
+export type UnpublishBlockers = {
+  blocked: boolean
+  tickets: number
+  venueBookings: number
+  venueConfirmed: boolean
+  artists: number
+}
+
+export function unpublishBlockers(
+  event: { bookings: BookingRow[]; venueBookings: VenueBookingRow[]; applications: ApplicationRow[] },
+  now: Date = new Date(),
+): UnpublishBlockers {
+  const tickets = event.bookings.filter((b) => isActiveBooking(b, now)).length
+  const activeVenue = event.venueBookings.filter(isActiveVenueBooking)
+  const artists = event.applications.filter((a) => a.status === 'APPROVED').length
+  return {
+    blocked: tickets > 0 || activeVenue.length > 0 || artists > 0,
+    tickets,
+    venueBookings: activeVenue.length,
+    venueConfirmed: activeVenue.some((vb) => vb.status === 'CONFIRMED'),
+    artists,
+  }
+}
+
+/** Artist application states a cancellation frees (moved to REJECTED - no schema change). */
+export const CANCELLABLE_APPLICATION_STATUSES = ['APPROVED', 'PENDING', 'WAITLISTED'] as const
+
+export type CancellationNotice =
+  | { kind: 'audience'; userId: string; bookingId: string }
+  | { kind: 'venueOwner'; userId: string; venueBookingId: string; refundDue: number; venueName: string | null }
+  | { kind: 'artist'; userId: string; applicationId: string }
+
+export type VenueBookingCancelUpdate = {
+  id: string
+  /** 'DUE' when the organiser had paid: organiser cancels = full refund. */
+  directRefundStatus: 'DUE' | null
+  refundDue: number
+}
+
+export type CancellationPlan =
+  | { ok: true; noop: true }
+  | { ok: false; code: typeof ONLINE_PAID_BOOKINGS; onlinePaid: number }
+  | {
+      ok: true
+      noop: false
+      bookingIds: string[]
+      venueBookings: VenueBookingCancelUpdate[]
+      applicationIds: string[]
+      notices: CancellationNotice[]
+      counts: { tickets: number; venueBookings: number; artists: number; refundDue: number }
+    }
+
+export function planEventCancellation(
+  event: { status: string },
+  bookings: BookingRow[],
+  venueBookings: VenueBookingRow[],
+  applications: ApplicationRow[],
+  opts: { now?: Date; onlineRefundAvailable?: boolean } = {},
+): CancellationPlan {
+  // Idempotent: cancelling an already-cancelled event changes nothing.
+  if (event.status === 'CANCELLED') return { ok: true, noop: true }
+  const now = opts.now ?? new Date()
+  const activeBookings = bookings.filter((b) => isActiveBooking(b, now))
+  // Paid online bookings are OFF today; this is defensive. Without a
+  // working refund path, refuse rather than cancel paid tickets silently.
+  const onlinePaid = activeBookings.filter(isOnlinePaid).length
+  if (onlinePaid > 0 && !opts.onlineRefundAvailable) {
+    return { ok: false, code: ONLINE_PAID_BOOKINGS, onlinePaid }
+  }
+  const activeVenue = venueBookings.filter(isActiveVenueBooking)
+  const venueUpdates: VenueBookingCancelUpdate[] = activeVenue.map((vb) => {
+    const paid = venueMoneyPaid(vb)
+    return { id: vb.id, directRefundStatus: paid ? 'DUE' : null, refundDue: paid ? vb.amount : 0 }
+  })
+  const apps = applications.filter((a) => (CANCELLABLE_APPLICATION_STATUSES as readonly string[]).includes(a.status))
+
+  const notices: CancellationNotice[] = []
+  const toldAudience = new Set<string>()
+  for (const b of activeBookings) {
+    // One notice per person, however many bookings they hold.
+    if (toldAudience.has(b.userId)) continue
+    toldAudience.add(b.userId)
+    notices.push({ kind: 'audience', userId: b.userId, bookingId: b.id })
+  }
+  for (const vb of activeVenue) {
+    const u = venueUpdates.find((x) => x.id === vb.id)!
+    if (vb.ownerUserId) notices.push({ kind: 'venueOwner', userId: vb.ownerUserId, venueBookingId: vb.id, refundDue: u.refundDue, venueName: vb.venueName ?? null })
+  }
+  for (const a of apps) {
+    if (a.artistUserId) notices.push({ kind: 'artist', userId: a.artistUserId, applicationId: a.id })
+  }
+
+  return {
+    ok: true,
+    noop: false,
+    bookingIds: activeBookings.map((b) => b.id),
+    venueBookings: venueUpdates,
+    applicationIds: apps.map((a) => a.id),
+    notices,
+    counts: {
+      tickets: activeBookings.length,
+      venueBookings: venueUpdates.length,
+      artists: apps.length,
+      refundDue: venueUpdates.reduce((n, u) => n + u.refundDue, 0),
+    },
+  }
+}
+
+/** Reason is required: 10-300 characters after trimming. */
+export function parseCancelReason(v: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const s = typeof v === 'string' ? v.trim() : ''
+  if (s.length < CANCEL_REASON_MIN) return { ok: false, error: `Please give a reason of at least ${CANCEL_REASON_MIN} characters.` }
+  if (s.length > CANCEL_REASON_MAX) return { ok: false, error: `The reason can be at most ${CANCEL_REASON_MAX} characters.` }
+  return { ok: true, value: s }
+}

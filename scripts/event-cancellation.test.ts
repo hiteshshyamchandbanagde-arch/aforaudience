@@ -1,0 +1,141 @@
+// BUG-2612-054 - self-tests for src/lib/event-cancellation.ts: the Unpublish
+// guard (unpublishBlockers) and the Cancel-event plan (planEventCancellation).
+//   npx tsx scripts/event-cancellation.test.ts
+import assert from 'node:assert/strict'
+import {
+  isActiveBooking,
+  isActiveVenueBooking,
+  parseCancelReason,
+  planEventCancellation,
+  unpublishBlockers,
+  type ApplicationRow,
+  type BookingRow,
+  type VenueBookingRow,
+} from '../src/lib/event-cancellation'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+const NOW = new Date('2026-12-21T10:00:00.000Z')
+const later = new Date(NOW.getTime() + 10 * 60 * 1000)
+const earlier = new Date(NOW.getTime() - 10 * 60 * 1000)
+
+const b = (id: string, over: Partial<BookingRow> = {}): BookingRow => ({ id, userId: `u-${id}`, status: 'CONFIRMED', paymentMethod: 'AT_ENTRY', totalAmount: 198, ...over })
+const vb = (id: string, over: Partial<VenueBookingRow> = {}): VenueBookingRow => ({ id, status: 'CONFIRMED', directPayStatus: null, amount: 7500, ownerUserId: 'owner', venueName: 'The Hall', ...over })
+const app = (id: string, status: string): ApplicationRow => ({ id, status, artistUserId: `a-${id}` })
+const empty = { bookings: [] as BookingRow[], venueBookings: [] as VenueBookingRow[], applications: [] as ApplicationRow[] }
+
+// ---- A. Unpublish guard ----------------------------------------------------
+
+test('an event with nothing attached unpublishes as before', () => {
+  assert.deepEqual(unpublishBlockers(empty, NOW), { blocked: false, tickets: 0, venueBookings: 0, venueConfirmed: false, artists: 0 })
+})
+
+test('BUG-2612-054: 3 tickets, a confirmed venue booking and 1 artist block Unpublish with counts', () => {
+  const r = unpublishBlockers({
+    bookings: [b('1'), b('2'), b('3', { status: 'PENDING', expiresAt: later }), b('4', { status: 'CANCELLED' })],
+    venueBookings: [vb('v1'), vb('v2', { status: 'CANCELLED' })],
+    applications: [app('p1', 'APPROVED'), app('p2', 'PENDING'), app('p3', 'REJECTED')],
+  }, NOW)
+  assert.deepEqual(r, { blocked: true, tickets: 3, venueBookings: 1, venueConfirmed: true, artists: 1 })
+})
+
+test('each commitment alone blocks', () => {
+  assert.equal(unpublishBlockers({ ...empty, bookings: [b('1')] }, NOW).blocked, true)
+  assert.equal(unpublishBlockers({ ...empty, venueBookings: [vb('v', { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' })] }, NOW).blocked, true)
+  assert.equal(unpublishBlockers({ ...empty, applications: [app('p', 'APPROVED')] }, NOW).blocked, true)
+})
+
+test('expired holds, refunded/cancelled tickets, declined or expired venue bookings and non-approved artists do not block', () => {
+  const r = unpublishBlockers({
+    bookings: [b('1', { status: 'PENDING', expiresAt: earlier }), b('2', { status: 'REFUNDED' }), b('3', { status: 'CANCELLED' })],
+    venueBookings: [vb('v1', { status: 'CANCELLED' }), vb('v2', { status: 'REFUNDED' }), vb('v3', { status: 'PENDING', directPayStatus: 'EXPIRED' }), vb('v4', { status: 'PENDING', directPayStatus: 'CANCELLED' })],
+    applications: [app('p1', 'PENDING'), app('p2', 'WAITLISTED'), app('p3', 'REJECTED')],
+  }, NOW)
+  assert.equal(r.blocked, false)
+})
+
+test('isActiveBooking / isActiveVenueBooking edges', () => {
+  assert.equal(isActiveBooking(b('x', { status: 'PENDING', expiresAt: null }), NOW), true)
+  assert.equal(isActiveBooking(b('x', { status: 'PENDING', expiresAt: NOW }), NOW), false)
+  assert.equal(isActiveVenueBooking(vb('x', { status: 'PENDING', directPayStatus: 'PAID_MARKED' })), true)
+})
+
+// ---- B. Cancel event plan --------------------------------------------------
+
+test('cancelling an already-cancelled event is a no-op', () => {
+  assert.deepEqual(planEventCancellation({ status: 'CANCELLED' }, [b('1')], [vb('v')], [app('p', 'APPROVED')], { now: NOW }), { ok: true, noop: true })
+})
+
+test('pay-at-entry + free tickets are cancelled with nothing to refund; one notice per person', () => {
+  const plan = planEventCancellation(
+    { status: 'APPROVED' },
+    [b('1'), b('2', { userId: 'u-1' }), b('3', { paymentMethod: 'NONE', totalAmount: 0 }), b('4', { status: 'CANCELLED' })],
+    [], [], { now: NOW },
+  )
+  assert.ok(plan.ok && !plan.noop)
+  if (!plan.ok || plan.noop) return
+  assert.deepEqual(plan.bookingIds, ['1', '2', '3'])
+  assert.deepEqual(plan.notices, [
+    { kind: 'audience', userId: 'u-1', bookingId: '1' },
+    { kind: 'audience', userId: 'u-3', bookingId: '3' },
+  ])
+  assert.equal(plan.counts.tickets, 3)
+})
+
+test('an active ONLINE paid booking refuses the cancel unless a refund path is available', () => {
+  const rows = [b('1'), b('2', { paymentMethod: 'ONLINE', totalAmount: 500 })]
+  assert.deepEqual(planEventCancellation({ status: 'APPROVED' }, rows, [], [], { now: NOW }), { ok: false, code: 'ONLINE_PAID_BOOKINGS', onlinePaid: 1 })
+  const ok = planEventCancellation({ status: 'APPROVED' }, rows, [], [], { now: NOW, onlineRefundAvailable: true })
+  assert.equal(ok.ok, true)
+  // A cancelled online booking does not block.
+  assert.equal(planEventCancellation({ status: 'APPROVED' }, [b('3', { paymentMethod: 'ONLINE', totalAmount: 500, status: 'REFUNDED' })], [], [], { now: NOW }).ok, true)
+})
+
+test('organiser cancels = full refund of venue money marked paid; unpaid venue bookings carry no refund', () => {
+  const plan = planEventCancellation({ status: 'APPROVED' }, [], [
+    vb('paid', { directPayStatus: 'CONFIRMED', confirmedAt: NOW }),
+    vb('marked', { status: 'PENDING', directPayStatus: 'PAID_MARKED', paidMarkedAt: NOW, amount: 2000 }),
+    vb('awaiting', { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' }),
+    vb('gone', { status: 'CANCELLED' }),
+  ], [], { now: NOW })
+  if (!plan.ok || plan.noop) throw new Error('expected a plan')
+  assert.deepEqual(plan.venueBookings, [
+    { id: 'paid', directRefundStatus: 'DUE', refundDue: 7500 },
+    { id: 'marked', directRefundStatus: 'DUE', refundDue: 2000 },
+    { id: 'awaiting', directRefundStatus: null, refundDue: 0 },
+  ])
+  assert.equal(plan.counts.refundDue, 9500)
+  assert.deepEqual(plan.notices.map((n) => n.kind), ['venueOwner', 'venueOwner', 'venueOwner'])
+  assert.deepEqual(plan.notices[0], { kind: 'venueOwner', userId: 'owner', venueBookingId: 'paid', refundDue: 7500, venueName: 'The Hall' })
+})
+
+test('approved, pending and waitlisted artists are freed and told; rejected are left alone', () => {
+  const plan = planEventCancellation({ status: 'APPROVED' }, [], [], [app('a', 'APPROVED'), app('p', 'PENDING'), app('w', 'WAITLISTED'), app('r', 'REJECTED')], { now: NOW })
+  if (!plan.ok || plan.noop) throw new Error('expected a plan')
+  assert.deepEqual(plan.applicationIds, ['a', 'p', 'w'])
+  assert.deepEqual(plan.notices, [
+    { kind: 'artist', userId: 'a-a', applicationId: 'a' },
+    { kind: 'artist', userId: 'a-p', applicationId: 'p' },
+    { kind: 'artist', userId: 'a-w', applicationId: 'w' },
+  ])
+})
+
+test('a draft or pending-approval event can be cancelled too (nothing attached = empty plan)', () => {
+  const plan = planEventCancellation({ status: 'DRAFT' }, [], [], [], { now: NOW })
+  assert.deepEqual(plan, { ok: true, noop: false, bookingIds: [], venueBookings: [], applicationIds: [], notices: [], counts: { tickets: 0, venueBookings: 0, artists: 0, refundDue: 0 } })
+})
+
+test('the reason is required, 10-300 characters after trimming', () => {
+  assert.equal(parseCancelReason(undefined).ok, false)
+  assert.equal(parseCancelReason('  123456789 ').ok, false)
+  assert.deepEqual(parseCancelReason('  1234567890 '), { ok: true, value: '1234567890' })
+  assert.equal(parseCancelReason('x'.repeat(300)).ok, true)
+  assert.equal(parseCancelReason('x'.repeat(301)).ok, false)
+})
+
+console.log(`\n${passed} passed`)

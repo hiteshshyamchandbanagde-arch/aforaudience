@@ -12,6 +12,9 @@ import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidT
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { isTourStopBookable, recomputeTourStatus } from '@/lib/tours'
+import { EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL } from '@/lib/event-cancellation'
+import { loadUnpublishBlockers } from '@/lib/event-cancellation.server'
+import { isFlagOn } from '@/lib/feature-flags'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -275,6 +278,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         }
       }
       if (!publish) {
+        // BUG-2612-054 A - Unpublish used to hide a sold event silently.
+        // With live tickets, an active venue booking or approved artists,
+        // refuse and say what is attached (the UI offers Cancel event or
+        // support instead). Ships ON, not behind a flag.
+        const blockers = await loadUnpublishBlockers(event.id)
+        if (blockers.blocked) {
+          return NextResponse.json(
+            {
+              error: 'This event has tickets, a venue booking or artists attached. Unpublishing would hide it without telling them.',
+              code: EVENT_HAS_COMMITMENTS,
+              blockers,
+              cancelEventEnabled: isFlagOn('CANCEL_EVENT'),
+              supportEmail: SUPPORT_EMAIL,
+            },
+            { status: 409 }
+          )
+        }
         resolvedStatus = 'DRAFT'
       } else if (!event.venueId) {
         return NextResponse.json({ error: 'A venue must be attached before publishing. Save as a draft to continue without one.' }, { status: 400 })
