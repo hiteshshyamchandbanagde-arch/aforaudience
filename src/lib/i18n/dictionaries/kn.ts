@@ -19,6 +19,11 @@ const kn: Dictionary = {
     byEventDate: "ಈವೆಂಟ್ ದಿನಾಂಕದ ಪ್ರಕಾರ",
     dialogConfirm: "ದೃಢೀಕರಿಸಿ",
     dialogCancel: "ರದ್ದುಮಾಡಿ",
+    // BUG-2612-035 - approve / reject / accept / decline confirm titles ({name}, {date}).
+    confirmApproveApplication: "{name} ಅವರ ಅರ್ಜಿಯನ್ನು ಅನುಮೋದಿಸಬೇಕೇ?",
+    confirmRejectApplication: "{name} ಅವರ ಅರ್ಜಿಯನ್ನು ತಿರಸ್ಕರಿಸಬೇಕೇ?",
+    confirmAcceptRequest: "{date} ಗಾಗಿ {name} ಅವರ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಬೇಕೇ?",
+    confirmDeclineRequest: "{date} ಗಾಗಿ {name} ಅವರ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಬೇಕೇ?",
     dialogOk: "ಸರಿ",
     applicationClosed: "ಮುಚ್ಚಲಾಗಿದೆ",
     pastDivider: "ಹಿಂದಿನವು",
@@ -1391,6 +1396,10 @@ const kn: Dictionary = {
       offerTooHigh: "ಆಫರ್ ಮೊತ್ತ {max} ಮೀರಬಾರದು.",
       feeBeforePublish: "ಪ್ರಕಟಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ಪ್ರತಿ ಕಲಾವಿದರ ಶುಲ್ಕ ನಮೂದಿಸಿ, ಅಥವಾ ಉಚಿತ/Buy-in ಆಯ್ಕೆಮಾಡಿ.",
       feeTooHigh: "ಪ್ರತಿ ಕಲಾವಿದರ ಶುಲ್ಕ {max} ಮೀರಬಾರದು.",
+      // BUG-2612-042 - the same checks on a plain save (a live event's edit): no "before publishing".
+      offerRequired: "ದಯವಿಟ್ಟು ಆಫರ್ ಮೊತ್ತ ನಮೂದಿಸಿ, ಅಥವಾ ಸ್ಥಳ ತೆಗೆದುಹಾಕಿ.",
+      feeRequired: "ದಯವಿಟ್ಟು ಪ್ರತಿ ಕಲಾವಿದರ ಶುಲ್ಕ ನಮೂದಿಸಿ, ಅಥವಾ ಉಚಿತ/Buy-in ಆಯ್ಕೆಮಾಡಿ.",
+      buyInRequired: "ದಯವಿಟ್ಟು Buy-in ಮೊತ್ತ ನಮೂದಿಸಿ, ಅಥವಾ ಉಚಿತ/ಪಾವತಿಸಿದ ಆಯ್ಕೆಮಾಡಿ.",
       buyInBeforePublish: "ಪ್ರಕಟಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು Buy-in ಮೊತ್ತ ನಮೂದಿಸಿ, ಅಥವಾ ಉಚಿತ/ಪಾವತಿಸಿದ ಆಯ್ಕೆಮಾಡಿ.",
       buyInTooHigh: "Buy-in ಮೊತ್ತ {max} ಮೀರಬಾರದು.",
       eventDetails: "ಈವೆಂಟ್ ವಿವರಗಳು",
@@ -1546,6 +1555,8 @@ const kn: Dictionary = {
       updateFailed: "ಈವೆಂಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
       bookVenueFailed: "ಸ್ಥಳ ಬುಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
       eventSaved: "ಈವೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ.",
+      // BUG-2612-042 - the one toast when a save has field errors.
+      fixToSave: "ಉಳಿಸಲು ಇವುಗಳನ್ನು ಸರಿಪಡಿಸಿ",
       saveEventFailed: "ಈವೆಂಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
       saveFailed: "ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
       saved: "ಉಳಿಸಲಾಗಿದೆ.",
