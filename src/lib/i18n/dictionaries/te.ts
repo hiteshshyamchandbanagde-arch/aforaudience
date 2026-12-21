@@ -8,6 +8,8 @@ import type { Dictionary } from "../translate"
 // correctness.
 const te: Dictionary = {
   common: {
+    // BUG-2612-037 - the Save as Draft button while that save runs.
+    savingDraft: "డ్రాఫ్ట్ సేవ్ అవుతోంది...",
     noResultsMatchTemplate: '"{query}" కి ఏ {items} సరిపోలలేదు',
     nounEvents: "ఈవెంట్‌లు",
     nounArtists: "కళాకారులు",
@@ -1887,6 +1889,8 @@ const te: Dictionary = {
       publishVenue: "వేదికను ప్రచురించండి",
     },
     venueForm: {
+      // BUG-2612-031 - visible label over a section row's name box.
+      sectionName: "విభాగం పేరు",
       noSections: "ఇంకా విభాగాలు లేవు. మీ సీటింగ్ లేఅవుట్ రూపొందించడం ప్రారంభించడానికి ఒకటి జోడించండి — ఉదా. \"VIP ముందు వరుస\", \"జనరల్\", \"బాల్కనీ\".",
       sectionNamePlaceholder: "విభాగం పేరు (ఉదా. విభాగం {n})",
       seats: "సీట్లు",
