@@ -663,6 +663,27 @@ select:-webkit-autofill {
    hover-lift-card note above re: the phantom-tap issue on touchscreens). */
 .ga-remove-btn:hover { color: var(--afa-fill-solid) !important; }
 .ga-add-row:hover { border-color: rgba(255, 90, 54, 0.5) !important; color: var(--afa-text-primary) !important; }
+/* BUG-2612-031 - GA section rows. One row (name | seats | price+Free | ✕)
+   only when the editor is wide enough for every value; below that the
+   name goes full width and seats/price/remove share the next line, each
+   wide enough for 5-digit seats and ₹50,000. A container query, not a
+   viewport one, because the editor sits inside a padded card. */
+.afa-section-rows { container-type: inline-size; }
+.afa-section-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(7.5rem, 1fr) minmax(9rem, 1fr) auto;
+  grid-template-areas: "name seats price remove";
+  gap: var(--afa-space-10px);
+  align-items: start;
+}
+.afa-section-row .ga-remove-btn { align-self: center; }
+.afa-section-field { display: block; min-width: 0; }
+@container (max-width: 520px) {
+  .afa-section-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "name name name" "seats price remove";
+  }
+}
 .afa-path-card:hover { transform: translateY(-2px); }
 
 /* GEN-2609-003 - Mobile Redesign Phase 1: nav shell + push transitions.

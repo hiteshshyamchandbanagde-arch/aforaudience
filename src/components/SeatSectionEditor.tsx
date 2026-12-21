@@ -131,12 +131,19 @@ export default function SeatSectionEditor({ sections, onChange }: Props) {
     color: "var(--afa-text-primary)",
   }
 
+  const fieldLabelStyle: CSSProperties = {
+    display: "block",
+    fontSize: "var(--afa-text-small)",
+    color: "var(--afa-text-secondary)",
+    marginBottom: "var(--afa-space-1)",
+  }
+
   const duplicateNames = new Set(findDuplicateSectionNames(sections))
   const { locale, t: tr } = useLocale()
   const f = tr.venueDashboard.venueForm
 
   return (
-    <div>
+    <div className="afa-section-rows">
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--afa-space-3)" }}>
         {sections.length === 0 && (
           <p style={{ fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)", opacity: 0.5, fontStyle: "italic" }}>
@@ -160,65 +167,78 @@ export default function SeatSectionEditor({ sections, onChange }: Props) {
           const isFree = section.price !== '' && Number(section.price) === 0
           const borderColor = isDuplicate ? 'var(--afa-error)' : isPartial ? 'var(--afa-amber)' : 'var(--afa-tint-08)'
           return (
+          // BUG-2612-031 - every field has a visible label (placeholders
+          // were being cut to "Section r" / "Se" / "₹ F"), and below a
+          // ~520px-wide editor the row stacks: name full width, then
+          // seats + price (+ Free) + remove, each wide enough for
+          // 5-digit seats and ₹50,000. Layout lives in globals.css
+          // (.afa-section-row) as a container query on .afa-section-rows.
           <div
             key={section.id}
+            className="afa-section-row"
+            data-afa-section-row
             style={{
-              display: "grid",
-              gridTemplateColumns: "2fr 1fr 1fr auto",
-              gap: "var(--afa-space-10px)",
-              alignItems: "center",
               padding: "var(--afa-space-3)",
               background: "var(--afa-surface-raised)",
               borderRadius: "var(--afa-radius-md)",
               border: `1px solid ${borderColor}`,
             }}
           >
-            <input
-              type="text"
-              placeholder={f.sectionNamePlaceholder.replace("{n}", String(i + 1))}
-              value={section.name}
-              onChange={(e) => updateSection(section.id, "name", e.target.value)}
-              onBlur={(e) => {
-                // Collapse internal whitespace once typing is done, so a
-                // name like "general    2" doesn't persist as a visually
-                // distinct "duplicate" of "general 2" - see
-                // normalizeForCompare's note on why comparison alone
-                // isn't enough.
-                const normalized = normalizeWhitespace(e.target.value)
-                if (normalized !== e.target.value) updateSection(section.id, "name", normalized)
-              }}
-              style={{ ...inputStyle, ...(borderColor !== 'var(--afa-tint-08)' ? { border: `1px solid ${borderColor}` } : {}) }}
-            />
-            <input
-              type="number"
-              placeholder={f.seats}
-              min={0}
-              max={100000}
-              maxLength={6}
-              value={section.seats}
-              onChange={(e) => updateSection(section.id, "seats", e.target.value)}
-              style={{ ...inputStyle, ...(isPartial && !(Number(section.seats) > 0) ? { border: `1px solid ${borderColor}` } : {}) }}
-            />
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--afa-space-1)" }}>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--afa-text-primary)", opacity: 0.5, fontSize: "var(--afa-text-body)" }}>₹</span>
-                <input
-                  type="number"
-                  placeholder={f.price}
-                  min={0}
-                  max={10000000}
-                  maxLength={8}
-                  value={section.price}
-                  disabled={isFree}
-                  onChange={(e) => updateSection(section.id, "price", e.target.value)}
-                  style={{
-                    ...inputStyle,
-                    paddingLeft: "26px", // token-ok(spacing-literal): 26px used under 10 times, no exact token (GEN-2609-107)
-                    ...(isFree ? { opacity: 0.5, background: "var(--afa-tint-04)" } : {}),
-                    ...(isPartial && section.price === '' ? { border: `1px solid ${borderColor}` } : {}),
-                  }}
-                />
-              </div>
+            <label className="afa-section-field" data-afa-field="name" style={{ gridArea: "name" }}>
+              <span style={fieldLabelStyle}>{f.sectionName}</span>
+              <input
+                type="text"
+                placeholder={f.sectionNamePlaceholder.replace("{n}", String(i + 1))}
+                value={section.name}
+                onChange={(e) => updateSection(section.id, "name", e.target.value)}
+                onBlur={(e) => {
+                  // Collapse internal whitespace once typing is done, so a
+                  // name like "general    2" doesn't persist as a visually
+                  // distinct "duplicate" of "general 2" - see
+                  // normalizeForCompare's note on why comparison alone
+                  // isn't enough.
+                  const normalized = normalizeWhitespace(e.target.value)
+                  if (normalized !== e.target.value) updateSection(section.id, "name", normalized)
+                }}
+                style={{ ...inputStyle, ...(borderColor !== 'var(--afa-tint-08)' ? { border: `1px solid ${borderColor}` } : {}) }}
+              />
+            </label>
+            <label className="afa-section-field" data-afa-field="seats" style={{ gridArea: "seats" }}>
+              <span style={fieldLabelStyle}>{f.seats}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100000}
+                maxLength={6}
+                value={section.seats}
+                onChange={(e) => updateSection(section.id, "seats", e.target.value)}
+                style={{ ...inputStyle, ...(isPartial && !(Number(section.seats) > 0) ? { border: `1px solid ${borderColor}` } : {}) }}
+              />
+            </label>
+            <div className="afa-section-field" style={{ gridArea: "price" }}>
+              <label className="afa-section-field" data-afa-field="price">
+                <span style={fieldLabelStyle}>{f.price}</span>
+                <span style={{ position: "relative", display: "block" }}>
+                  <span aria-hidden="true" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--afa-text-primary)", opacity: 0.5, fontSize: "var(--afa-text-body)" }}>₹</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={10000000}
+                    maxLength={8}
+                    value={section.price}
+                    disabled={isFree}
+                    onChange={(e) => updateSection(section.id, "price", e.target.value)}
+                    style={{
+                      ...inputStyle,
+                      paddingLeft: "26px", // token-ok(spacing-literal): 26px used under 10 times, no exact token (GEN-2609-107)
+                      ...(isFree ? { opacity: 0.5, background: "var(--afa-tint-04)" } : {}),
+                      ...(isPartial && section.price === '' ? { border: `1px solid ${borderColor}` } : {}),
+                    }}
+                  />
+                </span>
+              </label>
               <label style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "var(--afa-text-small)", color: "var(--afa-text-primary)", opacity: 0.75, cursor: "pointer", userSelect: "none" }}>{/* token-ok(spacing-literal): 5px odd value, no exact token (GEN-2609-107) */}
                 <input
                   type="checkbox"
@@ -236,6 +256,7 @@ export default function SeatSectionEditor({ sections, onChange }: Props) {
               aria-label={f.removeSection}
               className="ga-remove-btn"
               style={{
+                gridArea: "remove",
                 color: "var(--afa-text-muted)",
                 fontSize: "var(--afa-text-body)",
                 fontWeight: 600,
