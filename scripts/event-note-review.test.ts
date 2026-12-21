@@ -9,7 +9,12 @@ import {
   noteReviewToast,
   renderNoteRejectedEmailHtml,
   isEventLive,
+  buildNoteApprovedMessage,
+  buildNotePendingAdminMessage,
+  isNewPendingNote,
+  ADMIN_NOTES_QUEUE_URL,
 } from '../src/lib/event-note-review'
+import { readFileSync } from 'node:fs'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -62,6 +67,38 @@ test('only APPROVED counts as live', () => {
   assert.equal(isEventLive('APPROVED'), true)
   assert.equal(isEventLive('DRAFT'), false)
   assert.equal(isEventLive(undefined), false)
+})
+
+// GEN-2612-015 - note approve push (organiser) + new pending note push (admin).
+// On origin/qa these builders don't exist, so this file fails there.
+test('approve push names the event, taps to the organiser event page', () => {
+  const m = buildNoteApprovedMessage({ eventId: 'ev1', eventTitle: '  Radhe Open Mic Jan ' })
+  assert.equal(m.title, 'Note approved')
+  assert.equal(m.body, 'Your special note for Radhe Open Mic Jan is approved and now shows on the event page.')
+  assert.equal(m.url, '/dashboard/organiser/events/ev1')
+  assert.match(buildNoteApprovedMessage({ eventId: 'e', eventTitle: ' ' }).body, /your event/)
+})
+
+test('admin push names event and organiser, taps to the notes queue', () => {
+  const m = buildNotePendingAdminMessage({ eventTitle: 'Radhe Open Mic Jan', organiserName: 'Omkar Events' })
+  assert.equal(m.title, 'New note to review')
+  assert.equal(m.body, "New note to review on 'Radhe Open Mic Jan' by Omkar Events")
+  assert.equal(m.url, ADMIN_NOTES_QUEUE_URL)
+  assert.match(buildNotePendingAdminMessage({ eventTitle: '', organiserName: null }).body, /'an event' by an organiser/)
+})
+
+test('admin push only for a changed note that is pending', () => {
+  assert.equal(isNewPendingNote({ textChanged: true, statusAfter: 'PENDING' }), true)
+  assert.equal(isNewPendingNote({ textChanged: false, statusAfter: 'PENDING' }), false)
+  assert.equal(isNewPendingNote({ textChanged: true, statusAfter: 'NONE' }), false)
+})
+
+test('routes send the approve push and the admin pending push', () => {
+  const admin = readFileSync('src/app/api/admin/event-notes/route.ts', 'utf8')
+  assert.match(admin, /buildNoteApprovedMessage/)
+  assert.match(readFileSync('src/app/api/events/route.ts', 'utf8'), /buildNotePendingAdminMessage/)
+  assert.match(readFileSync('src/app/api/events/[id]/route.ts', 'utf8'), /buildNotePendingAdminMessage/)
+  assert.match(readFileSync('src/app/dashboard/organiser/events/[id]/page.tsx', 'utf8'), /data-afa-note-approved-banner/)
 })
 
 console.log(`\n${passed} passed`)

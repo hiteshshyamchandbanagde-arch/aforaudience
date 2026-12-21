@@ -28,6 +28,50 @@ export function buildNoteRejectedMessage(input: { eventId: string; eventTitle: s
   }
 }
 
+/** Organiser event page (the "Note approved" status shows there). */
+export function organiserEventUrl(eventId: string): string {
+  return `/dashboard/organiser/events/${eventId}`
+}
+
+/** Admin queue where pending special notes are reviewed. */
+export const ADMIN_NOTES_QUEUE_URL = '/dashboard/admin/feedback'
+
+/**
+ * GEN-2612-015 - organiser push when admin approves the note (mirrors the
+ * reject push). Tap -> the organiser's event page.
+ */
+export function buildNoteApprovedMessage(input: { eventId: string; eventTitle: string }): NoteRejectedMessage {
+  const title = input.eventTitle.trim() || 'your event'
+  return {
+    title: 'Note approved',
+    body: `Your special note for ${title} is approved and now shows on the event page.`,
+    url: organiserEventUrl(input.eventId),
+  }
+}
+
+/**
+ * GEN-2612-015 - admin push for every NEW pending note (event created with
+ * a note, or a note genuinely changed). Tap -> the admin notes queue.
+ */
+export function buildNotePendingAdminMessage(input: { eventTitle: string; organiserName: string | null | undefined }): NoteRejectedMessage {
+  const title = input.eventTitle.trim() || 'an event'
+  const by = (input.organiserName || '').trim() || 'an organiser'
+  return {
+    title: 'New note to review',
+    body: `New note to review on '${title}' by ${by}`,
+    url: ADMIN_NOTES_QUEUE_URL,
+  }
+}
+
+/**
+ * The admin push trigger: a save that leaves a note PENDING with text that
+ * actually changed (a new note, or a new version of a pending/approved/
+ * rejected one). Re-saving the same text never pushes.
+ */
+export function isNewPendingNote(input: { textChanged: boolean; statusAfter: string | null | undefined }): boolean {
+  return input.textChanged && input.statusAfter === 'PENDING'
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')

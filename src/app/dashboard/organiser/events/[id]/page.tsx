@@ -492,6 +492,22 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             </div>
           )}
 
+          {/* GEN-2612-015 - the approved counterpart of the banner above. */}
+          {event.specialNotesStatus === 'APPROVED' && (
+            <div
+              role="status"
+              data-afa-note-approved-banner
+              style={{
+                background: STATUS_TONE.sage.bg, color: STATUS_TONE.sage.color,
+                borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-14px) var(--afa-space-4)', marginBottom: 'var(--afa-space-5)',
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, overflowWrap: 'anywhere' }}>
+                {tr.organiserDashboard.editEvent.notesApproved}
+              </p>
+            </div>
+          )}
+
           <div style={{ marginBottom: 'var(--afa-space-5)' }}>
             {event.venueBooking?.status === 'CONFIRMED' ? (
               <PosterShareCard

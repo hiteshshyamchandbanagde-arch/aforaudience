@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { sendNoteRejectedEmail } from '@/lib/email'
-import { buildNoteRejectedMessage } from '@/lib/event-note-review'
+import { buildNoteRejectedMessage, buildNoteApprovedMessage } from '@/lib/event-note-review'
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
@@ -88,6 +88,19 @@ export async function PATCH(req: Request) {
           user.email ? sendNoteRejectedEmail(user.email, msg, `${appUrl}${msg.url}`) : Promise.resolve(),
         ])
       }, 'note-rejected')
+    }
+  }
+
+  // GEN-2612-015 - and when it is approved (push only, mirrors the reject
+  // push; the event page shows a "Note approved" status).
+  if (action === 'approve') {
+    const organiserUser = await prisma.organiser.findUnique({
+      where: { id: updated.organiserId },
+      select: { userId: true },
+    })
+    if (organiserUser?.userId) {
+      const msg = buildNoteApprovedMessage({ eventId: updated.id, eventTitle: updated.title })
+      notifyAfterResponse(() => sendPushToUser(organiserUser.userId, msg), 'note-approved')
     }
   }
 

@@ -15,6 +15,8 @@ import { isTourStopBookable, recomputeTourStatus } from '@/lib/tours'
 import { EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL } from '@/lib/event-cancellation'
 import { loadUnpublishBlockers } from '@/lib/event-cancellation.server'
 import { isFlagOn } from '@/lib/feature-flags'
+import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
+import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -115,9 +117,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // there. Clearing the field entirely drops status back to NONE
     // (nothing left to review) and wipes any prior rejection reason.
     let specialNotesUpdate: Record<string, unknown> | undefined
+    let noteChanged = false
     if (specialNotes !== undefined) {
       const trimmed = specialNotes ? String(specialNotes).trim().slice(0, SPECIAL_NOTES_MAX_LENGTH) : ''
       const changed = trimmed !== (event.specialNotes || '')
+      noteChanged = changed
       specialNotesUpdate = {
         specialNotes: trimmed || null,
         specialNotesStatus: !trimmed ? 'NONE' : changed ? 'PENDING' : event.specialNotesStatus,
@@ -457,6 +461,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     if (event.tourId && resolvedStatus) {
       await recomputeTourStatus(event.tourId)
+    }
+
+    // GEN-2612-015 - every new pending special note pings the admins.
+    if (isNewPendingNote({ textChanged: noteChanged, statusAfter: updated.specialNotesStatus })) {
+      notifyAfterResponse(async () => {
+        const org = await prisma.organiser.findUnique({ where: { id: event.organiserId }, select: { orgName: true } })
+        await sendPushToRole('ADMIN', buildNotePendingAdminMessage({ eventTitle: updated.title, organiserName: org?.orgName }))
+      }, 'note-pending-admin')
     }
 
     return NextResponse.json(updated)
