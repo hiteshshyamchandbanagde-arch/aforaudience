@@ -2328,6 +2328,26 @@ const mr: Dictionary = {
     closedW3: "तिकिटे लवकरच सुरू होतील — आरक्षण अजून सुरू झालेले नाही.",
     closedW4: "सशुल्क बुकिंग लवकरच सुरू होईल — मोफत कलाकार स्लॉट आणि शून्य रकमेच्या स्थळ बुकिंगला परवानगी आहे.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (वेन्यू मालक) स्वीकारण्याची वाट · पाठवले {date}",
+    orgPayNow: "तुमची पाळी: {deadline} पर्यंत {owner} यांना {amount} द्या",
+    orgPayNowNoDeadline: "तुमची पाळी: {owner} यांना {amount} द्या",
+    orgMarkedPaid: "{owner} यांनी {amount} मिळाल्याची पुष्टी करण्याची वाट",
+    confirmed: "वेन्यू निश्चित ✓",
+    orgDeclined: "{owner} यांनी विनंती नाकारली",
+    expired: "विनंतीची मुदत संपली",
+    cancelled: "वेन्यू बुकिंग रद्द",
+    ownerAcceptOrReject: "तुमची पाळी: स्वीकारा किंवा नाकारा",
+    ownerWaitingPayment: "पेमेंटची वाट",
+    ownerConfirmPaid: "आयोजक म्हणतात पैसे दिले — पुष्टी करा",
+    messageOwner: "मालकाला मेसेज करा",
+    payNow: "आता पैसे द्या",
+    chooseVenue: "दुसरे वेन्यू निवडा",
+    timesChanged: "स्वीकारल्यानंतर इव्हेंटची वेळ बदलली",
+    draftNotVisible: "प्रेक्षकांना अजून दिसत नाही",
+    publishPendingVenue: "प्रकाशित करा — वेन्यू निश्चित होताच लाइव्ह होईल",
+  },
 }
 
 export default mr
