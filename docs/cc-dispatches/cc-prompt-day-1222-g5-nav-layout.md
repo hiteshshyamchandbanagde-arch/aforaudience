@@ -1,0 +1,18 @@
+# CC dispatch: 22 Dec (day) — G5 nav & layout (BUG-2612-033 partner tabs · 034 header search · 044/050 event price bar · 052 Sales table)
+
+> **Normal rules.** Create branch **`fix/g5-nav-layout-1222`** off current `origin/qa`. Each ticket = its own commit(s); locale dictionaries + `e2e/impact-map.json` LAST, one dictionary per commit, all 12 locales. Every commit except the last ends `[wip]`; push after every commit. **60-min limit.** **Commit nothing named cc-autopilot-status.md. Do not edit `.github/workflows/*`. No DB migrations. No QA data changes. No CI e2e runs.** Specs 390 + 1440 (screenshot baselines regenerated only where the change is intended — justify each). Self-tests + tsc + build green before the last push. Design tokens only. Decisions made; do not ask. T1 regression tests failing on origin/qa.
+
+## BUG-2612-033 — partners lose the Dashboard tab (bottom bar changes by page)
+**Decided (Hitesh 21 Dec): max 5 tabs.** First list every bottom bar + which pages/roles show it (status file). Then: **Audience** bar unchanged (Discover · Messages · Tickets · Saved · Profile). **Partners** (organiser / venue owner / artist / admin) on the same pages get: Discover · Messages · Tickets · **Dashboard** · Profile — Saved moves to a link inside Profile for partners. The Browse bar (… · Dashboard) and the venue-owner work bar (My Venues · Bookings · Sales · Requests · More) stay as they are. Dashboard tab → the role's dashboard home (multi-role: the existing default). Self-test the pure `tabsFor(role, page)`; spec: organiser on /profile sees Dashboard; audience unchanged.
+
+## BUG-2612-034 — header search is events-only on every page
+On /venues typing "Delhi" jumped to Events ("No events matching 'Delhi'"). Header search follows the page: on /venues (and venue pages) it searches venues (→ /venues?q=…, reusing the page's existing name/city filter), on /artists artists, everywhere else events (unchanged). Placeholder follows too ("Search venues", "Search artists"). On /venues avoid two boxes doing the same job: the page's own box and the header box share the same `q` (typing in either updates the list). Self-test the route→scope mapper; spec on /venues: "Delhi" stays on venues.
+
+## BUG-2612-044 + BUG-2612-050 — public event page price (sticky bar + price card) on phone
+Sticky bar truncates "₹200 · pay Radhe Mausa…" → **"₹200 · Pay at entry"** (organiser already on the page). Price card: headline "₹200 · Pay at entry", small line below "Pay {organiser} at the venue (cash/UPI)"; "Spots available · N left" on its own row under 480 px (no stray dot); "AFA's refund and cancellation policy" → "AforAudience's refund and cancellation policy". Online/free events keep their wording. Spec 390: no truncation, no wrap beyond 2 lines, spots row separate.
+
+## BUG-2612-052 — organiser Sales "By event" table cramped on phone; chart unclear at ₹0
+390 px: headers "COLLECTED" and "TICKETS" overlap; event names wrap. Below ~480 px render stacked cards (event name; then Collected · Due at entry · Tickets · Bookings as label/value pairs). "Revenue over time" with ₹0 collected shows a lone bar with no axis/value → show an empty state "No online revenue yet — ₹{due} due at entry" (or values/labels when there is data). Totals logic unchanged. Spec 390 + 1440.
+
+## Finish
+Status file: head; the bars inventory; per ticket: files, tests + fail-on-qa evidence; baselines changed + why; tsc/build; **What this touches.** **Human check (Hitesh):** Mausami on /profile has a Dashboard tab and Saved is inside Profile; Atul's bar unchanged; "Delhi" on /venues finds venues; event page price reads clean on phone; Sales on phone readable.
