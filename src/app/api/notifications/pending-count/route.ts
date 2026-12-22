@@ -26,7 +26,18 @@ export async function GET() {
     const venues = await prisma.venue.findMany({ where: { ownerId: venueOwner.id }, select: { id: true } })
     const venueIds = venues.map((v: { id: string }) => v.id)
     const [pendingBookings, pendingFlex] = await Promise.all([
-      prisma.venueBooking.count({ where: { venueId: { in: venueIds }, status: 'PENDING' } }),
+      // BUG-2612-038 - only bookings needing the owner (lib/venue-owner-action.ts):
+      // a new request, or marked paid within the window; not ones waiting on the organiser.
+      prisma.venueBooking.count({
+        where: {
+          venueId: { in: venueIds },
+          status: 'PENDING',
+          OR: [
+            { directPayStatus: null },
+            { directPayStatus: 'PAID_MARKED', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+          ],
+        },
+      }),
       prisma.venueBookingRequest.count({ where: { venue: { ownerId: venueOwner.id }, status: 'PENDING' } }),
     ])
     return NextResponse.json({ count: pendingBookings + pendingFlex })

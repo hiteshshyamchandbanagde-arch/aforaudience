@@ -12,7 +12,8 @@ import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
 import { PageHead, Card, StatusPill, Button, IconCheck, IconX, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
 import { calendarDate, formatDate } from '@/lib/format-date'
-import { venueRevenueTiles, isPendingRequest } from '@/lib/venue-revenue-tiles'
+import { venueRevenueTiles } from '@/lib/venue-revenue-tiles'
+import { groupVenueBookings } from '@/lib/venue-bookings-groups'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
@@ -22,6 +23,7 @@ import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
+import { refreshBadgeCounts } from '@/lib/badge-refresh'
 
 interface BookingRequest {
   id: string
@@ -83,6 +85,8 @@ export default function VenueBookingsPage() {
   const [calendarOpen, setCalendarOpen] = useState(false)
   // BUG-2612-019 - does the owner have a UPI ID or QR? null = not known yet (today's buttons until it is).
   const [hasUpi, setHasUpi] = useState<boolean | null>(null)
+  // BUG-2612-040 - the owner's first venue, for the empty state's Share / Check rates links.
+  const [firstVenueId, setFirstVenueId] = useState<string | null>(null)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -110,6 +114,10 @@ export default function VenueBookingsPage() {
       fetch('/api/venue-owners/me')
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => { if (d) setHasUpi(Boolean(d.upiId || d.upiQrUrl)) })
+        .catch(() => {})
+      fetch('/api/venues/my-venues')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (Array.isArray(d) && d[0]?.id) setFirstVenueId(d[0].id) })
         .catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,6 +174,8 @@ export default function VenueBookingsPage() {
       const booking = bookings.find((b) => b.id === bookingId)
       setCashOnlyFor(null)
       await fetchBookings()
+      // BUG-2612-038 - the sidebar / tab badge recounts without a reload.
+      refreshBadgeCounts()
       setDirectPayTick((n) => n + 1)
       const key = venueAcceptToastKey(newStatus, cashOnly, saved)
       showToast(
@@ -181,13 +191,30 @@ export default function VenueBookingsPage() {
     }
   }
 
+  // BUG-2612-040 - share the public venue page: the phone's share sheet, else copy the link.
+  const shareVenue = async () => {
+    if (!firstVenueId) return
+    const url = `${window.location.origin}/venues/${firstVenueId}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      showToast(v.linkCopied, 'success')
+    } catch {
+      // Share sheet dismissed or clipboard blocked: nothing to undo.
+    }
+  }
+
   if (status === 'loading' || loading) return (<><SiteNav /><DashboardShell><BrandLoader label={chrome.loading} /></DashboardShell></>)
   if (!session) return (<><SiteNav /><DashboardShell>{null}</DashboardShell></>)
 
   // D2 - an accepted direct-payment booking is still PENDING until the
   // owner confirms receipt; it lives in the DirectPayBookings panel.
-  const pending = bookings.filter(isPendingRequest)
-  const resolved = bookings.filter((b) => b.status !== 'PENDING')
+  // BUG-2612-043 - each booking once: direct-pay ones live in that panel; the
+  // rest split by EVENT date into Upcoming and Past (not by status).
+  const { pending, upcoming, past } = groupVenueBookings(bookings)
 
   // F3 / BUG-2612-004 - revenue tiles (gross; by IST event month). Pending
   // value also counts accepted-but-unpaid direct-pay bookings.
@@ -315,20 +342,38 @@ export default function VenueBookingsPage() {
 
           <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
-          {/* F3 - Revenue summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-5)' }}>
-            {[
-              { key: 'this-month', label: v.thisMonth, value: thisMonthRevenue, sub: tr.common.byEventDate },
-              { key: 'total-confirmed', label: v.totalConfirmed, value: totalRevenue, sub: null },
-              { key: 'pending-value', label: v.pendingValue, value: pendingValue, sub: null },
-            ].map((s) => (
-              <Card key={s.key} data-afa-stat={s.key} style={{ padding: 'var(--afa-space-18px) var(--afa-space-5)' }}>
-                <StatLabel style={{ margin: '0 0 var(--afa-space-2)' }}>{s.label}</StatLabel>
-                <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-heading)', color: 'var(--afa-text-primary)', margin: 0 }}>{formatINR(s.value)}</p>
-                {s.sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', margin: 'var(--afa-space-1) 0 0' }}>{s.sub}</p>}
-              </Card>
-            ))}
-          </div>
+          {/* BUG-2612-040 - no bookings ever: a short guide card instead of three ₹0 tiles. */}
+          {bookings.length === 0 && !loadError ? (
+            <Card data-afa-bookings-empty style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
+              <h2 style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: '0 0 var(--afa-space-2)' }}>{v.emptyTitle}</h2>
+              <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: '0 0 var(--afa-space-4)' }}>{v.emptyBody}</p>
+              <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
+                {firstVenueId && (
+                  <Button data-afa-empty-share onClick={shareVenue} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
+                    {v.shareVenueLink}
+                  </Button>
+                )}
+                <SharedButton variant="outline" href={firstVenueId ? `/dashboard/venue/${firstVenueId}/edit` : '/dashboard/venue'} data-afa-empty-edit style={{ fontSize: 'var(--afa-text-ui)' }}>
+                  {v.checkRatesPhotos}
+                </SharedButton>
+              </div>
+            </Card>
+          ) : (
+            /* F3 - Revenue summary */
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-5)' }}>
+              {[
+                { key: 'this-month', label: v.thisMonth, value: thisMonthRevenue, sub: tr.common.byEventDate },
+                { key: 'total-confirmed', label: v.totalConfirmed, value: totalRevenue, sub: null },
+                { key: 'pending-value', label: v.pendingValue, value: pendingValue, sub: null },
+              ].map((s) => (
+                <Card key={s.key} data-afa-stat={s.key} style={{ padding: 'var(--afa-space-18px) var(--afa-space-5)' }}>
+                  <StatLabel style={{ margin: '0 0 var(--afa-space-2)' }}>{s.label}</StatLabel>
+                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-heading)', color: 'var(--afa-text-primary)', margin: 0 }}>{formatINR(s.value)}</p>
+                  {s.sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', margin: 'var(--afa-space-1) 0 0' }}>{s.sub}</p>}
+                </Card>
+              ))}
+            </div>
+          )}
 
           {/* F3 - Calendar */}
           <Card style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
@@ -426,17 +471,17 @@ export default function VenueBookingsPage() {
             </div>
           </Card>
 
-          {/* Resolved */}
-          {resolved.length > 0 && (
-            <div>
-              <h2 data-afa-section="past" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
-                {v.pastRequests}
+          {/* BUG-2612-043 - Upcoming (event date >= today, not cancelled) then Past. */}
+          {([['upcoming', v.upcoming, upcoming], ['past', v.past, past]] as const).map(([key, heading, list]) => list.length > 0 && (
+            <div key={key} data-afa-section-wrap={key} style={{ marginBottom: 'var(--afa-space-32px)' }}>
+              <h2 data-afa-section={key} style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
+                {heading}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-10px)' }}>
-                {resolved.map((b) => {
+                {list.map((b) => {
                   const tone = STATUS_TONE[b.status] || 'gold'
                   return (
-                    <Card key={b.id} style={{ padding: 'var(--afa-space-4) var(--afa-space-5)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-10px)' }}>
+                    <Card key={b.id} data-afa-booking-row={b.id} style={{ padding: 'var(--afa-space-4) var(--afa-space-5)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-10px)' }}>
                       <div>
                         <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
                         <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>{b.venue.name} · {b.organiser.orgName} · {formatINR(b.amount)}</p>
@@ -455,7 +500,7 @@ export default function VenueBookingsPage() {
                 })}
               </div>
             </div>
-          )}
+          ))}
         </div>
       </main>
       </DashboardShell>

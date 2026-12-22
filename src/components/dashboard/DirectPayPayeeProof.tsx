@@ -23,6 +23,7 @@ export default function DirectPayPayeeProof({
   marked,
   paidMarkedAt,
   reference,
+  cashOnly = false,
 }: {
   v: Dictionary['venueDirectPay']
   locale: LocaleId
@@ -31,6 +32,8 @@ export default function DirectPayPayeeProof({
   marked: boolean
   paidMarkedAt?: string | null
   reference: string | null
+  /** BUG-2612-036 - payee has no UPI ID: the payment was cash, so no UTR / bank-check lines. */
+  cashOnly?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const muted = { fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)' } as const
@@ -72,7 +75,9 @@ export default function DirectPayPayeeProof({
         <strong>{v.amountFromPayer.replace('{amount}', formatINR(amount)).replace('{payer}', payerName)}</strong>
         {paidMarkedAt && <> · {v.markedPaidAt.replace('{date}', formatDate(paidMarkedAt, 'dateTime', locale))}</>}
       </div>
-      {utr ? (
+      {cashOnly && !utr ? (
+        <div data-afa-payee-cash-paid style={muted}>{v.markedPaidCash}</div>
+      ) : utr ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
           <span style={muted}>{v.utrLabel}:</span>
           <code
@@ -88,7 +93,7 @@ export default function DirectPayPayeeProof({
       ) : (
         <div data-afa-payee-no-utr style={muted}>{v.noReference}</div>
       )}
-      <div data-afa-payee-check-help style={muted}>{v.checkUtrHelp}</div>
+      {!(cashOnly && !utr) && <div data-afa-payee-check-help style={muted}>{v.checkUtrHelp}</div>}
     </div>
   )
 }

@@ -17,6 +17,7 @@ import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
+import { payModeCopy } from '@/lib/direct-pay-mode-copy'
 import {
   venueBookingChip,
   cancelConfirmedOutcome,
@@ -162,6 +163,16 @@ export default function DirectPayBookings({
     if (ok) await act(b.id, 'cancelConfirmed')
   }
 
+  // BUG-2612-036 - cash-only: no UTR to give; the shared confirm dialog asks once, then marks paid.
+  const markPaidCash = async (b: Item) => {
+    const ok = await confirm({
+      title: s.paidCashConfirmTitle,
+      body: s.paidCashConfirmBody.replace('{amount}', formatINR(b.amount)).replace('{name}', b.payee.venueName),
+      confirmLabel: s.iPaidCash,
+    })
+    if (ok) await act(b.id, 'markPaid')
+  }
+
   const copy = async (id: string, upi: string) => {
     try {
       await navigator.clipboard.writeText(upi)
@@ -188,6 +199,8 @@ export default function DirectPayBookings({
           const refund = b.directRefundStatus ? REFUND_CHIP[b.directRefundStatus] : null
           // BUG-2612-019 part B - the venue owner is the payee: proof first, own UPI/QR collapsed at the bottom.
           const isPayee = side === 'VENUE_OWNER'
+          // BUG-2612-036 - cash-only venue (no UPI ID): no UPI wording, no UTR; no Expires once marked paid.
+          const mode = payModeCopy({ upiId: b.payee.upiId, directPayStatus: b.directPayStatus })
           const payeeBlock = (
           <div
             data-afa-payee-block
@@ -229,11 +242,11 @@ export default function DirectPayBookings({
             )}
             {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
             {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
-            <div data-afa-direct-pay-disclosure style={muted}>{s.payDirectLine.replace('{name}', b.payee.venueName)}</div>
+            <div data-afa-direct-pay-disclosure style={muted}>{mode.payLine === 'payDirectCashLine' ? s.payDirectCashLine.replace('{name}', b.payee.venueName) : s.payDirectLine.replace('{name}', b.payee.venueName)}</div>
             {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
             <div data-afa-direct-pay-refund-term style={muted}>{s.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
             {b.payerReference && <div style={muted}>{s.reference.replace('{ref}', b.payerReference)}</div>}
-            {b.expiresAt && <div style={muted}>{s.expires.replace('{date}', formatDate(b.expiresAt, 'medium', locale))}</div>}
+            {b.expiresAt && mode.showExpires && <div data-afa-direct-pay-expires style={muted}>{s.expires.replace('{date}', formatDate(b.expiresAt, 'medium', locale))}</div>}
           </div>
           )
           return (
@@ -290,12 +303,18 @@ export default function DirectPayBookings({
                   marked={chip === 'paymentMarked'}
                   paidMarkedAt={b.paidMarkedAt}
                   reference={b.payerReference}
+                  cashOnly={mode.cash}
                 />
               )}
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {side === 'ORGANISER' && chip === 'awaitingPayment' && (
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && mode.cash && (
+                    <Button type="button" data-afa-paid-cash-btn disabled={busy === b.id} onClick={() => markPaidCash(b)}>
+                      {s.iPaidCash}
+                    </Button>
+                  )}
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !mode.cash && (
                     <>
                       <UtrField
                         id={b.id}

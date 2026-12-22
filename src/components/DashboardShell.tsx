@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerActionCount } from '@/lib/venue-owner-action'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -194,11 +195,24 @@ export function useBadgeCounts(): { pendingCount: number; unreadCount: number; p
   useEffect(() => {
     if (user?.role !== 'VENUE_OWNER') return
     let cancelled = false
-    fetch('/api/venues/my-bookings')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (!cancelled && Array.isArray(data)) setVenueBookingsPending(data.filter((b: { status: string }) => b.status === 'PENDING').length) })
-      .catch(() => {})
-    return () => { cancelled = true }
+    // BUG-2612-038 - only items needing the owner's action (not ones waiting
+    // on the organiser), refetched after any action on any page
+    // (refreshBadgeCounts) and when the tab comes back into view.
+    const load = () => {
+      fetch('/api/venues/my-bookings')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (!cancelled && Array.isArray(data)) setVenueBookingsPending(ownerActionCount(data)) })
+        .catch(() => {})
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') load() }
+    load()
+    window.addEventListener(BADGE_REFRESH_EVENT, load)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      window.removeEventListener(BADGE_REFRESH_EVENT, load)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [user?.role])
 
   // BUG-2609-073 - one count per held role (a user can be both an
@@ -355,6 +369,7 @@ function SidebarLink({ href, label, icon, active, badge, compact }: { href: stri
       {badge && badge > 0 ? (
         <span
           className="ml-auto"
+          data-afa-sidebar-badge={href}
           style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, color: 'var(--afa-on-fill-solid)', background: 'var(--afa-amber)', borderRadius: 'var(--afa-radius-pill)', padding: 'var(--afa-space-2px) 7px', lineHeight: 1.3 }} // token-ok(spacing-literal): 7px odd value, no exact token (GEN-2609-107)
         >
           {badge}

@@ -38,6 +38,8 @@ test("[BUG-2608-091] Past Requests rows show the booking date, and the end date 
       ...template,
       id,
       status: "CANCELLED",
+      // BUG-2612-043 - direct-pay bookings now show only in the direct-payment panel; these rows are plain past requests.
+      directPayStatus: null,
       amount: 4321,
       event: { ...(template.event as object), title: `E2E past ${id}` },
       fromDate,
@@ -55,7 +57,7 @@ test("[BUG-2608-091] Past Requests rows show the booking date, and the end date 
   await gotoDashboard(page, "/dashboard/venue/bookings");
 
   // data-afa-* hooks, not the English text: venue Bookings follows the UI language (GEN-2610-007).
-  await expect(page.locator('h2[data-afa-section="past"]')).toHaveText("Past Requests");
+  await expect(page.locator('h2[data-afa-section="past"]')).toHaveText("Past");
   const oneDay = page.getByRole("main").locator("div").filter({ hasText: "E2E past e2e-past-1" }).filter({ hasText: "₹4,321" }).last();
   const multiDay = page.getByRole("main").locator("div").filter({ hasText: "E2E past e2e-past-2" }).filter({ hasText: "₹4,321" }).last();
   await expect(oneDay).toContainText("15 Mar 2026");
