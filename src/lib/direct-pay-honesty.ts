@@ -81,11 +81,18 @@ export function payWindowText(deadline?: Date | null): string {
   return `by ${when}`
 }
 
-/** Venue owner accepted a fixed-rate booking on the direct-pay path (to the organiser). */
-export function venueDirectAcceptPush(venueName: string, amount: number, deadline?: Date | null): PushCopy {
+/**
+ * Venue owner accepted a fixed-rate booking on the direct-pay path (to the organiser).
+ * S1 (22 Dec 2026) - `payOnline` = flag RAZORPAY_CONNECT ON and the owner's
+ * Razorpay CONNECTED: the push offers "online or directly" (online first).
+ * Not connected / flag off = the direct-only line, unchanged.
+ */
+export function venueDirectAcceptPush(venueName: string, amount: number, deadline?: Date | null, payOnline = false): PushCopy {
   return {
     title: 'Venue request accepted - pay the owner',
-    body: `${venueName} accepted. Pay ${formatINR(amount)} directly ${payWindowText(deadline)}, then tap "I've paid".`,
+    body: payOnline
+      ? `${venueName} accepted. Pay ${formatINR(amount)} online or directly ${payWindowText(deadline)}. If you pay directly, tap "I've paid".`
+      : `${venueName} accepted. Pay ${formatINR(amount)} directly ${payWindowText(deadline)}, then tap "I've paid".`,
   }
 }
 
