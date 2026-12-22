@@ -87,12 +87,12 @@ export async function notifyOwnerRefundPending(venueBookingId: string): Promise<
 }
 
 /** Retry cap reached: audit log + push to admins so a human can act. */
-export async function alertAdminRefundCap(p: { kind: 'ticket' | 'venue'; id: string; owedPaise: number; lastError: string }): Promise<void> {
+export async function alertAdminRefundCap(p: { kind: 'ticket' | 'venue' | 'artist'; id: string; owedPaise: number; lastError: string }): Promise<void> {
   console.error('[audit] refund-retry-cap-reached', JSON.stringify({ kind: p.kind, id: p.id, owedPaise: p.owedPaise, attempts: REFUND_MAX_ATTEMPTS, lastError: p.lastError }))
   try {
     await sendPushToRole('ADMIN', {
       title: 'Refund stuck - needs a human',
-      body: `${formatINR(p.owedPaise / 100)} ${p.kind === 'ticket' ? 'ticket' : 'venue'} refund (${p.id}) failed ${REFUND_MAX_ATTEMPTS} times. Last error: ${p.lastError}`.slice(0, 240),
+      body: `${formatINR(p.owedPaise / 100)} ${p.kind} refund (${p.id}) failed ${REFUND_MAX_ATTEMPTS} times. Last error: ${p.lastError}`.slice(0, 240),
       url: '/admin',
     })
   } catch (err) {
@@ -106,8 +106,8 @@ export async function alertAdminRefundCap(p: { kind: 'ticket' | 'venue'; id: str
 
 const RETRY_BATCH = 25
 
-export async function retryOwedRefunds(now: Date = new Date(), fetcher?: Fetcher): Promise<{ tickets: Record<string, number>; venue: Record<string, number> }> {
-  const out = { tickets: {} as Record<string, number>, venue: {} as Record<string, number> }
+export async function retryOwedRefunds(now: Date = new Date(), fetcher?: Fetcher): Promise<{ tickets: Record<string, number>; venue: Record<string, number>; artist?: Record<string, number> }> {
+  const out = { tickets: {} as Record<string, number>, venue: {} as Record<string, number>, artist: {} as Record<string, number> }
   if (!isFlagOn('RAZORPAY_CONNECT')) return out
   const before = new Date(now.getTime() - REFUND_RETRY_GAP_MS)
   const { retryTicketRefund } = await import('@/lib/razorpay-oauth-payments.server')
@@ -148,6 +148,25 @@ export async function retryOwedRefunds(now: Date = new Date(), fetcher?: Fetcher
       return 'failed' as const
     })
     out.venue[r] = (out.venue[r] ?? 0) + 1
+  }
+
+  // R4 / GEN-2612-025 - online-paid artist buy-ins / fees owed back.
+  const { retryArtistRefund } = await import('@/lib/artist-online-pay.server')
+  const artistRows = await prisma.performance.findMany({
+    where: { onlineRefundStatus: 'FAILED', onlineRefundAttempts: { lt: REFUND_MAX_ATTEMPTS }, OR: [{ onlineRefundLastTriedAt: null }, { onlineRefundLastTriedAt: { lt: before } }] },
+    orderBy: { onlineRefundLastTriedAt: 'asc' },
+    take: RETRY_BATCH,
+    select: {
+      id: true, onlinePaymentId: true, onlineRefundStatus: true, onlineRefundOwedPaise: true, onlineRefundedPaise: true,
+      onlineRefundAttempts: true, onlineRefundLastTriedAt: true, onlineRefundReason: true,
+    },
+  })
+  for (const a of artistRows) {
+    const r = await retryArtistRefund(a, now, fetcher).catch((err: unknown) => {
+      console.error('[refund-owed] artist retry error', { performanceId: a.id }, err)
+      return 'failed' as const
+    })
+    out.artist[r] = (out.artist[r] ?? 0) + 1
   }
   return out
 }
