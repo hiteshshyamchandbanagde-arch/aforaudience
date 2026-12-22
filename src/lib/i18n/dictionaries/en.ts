@@ -2690,6 +2690,17 @@ const en = {
     partyArtist: "the artist",
     // BUG-2612-019 part B - payer helper under the UTR field (payee may be the organiser or the artist).
     referenceHelp: "Find it in your UPI app's payment details. They check it in their bank app.",
+    // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
+    payBuyInOnline: "Pay buy-in online {amount}",
+    payArtistOnline: "Pay artist online {amount}",
+    payOnlineDone: "Paid. The slot is confirmed.",
+    payOnlinePending: "Payment received. The slot confirms in a moment.",
+    payOnlineFailed: "Online payment didn't go through. Try again, or pay directly.",
+    paidOnlineAgreeRefund: "any refund is as you agree with the artist",
+    paymentsHeading: "Payments",
+    rzpArtistConnectBody: "Organisers can pay your performance fees online, straight into your own Razorpay account. AforAudience never holds it and takes no fee.",
+    rzpArtistDisconnectBody: "Organisers won't see Pay artist online until you connect again. Direct UPI or cash still works.",
+    rzpArtistReconnectBody: "Razorpay needs you to sign in again before organisers can pay you online.",
   },
   // S1b-b1 - W1 holding page + sign-ups-closed states.
   launchWaves: {
