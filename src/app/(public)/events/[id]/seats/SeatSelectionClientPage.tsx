@@ -53,6 +53,9 @@ interface EventData {
   // show (incl. a +1 pledge) and how many more they may add.
   seatsHeldByMe?: number
   remainingForMe?: number
+  // R2 / GEN-2612-014 - flat AforAudience fee (₹, per booking) when paid
+  // into the organiser's connected Razorpay account; null = old fee picker.
+  oauthFeeRupees?: number | null
   venue: { name: string; address: string; city: string; seatingMode?: 'GENERAL_ADMISSION' | 'NUMBERED' } | null
   ticketTiers: TicketTier[]
 }
@@ -412,7 +415,16 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                       <span style={{ fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)" }}>₹{totalAmount.toLocaleString("en-IN")}</span>
                     </div>
                     {/* D1 - pay at entry: no booking fee (AFA collects nothing). */}
-                    {event.paymentMode !== "PAY_AT_ENTRY" && event.paymentMode !== "UPI_DIRECT" && (
+                    {event.oauthFeeRupees != null && (
+                    <div data-testid="oauth-fee-line" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--afa-space-10px)", gap: "var(--afa-space-3)" }}>
+                      <div>
+                        <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)" }}>{tr.razorpayPay.feeLabel}</div>
+                        <div style={{ fontSize: "var(--afa-text-caption)", color: "var(--afa-text-muted)", maxWidth: "200px" }}>{tr.razorpayPay.feeHint}</div>
+                      </div>
+                      <span style={{ fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)", flexShrink: 0 }}>₹{event.oauthFeeRupees.toLocaleString("en-IN")}</span>
+                    </div>
+                    )}
+                    {event.oauthFeeRupees == null && event.paymentMode !== "PAY_AT_ENTRY" && event.paymentMode !== "UPI_DIRECT" && (
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--afa-space-10px)", gap: "var(--afa-space-3)" }}>
                       <div>
                         <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)" }}>{tr.eventDetailPage.bookingFeeLabel}</div>
@@ -440,7 +452,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                     )}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "var(--afa-space-10px)", borderTop: "1px solid var(--afa-tint-10)" }}>
                       <span style={{ fontSize: "var(--afa-text-ui)", fontWeight: 600, color: "var(--afa-text-primary)" }}>{tr.eventDetailPage.totalLabel}</span>
-                      <span style={{ fontSize: "var(--afa-text-lead)", fontWeight: 700, color: "var(--afa-text-primary)" }}>₹{(event.paymentMode === "PAY_AT_ENTRY" || event.paymentMode === "UPI_DIRECT" ? totalAmount : totalAmount + feeInput).toLocaleString("en-IN")}</span>
+                      <span style={{ fontSize: "var(--afa-text-lead)", fontWeight: 700, color: "var(--afa-text-primary)" }}>₹{(event.paymentMode === "PAY_AT_ENTRY" || event.paymentMode === "UPI_DIRECT" ? totalAmount : totalAmount + (event.oauthFeeRupees ?? feeInput)).toLocaleString("en-IN")}</span>
                     </div>
                   </div>
                 ) : (
@@ -477,7 +489,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
         open={showAuthSheet}
         onClose={() => setShowAuthSheet(false)}
         title={tr.eventDetailPage.signInToReserve}
-        subtitle={`${totalSelected} ${totalSelected === 1 ? tr.eventDetailPage.seatSingular : tr.eventDetailPage.seatPlural}${totalAmount > 0 ? ` · ₹${(totalAmount + feeInput).toLocaleString("en-IN")}` : ""}`}
+        subtitle={`${totalSelected} ${totalSelected === 1 ? tr.eventDetailPage.seatSingular : tr.eventDetailPage.seatPlural}${totalAmount > 0 ? ` · ₹${(totalAmount + (event.oauthFeeRupees ?? feeInput)).toLocaleString("en-IN")}` : ""}`}
         onSuccess={() => {
           setShowAuthSheet(false)
           reserveSeats()

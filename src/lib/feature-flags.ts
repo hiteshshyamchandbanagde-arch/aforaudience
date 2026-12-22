@@ -16,8 +16,14 @@
 //                  never selectable or shown.
 //   RAZORPAY_CONNECT - organiser "Connect Razorpay" via OAuth (GEN-2612-014,
 //                  R1). OFF: /api/razorpay/oauth/* are 404 and Payouts shows
-//                  the old Route linked-account UI.
-export type FlagName = 'CANCEL_EVENT' | 'FAQ' | 'INSTALL_PROMPT' | 'AUDIENCE_UPI' | 'RAZORPAY_CONNECT'
+//                  the old Route linked-account UI. R2: ON + organiser
+//                  CONNECTED + event mode ONLINE = tickets paid into the
+//                  organiser's own account (src/lib/razorpay-oauth-payments.ts).
+//   RAZORPAY_PLATFORM_FEE_SPLIT - R2: transfer the buyer fee to the
+//                  platform linked account (env RAZORPAY_PLATFORM_FEE_LINKED_
+//                  ACCOUNT) at capture. OFF: fee stays in the order and is
+//                  recorded as Payment.platformFeeDue.
+export type FlagName = 'CANCEL_EVENT' | 'FAQ' | 'INSTALL_PROMPT' | 'AUDIENCE_UPI' | 'RAZORPAY_CONNECT' | 'RAZORPAY_PLATFORM_FEE_SPLIT'
 
 export function isFlagOn(name: FlagName, env: Record<string, string | undefined> = process.env): boolean {
   return env[`FLAG_${name}`] === '1'

@@ -5,6 +5,7 @@ import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
 import SeatSelectionClientPage from './SeatSelectionClientPage'
+import { oauthCheckoutFeeRupees } from '@/lib/razorpay-oauth-payments.server'
 import { PAY_AT_ENTRY_MAX_SEATS } from '@/lib/pay-at-entry'
 import { OCCUPANCY_BOOKING_SELECT, getGaAvailable, holdingBookingWhere, toOccupancyBooking } from '@/lib/event-occupancy'
 import { personSeatsHeld, remainingForPerson } from '@/lib/seat-rule'
@@ -35,7 +36,10 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
   // D1 - PAY_AT_ENTRY is never blocked by the switch.
   // GEN-2612-022 - UPI_DIRECT: only the AUDIENCE_UPI flag pauses it.
   if (event.paymentMode === 'UPI_DIRECT' && !isFlagOn('AUDIENCE_UPI')) redirect(`/events/${id}`)
-  if (event.paymentMode !== 'PAY_AT_ENTRY' && event.paymentMode !== 'UPI_DIRECT' && requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) && !(await getPaidBookingsEnabled())) {
+  // R2 / GEN-2612-014 - flag RAZORPAY_CONNECT + connected organiser: paid
+  // into the organiser's own account, so the paid switch doesn't pause it.
+  const oauthFeeRupees = await oauthCheckoutFeeRupees(event)
+  if (oauthFeeRupees === null && event.paymentMode !== 'PAY_AT_ENTRY' && event.paymentMode !== 'UPI_DIRECT' && requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) && !(await getPaidBookingsEnabled())) {
     redirect(`/events/${id}`)
   }
 
@@ -107,6 +111,7 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
     maxSeatsPerBooking,
     seatsHeldByMe,
     remainingForMe: remainingForPerson({ maxSeatsPerBooking }, seatsHeldByMe),
+    oauthFeeRupees,
   }
 
   return <SeatSelectionClientPage event={JSON.parse(JSON.stringify(eventForClient))} />

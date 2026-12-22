@@ -2313,6 +2313,14 @@ const es: Dictionary = {
     notReceivedBody: "La reserva se cancela, los asientos se liberan y se avisa a {name}.",
     genericError: "Algo salió mal. Inténtalo de nuevo.",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "Pago en línea (Razorpay)",
+    modeHelp: "El público paga en línea. El dinero de las entradas va directo a tu cuenta de Razorpay; las comisiones de Razorpay se descuentan de ahí.",
+    needsConnect: "Conecta tu cuenta de Razorpay para aceptar pagos en línea.",
+    connectLink: "Conecta Razorpay en Pagos",
+    feeLabel: "Tarifa de AforAudience",
+    feeHint: "Una vez por reserva, GST incluido.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · paga a {organiser} en la entrada (efectivo/UPI)",
     headline: "₹{price} · Pago en la entrada",

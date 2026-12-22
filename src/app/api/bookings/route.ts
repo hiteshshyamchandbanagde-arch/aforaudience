@@ -22,6 +22,8 @@ import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { payAtEntrySeatCapError } from '@/lib/pay-at-entry'
 import { audienceUpiHoldExpiresAt } from '@/lib/audience-upi'
 import { isFlagOn } from '@/lib/feature-flags'
+import { onlineCheckoutTotal, onlineFeePaise } from '@/lib/razorpay-oauth-payments'
+import { createOAuthBookingOrder, getOrganiserConnection } from '@/lib/razorpay-oauth-payments.server'
 
 // PENDING bookings expire after this window if payment doesn't complete.
 // Keeps abandoned checkouts from permanently eating capacity. 15 minutes
@@ -189,6 +191,10 @@ export async function POST(req: Request) {
     // BUG-2612-010 - true when the seats were added to the person's
     // existing ticket instead of a new booking.
     let mergedIntoExisting = false
+    // R2 / GEN-2612-014 - set when this ONLINE event's organiser has a
+    // CONNECTED Razorpay account and FLAG_RAZORPAY_CONNECT is on: the order
+    // is created on the organiser's own account, with the flat buyer fee.
+    let oauthOrganiserId: string | null = null
 
     const booking = await prisma.$transaction(async (tx: any) => {
       const event = await tx.event.findUnique({
@@ -218,6 +224,10 @@ export async function POST(req: Request) {
       upiDirect = event.paymentMode === 'UPI_DIRECT'
       if (upiDirect && !isFlagOn('AUDIENCE_UPI')) {
         throw new Error('Booking for this event is paused')
+      }
+      if (event.paymentMode === 'ONLINE' && isFlagOn('RAZORPAY_CONNECT') && event.organiserId) {
+        const conn = await getOrganiserConnection(event.organiserId, tx)
+        if (conn?.status === 'CONNECTED' && conn.publicToken) oauthOrganiserId = event.organiserId
       }
 
       // BUG-2612-010 (Hitesh, 14 Dec) - maxSeatsPerBooking is a per-person,
@@ -306,11 +316,13 @@ export async function POST(req: Request) {
 
         const bookingFeeRupees =
           subtotalAmount > 0 && !atEntry && !upiDirect
-            ? (bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
+            ? (oauthOrganiserId // R2: flat per-booking fee, not adjustable
+              ? onlineFeePaise(feeSettings) / 100
+              : bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
             : 0
         const totalAmount = subtotalAmount + bookingFeeRupees
         // S1a - refuse a paid ONLINE booking while the switch is off (D1: not pay-at-entry).
-        if (!atEntry && !upiDirect) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
+        if (!atEntry && !upiDirect && !oauthOrganiserId) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
         if (addTo && immediate(totalAmount)) {
           return tx.booking.update({
@@ -338,7 +350,7 @@ export async function POST(req: Request) {
                   status: 'PENDING',
                   paymentMethod: totalAmount > 0 ? 'ONLINE' : 'NONE',
                   expiresAt:
-                    razorpayReady && totalAmount > 0
+                    (razorpayReady || oauthOrganiserId) && totalAmount > 0
                       ? new Date(now.getTime() + PENDING_TTL_MS)
                       : null,
                 }),
@@ -405,12 +417,14 @@ export async function POST(req: Request) {
       // default when present — see comment at the top of this handler.
       const bookingFeeRupees =
         subtotalAmount > 0 && !atEntry && !upiDirect
-          ? (bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
+          ? (oauthOrganiserId // R2: flat per-booking fee, not adjustable
+              ? onlineFeePaise(feeSettings) / 100
+              : bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
           : 0
       const totalAmount = subtotalAmount + bookingFeeRupees
       // S1a - refuse a paid ONLINE booking (rolls the tx back) while the
       // switch is off. D1: pay-at-entry moves no money through AFA.
-      if (!atEntry && !upiDirect) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
+      if (!atEntry && !upiDirect && !oauthOrganiserId) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
       if (addTo && immediate(totalAmount)) {
         return tx.booking.update({
@@ -435,7 +449,7 @@ export async function POST(req: Request) {
                 status: 'PENDING',
                 paymentMethod: totalAmount > 0 ? 'ONLINE' : 'NONE',
                 expiresAt:
-                  razorpayReady && totalAmount > 0
+                  (razorpayReady || oauthOrganiserId) && totalAmount > 0
                     ? new Date(now.getTime() + PENDING_TTL_MS)
                     : null,
               }),
@@ -490,6 +504,31 @@ export async function POST(req: Request) {
         },
         { status: 201 }
       )
+    }
+
+    // R2 / GEN-2612-014 - order on the organiser's connected account
+    // (OAuth). Checkout opens with their public_token as `key`.
+    if (oauthOrganiserId && booking.paymentMethod === 'ONLINE') {
+      const ticketsPaise = Math.round(booking.subtotalAmount * 100)
+      const feePaise = Math.round(booking.bookingFeeAmount * 100)
+      const totals = onlineCheckoutTotal(ticketsPaise, 1, feePaise)
+      try {
+        const order = await createOAuthBookingOrder({ bookingId: booking.id, eventId, organiserId: oauthOrganiserId, totals })
+        return NextResponse.json(
+          {
+            booking,
+            payment: { orderId: order.orderId, keyId: order.keyId, amount: order.amount, currency: order.currency, feePaise },
+          },
+          { status: 201 }
+        )
+      } catch (err) {
+        console.error('[bookings.POST] OAuth order creation failed:', err)
+        await prisma.booking.update({ where: { id: booking.id }, data: { status: 'CANCELLED' } }).catch(() => {})
+        return NextResponse.json(
+          { error: "Couldn't set up payment. Your seats have been released — please try again." },
+          { status: 502 }
+        )
+      }
     }
 
     // Paid event — Razorpay path if configured, fallback message if not.

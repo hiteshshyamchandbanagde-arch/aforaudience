@@ -97,6 +97,14 @@ test('an active ONLINE paid booking refuses the cancel unless a refund path is a
   assert.equal(planEventCancellation({ status: 'APPROVED' }, [b('3', { paymentMethod: 'ONLINE', totalAmount: 500, status: 'REFUNDED' })], [], [], { now: NOW }).ok, true)
 })
 
+test('R2: online bookings paid into the organiser\'s connected account (oauthRefundableIds) do not block; others still do', () => {
+  const rows = [b('o1', { paymentMethod: 'ONLINE', totalAmount: 410 }), b('o2', { paymentMethod: 'ONLINE', totalAmount: 210 })]
+  const ok = planEventCancellation({ status: 'APPROVED' }, rows, [], [], { now: NOW, oauthRefundableIds: new Set(['o1', 'o2']) })
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.ok && !ok.noop ? ok.bookingIds : null, ['o1', 'o2'])
+  assert.deepEqual(planEventCancellation({ status: 'APPROVED' }, rows, [], [], { now: NOW, oauthRefundableIds: new Set(['o1']) }), { ok: false, code: 'ONLINE_PAID_BOOKINGS', onlinePaid: 1 })
+})
+
 test('organiser cancels = full refund of venue money marked paid; unpaid venue bookings carry no refund', () => {
   const plan = planEventCancellation({ status: 'APPROVED' }, [], [
     vb('paid', { directPayStatus: 'CONFIRMED', confirmedAt: NOW }),
