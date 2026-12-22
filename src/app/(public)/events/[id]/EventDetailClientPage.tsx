@@ -1,4 +1,5 @@
 "use client"
+import { payAtEntryCopy } from "@/lib/pay-at-entry-copy"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -326,10 +327,11 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
   const payAtEntryPrice =
     event.ticketPrice ||
     (event.ticketTiers.length > 0 ? Math.min(...event.ticketTiers.map((t) => t.price)) : 0)
+  // BUG-2612-044/050 - short headline (fits the sticky bar on one line);
+  // who to pay goes on the card's small line below it.
+  const payAtEntry = payAtEntryCopy(tr.payAtEntry, payAtEntryPrice, event.organiser?.orgName)
   const priceLabel = isPayAtEntry
-    ? tr.payAtEntry.priceLine
-        .replace("{price}", String(payAtEntryPrice))
-        .replace("{organiser}", event.organiser?.orgName || "")
+    ? payAtEntry.headline
     : event.isFree
     ? tr.eventDetailPage.freeEntry
     : event.ticketTiers.length > 0
@@ -368,6 +370,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
         @media (min-width: 1024px) { .afa-event-hero-grid { grid-template-columns: minmax(0, 0.9fr) 1.1fr; gap: var(--afa-space-48px); } }
         .afa-event-hero-poster { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--afa-radius-xs); }
         @media (min-width: 1024px) { .afa-event-hero-poster-wrap { position: sticky; top: 32px; } }
+        @media (max-width: 479px) { .afa-event-price-row { flex-direction: column; align-items: flex-start !important; gap: var(--afa-space-1) !important; } }
         .afa-event-meta-grid { display: grid; grid-template-columns: 1fr; column-gap: var(--afa-space-40px); }
         @media (min-width: 640px) { .afa-event-meta-grid { grid-template-columns: 1fr 1fr; } }
         @media (min-width: 1024px) { .afa-event-meta-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -448,12 +451,22 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
                 </div>
               ) : (
                 <>
-                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6px)" }}>
-                    <span style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-subheading)", color: "var(--afa-text-primary)" }}>
+                  {/* BUG-2612-050 - under 480 px the spots row sits on its own
+                      line under the price (it used to wrap mid-row, leaving a
+                      stray "·" at a line start). */}
+                  <div className="afa-event-price-row" data-afa-price-row style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6px)" }}>
+                    <span data-afa-price-headline style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-subheading)", color: "var(--afa-text-primary)" }}>
                       {priceLabel}
                     </span>
-                    <SeatStateDot totalSeats={event.totalSeats} availableSeats={event.availableSeats} showCount />
+                    <span data-afa-spots-row style={{ whiteSpace: "nowrap" }}>
+                      <SeatStateDot totalSeats={event.totalSeats} availableSeats={event.availableSeats} showCount />
+                    </span>
                   </div>
+                  {isPayAtEntry && (
+                    <div data-afa-pay-organiser-line style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", marginBottom: "var(--afa-space-6px)" }}>
+                      {payAtEntry.subline}
+                    </div>
+                  )}
                   {closedPriceHint !== null && (
                     // 30 Nov 2026 - booking closed: still say what it costs.
                     <div data-afa-price-while-closed style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-6px)" }}>
