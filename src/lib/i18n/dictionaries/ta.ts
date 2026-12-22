@@ -563,6 +563,13 @@ const ta: Dictionary = {
     rateDailyFrom: "{amount}/நாள் முதல்",
     rateOnRequest: "கோரிக்கையின் பேரில் கட்டணம்",
     requestThisVenue: "இந்த இடத்தைக் கோருங்கள்",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "ஏற்ற 24 மணிநேரத்திற்குள் பணம் செலுத்தவும்",
+      HOURS_48: "ஏற்ற 48 மணிநேரத்திற்குள் பணம் செலுத்தவும்",
+      DAYS_7: "ஏற்ற 7 நாட்களுக்குள் பணம் செலுத்தவும்",
+      EVENT_DAY: "நிகழ்வு நாளுக்குள் பணம் செலுத்தவும்",
+    },
     ratesForOrganisersNote: "இங்கே நிகழ்ச்சி நடத்த திட்டமா? வாடகைக் கட்டணங்கள் AforAudience இல் ஏற்பாட்டாளர்களுக்கு மட்டும் காட்டப்படும்.",
     becomeOrganiser: "ஏற்பாட்டாளர் ஆகுங்கள்",
     ratesPendingNote: "உங்கள் ஏற்பாட்டாளர் கணக்கு அங்கீகரிக்கப்பட்டதும் கட்டணங்கள் இங்கே தோன்றும்.",
@@ -2023,6 +2030,10 @@ const ta: Dictionary = {
       ratePerHourPlaceholder: "எ.கா., 2500",
       minDuration: "குறைந்தபட்ச கால அளவு (மணிநேரம்)",
       minDurationPlaceholder: "எ.கா., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "ஏற்ற பிறகு பணம் செலுத்தும் காலக்கெடு",
+      paymentDeadlineHelp: "நீங்கள் ஏற்ற பிறகு ஏற்பாட்டாளர் உங்களுக்குப் பணம் செலுத்த எவ்வளவு நேரம் உள்ளது.",
+      paymentDeadlineOptions: { HOURS_24: "24 மணிநேரம்", HOURS_48: "48 மணிநேரம்", DAYS_7: "7 நாட்கள்", EVENT_DAY: "நிகழ்வு நாள் வரை" },
       ratePerDay: "நாள் கட்டணம் (₹) *",
       ratePerDayPlaceholder: "எ.கா., 15000",
       flexibleNote: "நிலையான கட்டணம் வெளியிடப்படவில்லை. ஏற்பாட்டாளர்கள் கால அளவும் தேதியும் அனுப்புவார்கள், உறுதியாகும் முன் நீங்கள் விலைப்புள்ளி தருவீர்கள்.",
