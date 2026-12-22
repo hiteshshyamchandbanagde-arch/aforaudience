@@ -125,7 +125,10 @@ export function planEventCancellation(
   bookings: BookingRow[],
   venueBookings: VenueBookingRow[],
   applications: ApplicationRow[],
-  opts: { now?: Date; onlineRefundAvailable?: boolean } = {},
+  // R2 / GEN-2612-014 - oauthRefundableIds: online bookings paid into the
+  // organiser's connected Razorpay account; those are refunded in full
+  // (organiser's token) and no longer block the cancellation.
+  opts: { now?: Date; onlineRefundAvailable?: boolean; oauthRefundableIds?: ReadonlySet<string> } = {},
 ): CancellationPlan {
   // Idempotent: cancelling an already-cancelled event changes nothing.
   if (event.status === 'CANCELLED') return { ok: true, noop: true }
@@ -133,7 +136,7 @@ export function planEventCancellation(
   const activeBookings = bookings.filter((b) => isActiveBooking(b, now))
   // Paid online bookings are OFF today; this is defensive. Without a
   // working refund path, refuse rather than cancel paid tickets silently.
-  const onlinePaid = activeBookings.filter(isOnlinePaid).length
+  const onlinePaid = activeBookings.filter((b) => isOnlinePaid(b) && !opts.oauthRefundableIds?.has(b.id)).length
   if (onlinePaid > 0 && !opts.onlineRefundAvailable) {
     return { ok: false, code: ONLINE_PAID_BOOKINGS, onlinePaid }
   }

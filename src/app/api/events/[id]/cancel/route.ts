@@ -22,13 +22,31 @@ import {
   planEventCancellation,
 } from '@/lib/event-cancellation'
 import { loadCommitmentRows } from '@/lib/event-cancellation.server'
+import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
+import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
+
+// R2 / GEN-2612-014 - confirmed bookings paid into the organiser's own
+// Razorpay account (OAuth). Refundable (in full, incl. the fee) only while
+// FLAG_RAZORPAY_CONNECT is on; otherwise they keep blocking as before.
+async function loadOAuthPaid(eventId: string): Promise<{ bookingId: string; amount: number }[]> {
+  if (!isFlagOn('RAZORPAY_CONNECT')) return []
+  return prisma.payment.findMany({
+    where: {
+      booking: { eventId, status: 'CONFIRMED' },
+      razorpayAccountId: { not: null },
+      razorpayPaymentId: { not: null },
+      status: { in: ['VERIFIED', 'WEBHOOK_CONFIRMED'] },
+    },
+    select: { bookingId: true, amount: true },
+  })
+}
 import { notifyAfterResponse, sendPushToUser } from '@/lib/push'
 import { sendEventCancelledEmail } from '@/lib/email'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
 
 type Guard =
-  | { ok: true; event: { id: string; title: string; date: Date; status: string }; userId: string }
+  | { ok: true; event: { id: string; title: string; date: Date; status: string; organiserId: string }; userId: string }
   | { ok: false; res: NextResponse }
 
 async function guard(id: string): Promise<Guard> {
@@ -39,7 +57,7 @@ async function guard(id: string): Promise<Guard> {
   if (!user) return { ok: false, res: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
   const event = await prisma.event.findUnique({
     where: { id },
-    select: { id: true, title: true, date: true, status: true, organiser: { select: { userId: true } } },
+    select: { id: true, title: true, date: true, status: true, organiserId: true, organiser: { select: { userId: true } } },
   })
   if (!event) return { ok: false, res: NextResponse.json({ error: 'Event not found' }, { status: 404 }) }
   if (user.role !== 'ADMIN' && event.organiser.userId !== user.id) {
@@ -57,7 +75,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const g = await guard(id)
     if (!g.ok) return g.res
     const rows = await loadCommitmentRows(id)
-    const plan = planEventCancellation(g.event, rows.bookings, rows.venueBookings, rows.applications)
+    const oauthPaid = await loadOAuthPaid(id)
+    const plan = planEventCancellation(g.event, rows.bookings, rows.venueBookings, rows.applications, {
+      oauthRefundableIds: new Set(oauthPaid.map((p) => p.bookingId)),
+    })
     if (!plan.ok) return NextResponse.json({ ok: false, code: plan.code, onlinePaid: plan.onlinePaid })
     if (plan.noop) return NextResponse.json({ ok: true, alreadyCancelled: true })
     return NextResponse.json({ ok: true, alreadyCancelled: false, counts: plan.counts })
@@ -77,10 +98,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!reason.ok) return NextResponse.json({ error: reason.error, code: 'INVALID_REASON' }, { status: 400 })
 
     const now = new Date()
+    const oauthPaid = await loadOAuthPaid(id)
+    const oauthRefundableIds = new Set(oauthPaid.map((p) => p.bookingId))
     const outcome = await prisma.$transaction(async (tx: any) => {
       const rows = await loadCommitmentRows(id, tx)
       const current = await tx.event.findUnique({ where: { id }, select: { status: true } })
-      const plan = planEventCancellation(current ?? g.event, rows.bookings, rows.venueBookings, rows.applications, { now })
+      const plan = planEventCancellation(current ?? g.event, rows.bookings, rows.venueBookings, rows.applications, { now, oauthRefundableIds })
       if (!plan.ok || plan.noop) return plan
       // Guarded on "not yet cancelled" so a double tap cancels once.
       const flipped = await tx.event.updateMany({ where: { id, status: { not: 'CANCELLED' } }, data: { status: 'CANCELLED' } })
@@ -122,6 +145,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (outcome.noop) return NextResponse.json({ ok: true, alreadyCancelled: true })
 
+    // R2 - organiser cancelled: full refund incl. the AforAudience fee,
+    // through the organiser's token. Idempotent per booking (Payment
+    // refundStatus claim); a failure is logged and left retryable.
+    let refundsFailed = 0
+    for (const p of oauthPaid) {
+      if (!outcome.bookingIds.includes(p.bookingId)) continue
+      try {
+        const r = await refundOAuthBooking({ bookingId: p.bookingId, organiserId: g.event.organiserId, amountPaise: organiserCancelRefundPaise(p.amount), reason: 'event_cancelled' })
+        if (r) await prisma.booking.update({ where: { id: p.bookingId }, data: { status: 'REFUNDED', refundAmount: r.amount / 100 } })
+      } catch (err) {
+        refundsFailed++
+        console.error('[event-cancel] OAuth refund failed', { eventId: id, bookingId: p.bookingId }, err)
+      }
+    }
+
     console.info('[audit] event-cancelled', JSON.stringify({
       eventId: id, byUserId: g.userId, at: now.toISOString(), reason: reason.value, counts: outcome.counts,
     }))
@@ -153,7 +191,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }, 'event-cancelled')
 
-    return NextResponse.json({ ok: true, alreadyCancelled: false, counts: outcome.counts })
+    return NextResponse.json({ ok: true, alreadyCancelled: false, counts: outcome.counts, ...(refundsFailed ? { refundsFailed } : {}) })
   } catch (err) {
     console.error('Error cancelling event:', err)
     return NextResponse.json({ error: 'Failed to cancel the event' }, { status: 500 })
