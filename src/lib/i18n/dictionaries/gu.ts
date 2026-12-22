@@ -2346,6 +2346,26 @@ const gu: Dictionary = {
     closedW3: "ટિકિટ ટૂંક સમયમાં શરૂ થશે — આરક્ષણ હજી શરૂ થયું નથી.",
     closedW4: "સશુલ્ક બુકિંગ ટૂંક સમયમાં શરૂ થશે — મફત કલાકાર સ્લોટ અને શૂન્ય રકમની સ્થળ બુકિંગની મંજૂરી છે.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (વેન્યૂ માલિક) સ્વીકારે તેની રાહ · મોકલ્યું {date}",
+    orgPayNow: "તમારો વારો: {deadline} સુધીમાં {owner}ને {amount} ચૂકવો",
+    orgPayNowNoDeadline: "તમારો વારો: {owner}ને {amount} ચૂકવો",
+    orgMarkedPaid: "{owner} {amount} મળ્યાની પુષ્ટિ કરે તેની રાહ",
+    confirmed: "વેન્યૂ કન્ફર્મ ✓",
+    orgDeclined: "{owner}એ વિનંતી નકારી",
+    expired: "વિનંતીની મુદત પૂરી",
+    cancelled: "વેન્યૂ બુકિંગ રદ",
+    ownerAcceptOrReject: "તમારો વારો: સ્વીકારો અથવા નકારો",
+    ownerWaitingPayment: "ચુકવણીની રાહ",
+    ownerConfirmPaid: "આયોજક કહે છે ચૂકવ્યું — પુષ્ટિ કરો",
+    messageOwner: "માલિકને મેસેજ કરો",
+    payNow: "હમણાં ચૂકવો",
+    chooseVenue: "બીજું વેન્યૂ પસંદ કરો",
+    timesChanged: "સ્વીકાર પછી ઇવેન્ટનો સમય બદલાયો",
+    draftNotVisible: "પ્રેક્ષકોને હજી દેખાતું નથી",
+    publishPendingVenue: "પબ્લિશ કરો — વેન્યૂ કન્ફર્મ થતાં જ લાઇવ થશે",
+  },
 }
 
 export default gu

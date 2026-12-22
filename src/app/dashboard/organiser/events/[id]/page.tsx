@@ -28,6 +28,10 @@ import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { publicName } from '@/lib/public-name'
 import { formatVenueAddress } from '@/lib/venue-address'
 import { noteEditUrl } from '@/lib/event-note-review'
+import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
+import { venueTurnState, venuePendingForPublish, TURN_TONE_TO_STATUS } from '@/lib/venue-turn-state'
+import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
+import { rateMaths } from '@/lib/venue-pending-card'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
 
 interface Application {
@@ -70,10 +74,15 @@ interface EventDetail {
   defaultCompensationType?: 'PAID' | 'FREE' | 'BUY_IN'
   defaultFeeAmount?: number | null
   defaultBuyInAmount?: number | null
-  venue: { id: string; name: string; city: string; address: string } | null
+  venue: { id: string; name: string; city: string; address: string; rateType?: string | null; hourlyRate?: number | null; dailyRate?: number | null; minDurationHours?: number | null } | null
   applications: Application[]
   lineup: Performance[]
-  venueBooking: { id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null; directPayStatus?: string | null } | null
+  // GEN-2612-018 / BUG-2612-047 - createdAt/expiresAt/cancelledBy feed the turn line; the snapshot feeds the hours line.
+  venueBooking: {
+    id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null; directPayStatus?: string | null
+    createdAt?: string | null; expiresAt?: string | null; cancelledBy?: string | null
+    agreedRateType?: string | null; durationHours?: number | null; snapshotHourlyRate?: number | null
+  } | null
   specialNotesStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
   specialNotesRejectionReason?: string | null
   // BUG-2612-054 - FLAG_CANCEL_EVENT, read on the server (GET .../owner).
@@ -464,8 +473,21 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               }}
             >
               {tr.organiserDashboard.yourEvents[statusStyle.label]}
+              {/* GEN-2612-018 - say what a draft means for the audience. */}
+              {event.status === 'DRAFT' && <span data-afa-draft-note style={{ textTransform: 'none', fontWeight: 600 }}> · {tr.venueTurn.draftNotVisible}</span>}
             </span>
           </div>
+
+          {/* GEN-2612-018 - venue booking status, coloured by whose turn it is. */}
+          {event.venue && event.venueBooking && (
+            <VenueTurnLine
+              booking={event.venueBooking}
+              viewer="ORGANISER"
+              ownerName={event.venue.name}
+              chooseVenueHref={`/dashboard/organiser/events/${event.id}/edit`}
+              timesChanged={timesChangedAfterAcceptance(event.venueBooking, event.venue, event.startTime, event.endTime)}
+            />
+          )}
 
           {/* BUG-2612-023 - a rejected special note used to show its reason
               only inside Edit Event; say it here, with a way to fix it. */}
@@ -575,7 +597,15 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
           </div>
 
           {/* Venue booking */}
-          <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
+          <div
+            data-afa-venue-card
+            data-afa-venue-card-tone={venueTurnState(event.venueBooking, 'ORGANISER')?.tone ?? 'none'}
+            style={{
+              background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)',
+              // GEN-2612-018 - the card's edge carries the turn colour.
+              ...(event.venue && event.venueBooking ? { borderLeft: `4px solid ${STATUS_TONE[TURN_TONE_TO_STATUS[venueTurnState(event.venueBooking, 'ORGANISER')!.tone]].color}` } : {}),
+            }}
+          >
             <h2 style={{ fontSize: 'var(--afa-text-body)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>{d.venue}</h2>
             {event.venue ? (
               <div>
@@ -588,12 +618,28 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                       style={{
                         fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: directPayLineKey(event.venueBooking) ? 'none' : 'uppercase', letterSpacing: '0.05em',
                         padding: '5px var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', // token-ok(spacing-literal): 5px odd value, no exact token (GEN-2609-107)
-                        background: (event.venueBooking.status === 'CONFIRMED' ? STATUS_TONE.sage : event.venueBooking.status === 'CANCELLED' ? STATUS_TONE.error : STATUS_TONE.gold).bg,
-                        color: (event.venueBooking.status === 'CONFIRMED' ? STATUS_TONE.sage : event.venueBooking.status === 'CANCELLED' ? STATUS_TONE.error : STATUS_TONE.gold).color,
+                        // GEN-2612-018 - the pill takes the turn colour too.
+                        background: STATUS_TONE[TURN_TONE_TO_STATUS[venueTurnState(event.venueBooking, 'ORGANISER')!.tone]].bg,
+                        color: STATUS_TONE[TURN_TONE_TO_STATUS[venueTurnState(event.venueBooking, 'ORGANISER')!.tone]].color,
                       }}
                     >
                       {directPayText(event.venueBooking) ?? bookingStatusLabel(event.venueBooking.status, d)}
                     </span>
+                    {/* BUG-2612-047 - the same hours + rate + total the owner sees, next to the event times. */}
+                    <p data-afa-venue-hire-line style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-2) 0 0' }}>
+                      {formatEventTimeRange(event.startTime, event.endTime).replace(' (next day)', ` (${d.nextDay})`)} · {rateMaths({
+                        date: '',
+                        startTime: event.startTime,
+                        endTime: event.endTime,
+                        rateType: event.venueBooking.agreedRateType ?? event.venue.rateType,
+                        hourlyRate: event.venue.hourlyRate,
+                        dailyRate: event.venue.dailyRate,
+                        minDurationHours: event.venue.minDurationHours,
+                        amount: event.venueBooking.amount,
+                        durationHours: event.venueBooking.durationHours,
+                        snapshotHourlyRate: event.venueBooking.snapshotHourlyRate,
+                      }, { hr: tr.venueDashboard.bookings.unitHr, day: tr.venueDashboard.bookings.unitDay, days: tr.venueDashboard.bookings.unitDays })}
+                    </p>
                     {directPayLineKey(event.venueBooking) === 'venueAcceptedPay' && (
                       // BUG-2612-021 - straight to the payment card on the Requests page.
                       <Link
@@ -796,6 +842,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                 ? d.unpublish
                 : event.status === 'PENDING_APPROVAL'
                 ? d.checkApproval
+                : venuePendingForPublish(event.venueBooking)
+                ? tr.venueTurn.publishPendingVenue
                 : d.publishEvent}
             </Button>
             )}

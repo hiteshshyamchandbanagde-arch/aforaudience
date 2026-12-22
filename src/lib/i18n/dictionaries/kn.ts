@@ -2346,6 +2346,26 @@ const kn: Dictionary = {
     closedW3: "ಟಿಕೆಟ್‌ಗಳು ಶೀಘ್ರದಲ್ಲೇ ಲಭ್ಯವಾಗಲಿವೆ — ಕಾಯ್ದಿರಿಸುವಿಕೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.",
     closedW4: "ಪಾವತಿಸಿದ ಬುಕಿಂಗ್ ಶೀಘ್ರದಲ್ಲೇ ಆರಂಭವಾಗಲಿದೆ — ಉಚಿತ ಕಲಾವಿದ ಸ್ಲಾಟ್‌ಗಳು ಮತ್ತು ಶೂನ್ಯ ಮೊತ್ತದ ಸ್ಥಳ ಬುಕಿಂಗ್‌ಗೆ ಅನುಮತಿ ಇದೆ.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (ವೇದಿಕೆ ಮಾಲೀಕರು) ಒಪ್ಪಿಕೊಳ್ಳಲು ಕಾಯುತ್ತಿದೆ · ಕಳುಹಿಸಲಾಗಿದೆ {date}",
+    orgPayNow: "ನಿಮ್ಮ ಸರದಿ: {deadline} ಒಳಗೆ {owner} ಅವರಿಗೆ {amount} ಪಾವತಿಸಿ",
+    orgPayNowNoDeadline: "ನಿಮ್ಮ ಸರದಿ: {owner} ಅವರಿಗೆ {amount} ಪಾವತಿಸಿ",
+    orgMarkedPaid: "{owner} ಅವರು {amount} ಸ್ವೀಕರಿಸಿದ್ದನ್ನು ದೃಢೀಕರಿಸಲು ಕಾಯುತ್ತಿದೆ",
+    confirmed: "ವೇದಿಕೆ ದೃಢಪಟ್ಟಿದೆ ✓",
+    orgDeclined: "{owner} ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದರು",
+    expired: "ವಿನಂತಿಯ ಅವಧಿ ಮುಗಿದಿದೆ",
+    cancelled: "ವೇದಿಕೆ ಬುಕಿಂಗ್ ರದ್ದಾಗಿದೆ",
+    ownerAcceptOrReject: "ನಿಮ್ಮ ಸರದಿ: ಒಪ್ಪಿ ಅಥವಾ ನಿರಾಕರಿಸಿ",
+    ownerWaitingPayment: "ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+    ownerConfirmPaid: "ಆಯೋಜಕರು ಪಾವತಿಸಿದ್ದಾರೆ ಎನ್ನುತ್ತಾರೆ — ದೃಢೀಕರಿಸಿ",
+    messageOwner: "ಮಾಲೀಕರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ",
+    payNow: "ಈಗ ಪಾವತಿಸಿ",
+    chooseVenue: "ಬೇರೆ ವೇದಿಕೆ ಆಯ್ಕೆಮಾಡಿ",
+    timesChanged: "ಒಪ್ಪಿದ ನಂತರ ಕಾರ್ಯಕ್ರಮದ ಸಮಯ ಬದಲಾಗಿದೆ",
+    draftNotVisible: "ಪ್ರೇಕ್ಷಕರಿಗೆ ಇನ್ನೂ ಕಾಣಿಸುವುದಿಲ್ಲ",
+    publishPendingVenue: "ಪ್ರಕಟಿಸಿ — ವೇದಿಕೆ ದೃಢಪಟ್ಟ ತಕ್ಷಣ ಲೈವ್ ಆಗುತ್ತದೆ",
+  },
 }
 
 export default kn

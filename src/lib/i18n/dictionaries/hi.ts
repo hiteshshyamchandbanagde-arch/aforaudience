@@ -2345,6 +2345,26 @@ const hi: Dictionary = {
     closedW3: "टिकट जल्द ही खुलेंगे — अभी आरक्षण शुरू नहीं हुआ है।",
     closedW4: "सशुल्क बुकिंग जल्द ही खुलेगी — मुफ़्त कलाकार स्लॉट और शून्य राशि वाली वेन्यू बुकिंग की अनुमति है।",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (वेन्यू मालिक) के स्वीकार करने का इंतज़ार · भेजा {date}",
+    orgPayNow: "आपकी बारी: {owner} को {amount} का भुगतान {deadline} तक करें",
+    orgPayNowNoDeadline: "आपकी बारी: {owner} को {amount} का भुगतान करें",
+    orgMarkedPaid: "{owner} द्वारा {amount} मिलने की पुष्टि का इंतज़ार",
+    confirmed: "वेन्यू कन्फ़र्म ✓",
+    orgDeclined: "{owner} ने अनुरोध अस्वीकार किया",
+    expired: "अनुरोध की समय-सीमा खत्म",
+    cancelled: "वेन्यू बुकिंग रद्द",
+    ownerAcceptOrReject: "आपकी बारी: स्वीकार या अस्वीकार करें",
+    ownerWaitingPayment: "भुगतान का इंतज़ार",
+    ownerConfirmPaid: "आयोजक कहते हैं भुगतान हो गया — पुष्टि करें",
+    messageOwner: "मालिक को संदेश भेजें",
+    payNow: "अभी भुगतान करें",
+    chooseVenue: "दूसरा वेन्यू चुनें",
+    timesChanged: "स्वीकृति के बाद इवेंट का समय बदला",
+    draftNotVisible: "दर्शकों को अभी नहीं दिखता",
+    publishPendingVenue: "पब्लिश करें — वेन्यू कन्फ़र्म होते ही लाइव होगा",
+  },
 }
 
 export default hi

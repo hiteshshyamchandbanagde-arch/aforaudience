@@ -19,6 +19,8 @@ import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/even
 import { recomputeTourStatus } from '@/lib/tours'
 import { formatDate } from '@/lib/format-date'
 import { storedDurationHours } from '@/lib/venue-billing'
+import { venueHireSnapshot } from '@/lib/venue-hire-snapshot'
+import { pendingCardLine } from '@/lib/venue-pending-card'
 
 export async function GET(req: Request) {
   try {
@@ -516,6 +518,10 @@ export async function POST(req: Request) {
         )
       } else {
         const platformSettings = await prisma.platformSettings.findUnique({ where: { id: 'singleton' } })
+        // BUG-2612-047 - store the hours and rate the request was made at, so
+        // the owner card, the organiser card and the push agree.
+        const snapshot = venueHireSnapshot(venue, String(startTime), String(endTime))
+        const amount = bookingAmountCheck.value ?? 0
         await prisma.venueBooking.create({
           data: {
             venueId,
@@ -524,16 +530,27 @@ export async function POST(req: Request) {
             fromDate: new Date(date),
             toDate: new Date(date),
             status: 'PENDING',
-            amount: bookingAmountCheck.value ?? 0,
+            amount,
             platformFeeAmount: platformSettings?.flatVenueBookingFee ?? 199,
+            ...snapshot,
           },
+        })
+        const hireLine = pendingCardLine({
+          date: formatDate(date, 'medium'),
+          startTime: String(startTime),
+          endTime: String(endTime),
+          rateType: venue.rateType,
+          dailyRate: venue.dailyRate,
+          amount,
+          durationHours: snapshot.durationHours,
+          snapshotHourlyRate: snapshot.snapshotHourlyRate,
         })
 
         notifyAfterResponse(
           () =>
             sendPushToUser(venue.owner.userId, {
               title: 'New venue booking request',
-              body: `${venue.name} has a new booking request for ${formatDate(date, 'medium')}.`,
+              body: `${venue.name} has a new booking request: ${hireLine}.`,
               url: '/dashboard/venue-requests',
             }),
           'venue-booking-request'

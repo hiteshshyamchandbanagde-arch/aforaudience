@@ -29,18 +29,19 @@ test('11:55 PM -> 2:53 PM is 14 h 58 m overnight, billed as 15 hr', () => {
   assert.equal(longEventWarning(d!), 'This event runs 14 h 58 m and ends the next day. Check AM/PM.')
 })
 
-test('7:00 -> 9:05 PM rounds up to 2.5 hr', () => {
-  const d = billableHours('19:00', '21:05')
-  assert.deepEqual(d, { minutes: 125, crossesMidnight: false, billedHours: 2.5 })
+// BUG-2612-047 - a 5-minute grace: 9:05 PM is inside it (2 hr), 9:06 PM is past it.
+test('7:00 -> 9:06 PM rounds up to 2.5 hr', () => {
+  const d = billableHours('19:00', '21:06')
+  assert.deepEqual(d, { minutes: 126, crossesMidnight: false, billedHours: 2.5 })
   assert.equal(hourlyTotal(2500, d!.billedHours), 6250)
-  assert.equal(hourlyNote(2500, d!), '₹2500/hr × 2.5 hr (2 h 5 m, billed as 2.5 hr)')
+  assert.equal(hourlyNote(2500, d!), '₹2500/hr × 2.5 hr (2 h 6 m, billed as 2.5 hr)')
   assert.equal(longEventWarning(d!), null)
 })
 
 test('exact half-hours and hours are not rounded', () => {
   assert.equal(billableHours('19:00', '21:00')!.billedHours, 2)
   assert.equal(billableHours('19:00', '21:30')!.billedHours, 2.5)
-  assert.equal(billableHours('19:00', '21:31')!.billedHours, 3)
+  assert.equal(billableHours('19:00', '21:36')!.billedHours, 3)
   assert.equal(billableHours('19:00', '19:01')!.billedHours, 0.5)
   assert.equal(hourlyNote(2500, billableHours('19:00', '21:00')!), '₹2500/hr × 2 hr')
   assert.equal(hourlyNote(2500, billableHours('19:00', '21:30')!), '₹2500/hr × 2.5 hr')
@@ -91,11 +92,26 @@ test('seconds on a stored time are ignored', () => {
 // On origin/qa the stored value was wholeBilledHours(2.5) = 3.
 test('a 2.5-hour booking stores 2.5, not 3', () => {
   assert.equal(storedDurationHours('19:00', '21:30'), 2.5)
-  assert.equal(storedDurationHours('19:00', '21:05'), 2.5)
+  assert.equal(storedDurationHours('19:00', '21:06'), 2.5)
   assert.equal(storedDurationHours('19:00', '21:00'), 2)
   assert.equal(storedDurationHours('23:55', '14:53'), 15)
   assert.equal(storedDurationHours('19:00', '20:00', 3), 3)
   assert.equal(storedDurationHours('', '21:00'), null)
+})
+
+// BUG-2612-047 - 18:00-21:01 showed "3.5 hr"; the 5-minute grace makes it 3 hr.
+test('5-minute grace past a half-hour', () => {
+  assert.equal(billableHours('18:00', '21:01')!.billedHours, 3)
+  assert.equal(billableHours('18:00', '21:05')!.billedHours, 3)
+  assert.equal(billableHours('18:00', '21:06')!.billedHours, 3.5)
+  assert.equal(billableHours('18:00', '21:10')!.billedHours, 3.5)
+  assert.equal(billableHours('18:00', '21:00')!.billedHours, 3)
+  assert.equal(billableHours('19:00', '21:31')!.billedHours, 2.5)
+  assert.equal(billableHours('19:00', '19:01')!.billedHours, 0.5)
+  // overnight: 23:00 -> 02:04 is 3 h 4 m, inside the grace
+  assert.equal(billableHours('23:00', '02:04')!.billedHours, 3)
+  assert.equal(billableHours('23:00', '02:20')!.billedHours, 3.5)
+  assert.equal(hourlyNote(2000, billableHours('18:00', '21:01')!), '₹2000/hr × 3 hr (3 h 1 m, billed as 3 hr)')
 })
 
 test('formatHours shows no trailing .0', () => {

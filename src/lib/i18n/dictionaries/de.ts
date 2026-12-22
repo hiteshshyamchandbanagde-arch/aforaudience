@@ -2355,6 +2355,26 @@ const de: Dictionary = {
     closedW3: "Tickets bald erhältlich – Reservierungen sind noch nicht geöffnet.",
     closedW4: "Bezahlte Buchungen bald möglich – kostenlose Künstler-Slots und Veranstaltungsort-Buchungen ohne Betrag sind erlaubt.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "Warten auf {owner} (Veranstaltungsort) · gesendet {date}",
+    orgPayNow: "Du bist dran: zahle {amount} an {owner} bis {deadline}",
+    orgPayNowNoDeadline: "Du bist dran: zahle {amount} an {owner}",
+    orgMarkedPaid: "Warten, bis {owner} den Eingang von {amount} bestätigt",
+    confirmed: "Veranstaltungsort bestätigt ✓",
+    orgDeclined: "{owner} hat die Anfrage abgelehnt",
+    expired: "Anfrage abgelaufen",
+    cancelled: "Buchung des Veranstaltungsorts storniert",
+    ownerAcceptOrReject: "Du bist dran: annehmen oder ablehnen",
+    ownerWaitingPayment: "Warten auf Zahlung",
+    ownerConfirmPaid: "Veranstalter sagt bezahlt — bestätigen",
+    messageOwner: "Inhaber anschreiben",
+    payNow: "Jetzt bezahlen",
+    chooseVenue: "Anderen Ort wählen",
+    timesChanged: "Eventzeiten nach der Annahme geändert",
+    draftNotVisible: "noch nicht für Publikum sichtbar",
+    publishPendingVenue: "Veröffentlichen — geht live, sobald der Ort bestätigt ist",
+  },
 }
 
 export default de

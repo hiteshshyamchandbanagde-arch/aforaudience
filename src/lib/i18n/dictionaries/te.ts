@@ -2346,6 +2346,26 @@ const te: Dictionary = {
     closedW3: "టికెట్లు త్వరలో అందుబాటులోకి వస్తాయి — రిజర్వేషన్‌లు ఇంకా ప్రారంభం కాలేదు.",
     closedW4: "చెల్లింపు బుకింగ్‌లు త్వరలో ప్రారంభమవుతాయి — ఉచిత కళాకారుల స్లాట్‌లు మరియు సున్నా మొత్తం వేదిక బుకింగ్‌లకు అనుమతి ఉంది.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (వేదిక యజమాని) అంగీకరించడానికి వేచి ఉంది · పంపినది {date}",
+    orgPayNow: "మీ వంతు: {deadline} లోపు {owner}కి {amount} చెల్లించండి",
+    orgPayNowNoDeadline: "మీ వంతు: {owner}కి {amount} చెల్లించండి",
+    orgMarkedPaid: "{amount} అందిందని {owner} నిర్ధారించడానికి వేచి ఉంది",
+    confirmed: "వేదిక నిర్ధారించబడింది ✓",
+    orgDeclined: "{owner} అభ్యర్థనను తిరస్కరించారు",
+    expired: "అభ్యర్థన గడువు ముగిసింది",
+    cancelled: "వేదిక బుకింగ్ రద్దైంది",
+    ownerAcceptOrReject: "మీ వంతు: అంగీకరించండి లేదా తిరస్కరించండి",
+    ownerWaitingPayment: "చెల్లింపు కోసం వేచి ఉంది",
+    ownerConfirmPaid: "చెల్లించామని నిర్వాహకులు అంటున్నారు — నిర్ధారించండి",
+    messageOwner: "యజమానికి సందేశం పంపండి",
+    payNow: "ఇప్పుడే చెల్లించండి",
+    chooseVenue: "వేరే వేదికను ఎంచుకోండి",
+    timesChanged: "అంగీకరించిన తర్వాత ఈవెంట్ సమయం మారింది",
+    draftNotVisible: "ప్రేక్షకులకు ఇంకా కనిపించదు",
+    publishPendingVenue: "ప్రచురించండి — వేదిక నిర్ధారణ కాగానే లైవ్ అవుతుంది",
+  },
 }
 
 export default te

@@ -2583,6 +2583,27 @@ const en = {
     closedW3: "Tickets open soon — reservations aren't open yet.",
     closedW4: "Paid bookings open soon — free artist slots and zero-amount venue bookings are allowed.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is (venueTurnState).
+  venueTurn: {
+    orgRequestSent: "Waiting for {owner} (venue owner) to accept · sent {date}",
+    orgPayNow: "Your turn: pay {amount} to {owner} by {deadline}",
+    orgPayNowNoDeadline: "Your turn: pay {amount} to {owner}",
+    orgMarkedPaid: "Waiting for {owner} to confirm they received {amount}",
+    confirmed: "Venue confirmed ✓",
+    orgDeclined: "{owner} declined the request",
+    expired: "Request expired",
+    cancelled: "Venue booking cancelled",
+    ownerAcceptOrReject: "Your turn: accept or reject",
+    ownerWaitingPayment: "Waiting for payment",
+    ownerConfirmPaid: "Organiser says paid — confirm",
+    messageOwner: "Message owner",
+    payNow: "Pay now",
+    chooseVenue: "Choose another venue",
+    // BUG-2612-047 - accepted hourly booking, event times edited afterwards.
+    timesChanged: "Event times changed after acceptance",
+    draftNotVisible: "not visible to audience yet",
+    publishPendingVenue: "Publish — goes live once the venue is confirmed",
+  },
 }
 
 export default en

@@ -83,8 +83,8 @@ test.describe("[BUG-2609-083] venue hours are billed in half-hours and a very lo
     await expect(main).not.toContainText(/\d\.\d{3,} hr/);
 
     await page.locator('input[name="startTime"]').fill("19:00");
-    await page.locator('input[name="endTime"]').fill("21:05");
-    await expect(rateNote).toContainText(/₹[\d,]+\/hr × 2\.5 hr \(2 h 5 m, billed as 2\.5 hr\)/);
+    await page.locator('input[name="endTime"]').fill("21:06");
+    await expect(rateNote).toContainText(/₹[\d,]+\/hr × 2\.5 hr \(2 h 6 m, billed as 2\.5 hr\)/);
     await expect(warning).toHaveCount(0);
 
     // Nothing was submitted: leaving the page creates no event.

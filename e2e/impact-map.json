@@ -148,7 +148,8 @@
         "e2e/toast-once.spec.ts",
         "e2e/event-save-no-home-flash.spec.ts",
         "e2e/event-edit-validation.spec.ts",
-        "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts"
+        "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts",
+        "e2e/venue-turn-status.spec.ts"
       ]
     },
     {

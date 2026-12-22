@@ -5,6 +5,7 @@
 // the "AforAudience does not collect" note) and that side's action button.
 // AFA never shows its own UPI/QR. Design tokens only.
 
+import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
 import { useEffect, useState } from 'react'
 import { directPayCardId } from '@/lib/direct-pay-honesty'
 import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
@@ -267,6 +268,11 @@ export default function DirectPayBookings({
                     </span>
                   )}
                 </span>
+              </div>
+
+              {/* GEN-2612-018 - whose turn it is, same rule as the organiser event page. */}
+              <div style={{ marginTop: 'var(--afa-space-3)' }}>
+                <VenueTurnLine booking={b} viewer={side} ownerName={b.payee?.venueName || b.venue.name} />
               </div>
 
               {chip === 'cancelled' && b.cancelledBy && b.cancelledAt && (

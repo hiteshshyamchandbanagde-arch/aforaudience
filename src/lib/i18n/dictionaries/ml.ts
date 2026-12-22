@@ -2346,6 +2346,26 @@ const ml: Dictionary = {
     closedW3: "ടിക്കറ്റുകൾ ഉടൻ ലഭ്യമാകും — റിസർവേഷൻ ഇതുവരെ ആരംഭിച്ചിട്ടില്ല.",
     closedW4: "പണമടച്ചുള്ള ബുക്കിംഗ് ഉടൻ ആരംഭിക്കും — സൗജന്യ കലാകാര സ്ലോട്ടുകളും പൂജ്യം തുകയുള്ള വേദി ബുക്കിംഗും അനുവദനീയമാണ്.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (വേദി ഉടമ) സ്വീകരിക്കാൻ കാത്തിരിക്കുന്നു · അയച്ചത് {date}",
+    orgPayNow: "നിങ്ങളുടെ ഊഴം: {deadline}-നകം {owner}-ന് {amount} അടയ്ക്കുക",
+    orgPayNowNoDeadline: "നിങ്ങളുടെ ഊഴം: {owner}-ന് {amount} അടയ്ക്കുക",
+    orgMarkedPaid: "{amount} കിട്ടിയെന്ന് {owner} സ്ഥിരീകരിക്കാൻ കാത്തിരിക്കുന്നു",
+    confirmed: "വേദി സ്ഥിരീകരിച്ചു ✓",
+    orgDeclined: "{owner} അഭ്യർത്ഥന നിരസിച്ചു",
+    expired: "അഭ്യർത്ഥനയുടെ കാലാവധി കഴിഞ്ഞു",
+    cancelled: "വേദി ബുക്കിംഗ് റദ്ദാക്കി",
+    ownerAcceptOrReject: "നിങ്ങളുടെ ഊഴം: സ്വീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക",
+    ownerWaitingPayment: "പേയ്മെന്റിനായി കാത്തിരിക്കുന്നു",
+    ownerConfirmPaid: "പണം നൽകിയെന്ന് സംഘാടകൻ പറയുന്നു — സ്ഥിരീകരിക്കുക",
+    messageOwner: "ഉടമയ്ക്ക് സന്ദേശം അയയ്ക്കുക",
+    payNow: "ഇപ്പോൾ പണമടയ്ക്കുക",
+    chooseVenue: "മറ്റൊരു വേദി തിരഞ്ഞെടുക്കുക",
+    timesChanged: "സ്വീകരിച്ച ശേഷം പരിപാടിയുടെ സമയം മാറി",
+    draftNotVisible: "പ്രേക്ഷകർക്ക് ഇതുവരെ കാണാനാകില്ല",
+    publishPendingVenue: "പ്രസിദ്ധീകരിക്കുക — വേദി സ്ഥിരീകരിച്ചാലുടൻ ലൈവ് ആകും",
+  },
 }
 
 export default ml

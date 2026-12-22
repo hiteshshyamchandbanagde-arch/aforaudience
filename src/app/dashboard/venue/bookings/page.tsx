@@ -19,6 +19,8 @@ import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { venueAcceptToastKey, fillAwaitingPaymentToast } from '@/lib/direct-pay-honesty'
+import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
+import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
 import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/lib/venue-pending-card'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useConfirm } from '@/components/ConfirmDialog'
@@ -38,6 +40,11 @@ interface BookingRequest {
   event: { id: string; title: string; date: string; startTime?: string | null; endTime?: string | null; totalSeats?: number | null } | null
   // D2 - set on direct-payment bookings (shown in the DirectPayBookings panel).
   directPayStatus?: string | null
+  // BUG-2612-047 - the stored hours/rate snapshot (null on old rows).
+  durationHours?: number | null
+  snapshotHourlyRate?: number | null
+  agreedRateType?: string | null
+  expiresAt?: string | null
 }
 
 const STATUS_TONE: Record<string, StatusPillTone> = {
@@ -277,7 +284,14 @@ export default function VenueBookingsPage() {
             </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
                 {pending.map((b) => (
-                  <Card key={b.id} style={{ padding: 'var(--afa-space-5)' }}>
+                  <Card key={b.id} data-afa-owner-pending-card style={{ padding: 'var(--afa-space-5)' }}>
+                    {/* GEN-2612-018 - orange: the owner's turn to accept or reject. */}
+                    <VenueTurnLine
+                      booking={b}
+                      viewer="VENUE_OWNER"
+                      ownerName={b.venue.name}
+                      timesChanged={timesChangedAfterAcceptance(b, b.venue, b.event?.startTime, b.event?.endTime)}
+                    />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-10px)', flexWrap: 'wrap', marginBottom: 'var(--afa-space-10px)' }}>
                       <div>
                         <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-title)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
@@ -299,6 +313,8 @@ export default function VenueBookingsPage() {
                         minDurationHours: b.venue.minDurationHours,
                         days: bookingDays(b.fromDate, b.toDate),
                         amount: b.amount,
+                        durationHours: b.durationHours,
+                        snapshotHourlyRate: b.snapshotHourlyRate,
                       }, { hr: v.unitHr, day: v.unitDay, days: v.unitDays })}
                     </p>
                     {(() => {
