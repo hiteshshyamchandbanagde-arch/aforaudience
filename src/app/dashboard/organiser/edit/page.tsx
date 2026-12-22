@@ -10,6 +10,7 @@ import { ErrorBanner, SuccessBanner } from '@/components/ErrorBanner'
 import Button, { variantStyle } from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import DirectPayUpiSetting from '@/components/dashboard/DirectPayUpiSetting'
+import SettingsSectionHeading from '@/components/dashboard/SettingsSectionHeading'
 import { useLocale } from '@/lib/i18n/translate'
 
 const labelStyle = { display: 'block', fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-6px)' }
@@ -136,14 +137,13 @@ export default function OrganiserEditPage() {
       <DashboardShell>
       <main style={{ minHeight: '100vh', background: 'var(--afa-surface-raised)', fontFamily: 'var(--font-sans)' }}>
         <div style={{ maxWidth: '640px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6)' }}>
-          <PageTitle size="lg" style={{ marginBottom: 'var(--afa-space-2)' }}>
+          <PageTitle size="lg" style={{ marginBottom: 'var(--afa-space-6)' }}>
             {o.title}
           </PageTitle>
-          <p style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-32px)' }}>
-            {o.subtitle}
-          </p>
 
-          {/* D3 - where direct payments (fees / buy-ins) reach me */}
+          {/* D3 - where direct payments (fees / buy-ins) reach me.
+              S1 (22 Dec 2026) - private, so under "Payments", not "Public profile". */}
+          <SettingsSectionHeading section="payments">{tr.dashboardChrome.paymentsHeading}</SettingsSectionHeading>
           <DirectPayUpiSetting role="ORGANISER" />
 
           {message && (
@@ -153,6 +153,10 @@ export default function OrganiserEditPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
           )}
 
+          <SettingsSectionHeading section="public-profile">{tr.dashboardChrome.publicProfileHeading}</SettingsSectionHeading>
+          <p data-afa-public-profile-note style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-5)' }}>
+            {o.subtitle}
+          </p>
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
             <div style={{ marginBottom: 'var(--afa-space-18px)' }}>
               <label style={labelStyle}>{o.profilePicture}</label>

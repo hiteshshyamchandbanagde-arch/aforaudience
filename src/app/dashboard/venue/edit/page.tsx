@@ -6,10 +6,11 @@ import { useEffect, useState } from 'react'
 import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
-import { PageHead, Card, SectionTitle, Label, Field, outlineLinkStyle, ErrorBanner, SuccessBanner } from '@/components/dashboard/VenuePortalUI'
+import { PageHead, Card, Label, Field, outlineLinkStyle, ErrorBanner, SuccessBanner } from '@/components/dashboard/VenuePortalUI'
 import Button from '@/components/ui/Button'
 import { useLocale } from '@/lib/i18n/translate'
 import VenueRazorpayConnect from '@/components/dashboard/VenueRazorpayConnect'
+import SettingsSectionHeading from '@/components/dashboard/SettingsSectionHeading'
 
 // Session 62, design.md §9.5. First edit surface for VenueOwner - the role
 // had no editable fields of its own at all until bio was added this
@@ -155,7 +156,7 @@ export default function VenueOwnerEditPage() {
       <main style={{ minHeight: '100vh', background: 'var(--afa-surface-page)', fontFamily: 'var(--font-sans)' }}>
         <div style={{ maxWidth: '680px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6) var(--afa-space-80px)' }}>
           <div>
-            <PageHead eyebrow={v.eyebrow} title={v.title} titleSize="lg" description={v.subtitle} />
+            <PageHead title={v.title} titleSize="lg" description={v.subtitle} />
           </div>
 
           {message && (
@@ -165,11 +166,10 @@ export default function VenueOwnerEditPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
           )}
 
-          {/* R3 / GEN-2612-024 - Connect Razorpay (renders nothing while the flag is OFF). */}
-          <VenueRazorpayConnect />
-
+          {/* S1 (22 Dec 2026) - "Account settings": the public fields under
+              "Public profile", the private UPI / Razorpay under "Payments". */}
+          <SettingsSectionHeading section="public-profile">{tr.dashboardChrome.publicProfileHeading}</SettingsSectionHeading>
           <Card style={{ padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)' }}>
-            <SectionTitle n="01" title={v.basicInfo} />
             <div style={{ marginBottom: 'var(--afa-space-5)' }}>
               <Label>{v.profilePicture}</Label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-4)', marginTop: 'var(--afa-space-2)' }}>
@@ -188,8 +188,14 @@ export default function VenueOwnerEditPage() {
               <Label>{v.bio}</Label>
               <Field as="textarea" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1000} placeholder={v.bioPlaceholder} />
             </div>
+          </Card>
 
-            <div data-afa-upi-setting>
+          <SettingsSectionHeading section="payments">{tr.dashboardChrome.paymentsHeading}</SettingsSectionHeading>
+          {/* R3 / GEN-2612-024 - Connect Razorpay (renders nothing while the flag is OFF). */}
+          <VenueRazorpayConnect />
+
+          <Card style={{ padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)' }}>
+            <div data-afa-upi-setting style={{ marginBottom: 'var(--afa-space-5)' }}>
               <Label>{tr.venueDirectPay.upiSettingLabel}</Label>
               <Field
                 aria-label={tr.venueDirectPay.upiSettingLabel}

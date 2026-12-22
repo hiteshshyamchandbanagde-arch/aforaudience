@@ -1249,6 +1249,9 @@ const en = {
     registerVenue: "Register Venue",
     bookings: "Bookings",
     accountSettings: "Account Settings",
+    // S1 (22 Dec 2026) - settings-page sub-headings: what others see vs private payment setup.
+    publicProfileHeading: "Public profile",
+    paymentsHeading: "Payments",
     more: "More",
     myRoles: "My Roles",
     close: "Close",
@@ -2331,7 +2334,8 @@ const en = {
       rejectedToast: "Booking rejected.",
       eyebrow: "Bookings & Revenue",
       title: "Booking Requests",
-      description: "Revenue is gross rental income (not netted against the platform's flat booking fee). Multi-day bookings are marked on their start date only.",
+      // S1 (22 Dec 2026) - venue owners pay no AforAudience fee.
+      description: "Revenue is gross rental income. Multi-day bookings are marked on their start date only.",
       thisMonth: "This month",
       totalConfirmed: "Total confirmed",
       pendingValue: "Pending value",
@@ -2457,17 +2461,16 @@ const en = {
       gaFootnote: "Published venues appear immediately on the public Explore Venues page. Drafts stay private until you publish them.",
       numberedFootnote: "Numbered venues save as a draft here. Once you've built and saved a real seat map in the Seat Map Builder, you can publish from the venue's Edit page — organisers need real sections to price against, so publishing happens after the map is real.",
     },
-    // Edit Your Profile (/dashboard/venue/edit): the Venue Owner's public bio and photo.
+    // Account settings (/dashboard/venue/edit): public bio and photo + payments.
     editProfile: {
       loadFailed: "Failed to load profile",
       uploadFailed: "Upload failed - please try again.",
       saveFailed: "Failed to save profile",
       savePhotoFailed: "Failed to save profile picture",
       saved: "Profile saved.",
-      eyebrow: "Public profile",
-      title: "Edit Your Profile",
-      subtitle: "This is what people see on your public Venue Owner page.",
-      basicInfo: "Basic Info",
+      // S1 (22 Dec 2026) - the page holds private settings too (UPI, Razorpay).
+      title: "Account settings",
+      subtitle: "Your public profile and how organisers pay you.",
       profilePicture: "Profile Picture",
       photoAlt: "Profile preview",
       uploading: "Uploading...",
@@ -2578,7 +2581,8 @@ const en = {
   },
   // D2 (Hitesh, 8 Nov) - Organiser -> Venue owner bookings, paid directly.
   venueDirectPay: {
-    title: "Venue bookings · direct payment",
+    // S1 (22 Dec 2026) - lists online-paid bookings too.
+    title: "Venue bookings · payments",
     // R3 / GEN-2612-024 - "Pay online" into the venue owner's own Razorpay account. {amount}: ₹ total.
     payOnline: "Pay online {amount}",
     payOnlineDone: "Paid. Your venue booking is confirmed.",
