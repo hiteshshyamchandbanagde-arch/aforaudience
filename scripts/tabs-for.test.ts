@@ -9,7 +9,7 @@
 // Fails on origin/qa (tabsFor/primaryTabsFor did not exist there).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { tabsFor, primaryTabsFor, isPartnerRole } from '../src/components/mobile/tabBarRoutes'
+import { tabsFor, primaryTabsFor, isPartnerRole, profileQuickLinksFor } from '../src/components/mobile/tabBarRoutes'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -68,9 +68,31 @@ test('MobileTabBar renders the primary bar from primaryTabsFor (one source)', ()
   assert.match(src, /primaryTabsFor\(role\)/)
 })
 
-test('Profile shows a Saved link for partners', () => {
+test('Profile quick links: every partner role gets a Saved row shown at every width (FIX-1)', () => {
+  for (const role of ['ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN']) {
+    assert.deepEqual(profileQuickLinksFor(role), [
+      { id: 'dashboard', desktop: false },
+      { id: 'messages', desktop: false },
+      { id: 'saved', desktop: true },
+    ], role)
+  }
+})
+
+test('Profile quick links: audience and signed-out unchanged (no Saved row, phone-only)', () => {
+  for (const role of ['AUDIENCE', undefined]) {
+    assert.deepEqual(profileQuickLinksFor(role), [
+      { id: 'dashboard', desktop: false },
+      { id: 'messages', desktop: false },
+    ], String(role))
+  }
+})
+
+test('Profile renders its quick links from profileQuickLinksFor, Saved row to /saved', () => {
   const src = readFileSync('src/app/profile/page.tsx', 'utf8')
-  assert.match(src, /isPartnerRole\(activeRole\)[\s\S]{0,200}href: '\/saved'/)
+  assert.match(src, /profileQuickLinksFor\(activeRole\)/)
+  assert.match(src, /saved: \{[^\n]*href: '\/saved' \}/)
+  // The block is only phone-only when no row is a desktop row.
+  assert.match(src, /quickLinks\.some\(\(r\) => r\.desktop\) \? undefined : 'lg:hidden'/)
 })
 
 console.log(`\n${passed} passed.`)
