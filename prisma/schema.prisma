@@ -1994,6 +1994,16 @@ model Payment {
   webhookReceivedAt DateTime?
   failureReason     String?
 
+  // R2 / GEN-2612-014 part 2 - OAuth payments into the organiser's own
+  // Razorpay account (src/lib/razorpay-oauth-payments.ts). razorpayAccountId
+  // null = order on the platform account (old path). Fee fields in paise.
+  razorpayAccountId String?
+  platformFeePaise  Int           @default(0)
+  platformFeeDue    Int           @default(0)
+  platformFeeSplit  Boolean       @default(false)
+  refundStatus      String?       // null | PENDING | PROCESSED
+  refundedPaise     Int?
+
   // Checkpoint 3 — ticket delivery tracking.
   // @deprecated — source of truth moved to Booking.deliveredAt /
   // Booking.deliveryError in the 20260714 migration so free events
