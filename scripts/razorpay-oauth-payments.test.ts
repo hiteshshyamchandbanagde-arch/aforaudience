@@ -21,6 +21,7 @@ import {
   onlineCheckoutTotal,
   onlineFeePaise,
   onlineModeAvailability,
+  oauthBuyerRefundPreview,
   organiserCancelRefundPaise,
   refundOAuthPayment,
   usesOAuthCheckout,
@@ -155,6 +156,13 @@ async function main() {
     assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 10 * DAY)), { refundPaise: 20000, tier: '50pct' })
     assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 3 * DAY)), { refundPaise: 0, tier: 'under7' })
     assert.equal(buyerCancelRefundPaise(40000, start, new Date(start.getTime() + DAY)).refundPaise, 0)
+  })
+
+  await test('cancel-sheet preview for an OAuth booking matches the buyer refund (fee kept)', () => {
+    const start = new Date('2027-01-30T18:00:00Z')
+    const bk = { totalAmount: 410, subtotalAmount: 400, bookingFeeAmount: 10 }
+    assert.deepEqual(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 10 * DAY)), { tier: '50pct', paid: 410, refund: 200, bookingFee: 10, feeWithheld: true })
+    assert.equal(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 20 * DAY)).refund, 400)
   })
 
   await test('payment signature: HMAC(order|payment) with the OAuth client secret', () => {

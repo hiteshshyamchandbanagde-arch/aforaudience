@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
 import { oauthCheckoutKey, refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
-import { buyerCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
+import { buyerCancelRefundPaise, oauthBuyerRefundPreview } from '@/lib/razorpay-oauth-payments'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
@@ -157,7 +157,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         // BUG-2609-086 - the My Tickets cancel sheet shows these exact
         // numbers (paid / refund / booking fee), computed here by the
         // same helper PATCH refunds with.
-        refundPreview: computeRefund(booking, eventStartInstant(booking.event.date, booking.event.startTime), now),
+        refundPreview: booking.payment?.razorpayAccountId
+          ? oauthBuyerRefundPreview(booking, eventStartInstant(booking.event.date, booking.event.startTime), now) // R2: fee kept
+          : computeRefund(booking, eventStartInstant(booking.event.date, booking.event.startTime), now),
         event: {
           id: booking.event.id,
           title: booking.event.title,

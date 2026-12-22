@@ -11,7 +11,7 @@
 //     ticket refunded per the organiser's rules, fee kept.
 //   - Razorpay MDR is the organiser's; AforAudience never holds ticket money.
 import crypto from 'crypto'
-import { computeRefund } from '@/lib/refund-policy'
+import { computeRefund, type RefundPreview } from '@/lib/refund-policy'
 
 type Env = Record<string, string | undefined>
 
@@ -168,6 +168,12 @@ export function organiserCancelRefundPaise(paidPaise: number): number {
 export function buyerCancelRefundPaise(ticketsPaise: number, eventStart: Date, now: Date): { refundPaise: number; tier: string } {
   const r = computeRefund({ totalAmount: Math.max(0, ticketsPaise) / 100, bookingFeeAmount: 0, paymentMethod: 'ONLINE' }, eventStart, now)
   return { refundPaise: Math.max(0, Math.round(r.refund * 100)), tier: r.tier }
+}
+
+/** Cancel-sheet numbers for an OAuth booking: paid incl. fee, refund = ticket part per tiers, fee kept. */
+export function oauthBuyerRefundPreview(booking: { totalAmount: number; subtotalAmount: number; bookingFeeAmount: number }, eventStart: Date, now: Date): RefundPreview {
+  const { refundPaise, tier } = buyerCancelRefundPaise(Math.round(booking.subtotalAmount * 100), eventStart, now)
+  return { tier: tier as RefundPreview['tier'], paid: booking.totalAmount, refund: refundPaise / 100, bookingFee: booking.bookingFeeAmount, feeWithheld: booking.bookingFeeAmount > 0 }
 }
 
 // ---------------------------------------------------------------------------
