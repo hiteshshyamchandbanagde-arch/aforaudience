@@ -2334,6 +2334,26 @@ const es: Dictionary = {
     closedW3: "Las entradas salen pronto — las reservas aún no están abiertas.",
     closedW4: "Las reservas de pago abren pronto — se permiten espacios gratuitos para artistas y reservas de recinto con importe cero.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "Esperando a que {owner} (dueño del local) acepte · enviado {date}",
+    orgPayNow: "Tu turno: paga {amount} a {owner} antes de {deadline}",
+    orgPayNowNoDeadline: "Tu turno: paga {amount} a {owner}",
+    orgMarkedPaid: "Esperando a que {owner} confirme que recibió {amount}",
+    confirmed: "Local confirmado ✓",
+    orgDeclined: "{owner} rechazó la solicitud",
+    expired: "Solicitud caducada",
+    cancelled: "Reserva del local cancelada",
+    ownerAcceptOrReject: "Tu turno: acepta o rechaza",
+    ownerWaitingPayment: "Esperando el pago",
+    ownerConfirmPaid: "El organizador dice que pagó — confirma",
+    messageOwner: "Escribir al dueño",
+    payNow: "Pagar ahora",
+    chooseVenue: "Elegir otro local",
+    timesChanged: "El horario del evento cambió después de aceptar",
+    draftNotVisible: "aún no visible para el público",
+    publishPendingVenue: "Publicar — se publica cuando el local esté confirmado",
+  },
 }
 
 export default es
