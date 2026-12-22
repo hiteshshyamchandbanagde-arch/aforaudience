@@ -16,6 +16,7 @@ import {
   primaryLinkStyle, outlineLinkStyle,
 } from '@/components/dashboard/VenuePortalUI'
 import { formatINR } from '@/lib/money-display'
+import { venueCardRate } from '@/lib/venue-card-rate'
 import { Icon } from '@/components/Icon'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 
@@ -60,23 +61,9 @@ function priceRange(venue: Venue) {
 
 type MyVenuesText = Dictionary['venueDashboard']['myVenues']
 
-function rateLabel(venue: Venue, v: MyVenuesText) {
-  if (venue.rateType === 'HOURLY' && venue.hourlyRate) return v.hourlyRate.replace('{amount}', formatINR(venue.hourlyRate))
-  if (venue.rateType === 'DAILY' && venue.dailyRate) return v.dailyRate.replace('{amount}', formatINR(venue.dailyRate))
-  return v.flexibleRate
-}
-
-// BUG-2608-083: priceRange() is only meaningful for NUMBERED venues (real
-// per-seat pricing lives in VenueZonePrice/seatMap.sections) - GA/Hourly/
-// Daily/Flexible venues have no per-seat price at all, so this tile
-// always showed a bare "—" for them. The actual rate for those venues is
-// already surfaced below via rateLabel(); this tile just needs to show
-// something venue-type-appropriate instead of a dash with no context.
-function rateTypeLabel(venue: Venue, v: MyVenuesText) {
-  if (venue.rateType === 'HOURLY') return v.rateHourly
-  if (venue.rateType === 'DAILY') return v.rateDaily
-  return v.rateFlexible
-}
+// BUG-2612-046 - the rate shows once: see venueCardRate (lib/venue-card-rate.ts).
+// BUG-2608-083: GA/Hourly/Daily/Flexible venues have no per-seat price, so
+// their tile shows the rental rate instead of a bare dash.
 
 // Hitesh's call (23 Aug): every venue card gets a flag next to city,
 // including India - not just non-India ones. venue.country is already
@@ -286,14 +273,16 @@ export default function VenueDashboard() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-10px)' }}>
                         <IconTag size={16} style={{ color: 'var(--afa-amber)' }} />
                         <div>
-                          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', margin: 0 }}>{rateTypeLabel(venue, v)}</p>
-                          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--afa-text-muted)', margin: 0 }}>{v.rateType}</p>
+                          <p data-afa-venue-rate-tile style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', margin: 0 }}>{venueCardRate(venue, v).tile}</p>
+                          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--afa-text-muted)', margin: 0 }}>{v.rateCaption}</p>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <p style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-amber)', marginTop: 'var(--afa-space-14px)', marginBottom: 0 }}>{rateLabel(venue, v)}</p>
+                  {venueCardRate(venue, v).line && (
+                    <p data-afa-venue-rate-line style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-amber)', marginTop: 'var(--afa-space-14px)', marginBottom: 0 }}>{venueCardRate(venue, v).line}</p>
+                  )}
 
                   <div data-afa-action-row style={{ display: 'flex', gap: 'var(--afa-space-2)', marginTop: 'var(--afa-space-4)' }} onClick={(e) => e.stopPropagation()}>
                     <Link href={`/dashboard/venue/${venue.id}`} className="avp-btn-outline" style={{ ...outlineLinkStyle, flex: 1, padding: '9px 0', fontSize: 'var(--afa-text-ui)' }}>{/* token-ok(spacing-literal): 9px odd value, no exact token (GEN-2609-107) */}
