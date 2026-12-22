@@ -925,7 +925,7 @@ const fr: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "Impossible de charger votre compte.",
     verifyYourPhoneHeading: "Vérifiez votre téléphone",
-    alreadyVerifiedMessage: "✓ Votre téléphone est déjà vérifié. Rien à faire ici.",
+    alreadyVerifiedMessage: "Votre téléphone {phone} est vérifié ✓",
     continueArrow: "Continuer →",
     introPrefix: "Réserver un billet nécessite un numéro de téléphone vérifié - c'est ainsi que nous (et l'organisateur de l'événement) pouvons vous contacter au sujet de votre réservation. La vérification n'envoie qu'un seul code, à",
     introSuffix: ".",

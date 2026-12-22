@@ -3,7 +3,6 @@
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, Suspense } from 'react'
-import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import { ErrorBanner } from '@/components/ErrorBanner'
@@ -12,6 +11,7 @@ import { useOtpVerification } from '@/lib/useOtpVerification'
 import { FILL_SOLID_TINT } from '@/lib/statusStyle'
 import Button from '@/components/ui/Button'
 import AddPhoneCard from '@/components/AddPhoneCard'
+import { maskPhone } from '@/lib/mask-phone'
 
 const inputStyle = {
   width: '100%',
@@ -35,7 +35,9 @@ function VerifyPhoneInner() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') || '/profile'
+  // BUG-2612-041 - only a same-site path is followed; else Profile.
+  const rawNext = searchParams.get('next')
+  const next = rawNext && /^\/(?![/\\])/.test(rawNext) ? rawNext : '/profile'
   const { t: tr } = useLocale()
 
   const [loading, setLoading] = useState(true)
@@ -129,12 +131,15 @@ function VerifyPhoneInner() {
 
           {alreadyVerified ? (
             <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', border: '1px solid var(--afa-tint-08)' }}>
-              <p style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-4)' }}>
-                {tr.verifyPhonePage.alreadyVerifiedMessage}
+              {/* BUG-2612-041 - a verified phone always reads as a confirmation
+                  (masked number), never "already verified. Nothing to do here",
+                  even right after verifying. */}
+              <p data-testid="verify-phone-verified" style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-4)' }}>
+                {tr.verifyPhonePage.alreadyVerifiedMessage.replace('{phone}', maskPhone(phone))}
               </p>
-              <Link href={next} style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-fill-solid)', textDecoration: 'none' }}>
+              <Button variant="form-submit" onClick={() => router.push(next)}>
                 {tr.verifyPhonePage.continueArrow}
-              </Link>
+              </Button>
             </div>
           ) : !phone ? (
             // BUG-2612-018 - no number on file (e.g. a Google sign-up): add

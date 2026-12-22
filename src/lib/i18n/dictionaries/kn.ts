@@ -920,7 +920,7 @@ const kn: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     verifyYourPhoneHeading: "ನಿಮ್ಮ ಫೋನ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ",
-    alreadyVerifiedMessage: "✓ ನಿಮ್ಮ ಫೋನ್ ಈಗಾಗಲೇ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. ಇಲ್ಲಿ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+    alreadyVerifiedMessage: "ನಿಮ್ಮ ಫೋನ್ {phone} ಪರಿಶೀಲಿಸಲಾಗಿದೆ ✓",
     continueArrow: "ಮುಂದುವರಿಸಿ →",
     introPrefix: "ಟಿಕೆಟ್ ಬುಕ್ ಮಾಡಲು ಫೈಲ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿದ ಫೋನ್ ಅಗತ್ಯವಿದೆ - ಇದರಿಂದ ನಾವು (ಮತ್ತು ಈವೆಂಟ್ ಆಯೋಜಕರು) ನಿಮ್ಮ ಬುಕಿಂಗ್ ಬಗ್ಗೆ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು. ಪರಿಶೀಲಿಸಲು ಒಂದು ಕೋಡ್ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
     introSuffix: " ಗೆ.",

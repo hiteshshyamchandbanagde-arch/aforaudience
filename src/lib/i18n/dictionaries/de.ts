@@ -929,7 +929,7 @@ const de: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "Dein Konto konnte nicht geladen werden.",
     verifyYourPhoneHeading: "Bestätige dein Telefon",
-    alreadyVerifiedMessage: "✓ Dein Telefon ist bereits bestätigt. Hier gibt es nichts weiter zu tun.",
+    alreadyVerifiedMessage: "Deine Telefonnummer {phone} ist bestätigt ✓",
     continueArrow: "Weiter →",
     introPrefix: "Um ein Ticket zu buchen, ist eine bestätigte Telefonnummer erforderlich - so können wir (und der Veranstalter) dich bezüglich deiner Buchung erreichen. Die Bestätigung erfordert nur einen Code, der gesendet wird an",
     introSuffix: ".",

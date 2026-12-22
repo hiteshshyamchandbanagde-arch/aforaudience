@@ -920,7 +920,7 @@ const bn: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "আপনার অ্যাকাউন্ট লোড করা যায়নি।",
     verifyYourPhoneHeading: "আপনার ফোন যাচাই করুন",
-    alreadyVerifiedMessage: "✓ আপনার ফোন ইতিমধ্যে যাচাই করা হয়েছে। এখানে করার কিছু নেই।",
+    alreadyVerifiedMessage: "আপনার ফোন {phone} যাচাই করা হয়েছে ✓",
     continueArrow: "চালিয়ে যান →",
     introPrefix: "একটি টিকিট বুক করতে ফাইলে একটি যাচাইকৃত ফোন প্রয়োজন - এভাবে আমরা (এবং ইভেন্ট আয়োজক) আপনার বুকিং সম্পর্কে আপনার সাথে যোগাযোগ করতে পারি। যাচাই করতে শুধুমাত্র একটি কোড পাঠানো হয়",
     introSuffix: " এ।",
