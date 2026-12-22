@@ -2315,6 +2315,14 @@ const fr: Dictionary = {
     notReceivedBody: "La réservation est annulée, les places sont libérées et {name} est prévenu.",
     genericError: "Une erreur s'est produite. Veuillez réessayer.",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "Paiement en ligne (Razorpay)",
+    modeHelp: "Le public paie en ligne. L’argent des billets va directement sur votre compte Razorpay ; les frais de Razorpay y sont prélevés.",
+    needsConnect: "Connectez votre compte Razorpay pour accepter les paiements en ligne.",
+    connectLink: "Connecter Razorpay dans Paiements",
+    feeLabel: "Frais AforAudience",
+    feeHint: "Une fois par réservation, TVA (GST) incluse.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · payez {organiser} à l’entrée (espèces/UPI)",
     headline: "₹{price} · Paiement à l’entrée",
