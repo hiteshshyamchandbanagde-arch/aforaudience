@@ -2452,6 +2452,17 @@ const fr: Dictionary = {
     cancelOutcomeNote: "AforAudience ne détient pas cet argent. {payee} rembourse {payer} directement.",
     partyArtist: "l'artiste",
     referenceHelp: "Vous la trouverez dans les détails du paiement de votre appli UPI. L’autre partie la vérifie dans son appli bancaire.",
+    // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
+    payBuyInOnline: "Payer le buy-in en ligne {amount}",
+    payArtistOnline: "Payer l'artiste en ligne {amount}",
+    payOnlineDone: "Payé. Le créneau est confirmé.",
+    payOnlinePending: "Paiement reçu. Le créneau se confirme dans un instant.",
+    payOnlineFailed: "Le paiement en ligne n'a pas abouti. Réessayez, ou payez directement.",
+    paidOnlineAgreeRefund: "tout remboursement se fait selon votre accord avec l'artiste",
+    paymentsHeading: "Paiements",
+    rzpArtistConnectBody: "Les organisateurs peuvent payer vos cachets en ligne, directement sur votre propre compte Razorpay. AforAudience ne détient jamais cet argent et ne prend aucun frais.",
+    rzpArtistDisconnectBody: "Les organisateurs ne verront plus Payer l'artiste en ligne tant que vous ne vous reconnectez pas. L'UPI direct ou l'espèce restent possibles.",
+    rzpArtistReconnectBody: "Razorpay vous demande de vous reconnecter pour que les organisateurs puissent vous payer en ligne.",
   },
   // S1b-b1 - W1 holding page + sign-ups-closed states.
   launchWaves: {
