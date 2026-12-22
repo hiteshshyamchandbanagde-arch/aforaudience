@@ -187,3 +187,21 @@ export const ROLE_BAR_TABS: Record<RoleBarKind, string[]> = {
   VENUE_OWNER: ['my-venues', 'bookings', 'sales', 'requests', 'more'],
   ADMIN: ['overview', 'bookings', 'revenue', 'users', 'more'],
 }
+
+/**
+ * BUG-2612-033 FIX-1 - Profile's quick-link rows for a role, in order.
+ * `desktop: true` rows also show at lg+ (1440). Partners reach Saved only
+ * from here (their phone bar has Dashboard in its slot, and there is no
+ * desktop Saved link anywhere else), so their Saved row shows at every
+ * width. Dashboard/Messages stay phone-only (the desktop sidebar has them).
+ * Audience keeps Saved in the bar and gets no Saved row.
+ */
+export type ProfileQuickLinkId = 'dashboard' | 'messages' | 'saved'
+export function profileQuickLinksFor(role: string | undefined): { id: ProfileQuickLinkId; desktop: boolean }[] {
+  const rows: { id: ProfileQuickLinkId; desktop: boolean }[] = [
+    { id: 'dashboard', desktop: false },
+    { id: 'messages', desktop: false },
+  ]
+  if (isPartnerRole(role)) rows.push({ id: 'saved', desktop: true })
+  return rows
+}
