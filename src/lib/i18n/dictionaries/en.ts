@@ -597,6 +597,13 @@ const en = {
     rateDailyFrom: "From {amount}/day",
     rateOnRequest: "Rate on request",
     requestThisVenue: "Request this venue",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "Pay within 24 hours of acceptance",
+      HOURS_48: "Pay within 48 hours of acceptance",
+      DAYS_7: "Pay within 7 days of acceptance",
+      EVENT_DAY: "Pay by the event day",
+    },
     ratesForOrganisersNote: "Planning a show here? Rental rates are shared with organisers on AforAudience.",
     becomeOrganiser: "Become an organiser",
     ratesPendingNote: "Rates will appear here once your organiser account is approved.",
@@ -2208,6 +2215,10 @@ const en = {
       ratePerHourPlaceholder: "e.g., 2500",
       minDuration: "Minimum duration (hours)",
       minDurationPlaceholder: "e.g., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "Payment deadline after you accept",
+      paymentDeadlineHelp: "How long the organiser has to pay you after you accept.",
+      paymentDeadlineOptions: { HOURS_24: "24 hours", HOURS_48: "48 hours", DAYS_7: "7 days", EVENT_DAY: "Until the event day" },
       ratePerDay: "Rate per day (₹) *",
       ratePerDayPlaceholder: "e.g., 15000",
       flexibleNote: "No fixed rate published. Organisers will send you a duration and date, and you'll respond with a quote before it's confirmed.",

@@ -20,6 +20,8 @@ import Button, { variantStyle } from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useLocale } from '@/lib/i18n/translate'
+import PaymentDeadlineSelect from '@/components/venue/PaymentDeadlineSelect'
+import { normaliseVenuePaymentDeadline, type VenuePaymentDeadline } from '@/lib/venue-direct-pay'
 import { countText } from '@/lib/i18n/plural'
 
 interface Venue {
@@ -43,6 +45,7 @@ interface Venue {
   hourlyRate?: number | null
   dailyRate?: number | null
   minDurationHours?: number | null
+  paymentDeadline?: string | null
   dayRates?: { dayOfWeek: string; hourlyRate: number | null; dailyRate: number | null }[]
 }
 
@@ -96,6 +99,7 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
   const [hourlyRate, setHourlyRate] = useState('')
   const [dailyRate, setDailyRate] = useState('')
   const [minDurationHours, setMinDurationHours] = useState('')
+  const [paymentDeadline, setPaymentDeadline] = useState<VenuePaymentDeadline>('HOURS_48')
   const [useDayOverrides, setUseDayOverrides] = useState(false)
   const [dayRates, setDayRates] = useState<Record<string, string>>({
     MONDAY: '', TUESDAY: '', WEDNESDAY: '', THURSDAY: '', FRIDAY: '', SATURDAY: '', SUNDAY: '',
@@ -139,6 +143,7 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
         setHourlyRate(data.hourlyRate != null ? String(data.hourlyRate) : '')
         setDailyRate(data.dailyRate != null ? String(data.dailyRate) : '')
         setMinDurationHours(data.minDurationHours != null ? String(data.minDurationHours) : '')
+        setPaymentDeadline(normaliseVenuePaymentDeadline(data.paymentDeadline))
         if (data.dayRates && data.dayRates.length > 0) {
           setUseDayOverrides(true)
           setDayRates((prev) => {
@@ -232,6 +237,7 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
           dailyRate: rateType === 'DAILY' && dailyRate ? Number(dailyRate) : null,
           minDurationHours: minDurationHours ? Number(minDurationHours) : null,
           dayRates: dayRatesPayload,
+          paymentDeadline,
           ...(publishOverride !== undefined ? { publish: publishOverride } : {}),
         }),
       })
@@ -459,6 +465,8 @@ export default function VenueEditPage({ params }: { params: Promise<{ id: string
                   )}
                 </div>
               )}
+
+              <PaymentDeadlineSelect value={paymentDeadline} onChange={setPaymentDeadline} labelStyle={labelStyle} inputStyle={inputStyle} />
             </section>
 
             <section style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
