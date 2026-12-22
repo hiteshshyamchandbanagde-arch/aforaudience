@@ -99,20 +99,50 @@ export function isIntroForced(search: string | null | undefined): boolean {
 }
 
 /**
+ * S1 (22 Dec 2026) - is this page load a return / redirect inside the app,
+ * not a real first visit? True for the Razorpay OAuth return (the callback
+ * redirects to ?razorpay=connected|denied|failed, and Razorpay's own pages
+ * are the referrer) and for any load whose referrer is this same site (an
+ * in-app redirect, e.g. in a fresh tab where sessionStorage is empty).
+ * The intro never plays on such a load.
+ */
+export function isInAppReturn(
+  search: string | null | undefined,
+  referrer: string | null | undefined,
+  origin: string | null | undefined
+): boolean {
+  if (search && searchOf(search).has('razorpay')) return true
+  if (!referrer) return false
+  try {
+    const r = new URL(referrer)
+    if (origin && r.origin === origin) return true
+    return r.hostname === 'razorpay.com' || r.hostname.endsWith('.razorpay.com')
+  } catch {
+    return false
+  }
+}
+
+/** isInAppReturn as a browser JS expression for the pre-hydration cover script. */
+export const IN_APP_RETURN_INLINE_JS =
+  "(function(){if(/[?&]razorpay=/.test(location.search))return true;var r=document.referrer;if(!r)return false;try{var u=new URL(r);return u.origin===location.origin||u.hostname==='razorpay.com'||/\\.razorpay\\.com$/.test(u.hostname)}catch(e){return false}})()"
+
+/**
  * Should the intro overlay play? Only with the preview ON, once per
- * browser session, and never under automation (navigator.webdriver)
- * unless the URL forces it.
+ * browser session, never on an in-app return (isInAppReturn), and never
+ * under automation (navigator.webdriver) unless the URL forces it.
  */
 export function shouldShowLogoIntro(opts: {
   on: boolean
   webdriver: boolean
   search: string | null | undefined
   seenThisSession: boolean
+  inAppReturn?: boolean
 }): boolean {
   if (!opts.on) return false
   const forced = isIntroForced(opts.search)
   if (opts.webdriver && !forced) return false
   if (forced) return true
+  if (opts.inAppReturn) return false
   return !opts.seenThisSession
 }
 

@@ -110,7 +110,7 @@ const PRESET_FACILITIES = [
 // venueDashboard.myVenues.title, venueView.editVenue, venueEdit.title;
 // 6c-2: bookings.title and bookings.pending, sales.title and sales.byVenue,
 // organiserDashboard.venueRequests.title (the page both roles share),
-// venueCreate.title, editProfile.title, the More sheet's
+// venueCreate.title, editProfile.title ("Account settings" since S1, 22 Dec), the More sheet's
 // dashboardChrome.more / registerVenue / accountSettings, and the end of
 // venueSales.title ("{venue} — Revenue").
 const HEADINGS: Record<Locale, {
@@ -120,17 +120,17 @@ const HEADINGS: Record<Locale, {
   hi: {
     venues: "आपके स्थल", editLink: "स्थल बदलें", edit: "स्थल बदलें", bookings: "बुकिंग अनुरोध", pending: "आपकी कार्रवाई ज़रूरी",
     sales: "कमाई का सारांश", byVenue: "स्थल के अनुसार", requests: "वेन्यू बुकिंग अनुरोध", create: "स्थल रजिस्टर करें",
-    profile: "अपनी प्रोफ़ाइल एडिट करें", more: "और", registerVenue: "स्थल रजिस्टर करें", accountSettings: "अकाउंट सेटिंग्स", venueRevenue: "— कमाई",
+    profile: "अकाउंट सेटिंग्स", more: "और", registerVenue: "स्थल रजिस्टर करें", accountSettings: "अकाउंट सेटिंग्स", venueRevenue: "— कमाई",
   },
   mr: {
     venues: "तुमची स्थळे", editLink: "स्थळ बदला", edit: "स्थळ बदला", bookings: "बुकिंग विनंत्या", pending: "तुमची कृती आवश्यक",
     sales: "कमाईचा आढावा", byVenue: "स्थळानुसार", requests: "व्हेन्यू बुकिंग विनंत्या", create: "स्थळ नोंदवा",
-    profile: "तुमची प्रोफाइल एडिट करा", more: "अजून", registerVenue: "ठिकाण नोंदवा", accountSettings: "अकाउंट सेटिंग्ज", venueRevenue: "— कमाई",
+    profile: "अकाउंट सेटिंग्ज", more: "अजून", registerVenue: "ठिकाण नोंदवा", accountSettings: "अकाउंट सेटिंग्ज", venueRevenue: "— कमाई",
   },
   de: {
     venues: "Deine Veranstaltungsorte", editLink: "Veranstaltungsort bearbeiten", edit: "Veranstaltungsort bearbeiten", bookings: "Buchungsanfragen", pending: "Wartet auf dich",
     sales: "Einnahmenübersicht", byVenue: "Nach Veranstaltungsort", requests: "Buchungsanfragen für Locations", create: "Veranstaltungsort registrieren",
-    profile: "Profil bearbeiten", more: "Mehr", registerVenue: "Veranstaltungsort registrieren", accountSettings: "Kontoeinstellungen", venueRevenue: "— Einnahmen",
+    profile: "Kontoeinstellungen", more: "Mehr", registerVenue: "Veranstaltungsort registrieren", accountSettings: "Kontoeinstellungen", venueRevenue: "— Einnahmen",
   },
 };
 

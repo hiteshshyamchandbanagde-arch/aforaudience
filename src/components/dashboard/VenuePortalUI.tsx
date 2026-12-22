@@ -329,7 +329,8 @@ export function PageHead({
   titleSize = 'default',
   children,
 }: {
-  eyebrow: string
+  /** S1 (22 Dec 2026) - optional: Account settings has no eyebrow. */
+  eyebrow?: string
   title: string
   titleSize?: PageTitleSize
   description?: ReactNode
@@ -348,18 +349,20 @@ export function PageHead({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--afa-space-5)' }}>
         <div>
-          <p
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 'var(--afa-text-micro)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.16em',
-              color: 'var(--afa-amber)',
-              marginBottom: 'var(--afa-space-2)',
-            }}
-          >
-            {eyebrow}
-          </p>
+          {eyebrow ? (
+            <p
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'var(--afa-text-micro)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.16em',
+                color: 'var(--afa-amber)',
+                marginBottom: 'var(--afa-space-2)',
+              }}
+            >
+              {eyebrow}
+            </p>
+          ) : null}
           <PageTitle size={titleSize} style={{ margin: 0 }}>{title}</PageTitle>
           {description ? (
             <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-10px)', marginBottom: 0, maxWidth: '520px' }}>

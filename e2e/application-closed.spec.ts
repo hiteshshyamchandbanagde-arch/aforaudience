@@ -109,10 +109,14 @@ test.describe("Hrithik", () => {
     // not a start time; two QA events on 5 Dec 19:00 differ in it by 81 ms).
     // Upcoming soonest first, then past most recent first; the same start:
     // event title, then application id.
+    // Event.date is a timestamp WITHOUT time zone holding UTC: read it as UTC
+    // first, then take its India day (S1 FIX-1, 22 Dec 2026). Reading it
+    // straight "AT TIME ZONE 'Asia/Kolkata'" put every event a day early, so
+    // an event on 23 Dec 18:00 IST counted as past from 22 Dec 18:00 IST on.
     const order = await withQaDb(async (db) => {
       const { rows } = await db.query<{ id: string; title: string; at: Date }>(
         `SELECT a.id, e.title,
-                (((e.date AT TIME ZONE 'Asia/Kolkata')::date + COALESCE(NULLIF(e."startTime", ''), '23:59')::time) AT TIME ZONE 'Asia/Kolkata') AS at
+                ((((e.date AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date + COALESCE(NULLIF(e."startTime", ''), '23:59')::time) AT TIME ZONE 'Asia/Kolkata') AS at
            FROM "Application" a JOIN "Event" e ON e.id = a."eventId" WHERE a."artistId" = $1`,
         [HRITHIK_ARTIST]
       );

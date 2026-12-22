@@ -6,6 +6,7 @@ import { storedDurationHours } from '@/lib/venue-billing'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { venueDirectAcceptPush } from '@/lib/direct-pay-honesty'
+import { payOnlineFor } from '@/lib/venue-online-pay.server'
 import {
   DIRECT_PAY_PLATFORM_FEE,
   istEventStartAt,
@@ -212,10 +213,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           platformFeeAmount: DIRECT_PAY_PLATFORM_FEE,
         },
       })
+      // S1 (22 Dec 2026) - "online or directly" when the organiser can pay
+      // online (flag ON + owner CONNECTED); any lookup error = direct-only copy.
+      const canPayOnline = await payOnlineFor({ ...accepted, venue: { ownerId: booking.venue.ownerId } })
+        .then((d) => d.ok)
+        .catch(() => false)
       notifyAfterResponse(
         () =>
           sendPushToUser(booking.organiser.userId, {
-            ...venueDirectAcceptPush(booking.venue.name, booking.amount, accepted.expiresAt), // BUG-2612-025 - ₹7,500
+            ...venueDirectAcceptPush(booking.venue.name, booking.amount, accepted.expiresAt, canPayOnline), // BUG-2612-025 - ₹7,500
             url: '/dashboard/venue-requests',
           }),
         'venue-direct-accept'
