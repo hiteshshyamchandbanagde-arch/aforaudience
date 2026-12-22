@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { isFlagOn } from '@/lib/feature-flags'
-import { oauthMode, revokeAccessToken } from '@/lib/razorpay-oauth'
+import { oauthMode, parseConnectRole, revokeAccessToken } from '@/lib/razorpay-oauth'
 import { tokenCodec } from '@/lib/razorpay-oauth.server'
 
 // R1 / GEN-2612-014 - organiser "Disconnect": revokes the access token at
@@ -12,16 +12,23 @@ import { tokenCodec } from '@/lib/razorpay-oauth.server'
 // Flag OFF -> 404.
 export const dynamic = 'force-dynamic'
 
-export async function POST() {
+// R3 / GEN-2612-024 - ?as=venue disconnects the caller's venue-owner connection.
+export async function POST(req: Request) {
   if (!isFlagOn('RAZORPAY_CONNECT')) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const session = await getServerSession(authOptions)
   const userId = (session?.user as { id?: string } | undefined)?.id
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const organiser = await prisma.organiser.findUnique({ where: { userId }, select: { id: true } })
-  if (!organiser) return NextResponse.json({ error: 'Not an Organiser account' }, { status: 403 })
-
   const mode = oauthMode()
-  const row = await prisma.organiserRazorpayConnection.findUnique({ where: { organiserId_mode: { organiserId: organiser.id, mode } } })
+  let row
+  if (parseConnectRole(new URL(req.url).searchParams.get('as')) === 'venue') {
+    const owner = await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
+    if (!owner) return NextResponse.json({ error: 'Not a Venue Owner account' }, { status: 403 })
+    row = await prisma.organiserRazorpayConnection.findUnique({ where: { venueOwnerId_mode: { venueOwnerId: owner.id, mode } } })
+  } else {
+    const organiser = await prisma.organiser.findUnique({ where: { userId }, select: { id: true } })
+    if (!organiser) return NextResponse.json({ error: 'Not an Organiser account' }, { status: 403 })
+    row = await prisma.organiserRazorpayConnection.findUnique({ where: { organiserId_mode: { organiserId: organiser.id, mode } } })
+  }
   if (!row || row.status === 'REVOKED') return NextResponse.json({ enabled: true, status: 'NOT_CONNECTED', accountId: null, mode })
 
   if (row.accessTokenEnc) {

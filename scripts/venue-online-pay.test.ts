@@ -22,6 +22,7 @@ import {
   venueWebhookMatches,
 } from '../src/lib/venue-online-pay'
 import { mapPartnerWebhook } from '../src/lib/razorpay-oauth-payments'
+import { connectReturnPath, parseConnectRole } from '../src/lib/razorpay-oauth'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -164,6 +165,16 @@ test('pushes carry name, venue and the ₹ amount', () => {
   const o = paidOnlineOwnerPush('Mausami Events', 'Blue Room', 7500)
   assert.match(o.body, /^Mausami Events paid ₹7,500 online for Blue Room/)
   assert.match(venueRefundPush('Blue Room', 750000).body, /₹7,500 .*Blue Room.*in full/)
+})
+
+// --- connect role (R1 routes reused for venue owners) -------------------------
+test('parseConnectRole: only "venue" is venue; anything else stays organiser (R1 unchanged)', () => {
+  assert.equal(parseConnectRole('venue'), 'venue')
+  for (const v of [null, undefined, '', 'organiser', 'VENUE', 'admin']) assert.equal(parseConnectRole(v), 'organiser')
+})
+test('connectReturnPath: venue owner -> venue settings; organiser -> payouts (as R1)', () => {
+  assert.equal(connectReturnPath('venue', 'connected'), '/dashboard/venue/edit?razorpay=connected')
+  assert.equal(connectReturnPath('organiser', 'denied'), '/dashboard/organiser/payouts?razorpay=denied')
 })
 
 console.log(`\n${passed} passed`)

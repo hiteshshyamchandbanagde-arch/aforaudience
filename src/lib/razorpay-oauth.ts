@@ -229,3 +229,19 @@ export async function getValidAccessToken(
 export function payoutsReturnPath(outcome: 'connected' | 'denied' | 'failed'): string {
   return `/dashboard/organiser/payouts?razorpay=${outcome}`
 }
+
+// R3 / GEN-2612-024 - venue owners connect too. Which role a connect /
+// status / disconnect is for: `?as=venue` (start, status, disconnect) and,
+// between start and callback, an httpOnly cookie (ROLE_COOKIE) next to the
+// state cookie. Anything else = organiser (R1 behaviour unchanged).
+export const ROLE_COOKIE = 'rzp_oauth_role'
+export type ConnectRole = 'organiser' | 'venue'
+
+export function parseConnectRole(v: string | null | undefined): ConnectRole {
+  return v === 'venue' ? 'venue' : 'organiser'
+}
+
+/** Where the callback sends the user back to, per role. */
+export function connectReturnPath(role: ConnectRole, outcome: 'connected' | 'denied' | 'failed'): string {
+  return role === 'venue' ? `/dashboard/venue/edit?razorpay=${outcome}` : payoutsReturnPath(outcome)
+}
