@@ -563,6 +563,13 @@ const gu: Dictionary = {
     rateDailyFrom: "{amount}/દિવસથી",
     rateOnRequest: "વિનંતી પર દર",
     requestThisVenue: "આ સ્થળની વિનંતી કરો",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "સ્વીકૃતિના 24 કલાકમાં ચુકવણી કરો",
+      HOURS_48: "સ્વીકૃતિના 48 કલાકમાં ચુકવણી કરો",
+      DAYS_7: "સ્વીકૃતિના 7 દિવસમાં ચુકવણી કરો",
+      EVENT_DAY: "ઇવેન્ટના દિવસ સુધીમાં ચુકવણી કરો",
+    },
     ratesForOrganisersNote: "અહીં શો કરવાનું વિચારો છો? ભાડાના દર AforAudience પર આયોજકોને બતાવવામાં આવે છે.",
     becomeOrganiser: "આયોજક બનો",
     ratesPendingNote: "તમારું આયોજક ખાતું મંજૂર થયા પછી દર અહીં દેખાશે.",
@@ -2023,6 +2030,10 @@ const gu: Dictionary = {
       ratePerHourPlaceholder: "દા.ત., 2500",
       minDuration: "ઓછામાં ઓછો સમયગાળો (કલાક)",
       minDurationPlaceholder: "દા.ત., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "સ્વીકાર્યા પછી ચુકવણીની સમયમર્યાદા",
+      paymentDeadlineHelp: "તમે સ્વીકાર્યા પછી આયોજક પાસે તમને ચુકવણી કરવા માટે કેટલો સમય છે.",
+      paymentDeadlineOptions: { HOURS_24: "24 કલાક", HOURS_48: "48 કલાક", DAYS_7: "7 દિવસ", EVENT_DAY: "ઇવેન્ટના દિવસ સુધી" },
       ratePerDay: "દિવસ દીઠ દર (₹) *",
       ratePerDayPlaceholder: "દા.ત., 15000",
       flexibleNote: "કોઈ નિશ્ચિત દર પ્રકાશિત નથી. આયોજકો તમને સમયગાળો અને તારીખ મોકલશે, અને પાકું થાય તે પહેલાં તમે ભાવ આપશો.",
