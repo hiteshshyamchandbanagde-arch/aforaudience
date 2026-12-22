@@ -16,6 +16,7 @@ Why: PR #835's full run (50605373150) had 6 failures that came from data created
 | `e2e/artist-events-load.spec.ts:40`, `:89` | At least one city has an approved venue | `venue-cities` | Serve `/api/venues/cities` from the spec |
 | `e2e/events-city-empty.spec.ts:25` | At least one city has an approved venue | `venue-cities` | Serve `/api/venues/cities` from the spec |
 | `e2e/events-count-copy.spec.ts:33` | At least one city has an approved venue | `venue-cities` | Serve `/api/venues/cities` from the spec |
+| `e2e/venue-rates.spec.ts:27` | At least one approved venue (reads the first from `/api/venues`) | `venue-cities` | Read-only; needs a real venue page, so it can't be served from the spec |
 | `e2e/events-count-copy.spec.ts:52` | 2 public events more than a day ahead | `upcoming-events` | Serve 2 synthetic events (as `discover-carousels` already builds its copies) |
 | `e2e/plurals.spec.ts:45` | 1-2 public events more than a day ahead | `upcoming-events` | Serve synthetic events instead of cutting the real list down |
 | `e2e/discover-carousels.mobile.spec.ts:41-42` | One public event more than a day ahead, used as the template ("built from real") | `upcoming-events` | Fixed synthetic template event |
