@@ -74,6 +74,8 @@ const ml: Dictionary = {
   search: {
     placeholder: "ഇവന്റുകൾ, കലാകാരന്മാർ, വേദികൾ തിരയുക...",
     mobileTopBarPlaceholder: "തിരയുക...",
+    topBarPlaceholderVenues: "വേദികൾ തിരയുക",
+    topBarPlaceholderArtists: "കലാകാരന്മാരെ തിരയുക",
     searching: "തിരയുന്നു...",
     noResultsFor: '"{query}" ന് ഫലങ്ങളൊന്നുമില്ല',
   },
@@ -584,7 +586,7 @@ const ml: Dictionary = {
     no: "ഇല്ല",
     eventTermsHeading: "ഇവന്റ് നിബന്ധനകൾ",
     specialNoteLabel: "പ്രത്യേക കുറിപ്പ്",
-    refundPolicyLinkText: "AFA യുടെ റീഫണ്ട്, റദ്ദാക്കൽ നയം ഓരോ ബുക്കിംഗിനും ബാധകമാണ് — {link}.",
+    refundPolicyLinkText: "AforAudience യുടെ റീഫണ്ട്, റദ്ദാക്കൽ നയം ഓരോ ബുക്കിംഗിനും ബാധകമാണ് — {link}.",
     refundPolicyLinkLabel: "ഇവിടെ കാണുക",
     competitionShow: "മത്സര ഷോ",
     firstPrize: "ഒന്നാം സമ്മാനം",
@@ -1642,6 +1644,7 @@ const ml: Dictionary = {
       confirmedBookings: "സ്ഥിരീകരിച്ച ബുക്കിംഗുകൾ",
       revenueOverTime: "കാലക്രമത്തിൽ വരുമാനം",
       noSalesInRange: "ഈ കാലയളവിൽ സ്ഥിരീകരിച്ച വിൽപ്പനയില്ല.",
+      noOnlineRevenueYet: "ഇതുവരെ ഓൺലൈൻ വരുമാനമില്ല — പ്രവേശനസമയത്ത് {due} ലഭിക്കാനുണ്ട്",
       byEvent: "ഇവന്റ് അനുസരിച്ച്",
       noEvents: "ഇതുവരെ ഇവന്റുകളില്ല.",
       colEvent: "ഇവന്റ്",
@@ -2236,6 +2239,8 @@ const ml: Dictionary = {
   // D1 (Hitesh, 8 Nov) - Pay at entry + attendance.
   payAtEntry: {
     priceLine: "₹{price} · പ്രവേശനസമയത്ത് {organiser}-ന് പണം നൽകുക (കാഷ്/UPI)",
+    headline: "₹{price} · പ്രവേശനസമയത്ത് പണം",
+    payOrganiserLine: "വേദിയിൽ {organiser}-ന് പണം നൽകുക (കാഷ്/UPI)",
     noCollect: "AforAudience ഈ പേയ്‌മെന്റ് സ്വീകരിക്കുന്നില്ല.",
     payAtVenueLine: "വേദിയിൽ വെച്ച് സംഘാടകർക്ക് പണം നൽകുക. AFA ഈ പണം ശേഖരിക്കുന്നില്ല.",
     reserveCta: "റിസർവ് ചെയ്യുക",
