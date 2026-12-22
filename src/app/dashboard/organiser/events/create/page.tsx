@@ -379,6 +379,10 @@ export default function CreateEventPage() {
         if (res.ok) {
           const data = await res.json()
           setVenues(data)
+          // GEN-2612-010 - "Request this venue" on the venue page lands here
+          // with ?venueId=; preselect it when it is in the list.
+          const wanted = new URLSearchParams(window.location.search).get('venueId')
+          if (wanted && Array.isArray(data) && data.some((v: VenueOption) => v.id === wanted)) setVenueId(wanted)
         }
       } catch {
         // Venue picker is optional; fail quietly and let the organiser create without one.
