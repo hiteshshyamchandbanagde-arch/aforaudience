@@ -28,6 +28,21 @@ function toMinutes(time: string): number | null {
 }
 
 /**
+ * BUG-2612-047 - minutes past a half-hour that are not billed. 18:00-21:01
+ * is 3 hr, not 3.5 hr; 18:00-21:10 is 3.5 hr.
+ */
+export const BILLING_GRACE_MINUTES = 5
+
+/**
+ * Half-hours, rounded up after the grace: 180 -> 3, 181..185 -> 3,
+ * 186 -> 3.5. Any event longer than 0 minutes bills at least 0.5 hr.
+ */
+export function halfHoursWithGrace(minutes: number): number {
+  if (!(minutes > 0)) return 0
+  return Math.max(0.5, Math.ceil((minutes - BILLING_GRACE_MINUTES) / 30) / 2)
+}
+
+/**
  * startTime/endTime are 24-hour "HH:MM", as stored on Event. An end at or
  * before the start means the event runs into the next day, so equal
  * times are a full 24 hours (the same reading as formatEventTimeRange).
@@ -43,7 +58,7 @@ export function billableHours(
   if (start === null || end === null) return null
   const crossesMidnight = end <= start
   const minutes = crossesMidnight ? end - start + 24 * 60 : end - start
-  const billedHours = Math.max(Math.ceil(minutes / 30) / 2, minDurationHours || 0)
+  const billedHours = Math.max(halfHoursWithGrace(minutes), minDurationHours || 0)
   return { minutes, crossesMidnight, billedHours }
 }
 
@@ -99,7 +114,7 @@ export function hourlyTotal(ratePerHour: number, billedHours: number): number {
  */
 export function hourlyNote(ratePerHour: number, d: VenueHireDuration, minDurationHours?: number | null): string {
   const base = `₹${ratePerHour}/hr × ${formatBilledHours(d.billedHours)} hr`
-  const roundedUp = Math.ceil(d.minutes / 30) / 2
+  const roundedUp = halfHoursWithGrace(d.minutes)
   if (minDurationHours && d.billedHours > roundedUp) return `${base} (min ${minDurationHours} hr)`
   if (d.minutes !== d.billedHours * 60) {
     return `${base} (${formatDuration(d.minutes)}, billed as ${formatBilledHours(d.billedHours)} hr)`
