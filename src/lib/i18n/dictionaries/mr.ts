@@ -553,6 +553,17 @@ const mr: Dictionary = {
     enableNotifications: "नवीन इव्हेंट्सच्या सूचना मिळवा",
     notificationsOnTitle: "सूचना चालू - बंद करण्यासाठी टॅप करा",
     notificationsOffTitle: "सूचना बंद - चालू करण्यासाठी टॅप करा",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} विभाग",
+    sectionsCount: "{n} विभाग",
+    rentalLabel: "भाडे",
+    rateHourlyFrom: "{amount}/तास पासून",
+    rateDailyFrom: "{amount}/दिवस पासून",
+    rateOnRequest: "विनंतीनुसार दर",
+    requestThisVenue: "या स्थळाची विनंती करा",
+    ratesForOrganisersNote: "इथे शो करायचा विचार आहे? भाड्याचे दर AforAudience वर आयोजकांना दाखवले जातात.",
+    becomeOrganiser: "आयोजक व्हा",
+    ratesPendingNote: "तुमचे आयोजक खाते मंजूर झाल्यावर दर इथे दिसतील.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "आयोजकाने रद्द केले",
@@ -2363,6 +2374,26 @@ const mr: Dictionary = {
     timesChanged: "स्वीकारल्यानंतर इव्हेंटची वेळ बदलली",
     draftNotVisible: "प्रेक्षकांना अजून दिसत नाही",
     publishPendingVenue: "प्रकाशित करा — वेन्यू निश्चित होताच लाइव्ह होईल",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "मदत आणि FAQ",
+    troubleSigningIn: "साइन इन करताना अडचण?",
+    cancellationRules: "रद्द करण्याचे आणि पेमेंटचे नियम",
+    iosTitle: "तुमच्या iPhone वर अलर्ट मिळवा",
+    iosStep1: "Share (बाण असलेला चौकोन) वर टॅप करा.",
+    iosStep2: "Add to Home Screen → Add वर टॅप करा.",
+    iosStep3: "नवीन आयकॉनवरून AforAudience उघडा.",
+    iosStep4: "नोटिफिकेशनबद्दल विचारल्यावर Allow वर टॅप करा.",
+    installTitle: "AforAudience इन्स्टॉल करा",
+    installBody: "झटपट वापर आणि तुमच्या शोच्या अलर्टसाठी ॲप इन्स्टॉल करा.",
+    alertsTitle: "अलर्ट सुरू करा",
+    alertsBody: "तुमचे बुकिंग, गिग किंवा विनंती बदलल्यावर अलर्ट मिळवा.",
+    how: "कसे?",
+    notNow: "आत्ता नको",
+    install: "इन्स्टॉल करा",
+    allowNotifications: "नोटिफिकेशनला परवानगी द्या",
   },
 }
 
