@@ -12,7 +12,8 @@ import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
 import { PageHead, Card, StatusPill, Button, IconCheck, IconX, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
 import { calendarDate, formatDate } from '@/lib/format-date'
-import { venueRevenueTiles, isPendingRequest } from '@/lib/venue-revenue-tiles'
+import { venueRevenueTiles } from '@/lib/venue-revenue-tiles'
+import { groupVenueBookings } from '@/lib/venue-bookings-groups'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { StatLabel } from '@/components/dashboard/PageTitle'
@@ -186,8 +187,9 @@ export default function VenueBookingsPage() {
 
   // D2 - an accepted direct-payment booking is still PENDING until the
   // owner confirms receipt; it lives in the DirectPayBookings panel.
-  const pending = bookings.filter(isPendingRequest)
-  const resolved = bookings.filter((b) => b.status !== 'PENDING')
+  // BUG-2612-043 - each booking once: direct-pay ones live in that panel; the
+  // rest split by EVENT date into Upcoming and Past (not by status).
+  const { pending, upcoming, past } = groupVenueBookings(bookings)
 
   // F3 / BUG-2612-004 - revenue tiles (gross; by IST event month). Pending
   // value also counts accepted-but-unpaid direct-pay bookings.
@@ -426,17 +428,17 @@ export default function VenueBookingsPage() {
             </div>
           </Card>
 
-          {/* Resolved */}
-          {resolved.length > 0 && (
-            <div>
-              <h2 data-afa-section="past" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
-                {v.pastRequests}
+          {/* BUG-2612-043 - Upcoming (event date >= today, not cancelled) then Past. */}
+          {([['upcoming', v.upcoming, upcoming], ['past', v.past, past]] as const).map(([key, heading, list]) => list.length > 0 && (
+            <div key={key} data-afa-section-wrap={key} style={{ marginBottom: 'var(--afa-space-32px)' }}>
+              <h2 data-afa-section={key} style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-14px)' }}>
+                {heading}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-10px)' }}>
-                {resolved.map((b) => {
+                {list.map((b) => {
                   const tone = STATUS_TONE[b.status] || 'gold'
                   return (
-                    <Card key={b.id} style={{ padding: 'var(--afa-space-4) var(--afa-space-5)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-10px)' }}>
+                    <Card key={b.id} data-afa-booking-row={b.id} style={{ padding: 'var(--afa-space-4) var(--afa-space-5)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-10px)' }}>
                       <div>
                         <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', margin: 0 }}>{b.event?.title || v.untitledEvent}</p>
                         <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'var(--afa-space-2px)' }}>{b.venue.name} · {b.organiser.orgName} · {formatINR(b.amount)}</p>
@@ -455,7 +457,7 @@ export default function VenueBookingsPage() {
                 })}
               </div>
             </div>
-          )}
+          ))}
         </div>
       </main>
       </DashboardShell>
