@@ -1,0 +1,177 @@
+import { test, expect, gotoDashboard } from "./helpers/test";
+import { authFile } from "./helpers/personas";
+import { useRuleViewport } from "./helpers/viewports";
+import type { Page } from "@playwright/test";
+
+/**
+ * R4 / GEN-2612-025 (22 Dec 2026) - artist payments "Pay online" into the
+ * payee's connected Razorpay account (buy-in -> organiser's, fee ->
+ * artist's), behind FLAG_RAZORPAY_CONNECT (OFF on previews). Who-can-pay,
+ * amount source, webhook mapping and the refund table are covered by
+ * scripts/artist-online-pay.test.ts (no Razorpay call from CI). This spec:
+ *   - flag OFF (the real preview): pay-online + confirm are 404, the artist
+ *     status reads { enabled: false }, the real direct-pay list offers no
+ *     payOnline, the artist settings page shows no Connect card, and an
+ *     approved buy-in card is unchanged (I've paid, no Pay online);
+ *   - the client states with the list / status answered by page.route:
+ *     payOnline set -> "Pay buy-in online ₹500" next to the direct option;
+ *     paid online -> Confirmed chip + "Paid online · ₹500";
+ *     artist status enabled -> Payments heading + Connect card (role artist).
+ *
+ * T8: writes no data. Every POST here is refused (404) before any read;
+ * the lists the pages render are mocked. Persona state is never touched.
+ * At 390 and 1440.
+ */
+
+// next.config has trailingSlash: true - direct API requests end in "/".
+const PERF_ID = "e2e-r4-artist-online-perf";
+
+function item(over: Record<string, unknown> = {}) {
+  return {
+    id: PERF_ID,
+    compensationType: "BUY_IN",
+    amount: 500,
+    payer: "ARTIST",
+    payee: "ORGANISER",
+    directPayStatus: "AWAITING_PAYMENT",
+    payerReference: null,
+    paidMarkedAt: null,
+    expiresAt: "2027-01-01T00:00:00.000Z",
+    cancelledAt: null,
+    confirmedAt: null,
+    directRefundStatus: null,
+    cancelledBy: null,
+    refundReceivedAt: null,
+    event: { id: "e2e-r4-event", title: "E2E R4 Open Mic", date: "2027-01-23T00:00:00.000Z", startTime: "19:00" },
+    artistName: "E2E R4 Artist",
+    orgName: "E2E R4 Org",
+    payeeBlock: { name: "E2E R4 Org", upiId: "e2e-r4@upi", upiQrUrl: null },
+    ...over,
+  };
+}
+
+async function mockArtistList(page: Page, asArtist: unknown[]) {
+  await page.route("**/api/performances/direct-pay**", (route) => route.fulfill({ json: { asArtist, asOrganiser: [] } }));
+}
+
+test.beforeEach(async ({ page, isMobile }) => {
+  await useRuleViewport(page, isMobile);
+});
+
+test.describe("artist", () => {
+  test.use({ storageState: authFile("hrithik") });
+
+  test("[R4] flag OFF: pay-online and its confirm are 404", async ({ request }) => {
+    expect((await request.post(`/api/performances/${PERF_ID}/pay-online/`)).status()).toBe(404);
+    expect(
+      (
+        await request.post(`/api/performances/${PERF_ID}/pay-online/confirm/`, {
+          data: { razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "0".repeat(64) },
+        })
+      ).status()
+    ).toBe(404);
+  });
+
+  test("[R4] flag OFF: artist status is { enabled: false }; start / disconnect ?as=artist are 404", async ({ request }) => {
+    const status = await request.get("/api/razorpay/oauth/status/?as=artist");
+    expect(status.status()).toBe(200);
+    expect(await status.json()).toEqual({ enabled: false });
+    expect((await request.get("/api/razorpay/oauth/start/?as=artist", { maxRedirects: 0 })).status()).toBe(404);
+    expect((await request.post("/api/razorpay/oauth/disconnect/?as=artist")).status()).toBe(404);
+  });
+
+  test("[R4] flag OFF: the real direct-pay list offers no Pay online on any slot", async ({ request }) => {
+    const res = await request.get("/api/performances/direct-pay/");
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    for (const p of [...(body.asArtist ?? []), ...(body.asOrganiser ?? [])]) {
+      expect(p.payOnline ?? null).toBeNull();
+      expect(p.paidOnline ?? false).toBe(false);
+    }
+  });
+
+  test("[R4] flag OFF: approved buy-in card unchanged - I've paid, no Pay online", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    await mockArtistList(page, [item({ payOnline: null, paidOnline: false })]);
+    await gotoDashboard(page, "/dashboard/artist");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF_ID}"]`);
+    await expect(card).toBeVisible();
+    await expect(card.locator("[data-afa-direct-pay-chip]")).toHaveAttribute("data-afa-direct-pay-chip", "awaitingPayment");
+    await expect(card.getByRole("button", { name: "I've paid", exact: true })).toBeVisible();
+    await expect(card.locator("[data-afa-pay-online-btn]")).toHaveCount(0);
+    await expect(card.getByText(/Pay (buy-in|artist) online/)).toHaveCount(0);
+    await expect(card.locator("[data-afa-paid-online]")).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await card.screenshot({ path: `test-results/r4-artist-card-flag-off-${vp}.png` });
+  });
+
+  test("[R4] payOnline set (organiser connected): Pay buy-in online ₹500 next to the direct option", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    await mockArtistList(page, [item({ payOnline: { amountPaise: 50000, kind: "BUY_IN" }, paidOnline: false })]);
+    await gotoDashboard(page, "/dashboard/artist");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF_ID}"]`);
+    await expect(card.locator("[data-afa-pay-online-btn]")).toHaveText("Pay buy-in online ₹500");
+    await expect(card.locator("[data-afa-pay-online-btn]")).toHaveAttribute("data-afa-pay-online-btn", "BUY_IN");
+    // The direct UPI option stays beside it.
+    await expect(card.getByRole("button", { name: "I've paid", exact: true })).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await card.screenshot({ path: `test-results/r4-artist-card-pay-online-${vp}.png` });
+    // Not clicked: no order is created.
+  });
+
+  test("[R4] paid online: Confirmed chip + Paid online line, no manual refund button", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    await mockArtistList(page, [
+      item({ directPayStatus: "CONFIRMED", confirmedAt: "2026-12-22T10:00:00.000Z", paidOnline: true, onlineRefundStatus: null, payOnline: null }),
+    ]);
+    await gotoDashboard(page, "/dashboard/artist");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF_ID}"]`);
+    await expect(card.locator("[data-afa-direct-pay-chip]")).toHaveAttribute("data-afa-direct-pay-chip", "confirmed");
+    await expect(card.locator("[data-afa-paid-online]")).toHaveText("Paid online · ₹500");
+    await expect(card.locator("[data-afa-pay-online-btn]")).toHaveCount(0);
+    await expect(card.locator("[data-afa-refund-received-btn]")).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await card.screenshot({ path: `test-results/r4-artist-card-paid-online-${vp}.png` });
+  });
+
+  test("[R4] flag OFF: artist settings show no Payments / Connect card", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    await gotoDashboard(page, "/dashboard/artist/edit");
+    await expect(page.locator("[data-afa-upi-setting]")).toBeVisible();
+    await expect(page.locator("[data-afa-artist-rzp-connect]")).toHaveCount(0);
+    await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
+    await page.screenshot({ path: `test-results/r4-artist-settings-flag-off-${vp}.png` });
+  });
+
+  test("[R4] status enabled (mocked), not connected: Payments heading + artist Connect Razorpay card", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    await page.route("**/api/razorpay/oauth/status**", (route) =>
+      route.fulfill({ json: { enabled: true, status: "NOT_CONNECTED", accountId: null, mode: "test" } })
+    );
+    await gotoDashboard(page, "/dashboard/artist/edit");
+    const section = page.locator("[data-afa-artist-rzp-connect]");
+    await expect(section.getByRole("heading", { name: "Payments" })).toBeVisible();
+    const card = page.getByTestId("rzp-connect-card");
+    await expect(card).toHaveAttribute("data-role", "artist");
+    await expect(card).toHaveAttribute("data-state", "not-connected");
+    await expect(card).toContainText("Organisers can pay your performance fees online");
+    await expect(card.getByRole("button", { name: "Connect Razorpay" })).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await card.screenshot({ path: `test-results/r4-artist-connect-card-${vp}.png` });
+  });
+});
+
+test.describe("organiser", () => {
+  test.use({ storageState: authFile("omkar") });
+
+  test("[R4] flag OFF: organiser pay-online is 404 and the real lineup list offers no Pay artist online", async ({ request }) => {
+    expect((await request.post(`/api/performances/${PERF_ID}/pay-online/`)).status()).toBe(404);
+    const res = await request.get("/api/performances/direct-pay/");
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    for (const p of body.asOrganiser ?? []) {
+      expect(p.payOnline ?? null).toBeNull();
+      expect(p.paidOnline ?? false).toBe(false);
+    }
+  });
+});
