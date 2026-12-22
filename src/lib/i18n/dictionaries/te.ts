@@ -563,6 +563,13 @@ const te: Dictionary = {
     rateDailyFrom: "{amount}/రోజు నుండి",
     rateOnRequest: "అభ్యర్థనపై ధర",
     requestThisVenue: "ఈ వేదికను అభ్యర్థించండి",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "అంగీకారం తర్వాత 24 గంటల్లో చెల్లించండి",
+      HOURS_48: "అంగీకారం తర్వాత 48 గంటల్లో చెల్లించండి",
+      DAYS_7: "అంగీకారం తర్వాత 7 రోజుల్లో చెల్లించండి",
+      EVENT_DAY: "ఈవెంట్ రోజులోగా చెల్లించండి",
+    },
     ratesForOrganisersNote: "ఇక్కడ షో ప్లాన్ చేస్తున్నారా? అద్దె ధరలు AforAudience లో నిర్వాహకులకు చూపబడతాయి.",
     becomeOrganiser: "నిర్వాహకులు అవ్వండి",
     ratesPendingNote: "మీ నిర్వాహక ఖాతా ఆమోదం పొందిన తర్వాత ధరలు ఇక్కడ కనిపిస్తాయి.",
@@ -2023,6 +2030,10 @@ const te: Dictionary = {
       ratePerHourPlaceholder: "ఉదా., 2500",
       minDuration: "కనీస వ్యవధి (గంటలు)",
       minDurationPlaceholder: "ఉదా., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "అంగీకరించిన తర్వాత చెల్లింపు గడువు",
+      paymentDeadlineHelp: "మీరు అంగీకరించిన తర్వాత నిర్వాహకుడు మీకు చెల్లించడానికి ఎంత సమయం ఉంది.",
+      paymentDeadlineOptions: { HOURS_24: "24 గంటలు", HOURS_48: "48 గంటలు", DAYS_7: "7 రోజులు", EVENT_DAY: "ఈవెంట్ రోజు వరకు" },
       ratePerDay: "రోజుకు రేటు (₹) *",
       ratePerDayPlaceholder: "ఉదా., 15000",
       flexibleNote: "నిర్ణీత రేటు ప్రచురించలేదు. నిర్వాహకులు మీకు వ్యవధి, తేదీ పంపుతారు, ఖరారు అయ్యే ముందు మీరు కొటేషన్ ఇస్తారు.",
