@@ -8,6 +8,7 @@ import { FacilityIcon, CapacityIcon, AcousticIcon, DirectionsIcon } from "@/comp
 import { isPlaceholderImageUrl } from "@/lib/placeholder-image"
 import { useLocale } from "@/lib/i18n/translate"
 import { formatVenueAddress } from "@/lib/venue-address"
+import { countText } from "@/lib/i18n/plural"
 import type { RateSummary, VenueRateAccess } from "@/lib/venue-rates"
 import Button from "@/components/ui/Button"
 
@@ -55,7 +56,7 @@ export interface VenueDetailData {
 // sidebar Follow buttons share one state instance instead of each
 // managing their own.
 export default function VenueDetailClient({ venue }: { venue: VenueDetailData | null }) {
-  const { t: tr } = useLocale()
+  const { t: tr, locale } = useLocale()
   const follow = useVenueFollow(venue?.id ?? null)
   // BUG-2608-079 - a dead venue.photos[0] URL previously left Photo
   // rendering a broken main gallery image. Only tracked for the MAIN
@@ -198,7 +199,7 @@ export default function VenueDetailClient({ venue }: { venue: VenueDetailData | 
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", borderBottom: "1px solid var(--afa-border-resting)", paddingBottom: "var(--afa-space-3)" }}>
                 <h2 style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", fontWeight: 700, color: "var(--afa-text-primary)" }}>{tr.venueDetailPage.seatingHeading}</h2>
                 <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--afa-text-primary)", opacity: 0.5 }}>
-                  {venue.sections.length} {tr.venueDetailPage.sectionsLabel}
+                  {countText(locale, venue.sections.length, tr.venueDetailPage.sectionsCountOne, tr.venueDetailPage.sectionsCount)}
                 </span>
               </div>
               {venue.sections.length === 0 ? (
@@ -287,23 +288,25 @@ export default function VenueDetailClient({ venue }: { venue: VenueDetailData | 
 
 // GEN-2612-010 - rental terms for organisers (never an exact quote: that
 // needs a date and hours, in the request flow), a note for everyone else.
-function rateText(rate: RateSummary): string {
-  if (rate.kind === "request") return "Rate on request"
+function rateText(rate: RateSummary, v: { rateOnRequest: string; rateHourlyFrom: string; rateDailyFrom: string }): string {
+  if (rate.kind === "request") return v.rateOnRequest
   const amount = `₹${rate.from.toLocaleString("en-IN")}`
-  return rate.kind === "hourly" ? `From ${amount}/hr` : `From ${amount}/day`
+  return (rate.kind === "hourly" ? v.rateHourlyFrom : v.rateDailyFrom).replace("{amount}", amount)
 }
 
 function VenueRentalBlock({ venue }: { venue: VenueDetailData }) {
+  const { t: tr } = useLocale()
+  const v = tr.venueDetailPage
   const box: React.CSSProperties = { padding: "var(--afa-space-18px) 0", borderBottom: "1px solid var(--afa-border-resting)" }
   const label: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--afa-text-primary)", opacity: 0.5, marginBottom: "var(--afa-space-1)" }
   if (venue.rateAccess === "rates" && venue.rate) {
     return (
       <div data-testid="venue-rental-rate" style={box}>
-        <p style={label}>Rental</p>
-        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", lineHeight: 1.2, color: "var(--afa-text-primary)", marginBottom: venue.canRequest ? "var(--afa-space-4)" : 0 }}>{rateText(venue.rate)}</p>
+        <p style={label}>{v.rentalLabel}</p>
+        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", lineHeight: 1.2, color: "var(--afa-text-primary)", marginBottom: venue.canRequest ? "var(--afa-space-4)" : 0 }}>{rateText(venue.rate, v)}</p>
         {venue.canRequest && (
           <Button variant="primary" href={`/dashboard/organiser/events/create/?venueId=${encodeURIComponent(venue.id)}`} data-testid="venue-request-button" fullWidth>
-            Request this venue
+            {v.requestThisVenue}
           </Button>
         )}
       </div>
@@ -312,15 +315,15 @@ function VenueRentalBlock({ venue }: { venue: VenueDetailData }) {
   if (venue.rateAccess === "pending") {
     return (
       <div data-testid="venue-rental-note" style={box}>
-        <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)" }}>Rates will appear here once your organiser account is approved.</p>
+        <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)" }}>{v.ratesPendingNote}</p>
       </div>
     )
   }
   return (
     <div data-testid="venue-rental-note" style={box}>
-      <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)", marginBottom: "var(--afa-space-2)" }}>Planning a show here? Rental rates are shared with organisers on AforAudience.</p>
+      <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)", marginBottom: "var(--afa-space-2)" }}>{v.ratesForOrganisersNote}</p>
       <a href={venue.signedIn ? "/profile/?role=organiser" : "/login/?role=organiser"} data-testid="venue-become-organiser" style={{ fontSize: "var(--afa-text-body)", fontWeight: 600, color: "var(--afa-fill-solid)" }}>
-        Become an organiser
+        {v.becomeOrganiser}
       </a>
     </div>
   )

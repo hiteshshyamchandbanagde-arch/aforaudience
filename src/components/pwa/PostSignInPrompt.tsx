@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import { useModalSheet } from '@/lib/use-modal-sheet';
 import { subscribeAndSave } from '@/lib/push-subscribe';
 import { FAQ_LINKS } from '@/lib/faq-content';
+import { useLocale } from '@/lib/i18n/translate';
 import {
   PROMPT_DISMISS_KEY,
   detectPlatform,
@@ -53,6 +54,8 @@ function readPermission(): PromptPermission {
 
 export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean }) {
   const { status } = useSession();
+  const { t: tr } = useLocale();
+  const h = tr.helpAndAlerts;
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [step, setStep] = useState<PromptStep>('none');
   const [tick, setTick] = useState(0);
@@ -126,8 +129,7 @@ export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean })
   useModalSheet(visible, ref, dismiss, { modal: false });
   if (!visible) return null;
 
-  const title =
-    step === 'ios-steps' ? 'Get alerts on your iPhone' : step === 'android-install' ? 'Install AforAudience' : 'Turn on alerts';
+  const title = step === 'ios-steps' ? h.iosTitle : step === 'android-install' ? h.installTitle : h.alertsTitle;
 
   return (
     <div
@@ -157,35 +159,33 @@ export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean })
       </div>
       {step === 'ios-steps' ? (
         <ol style={{ margin: '0 0 var(--afa-space-3)', paddingLeft: 'var(--afa-space-5)', fontSize: 'var(--afa-text-ui)', lineHeight: 1.5, color: 'var(--afa-text-secondary)' }}>
-          <li>Tap <strong>Share</strong> (square with arrow).</li>
-          <li>Tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
-          <li>Open AforAudience <strong>from the new icon</strong>.</li>
-          <li>Tap <strong>Allow</strong> when asked about notifications.</li>
+          <li>{h.iosStep1}</li>
+          <li>{h.iosStep2}</li>
+          <li>{h.iosStep3}</li>
+          <li>{h.iosStep4}</li>
         </ol>
       ) : (
         <p style={{ margin: '0 0 var(--afa-space-3)', fontSize: 'var(--afa-text-ui)', lineHeight: 1.5, color: 'var(--afa-text-secondary)' }}>
-          {step === 'android-install'
-            ? 'Install the app for quick access and alerts about your shows.'
-            : 'Get an alert when your booking, gig or request changes.'}
+          {step === 'android-install' ? h.installBody : h.alertsBody}
         </p>
       )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
         {step === 'ios-steps' && faqOn && (
           <a href={FAQ_LINKS.alerts} style={{ marginRight: 'auto', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-fill-solid)', fontWeight: 600 }}>
-            How?
+            {h.how}
           </a>
         )}
         <Button variant="text-link" onClick={dismiss}>
-          Not now
+          {h.notNow}
         </Button>
         {step === 'android-install' && (
           <Button variant="primary" size="pill-md" fullWidth={false} onClick={onInstall}>
-            Install
+            {h.install}
           </Button>
         )}
         {step === 'notifications' && (
           <Button variant="primary" size="pill-md" fullWidth={false} onClick={onAllow}>
-            Allow notifications
+            {h.allowNotifications}
           </Button>
         )}
       </div>

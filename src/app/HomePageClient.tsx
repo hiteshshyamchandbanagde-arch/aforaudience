@@ -246,7 +246,7 @@ export default function HomePageClient({ liveCities, faqOn = false }: { liveCiti
                   { label: tr.homePage.footerTerms, href: "/terms/" },
                   { label: tr.homePage.footerRefundPolicy, href: "/refund-policy/" },
                   { label: tr.homePage.footerContact, href: "/contact/" },
-                  ...(faqOn ? [{ label: "Help & FAQ", href: "/help/" }] : []),
+                  ...(faqOn ? [{ label: tr.helpAndAlerts.helpFaq, href: "/help/" }] : []),
                 ],
               },
             ].map((col) => (

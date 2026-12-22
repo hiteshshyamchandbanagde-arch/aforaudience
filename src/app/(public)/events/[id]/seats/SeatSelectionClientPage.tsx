@@ -458,7 +458,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                 {faqOn && (
                   <div style={{ marginTop: "var(--afa-space-2)", textAlign: "center" }}>
                     <a href={FAQ_LINKS.booking} data-testid="booking-faq-link" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)" }}>
-                      Cancellation &amp; payment rules
+                      {tr.helpAndAlerts.cancellationRules}
                     </a>
                   </div>
                 )}

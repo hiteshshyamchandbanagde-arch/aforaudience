@@ -441,7 +441,7 @@ function LoginForm() {
           {faqOn && (
             <div style={{ marginTop: "var(--afa-space-2)" }}>
               <Link href={FAQ_LINKS.login} data-testid="login-faq-link" style={{ fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
-                Trouble signing in?
+                {tr.helpAndAlerts.troubleSigningIn}
               </Link>
             </div>
           )}

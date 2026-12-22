@@ -787,7 +787,7 @@ function ProfileContent() {
                   label: 'Money & account',
                   rows: [
                     { icon: <ReceiptIcon style={{ width: 18, height: 18 }} />, title: 'Fee breakdown', hint: 'How our 0% commission works', onClick: () => setFeeSheetOpen(true) },
-                    ...(faqOn ? [{ icon: <HelpCircleIcon style={{ width: 18, height: 18 }} />, title: 'Help & FAQ', onClick: () => router.push('/help/') }] : []),
+                    ...(faqOn ? [{ icon: <HelpCircleIcon style={{ width: 18, height: 18 }} />, title: tr.helpAndAlerts.helpFaq, onClick: () => router.push('/help/') }] : []),
                     { icon: <GearIcon style={{ width: 18, height: 18 }} />, title: 'Settings', onClick: () => scrollToCard('account-settings', undefined, false) },
                     { icon: <LogoutIcon style={{ width: 18, height: 18 }} />, title: 'Log out', danger: true, onClick: () => signOutAndClearCache({ callbackUrl: '/' }) },
                   ],

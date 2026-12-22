@@ -884,7 +884,7 @@ export default function CreateEventPage() {
                   {faqOn && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
                       <a href={FAQ_LINKS.organisers} data-testid="venue-request-faq-link" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
-                        Cancellation &amp; payment rules
+                        {tr.helpAndAlerts.cancellationRules}
                       </a>
                     </div>
                   )}
