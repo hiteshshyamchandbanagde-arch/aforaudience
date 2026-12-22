@@ -748,6 +748,8 @@ const ta: Dictionary = {
     cancelTicketButton: "டிக்கெட்டை ரத்து செய்",
     refundedNoteTemplate: "₹{amount} உங்கள் அசல் பணம் செலுத்தும் முறைக்குத் திரும்பப் பெறப்பட்டது.",
     cancelledNoRefund: "ரத்து செய்யப்பட்டது - எந்தத் தொகையும் திரும்பப் பெறப்படவில்லை.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "₹{amount} பணத்திருப்பம் நிலுவையில் உள்ளது - ஏற்பாட்டாளரின் Razorpay கணக்கு செலுத்த முடிந்ததும் அனுப்புவோம்.",
     eventAlreadyHappenedCancelError: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது - இதை ரத்து செய்ய முடியாது.",
     failedToCancelFallback: "ரத்து செய்ய முடியவில்லை",
     refundEventHappened: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது",
@@ -1326,6 +1328,11 @@ const ta: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{count} வாங்குபவர்களுக்கான {amount} பணத்திருப்பங்கள் காத்திருக்கின்றன. உங்கள் Razorpay இருப்பு அதைச் செலுத்தப் போதவில்லை. உங்கள் Razorpay டாஷ்போர்டில் நிதி சேர்க்கவும் - ஒவ்வொரு மணி நேரமும் தானாக மீண்டும் முயல்வோம்.",
+      cta: "Razorpay டாஷ்போர்டைத் திற",
+    },
     yourEvents: {
       statusDraft: "வரைவு",
       statusPublished: "வெளியிடப்பட்டது",
@@ -1378,6 +1385,10 @@ const ta: Dictionary = {
       cancelEventReasonLabel: "காரணம் (10-300 எழுத்துகள், அனைவருக்கும் அனுப்பப்படும்)",
       cancelEventReasonError: "10 முதல் 300 எழுத்துகளில் காரணத்தை எழுதவும்.",
       eventCancelledToast: "நிகழ்வு ரத்து செய்யப்பட்டது. தொடர்புடைய அனைவருக்கும் தெரிவிக்கப்படுகிறது.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "ஆன்லைனில் பணம் செலுத்திய {count} டிக்கெட்டுகளுக்கு முழுப் பணமும் திருப்பித் தரப்படும் ({amount}, AforAudience கட்டணம் உட்பட).",
+      cancelEventOnlineVenueLine: "ஆன்லைனில் பணம் செலுத்திய இட முன்பதிவுக்கு முழுப் பணமும் திருப்பித் தரப்படும் ({amount}).",
+      eventCancelledRefundsPendingToast: "நிகழ்வு ரத்து செய்யப்பட்டது. {amount} மதிப்புள்ள {count} பணத்திருப்பங்கள் நிலுவையில் உள்ளன - உங்கள் டாஷ்போர்டைப் பாருங்கள்.",
       cancelEventFailed: "நிகழ்வை ரத்து செய்ய முடியவில்லை. மீண்டும் முயலவும்.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "சிறப்புக் குறிப்பு நிராகரிக்கப்பட்டது · காரணம்: {reason}",
@@ -2350,6 +2361,8 @@ const ta: Dictionary = {
     payOnlineFailed: "ஆன்லைன் கட்டணம் நடக்கவில்லை. மீண்டும் முயலுங்கள், அல்லது அரங்கிற்கு நேரடியாகச் செலுத்துங்கள்.",
     paidOnlineLine: "ஆன்லைனில் செலுத்தப்பட்டது · {amount}",
     paidOnlineRefunded: "ஆன்லைனில் செலுத்தப்பட்டது · {amount} · முழுப் பணம் திருப்பி அளிக்கப்பட்டது",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "ஆன்லைனில் செலுத்தப்பட்டது · {amount} பணத்திருப்பம் நிலுவை - இட உரிமையாளரின் Razorpay கணக்கு செலுத்த முடிந்ததும் அனுப்பப்படும்.",
     rzpVenueConnectBody: "ஏற்பாட்டாளர்கள் அரங்க வாடகையை உங்கள் சொந்த Razorpay கணக்கிற்கு நேரடியாக ஆன்லைனில் செலுத்தலாம். AforAudience இந்தப் பணத்தை ஒருபோதும் வைத்திருக்காது, எந்தக் கட்டணமும் எடுக்காது.",
     rzpVenueDisconnectBody: "நீங்கள் மீண்டும் இணைக்கும் வரை ஏற்பாட்டாளர்களுக்கு உங்கள் அரங்குகளுக்கான ஆன்லைன் கட்டணம் தெரியாது. நேரடி UPI அல்லது ரொக்கம் தொடர்ந்து செயல்படும்.",
     rzpVenueReconnectBody: "ஏற்பாட்டாளர்கள் உங்கள் அரங்குகளுக்கு ஆன்லைனில் செலுத்தும் முன் நீங்கள் மீண்டும் உள்நுழைய வேண்டும் என Razorpay கேட்கிறது.",
