@@ -2343,6 +2343,16 @@ const te: Dictionary = {
   // D2 - venue bookings paid directly to the owner.
   venueDirectPay: {
     title: "వేదిక బుకింగ్ · నేరుగా చెల్లింపు",
+    // R3 / GEN-2612-024 - venue Pay online + venue Connect Razorpay.
+    payOnline: "ఆన్‌లైన్‌లో చెల్లించండి {amount}",
+    payOnlineDone: "చెల్లింపు పూర్తైంది. మీ వేదిక బుకింగ్ ఖరారైంది.",
+    payOnlinePending: "చెల్లింపు అందింది. బుకింగ్ కొద్ది క్షణాల్లో ఖరారవుతుంది.",
+    payOnlineFailed: "ఆన్‌లైన్ చెల్లింపు జరగలేదు. మళ్లీ ప్రయత్నించండి, లేదా వేదికకు నేరుగా చెల్లించండి.",
+    paidOnlineLine: "ఆన్‌లైన్‌లో చెల్లించారు · {amount}",
+    paidOnlineRefunded: "ఆన్‌లైన్‌లో చెల్లించారు · {amount} · పూర్తి రీఫండ్",
+    rzpVenueConnectBody: "నిర్వాహకులు వేదిక అద్దెను నేరుగా మీ సొంత Razorpay ఖాతాలోకి ఆన్‌లైన్‌లో చెల్లించవచ్చు. AforAudience ఈ డబ్బును ఎప్పుడూ ఉంచుకోదు, ఎలాంటి రుసుమూ తీసుకోదు.",
+    rzpVenueDisconnectBody: "మీరు మళ్లీ కనెక్ట్ చేసే వరకు నిర్వాహకులకు మీ వేదికల కోసం ఆన్‌లైన్ చెల్లింపు కనిపించదు. నేరుగా UPI లేదా నగదు పనిచేస్తూనే ఉంటుంది.",
+    rzpVenueReconnectBody: "నిర్వాహకులు మీ వేదికలకు ఆన్‌లైన్‌లో చెల్లించే ముందు మీరు మళ్లీ సైన్ ఇన్ చేయాలని Razorpay కోరుతోంది.",
     chipRequested: "అభ్యర్థన పంపబడింది",
     chipAwaitingPayment: "ఆమోదించబడింది – చెల్లింపు పెండింగ్",
     chipPaymentMarked: "చెల్లింపు నమోదైంది",
