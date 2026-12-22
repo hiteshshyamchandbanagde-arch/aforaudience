@@ -7,6 +7,7 @@ import { CheckIcon } from '@/components/icons/EventIcons';
 import { ABOVE_CHAT_BUTTON_MOBILE, CHAT_BUTTON_MOBILE_BOTTOM, CHAT_BUTTON_SIZE, CHAT_PANEL_GAP, MOBILE_BREAKPOINT_MAX } from '@/components/mobile/chromeOffsets';
 import { MIN_TOP, setChatButtonLifted, useActionRowClearance } from '@/components/mobile/useActionRowClearance';
 import { supportChatHiddenOn } from '@/lib/support-chat-routes';
+import { useFlag } from '@/lib/use-flags';
 
 /**
  * Floating support widget: chat first, feedback-form fallback.
@@ -139,7 +140,9 @@ const inputStyle = {
   color: 'var(--afa-text-primary)',
 } as const;
 
-export default function SupportWidget({ faqOn = false }: { faqOn?: boolean }) {
+export default function SupportWidget() {
+  // GEN-2612-009 - runtime flag read (the root layout is prerendered).
+  const faqOn = useFlag('faq');
   const pathname = usePathname();
   const [panel, setPanel] = useState<Panel>('closed');
   // BUG-2609-068 - the closed bubble lifts above (or hides behind) a

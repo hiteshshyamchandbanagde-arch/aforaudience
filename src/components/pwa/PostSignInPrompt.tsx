@@ -7,6 +7,7 @@ import { useModalSheet } from '@/lib/use-modal-sheet';
 import { subscribeAndSave } from '@/lib/push-subscribe';
 import { FAQ_LINKS } from '@/lib/faq-content';
 import { useLocale } from '@/lib/i18n/translate';
+import { useFlag } from '@/lib/use-flags';
 import {
   PROMPT_DISMISS_KEY,
   detectPlatform,
@@ -52,7 +53,10 @@ function readPermission(): PromptPermission {
   return Notification.permission as PromptPermission;
 }
 
-export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean }) {
+export default function PostSignInPrompt() {
+  // Flags read at runtime: the root layout is prerendered.
+  const flagOn = useFlag('installPrompt');
+  const faqOn = useFlag('faq');
   const { status } = useSession();
   const { t: tr } = useLocale();
   const h = tr.helpAndAlerts;
@@ -82,7 +86,7 @@ export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean })
     if (typeof window === 'undefined') return;
     setStep(
       promptStep({
-        signedIn: status === 'authenticated',
+        signedIn: flagOn && status === 'authenticated',
         platform: detectPlatform(navigator.userAgent, navigator.maxTouchPoints || 0),
         installed: isInstalled(),
         canInstall: deferred !== null,
@@ -91,7 +95,7 @@ export default function PostSignInPrompt({ faqOn = false }: { faqOn?: boolean })
         now: Date.now(),
       }),
     );
-  }, [status, deferred, tick]);
+  }, [flagOn, status, deferred, tick]);
 
   const dismiss = useCallback(() => {
     try {

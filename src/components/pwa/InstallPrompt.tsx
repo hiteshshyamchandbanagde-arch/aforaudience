@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import { useModalSheet } from '@/lib/use-modal-sheet';
+import { useFlag } from '@/lib/use-flags';
 
 /**
  * "Add to Home Screen" prompt.
@@ -39,6 +40,8 @@ export default function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  // GEN-2612-013 - with INSTALL_PROMPT on, PostSignInPrompt owns install.
+  const replaced = useFlag('installPrompt');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -107,9 +110,10 @@ export default function InstallPrompt() {
 
   // A banner, not a modal: the page stays usable, so focus is never
   // moved or trapped. Esc dismisses it while focus is inside.
-  useModalSheet(visible, bannerRef, onDismiss, { modal: false });
+  const shown = visible && !replaced;
+  useModalSheet(shown, bannerRef, onDismiss, { modal: false });
 
-  if (!visible) return null;
+  if (!shown) return null;
 
   return (
     <div

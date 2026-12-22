@@ -9,6 +9,7 @@ import Ledger from "@/components/Ledger";
 import { TYPE_META, LineupChips, CompetitionBadge, eventPriceLabel, type EventItem } from "@/components/EventCard";
 import Photo from "@/components/Photo";
 import { useLocale } from "@/lib/i18n/translate";
+import { useFlag } from "@/lib/use-flags";
 import NewLogoMark from "@/components/brand/NewLogoMark";
 
 // Real Unsplash photos (Unsplash License, verified per-photo - see
@@ -116,7 +117,11 @@ function BentoTile({ event, size }: { event: EventItem; size: "large" | "medium"
 
 // Events copy A - the homepage body; src/app/page.tsx (a Server
 // Component) reads the hero's live cities and passes them in.
-export default function HomePageClient({ liveCities, faqOn = false }: { liveCities: string[]; faqOn?: boolean }) {
+export default function HomePageClient({ liveCities }: { liveCities: string[] }) {
+  // GEN-2612-009 - footer "Help & FAQ" only while FLAG_FAQ is on. Read at
+  // runtime (/api/flags): this page is prerendered, a server prop would
+  // freeze the flag at build time.
+  const faqOn = useFlag("faq");
   const { t: tr } = useLocale()
 
   // GEN-2609-017 (8 Sep, reverses GEN-2609-014 same-day): Hitesh's
