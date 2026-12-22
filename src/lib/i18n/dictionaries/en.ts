@@ -587,6 +587,17 @@ const en = {
     enableNotifications: "Get notified of new events",
     notificationsOnTitle: "Notifications on - tap to mute",
     notificationsOffTitle: "Notifications off - tap to enable",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} section",
+    sectionsCount: "{n} sections",
+    rentalLabel: "Rental",
+    rateHourlyFrom: "From {amount}/hr",
+    rateDailyFrom: "From {amount}/day",
+    rateOnRequest: "Rate on request",
+    requestThisVenue: "Request this venue",
+    ratesForOrganisersNote: "Planning a show here? Rental rates are shared with organisers on AforAudience.",
+    becomeOrganiser: "Become an organiser",
+    ratesPendingNote: "Rates will appear here once your organiser account is approved.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "Cancelled by the organiser",
@@ -2603,6 +2614,26 @@ const en = {
     timesChanged: "Event times changed after acceptance",
     draftNotVisible: "not visible to audience yet",
     publishPendingVenue: "Publish — goes live once the venue is confirmed",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "Help & FAQ",
+    troubleSigningIn: "Trouble signing in?",
+    cancellationRules: "Cancellation & payment rules",
+    iosTitle: "Get alerts on your iPhone",
+    iosStep1: "Tap Share (square with arrow).",
+    iosStep2: "Tap Add to Home Screen → Add.",
+    iosStep3: "Open AforAudience from the new icon.",
+    iosStep4: "Tap Allow when asked about notifications.",
+    installTitle: "Install AforAudience",
+    installBody: "Install the app for quick access and alerts about your shows.",
+    alertsTitle: "Turn on alerts",
+    alertsBody: "Get an alert when your booking, gig or request changes.",
+    how: "How?",
+    notNow: "Not now",
+    install: "Install",
+    allowNotifications: "Allow notifications",
   },
 }
 
