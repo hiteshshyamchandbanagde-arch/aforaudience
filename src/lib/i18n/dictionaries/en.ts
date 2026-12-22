@@ -1005,9 +1005,8 @@ const en = {
     addButton: "Add",
     changeButton: "Change",
     cancelButton: "Cancel",
-    partnerNeedsPhone: "Venue owners, organisers and artists need a mobile number so audiences and partners can reach you.",
-    saveNumberButton: "Save number",
-    savingEllipsis: "Saving…",
+    partnerNeedsPhone: "Venue owners, organisers and artists need a verified mobile number so audiences and partners can reach you.",
+    verificationUnavailable: "Phone verification is temporarily unavailable. Please try again later or contact us.",
   },
   homePage: {
     heroEyebrow: "Live Art. Real Moments.",
