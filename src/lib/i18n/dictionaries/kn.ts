@@ -2446,6 +2446,17 @@ const kn: Dictionary = {
     cancelOutcomeNote: "AforAudience ಈ ಹಣವನ್ನು ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ. {payee} ನೇರವಾಗಿ {payer}ಗೆ ಮರುಪಾವತಿ ಮಾಡುತ್ತಾರೆ.",
     partyArtist: "ಕಲಾವಿದರು",
     referenceHelp: "ನಿಮ್ಮ UPI ಆ್ಯಪ್‌ನ ಪಾವತಿ ವಿವರಗಳಲ್ಲಿ ಇದನ್ನು ಕಾಣಬಹುದು. ಅವರು ಇದನ್ನು ತಮ್ಮ ಬ್ಯಾಂಕ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.",
+    // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
+    payBuyInOnline: "ಬೈ-ಇನ್ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ {amount}",
+    payArtistOnline: "ಕಲಾವಿದರಿಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ {amount}",
+    payOnlineDone: "ಪಾವತಿ ಆಯಿತು. ಸ್ಲಾಟ್ ಖಚಿತವಾಗಿದೆ.",
+    payOnlinePending: "ಪಾವತಿ ಬಂದಿದೆ. ಸ್ಲಾಟ್ ಸ್ವಲ್ಪ ಹೊತ್ತಿನಲ್ಲಿ ಖಚಿತವಾಗುತ್ತದೆ.",
+    payOnlineFailed: "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ನೇರವಾಗಿ ಪಾವತಿಸಿ.",
+    paidOnlineAgreeRefund: "ಯಾವುದೇ ರಿಫಂಡ್ ಕಲಾವಿದರೊಂದಿಗಿನ ನಿಮ್ಮ ಒಪ್ಪಂದದಂತೆ",
+    paymentsHeading: "ಪಾವತಿಗಳು",
+    rzpArtistConnectBody: "ಆಯೋಜಕರು ನಿಮ್ಮ ಪ್ರದರ್ಶನ ಶುಲ್ಕವನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ, ನೇರವಾಗಿ ನಿಮ್ಮ ಸ್ವಂತ Razorpay ಖಾತೆಗೆ ಪಾವತಿಸಬಹುದು. AforAudience ಈ ಹಣವನ್ನು ಎಂದಿಗೂ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ, ಯಾವುದೇ ಶುಲ್ಕ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+    rzpArtistDisconnectBody: "ನೀವು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡುವವರೆಗೆ ಆಯೋಜಕರಿಗೆ 'ಕಲಾವಿದರಿಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ' ಕಾಣಿಸುವುದಿಲ್ಲ. ನೇರ UPI ಅಥವಾ ನಗದು ಈಗಲೂ ನಡೆಯುತ್ತದೆ.",
+    rzpArtistReconnectBody: "ಆಯೋಜಕರು ನಿಮಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲು, ನೀವು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬೇಕೆಂದು Razorpay ಬಯಸುತ್ತದೆ.",
   },
   // S1b-b1 - W1 holding page + sign-ups-closed states.
   launchWaves: {
