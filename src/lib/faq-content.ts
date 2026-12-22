@@ -2,6 +2,19 @@
 // (APPROVED by Hitesh 22 Dec 2026, "build as drafted"). English only for
 // now; translated bodies land in later commits.
 //
+// Fact checks resolved 22 Dec (CC, GEN-2612-009) - copy adjusted only where
+// the code disagreed with the draft:
+//   - seats: maxSeatsPerBooking defaults to 4 but organisers set 1-10
+//     (api/events/route.ts), so "usually ... organiser sets the limit".
+//   - gigs live under "Find gigs" (/dashboard/artist/events), not Events.
+//   - +1: comp seat is capped/conflict-checked (plus-one.ts), so not "always".
+//   - organiser / venue-owner apply has no phone check (api/*/apply), so the
+//     "You need a mobile number" sentence is dropped.
+//   - commission: performerSlot/ticketCommissionRate are read only by
+//     /api/platform-settings and nothing charges or shows them; "0%" stays.
+//   - venue payment deadline: 48h today (venue-direct-pay.ts), no owner-set
+//     field yet, so the answer says it is shown on the request.
+//
 // Inline markup kept deliberately tiny so the copy stays readable here:
 //   **bold**         -> <strong>
 //   [label](/path)   -> internal link
@@ -58,7 +71,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         id: 'booking-how',
         q: 'How do I book a show?',
-        a: ['Open the event → choose seats → **Reserve**. You can book up to 4 seats at a time.'],
+        a: ['Open the event → choose seats → **Reserve**. You can usually book up to 4 seats at a time (the organiser sets the limit for each show).'],
       },
       {
         id: 'booking-pay-at-entry',
@@ -96,7 +109,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'artists-perform',
         q: 'How do I perform at a show?',
         a: [
-          'Apply as an Artist from your Profile. Once approved, open **Events → gigs** and apply to a show. The organiser approves you, and you appear in the lineup.',
+          'Apply as an Artist from your Profile. Once approved, open **Find gigs** and apply to a show. The organiser approves you, and you appear in the lineup.',
         ],
       },
       {
@@ -115,7 +128,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'artists-plus-one',
         q: 'What is a "+1" / supporter?',
         a: [
-          "Some shows ask each artist to bring a set number of audience members who book a seat to support them. An artist's own +1 always gets in free.",
+          "Some shows ask each artist to bring a set number of audience members who book a seat to support them. An artist's own +1 gets in free.",
         ],
       },
     ],
@@ -128,7 +141,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'organisers-apply',
         q: 'How do I become an organiser or venue owner?',
         a: [
-          "Go to Profile → apply as Organiser or Venue Owner. You need a mobile number on your account. Our team reviews every application and you'll get an alert when it's done.",
+          "Go to Profile → apply as Organiser or Venue Owner. Our team reviews every application and you'll get an alert when it's done.",
         ],
       },
       {
