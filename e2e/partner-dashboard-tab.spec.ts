@@ -12,7 +12,8 @@ import { useRuleViewport } from "./helpers/viewports";
  * 390: Omkar (organiser) on /profile sees Discover · Messages · Tickets ·
  * Dashboard · Profile, Dashboard goes to his dashboard home, and Profile's
  * quick links have Saved. Atul (audience) still sees Saved in the bar and no
- * Saved quick link. 1440: the phone bar stays hidden (desktop unchanged).
+ * Saved quick link. 1440: the phone bar stays hidden; the organiser's
+ * Saved quick link still shows (FIX-1: partners' only Saved link).
  * Read-only.
  */
 
@@ -26,6 +27,11 @@ test.describe("organiser (Omkar)", () => {
     await useRuleViewport(page, isMobile);
     await page.goto("/profile/");
     const bar = page.locator('nav[data-afa-tab-bar="primary"]');
+    // FIX-1: next.config has trailingSlash: true, so <Link href="/saved">
+    // renders href="/saved/" (Next adds the slash; footer-legal/legal-pages
+    // match "/terms/" the same way). The old exact "/saved" never matched.
+    // Scoped to Profile's quick links; visible at 390 and 1440.
+    await expect(page.locator('[data-afa-quick-links] a[href="/saved/"]')).toBeVisible();
     if (!isMobile) {
       await expect(bar).toBeHidden();
       return;
@@ -33,7 +39,6 @@ test.describe("organiser (Omkar)", () => {
     await expect(bar).toBeVisible();
     expect(await ids(page)).toEqual(["discover", "messages", "tickets", "dashboard", "profile"]);
     await expect(bar.locator('a[data-afa-tab="dashboard"]')).toHaveAttribute("href", /^\/dashboard\/(organiser|venue)/);
-    await expect(page.locator('a[href="/saved"]').first()).toBeVisible();
   });
 });
 
@@ -44,6 +49,9 @@ test.describe("audience (Atul)", () => {
     await useRuleViewport(page, isMobile);
     await page.goto("/profile/");
     const bar = page.locator('nav[data-afa-tab-bar="primary"]');
+    // No Saved quick link for audience (Saved stays in their bar).
+    await expect(page.locator("[data-afa-quick-links]")).toBeAttached();
+    await expect(page.locator('[data-afa-quick-links] a[href="/saved/"]')).toHaveCount(0);
     if (!isMobile) {
       await expect(bar).toBeHidden();
       return;
