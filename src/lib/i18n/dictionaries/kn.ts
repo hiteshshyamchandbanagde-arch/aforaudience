@@ -748,6 +748,8 @@ const kn: Dictionary = {
     cancelTicketButton: "ಟಿಕೆಟ್ ರದ್ದುಗೊಳಿಸಿ",
     refundedNoteTemplate: "₹{amount} ನಿಮ್ಮ ಮೂಲ ಪಾವತಿ ವಿಧಾನಕ್ಕೆ ಮರುಪಾವತಿಸಲಾಗಿದೆ.",
     cancelledNoRefund: "ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ - ಯಾವುದೇ ಮೊತ್ತವನ್ನು ಮರುಪಾವತಿಸಲಾಗಿಲ್ಲ.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "₹{amount} ಮರುಪಾವತಿ ಬಾಕಿ ಇದೆ - ಆಯೋಜಕರ Razorpay ಖಾತೆ ಪಾವತಿಸಲು ಸಾಧ್ಯವಾದ ತಕ್ಷಣ ಕಳುಹಿಸುತ್ತೇವೆ.",
     eventAlreadyHappenedCancelError: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ - ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.",
     failedToCancelFallback: "ರದ್ದುಗೊಳಿಸಲು ವಿಫಲವಾಗಿದೆ",
     refundEventHappened: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ",
@@ -1326,6 +1328,11 @@ const kn: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{count} ಖರೀದಿದಾರರಿಗೆ {amount} ಮರುಪಾವತಿಗಳು ಕಾಯುತ್ತಿವೆ. ನಿಮ್ಮ Razorpay ಬ್ಯಾಲೆನ್ಸ್ ಅದನ್ನು ಪಾವತಿಸಲು ಸಾಕಾಗುತ್ತಿಲ್ಲ. ನಿಮ್ಮ Razorpay ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಹಣ ಸೇರಿಸಿ - ನಾವು ಪ್ರತಿ ಗಂಟೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+      cta: "Razorpay ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ",
+    },
     yourEvents: {
       statusDraft: "ಡ್ರಾಫ್ಟ್",
       statusPublished: "ಪ್ರಕಟಿಸಲಾಗಿದೆ",
@@ -1378,6 +1385,10 @@ const kn: Dictionary = {
       cancelEventReasonLabel: "ಕಾರಣ (10-300 ಅಕ್ಷರಗಳು, ಎಲ್ಲರಿಗೂ ಕಳುಹಿಸಲಾಗುತ್ತದೆ)",
       cancelEventReasonError: "ದಯವಿಟ್ಟು 10 ರಿಂದ 300 ಅಕ್ಷರಗಳಲ್ಲಿ ಕಾರಣ ಬರೆಯಿರಿ.",
       eventCancelledToast: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ. ಸಂಬಂಧಿಸಿದ ಎಲ್ಲರಿಗೂ ತಿಳಿಸಲಾಗುತ್ತಿದೆ.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ {count} ಟಿಕೆಟ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ಆಗುತ್ತದೆ ({amount}, AforAudience ಶುಲ್ಕ ಸೇರಿ).",
+      cancelEventOnlineVenueLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ ಸ್ಥಳ ಬುಕಿಂಗ್‌ಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ಆಗುತ್ತದೆ ({amount}).",
+      eventCancelledRefundsPendingToast: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ. {amount} ಮೊತ್ತದ {count} ಮರುಪಾವತಿಗಳು ಬಾಕಿ ಇವೆ - ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ.",
       cancelEventFailed: "ಈವೆಂಟ್ ರದ್ದುಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "ವಿಶೇಷ ಟಿಪ್ಪಣಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ · ಕಾರಣ: {reason}",
@@ -2350,6 +2361,8 @@ const kn: Dictionary = {
     payOnlineFailed: "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಸ್ಥಳಕ್ಕೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ.",
     paidOnlineLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ · {amount}",
     paidOnlineRefunded: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ · {amount} · ಪೂರ್ಣ ಮರುಪಾವತಿ",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ · {amount} ಮರುಪಾವತಿ ಬಾಕಿ - ಸ್ಥಳ ಮಾಲೀಕರ Razorpay ಖಾತೆ ಪಾವತಿಸಲು ಸಾಧ್ಯವಾದ ತಕ್ಷಣ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.",
     rzpVenueConnectBody: "ಆಯೋಜಕರು ಸ್ಥಳದ ಬಾಡಿಗೆಯನ್ನು ನೇರವಾಗಿ ನಿಮ್ಮ ಸ್ವಂತ Razorpay ಖಾತೆಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಬಹುದು. AforAudience ಈ ಹಣವನ್ನು ಎಂದಿಗೂ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ ಮತ್ತು ಯಾವುದೇ ಶುಲ್ಕ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
     rzpVenueDisconnectBody: "ನೀವು ಮತ್ತೆ ಸಂಪರ್ಕಿಸುವವರೆಗೆ ಆಯೋಜಕರಿಗೆ ನಿಮ್ಮ ಸ್ಥಳಗಳಿಗೆ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಕಾಣುವುದಿಲ್ಲ. ನೇರ UPI ಅಥವಾ ನಗದು ಮುಂದುವರಿಯುತ್ತದೆ.",
     rzpVenueReconnectBody: "ಆಯೋಜಕರು ನಿಮ್ಮ ಸ್ಥಳಗಳಿಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸುವ ಮೊದಲು ನೀವು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬೇಕೆಂದು Razorpay ಕೇಳುತ್ತದೆ.",
