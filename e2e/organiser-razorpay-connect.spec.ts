@@ -22,6 +22,9 @@ import type { Page } from "@playwright/test";
  */
 test.use({ storageState: authFile("omkar") });
 
+// next.config has trailingSlash: true - API paths here end in "/" so a
+// request is never answered by the 308 to the slashed path.
+
 const OLD_PAYOUT = { linked: false, accountId: null, status: null, enabled: true };
 
 async function mockOldPayout(page: Page) {
@@ -37,10 +40,10 @@ async function mockStatus(page: Page, body: Record<string, unknown>) {
 }
 
 test("[R1] flag OFF: OAuth start / callback / disconnect are 404 and status reports disabled", async ({ request }) => {
-  expect((await request.get("/api/razorpay/oauth/start", { maxRedirects: 0 })).status()).toBe(404);
-  expect((await request.get("/api/razorpay/oauth/callback?code=x&state=y", { maxRedirects: 0 })).status()).toBe(404);
-  expect((await request.post("/api/razorpay/oauth/disconnect")).status()).toBe(404);
-  const status = await request.get("/api/razorpay/oauth/status");
+  expect((await request.get("/api/razorpay/oauth/start/", { maxRedirects: 0 })).status()).toBe(404);
+  expect((await request.get("/api/razorpay/oauth/callback/?code=x&state=y", { maxRedirects: 0 })).status()).toBe(404);
+  expect((await request.post("/api/razorpay/oauth/disconnect/")).status()).toBe(404);
+  const status = await request.get("/api/razorpay/oauth/status/");
   expect(status.ok()).toBe(true);
   expect(await status.json()).toEqual({ enabled: false });
 });
