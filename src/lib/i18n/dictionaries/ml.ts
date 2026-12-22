@@ -2309,6 +2309,14 @@ const ml: Dictionary = {
     notReceivedBody: "ബുക്കിംഗ് റദ്ദാകും, സീറ്റുകൾ വിട്ടുകൊടുക്കും, {name}-നെ അറിയിക്കും.",
     genericError: "എന്തോ പിശക് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക.",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "ഓൺലൈൻ പേയ്‌മെന്റ് (Razorpay)",
+    modeHelp: "കാണികൾ ഓൺലൈനായി പണമടയ്ക്കുന്നു. ടിക്കറ്റ് തുക നേരിട്ട് നിങ്ങളുടെ Razorpay അക്കൗണ്ടിലേക്ക് പോകും; Razorpay-യുടെ സ്വന്തം നിരക്ക് അതിൽ നിന്നുതന്നെ ഈടാക്കും.",
+    needsConnect: "ഓൺലൈൻ പേയ്‌മെന്റുകൾ സ്വീകരിക്കാൻ നിങ്ങളുടെ Razorpay അക്കൗണ്ട് ബന്ധിപ്പിക്കുക.",
+    connectLink: "Payouts-ൽ Razorpay ബന്ധിപ്പിക്കുക",
+    feeLabel: "AforAudience ഫീസ്",
+    feeHint: "ഓരോ ബുക്കിംഗിനും ഒരിക്കൽ, GST ഉൾപ്പെടെ.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · പ്രവേശനസമയത്ത് {organiser}-ന് പണം നൽകുക (കാഷ്/UPI)",
     headline: "₹{price} · പ്രവേശനസമയത്ത് പണം",
