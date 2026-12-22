@@ -2330,6 +2330,26 @@ const ta: Dictionary = {
     closedW3: "டிக்கெட்டுகள் விரைவில் கிடைக்கும் — முன்பதிவு இன்னும் தொடங்கவில்லை.",
     closedW4: "கட்டண முன்பதிவுகள் விரைவில் தொடங்கும் — இலவச கலைஞர் இடங்களும் பூஜ்ய தொகை இட முன்பதிவுகளும் அனுமதிக்கப்படும்.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (இட உரிமையாளர்) ஏற்கக் காத்திருக்கிறது · அனுப்பியது {date}",
+    orgPayNow: "உங்கள் முறை: {deadline}-க்குள் {owner}-க்கு {amount} செலுத்துங்கள்",
+    orgPayNowNoDeadline: "உங்கள் முறை: {owner}-க்கு {amount} செலுத்துங்கள்",
+    orgMarkedPaid: "{amount} கிடைத்ததை {owner} உறுதிசெய்யக் காத்திருக்கிறது",
+    confirmed: "இடம் உறுதியானது ✓",
+    orgDeclined: "{owner} கோரிக்கையை நிராகரித்தார்",
+    expired: "கோரிக்கை காலாவதியானது",
+    cancelled: "இட முன்பதிவு ரத்து",
+    ownerAcceptOrReject: "உங்கள் முறை: ஏற்கவும் அல்லது நிராகரிக்கவும்",
+    ownerWaitingPayment: "பணம் செலுத்தக் காத்திருக்கிறது",
+    ownerConfirmPaid: "பணம் செலுத்தியதாக அமைப்பாளர் சொல்கிறார் — உறுதிசெய்யுங்கள்",
+    messageOwner: "உரிமையாளருக்குச் செய்தி அனுப்பு",
+    payNow: "இப்போது செலுத்து",
+    chooseVenue: "வேறு இடத்தைத் தேர்ந்தெடு",
+    timesChanged: "ஏற்ற பிறகு நிகழ்ச்சி நேரம் மாறியது",
+    draftNotVisible: "இன்னும் பார்வையாளர்களுக்குத் தெரியாது",
+    publishPendingVenue: "வெளியிடு — இடம் உறுதியானதும் நேரலையாகும்",
+  },
 }
 
 export default ta
