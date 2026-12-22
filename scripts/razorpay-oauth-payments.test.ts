@@ -30,6 +30,7 @@ import {
   webhookMatchesPayment,
   type Fetcher,
 } from '../src/lib/razorpay-oauth-payments'
+import { pickerOnlineState } from '../src/lib/razorpay-online-mode'
 
 let passed = 0
 async function test(name: string, fn: () => void | Promise<void>) {
@@ -77,6 +78,18 @@ async function main() {
     assert.deepEqual(onlineModeAvailability(true, 'NEEDS_RECONNECT'), { available: false, reason: 'not_connected' })
     assert.deepEqual(onlineModeAvailability(true, 'REVOKED'), { available: false, reason: 'not_connected' })
     assert.deepEqual(onlineModeAvailability(true, 'CONNECTED'), { available: true })
+  })
+
+  await test('event form picker: flag OFF = today; flag ON needs CONNECTED', () => {
+    // flag OFF (status route says enabled:false) or unknown -> old behaviour
+    assert.equal(pickerOnlineState(false, 'FREE', { enabled: false }), 'disabled')
+    assert.equal(pickerOnlineState(false, 'ONLINE', null), 'kept')
+    assert.equal(pickerOnlineState(true, 'FREE', { enabled: false }), 'selectable')
+    // flag ON
+    assert.equal(pickerOnlineState(false, 'FREE', { enabled: true, status: 'CONNECTED' }), 'selectable')
+    assert.equal(pickerOnlineState(false, 'FREE', { enabled: true, status: 'NOT_CONNECTED' }), 'needsConnect')
+    assert.equal(pickerOnlineState(false, 'ONLINE', { enabled: true, status: 'NEEDS_RECONNECT' }), 'kept')
+    assert.equal(pickerOnlineState(true, 'FREE', { enabled: true, status: 'NOT_CONNECTED' }), 'selectable')
   })
 
   await test('usesOAuthCheckout: only ONLINE + paid + flag + connected', () => {
