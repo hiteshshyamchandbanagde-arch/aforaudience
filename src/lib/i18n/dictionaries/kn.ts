@@ -553,6 +553,17 @@ const kn: Dictionary = {
     enableNotifications: "ಹೊಸ ಈವೆಂಟ್‌ಗಳ ಅಧಿಸೂಚನೆ ಪಡೆಯಿರಿ",
     notificationsOnTitle: "ಅಧಿಸೂಚನೆಗಳು ಆನ್ ಆಗಿವೆ - ಮ್ಯೂಟ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
     notificationsOffTitle: "ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ - ಆನ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} ವಿಭಾಗ",
+    sectionsCount: "{n} ವಿಭಾಗಗಳು",
+    rentalLabel: "ಬಾಡಿಗೆ",
+    rateHourlyFrom: "{amount}/ಗಂಟೆಯಿಂದ",
+    rateDailyFrom: "{amount}/ದಿನದಿಂದ",
+    rateOnRequest: "ವಿನಂತಿಯ ಮೇರೆಗೆ ದರ",
+    requestThisVenue: "ಈ ಸ್ಥಳವನ್ನು ವಿನಂತಿಸಿ",
+    ratesForOrganisersNote: "ಇಲ್ಲಿ ಶೋ ಯೋಜಿಸುತ್ತಿದ್ದೀರಾ? ಬಾಡಿಗೆ ದರಗಳನ್ನು AforAudience ನಲ್ಲಿ ಆಯೋಜಕರಿಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ.",
+    becomeOrganiser: "ಆಯೋಜಕರಾಗಿ",
+    ratesPendingNote: "ನಿಮ್ಮ ಆಯೋಜಕ ಖಾತೆ ಅನುಮೋದನೆಯಾದ ನಂತರ ದರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "ಆಯೋಜಕರು ರದ್ದುಗೊಳಿಸಿದ್ದಾರೆ",
@@ -2365,6 +2376,26 @@ const kn: Dictionary = {
     timesChanged: "ಒಪ್ಪಿದ ನಂತರ ಕಾರ್ಯಕ್ರಮದ ಸಮಯ ಬದಲಾಗಿದೆ",
     draftNotVisible: "ಪ್ರೇಕ್ಷಕರಿಗೆ ಇನ್ನೂ ಕಾಣಿಸುವುದಿಲ್ಲ",
     publishPendingVenue: "ಪ್ರಕಟಿಸಿ — ವೇದಿಕೆ ದೃಢಪಟ್ಟ ತಕ್ಷಣ ಲೈವ್ ಆಗುತ್ತದೆ",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "ಸಹಾಯ & FAQ",
+    troubleSigningIn: "ಸೈನ್ ಇನ್ ಮಾಡಲು ತೊಂದರೆಯೇ?",
+    cancellationRules: "ರದ್ದತಿ & ಪಾವತಿ ನಿಯಮಗಳು",
+    iosTitle: "ನಿಮ್ಮ iPhone ನಲ್ಲಿ ಅಲರ್ಟ್‌ಗಳನ್ನು ಪಡೆಯಿರಿ",
+    iosStep1: "Share (ಬಾಣದ ಚೌಕ) ಒತ್ತಿ.",
+    iosStep2: "Add to Home Screen → Add ಒತ್ತಿ.",
+    iosStep3: "ಹೊಸ ಐಕಾನ್‌ನಿಂದ AforAudience ತೆರೆಯಿರಿ.",
+    iosStep4: "ನೋಟಿಫಿಕೇಶನ್ ಬಗ್ಗೆ ಕೇಳಿದಾಗ Allow ಒತ್ತಿ.",
+    installTitle: "AforAudience ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+    installBody: "ತ್ವರಿತ ಪ್ರವೇಶ ಮತ್ತು ನಿಮ್ಮ ಶೋಗಳ ಅಲರ್ಟ್‌ಗಳಿಗಾಗಿ ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ.",
+    alertsTitle: "ಅಲರ್ಟ್‌ಗಳನ್ನು ಆನ್ ಮಾಡಿ",
+    alertsBody: "ನಿಮ್ಮ ಬುಕಿಂಗ್, ಗಿಗ್ ಅಥವಾ ವಿನಂತಿ ಬದಲಾದಾಗ ಅಲರ್ಟ್ ಪಡೆಯಿರಿ.",
+    how: "ಹೇಗೆ?",
+    notNow: "ಈಗ ಬೇಡ",
+    install: "ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+    allowNotifications: "ನೋಟಿಫಿಕೇಶನ್ ಅನುಮತಿಸಿ",
   },
 }
 
