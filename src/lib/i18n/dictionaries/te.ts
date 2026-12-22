@@ -748,6 +748,8 @@ const te: Dictionary = {
     cancelTicketButton: "టికెట్‌ను రద్దు చేయండి",
     refundedNoteTemplate: "₹{amount} మీ అసలు చెల్లింపు పద్ధతికి రీఫండ్ చేయబడింది.",
     cancelledNoRefund: "రద్దు చేయబడింది - ఏ మొత్తం రీఫండ్ చేయబడలేదు.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "₹{amount} రీఫండ్ పెండింగ్‌లో ఉంది - నిర్వాహకుడి Razorpay ఖాతా చెల్లించగలిగిన వెంటనే పంపుతాము.",
     eventAlreadyHappenedCancelError: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది - దీన్ని రద్దు చేయలేము.",
     failedToCancelFallback: "రద్దు చేయడంలో విఫలమైంది",
     refundEventHappened: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది",
@@ -1326,6 +1328,11 @@ const te: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{count} కొనుగోలుదారులకు {amount} రీఫండ్‌లు వేచి ఉన్నాయి. మీ Razorpay బ్యాలెన్స్ దాన్ని చెల్లించడానికి సరిపోదు. మీ Razorpay డ్యాష్‌బోర్డ్‌లో నిధులు జోడించండి - మేము ప్రతి గంటకు ఆటోమేటిక్‌గా మళ్లీ ప్రయత్నిస్తాము.",
+      cta: "Razorpay డ్యాష్‌బోర్డ్ తెరవండి",
+    },
     yourEvents: {
       statusDraft: "డ్రాఫ్ట్",
       statusPublished: "ప్రచురించబడింది",
@@ -1378,6 +1385,10 @@ const te: Dictionary = {
       cancelEventReasonLabel: "కారణం (10-300 అక్షరాలు, అందరికీ పంపబడుతుంది)",
       cancelEventReasonError: "దయచేసి 10 నుండి 300 అక్షరాలలో కారణం రాయండి.",
       eventCancelledToast: "ఈవెంట్ రద్దయింది. సంబంధిత అందరికీ తెలియజేస్తున్నాం.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "ఆన్‌లైన్‌లో చెల్లించిన {count} టికెట్లకు పూర్తి రీఫండ్ ఇవ్వబడుతుంది ({amount}, AforAudience రుసుముతో సహా).",
+      cancelEventOnlineVenueLine: "ఆన్‌లైన్‌లో చెల్లించిన వేదిక బుకింగ్‌కు పూర్తి రీఫండ్ ఇవ్వబడుతుంది ({amount}).",
+      eventCancelledRefundsPendingToast: "ఈవెంట్ రద్దయింది. {amount} విలువైన {count} రీఫండ్‌లు పెండింగ్‌లో ఉన్నాయి - మీ డ్యాష్‌బోర్డ్ చూడండి.",
       cancelEventFailed: "ఈవెంట్ రద్దు చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "ప్రత్యేక గమనిక తిరస్కరించబడింది · కారణం: {reason}",
@@ -2350,6 +2361,8 @@ const te: Dictionary = {
     payOnlineFailed: "ఆన్‌లైన్ చెల్లింపు జరగలేదు. మళ్లీ ప్రయత్నించండి, లేదా వేదికకు నేరుగా చెల్లించండి.",
     paidOnlineLine: "ఆన్‌లైన్‌లో చెల్లించారు · {amount}",
     paidOnlineRefunded: "ఆన్‌లైన్‌లో చెల్లించారు · {amount} · పూర్తి రీఫండ్",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "ఆన్‌లైన్‌లో చెల్లించారు · {amount} రీఫండ్ పెండింగ్ - వేదిక యజమాని Razorpay ఖాతా చెల్లించగలిగిన వెంటనే పంపబడుతుంది.",
     rzpVenueConnectBody: "నిర్వాహకులు వేదిక అద్దెను నేరుగా మీ సొంత Razorpay ఖాతాలోకి ఆన్‌లైన్‌లో చెల్లించవచ్చు. AforAudience ఈ డబ్బును ఎప్పుడూ ఉంచుకోదు, ఎలాంటి రుసుమూ తీసుకోదు.",
     rzpVenueDisconnectBody: "మీరు మళ్లీ కనెక్ట్ చేసే వరకు నిర్వాహకులకు మీ వేదికల కోసం ఆన్‌లైన్ చెల్లింపు కనిపించదు. నేరుగా UPI లేదా నగదు పనిచేస్తూనే ఉంటుంది.",
     rzpVenueReconnectBody: "నిర్వాహకులు మీ వేదికలకు ఆన్‌లైన్‌లో చెల్లించే ముందు మీరు మళ్లీ సైన్ ఇన్ చేయాలని Razorpay కోరుతోంది.",
