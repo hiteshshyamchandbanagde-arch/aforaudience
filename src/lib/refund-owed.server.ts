@@ -14,7 +14,6 @@ import {
 } from '@/lib/refund-owed'
 import type { Fetcher } from '@/lib/razorpay-oauth-payments'
 
-export const RAZORPAY_DASHBOARD_URL = 'https://dashboard.razorpay.com/app/dashboard'
 
 /** Banner / push copy (English; the banner itself reads the dictionary). */
 export function refundPendingPushCopy(count: number, paise: number): { title: string; body: string } {

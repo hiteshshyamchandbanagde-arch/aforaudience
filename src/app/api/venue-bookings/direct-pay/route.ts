@@ -54,6 +54,8 @@ export async function GET() {
       onlinePaidAt: true,
       onlinePaymentId: true,
       onlineRefundStatus: true,
+      onlineRefundOwedPaise: true,
+      onlineRefundedPaise: true,
       platformFeeAmount: true,
       createdAt: true,
       venue: {

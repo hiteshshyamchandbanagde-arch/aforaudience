@@ -9,6 +9,7 @@ import BrandLoader from '@/components/BrandLoader'
 import MessageButton from '@/components/MessageButton'
 import DashboardShell from '@/components/DashboardShell'
 import DirectPayBookings from '@/components/dashboard/DirectPayBookings'
+import RefundsWaitingBanner from '@/components/dashboard/RefundsWaitingBanner'
 import { PageHead, Card, StatusPill, Button, IconCheck, IconX, ErrorBanner, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import SharedButton from '@/components/ui/Button'
 import { calendarDate, formatDate } from '@/lib/format-date'
@@ -356,6 +357,7 @@ export default function VenueBookingsPage() {
           </div>
           )}
 
+          <RefundsWaitingBanner scope="owner" />
           <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
           {/* BUG-2612-040 - no bookings ever: a short guide card instead of three ₹0 tiles. */}

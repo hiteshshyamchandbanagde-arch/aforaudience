@@ -1,5 +1,6 @@
 'use client'
 
+import { refundNote } from '@/lib/refund-owed'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
@@ -99,6 +100,8 @@ interface BookingItem {
   createdAt: string
   cancelledAt: string | null
   refundAmount: number | null
+  // R2 fix (22 Dec) - owed Razorpay OAuth refund (null = none recorded).
+  refundInfo?: { refundStatus: string | null; refundOwedPaise: number | null; refundedPaise: number | null } | null
   // FEAT-2608-006 - already returned by /api/bookings/my (Booking is a
   // full-scalar `include`, not a `select`), just never surfaced in the
   // UI before. Used to split the Past section into attended/missed.
@@ -1064,13 +1067,25 @@ export default function MyTicketsPage() {
                     {/* CANCELLED / REFUNDED: status note only, no
                         actions - card itself is ghosted/non-interactive
                         above. */}
-                    {isGhosted && b.cancelledAt && (
-                      <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
-                        {eff === 'REFUNDED'
-                          ? tr.ticketsPage.refundedNoteTemplate.replace('{amount}', (b.refundAmount ?? 0).toLocaleString('en-IN'))
-                          : tr.ticketsPage.cancelledNoRefund}
-                      </p>
-                    )}
+                    {isGhosted && b.cancelledAt && (() => {
+                      // R2 fix - refunded / refund pending (owed, retried hourly) / nothing owed.
+                      const note = refundNote({
+                        bookingStatus: eff === 'REFUNDED' ? 'REFUNDED' : b.status,
+                        refundAmountRupees: b.refundAmount,
+                        refundStatus: b.refundInfo?.refundStatus ?? null,
+                        refundOwedPaise: b.refundInfo?.refundOwedPaise ?? null,
+                        refundedPaise: b.refundInfo?.refundedPaise ?? null,
+                      })
+                      return (
+                        <p data-afa-refund-note={note.kind} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: note.kind === 'pending' ? 0.85 : 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
+                          {note.kind === 'refunded'
+                            ? tr.ticketsPage.refundedNoteTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
+                            : note.kind === 'pending'
+                              ? tr.ticketsPage.refundPendingTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
+                              : tr.ticketsPage.cancelledNoRefund}
+                        </p>
+                      )
+                    })()}
 
                     {b.companionTags && b.companionTags.length > 0 && (
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, margin: 0, padding: isGhosted ? '0 var(--afa-space-14px) var(--afa-space-14px)' : '0 var(--afa-space-14px) var(--afa-space-14px)' }}>

@@ -5,6 +5,7 @@
 // the "AforAudience does not collect" note) and that side's action button.
 // AFA never shows its own UPI/QR. Design tokens only.
 
+import { refundRemainingPaise } from '@/lib/refund-owed'
 import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
 import { useEffect, useState } from 'react'
 import { directPayCardId } from '@/lib/direct-pay-honesty'
@@ -49,7 +50,10 @@ type Item = {
   /** R3 / GEN-2612-024 - set only when the organiser may pay the owner online (flag ON + owner connected). */
   payOnline?: { amountPaise: number } | null
   paidOnline?: boolean
-  onlineRefundStatus?: 'PENDING' | 'PROCESSED' | null
+  onlineRefundStatus?: 'PENDING' | 'PROCESSED' | 'FAILED' | null
+  // R2 fix - owed refund (FAILED = balance too low, retried hourly).
+  onlineRefundOwedPaise?: number | null
+  onlineRefundedPaise?: number | null
 }
 
 type Strings = Dictionary['venueDirectPay']
@@ -318,7 +322,11 @@ export default function DirectPayBookings({
                 // R3 - paid online into the owner's Razorpay account (confirmed = green chip above);
                 // "refunded in full" only once refund.processed arrives (PENDING = Refund due chip).
                 <div data-afa-paid-online style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
-                  {b.onlineRefundStatus === 'PROCESSED' ? s.paidOnlineRefunded.replace('{amount}', formatINR(b.amount)) : s.paidOnlineLine.replace('{amount}', formatINR(b.amount))}
+                  {b.onlineRefundStatus === 'PROCESSED'
+                    ? s.paidOnlineRefunded.replace('{amount}', formatINR((b.onlineRefundedPaise ?? Math.round(b.amount * 100)) / 100))
+                    : b.onlineRefundStatus === 'FAILED'
+                      ? s.paidOnlineRefundPending.replace('{amount}', formatINR(refundRemainingPaise(b.onlineRefundOwedPaise ?? Math.round(b.amount * 100), b.onlineRefundedPaise ?? null) / 100))
+                      : s.paidOnlineLine.replace('{amount}', formatINR(b.amount))}
                 </div>
               )}
 
