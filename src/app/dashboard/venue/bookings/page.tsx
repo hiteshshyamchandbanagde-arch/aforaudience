@@ -303,7 +303,7 @@ export default function VenueBookingsPage() {
                     </div>
                     {/* BUG-2612-019 - date · time range · rate maths, e.g. "27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500". */}
                     <p data-afa-pending-line style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-4)' }}>
-                      <Icon name="calendar" size={14} style={INLINE_ICON_STYLE} /> {pendingCardLine({
+                      <Icon name="calendar" size={14} style={{ ...INLINE_ICON_STYLE, marginRight: '0.25em' }} />{pendingCardLine({
                         date: formatDate(b.fromDate, 'medium', locale) + (b.fromDate !== b.toDate ? ` – ${formatDate(b.toDate, 'medium', locale)}` : ''),
                         startTime: b.event?.startTime,
                         endTime: b.event?.endTime,
