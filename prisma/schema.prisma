@@ -1443,11 +1443,19 @@ model VenueBooking {
   onlineAccountId     String?
   onlineAmountPaise   Int?
   onlinePaidAt        DateTime?
-  onlineRefundStatus  String?   // null | PENDING | PROCESSED
+  onlineRefundStatus  String?   // null | PENDING | PROCESSED | FAILED (owed, retried hourly)
   onlineRefundId      String?
   onlineRefundedPaise Int?
+  // R2 fix (22 Dec) - owed refund kept on failure (src/lib/refund-owed.ts).
+  onlineRefundOwedPaise   Int?
+  onlineRefundAttempts    Int       @default(0)
+  onlineRefundLastError   String?
+  onlineRefundLastTriedAt DateTime?
+  onlineRefundReason      String?
+  onlineRefundProcessedId String?
 
   @@index([directPayStatus, expiresAt])
+  @@index([onlineRefundStatus, onlineRefundLastTriedAt])
 }
 
 model Event {
@@ -2020,8 +2028,15 @@ model Payment {
   platformFeePaise  Int           @default(0)
   platformFeeDue    Int           @default(0)
   platformFeeSplit  Boolean       @default(false)
-  refundStatus      String?       // null | PENDING | PROCESSED
-  refundedPaise     Int?
+  refundStatus      String?       // null | PENDING | PROCESSED | FAILED (owed, retried hourly)
+  refundedPaise     Int?          // refunded on Razorpay so far (from refund.processed)
+  // R2 fix (22 Dec) - owed refund kept on failure (src/lib/refund-owed.ts).
+  refundOwedPaise   Int?
+  refundAttempts    Int           @default(0)
+  refundLastError   String?
+  refundLastTriedAt DateTime?
+  refundReason      String?       // event_cancelled | buyer_cancelled | owner_cancelled
+  refundProcessedId String?       // last refund id applied from refund.processed
 
   // Checkpoint 3 — ticket delivery tracking.
   // @deprecated — source of truth moved to Booking.deliveredAt /
@@ -2036,6 +2051,7 @@ model Payment {
   updatedAt         DateTime      @updatedAt
 
   @@index([razorpayOrderId])
+  @@index([refundStatus, refundLastTriedAt])
 }
 
 model Review {

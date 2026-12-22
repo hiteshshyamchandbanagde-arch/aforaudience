@@ -332,7 +332,11 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
   // what happens, require a 10-300 character reason, then one POST.
   const cancelEvent = async () => {
     if (!event) return
-    let preview: { counts?: { tickets: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean } = {}
+    let preview: {
+      counts?: { tickets: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean
+      // R2 fix - present only with RAZORPAY_CONNECT on and something paid online.
+      onlineRefunds?: { tickets: { count: number; paise: number }; venue: { count: number; paise: number } }
+    } = {}
     try {
       const res = await fetch(`/api/events/${event.id}/cancel`)
       preview = await res.json()
@@ -353,6 +357,16 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
         body: (
           <div data-afa-cancel-event-dialog>
             <p style={{ margin: 0 }}>{d.cancelEventBody.replace('{tickets}', tickets).replace('{artists}', artists)}</p>
+            {preview.onlineRefunds && preview.onlineRefunds.tickets.count > 0 && (
+              <p data-afa-cancel-online-refund style={{ margin: 'var(--afa-space-3) 0 0' }}>
+                {d.cancelEventOnlineTicketsLine.replace('{count}', String(preview.onlineRefunds.tickets.count)).replace('{amount}', formatINR(preview.onlineRefunds.tickets.paise / 100))}
+              </p>
+            )}
+            {preview.onlineRefunds && preview.onlineRefunds.venue.count > 0 && (
+              <p data-afa-cancel-online-venue-refund style={{ margin: 'var(--afa-space-3) 0 0' }}>
+                {d.cancelEventOnlineVenueLine.replace('{amount}', formatINR(preview.onlineRefunds.venue.paise / 100))}
+              </p>
+            )}
             {tooShortOrLong && <p role="alert" style={{ margin: 'var(--afa-space-3) 0 0', color: 'var(--afa-error-bright)' }}>{d.cancelEventReasonError}</p>}
           </div>
         ),
@@ -378,7 +392,13 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || d.cancelEventFailed)
       await fetchEvent()
-      showToast(d.eventCancelledToast, 'success')
+      const pending = data.refundsPending as { count: number; paise: number } | undefined
+      showToast(
+        pending && pending.count > 0
+          ? d.eventCancelledRefundsPendingToast.replace('{count}', String(pending.count)).replace('{amount}', formatINR(pending.paise / 100))
+          : d.eventCancelledToast,
+        'success',
+      )
     } catch (err: any) {
       showToast(err.message || d.cancelEventFailed, 'error')
     } finally {

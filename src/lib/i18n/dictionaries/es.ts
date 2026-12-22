@@ -752,6 +752,8 @@ const es: Dictionary = {
     cancelTicketButton: "Cancelar entrada",
     refundedNoteTemplate: "₹{amount} reembolsados a tu método de pago original.",
     cancelledNoRefund: "Cancelado - no se reembolsó ningún importe.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "Reembolso de ₹{amount} pendiente: lo enviaremos en cuanto la cuenta de Razorpay del organizador pueda pagarlo.",
     eventAlreadyHappenedCancelError: "Este evento ya ha ocurrido - no se puede cancelar.",
     failedToCancelFallback: "Error al cancelar",
     refundEventHappened: "Este evento ya ha ocurrido",
@@ -1330,6 +1332,11 @@ const es: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "Hay {amount} en reembolsos para {count} comprador(es) en espera. Tu saldo de Razorpay no alcanza para pagarlos. Añade fondos en tu panel de Razorpay: lo reintentamos automáticamente cada hora.",
+      cta: "Abrir el panel de Razorpay",
+    },
     yourEvents: {
       statusDraft: "Borrador",
       statusPublished: "Publicado",
@@ -1382,6 +1389,10 @@ const es: Dictionary = {
       cancelEventReasonLabel: "Motivo (10-300 caracteres, se envía a todos los avisados)",
       cancelEventReasonError: "Escribe un motivo de 10 a 300 caracteres.",
       eventCancelledToast: "Evento cancelado. Estamos avisando a todos los implicados.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "{count} entrada(s) pagada(s) en línea se reembolsarán por completo ({amount}, incluida la tarifa de AforAudience).",
+      cancelEventOnlineVenueLine: "La reserva del local pagada en línea se reembolsará por completo ({amount}).",
+      eventCancelledRefundsPendingToast: "Evento cancelado. Hay {count} reembolso(s) de {amount} pendientes: consulta tu panel.",
       cancelEventFailed: "No se pudo cancelar el evento. Inténtalo de nuevo.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Nota especial rechazada · Motivo: {reason}",
@@ -2354,6 +2365,8 @@ const es: Dictionary = {
     payOnlineFailed: "El pago en línea no se completó. Inténtalo de nuevo o paga directamente al local.",
     paidOnlineLine: "Pagado en línea · {amount}",
     paidOnlineRefunded: "Pagado en línea · {amount} · reembolsado por completo",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "Pagado en línea · reembolso de {amount} pendiente: se enviará en cuanto la cuenta de Razorpay del propietario del local pueda pagarlo.",
     rzpVenueConnectBody: "Los organizadores pueden pagar el alquiler del local en línea, directamente en tu propia cuenta de Razorpay. AforAudience nunca retiene el dinero ni cobra comisión.",
     rzpVenueDisconnectBody: "Los organizadores no verán Pagar en línea para tus locales hasta que vuelvas a conectar. El pago directo por UPI o en efectivo sigue funcionando.",
     rzpVenueReconnectBody: "Razorpay necesita que vuelvas a iniciar sesión antes de que los organizadores puedan pagar tus locales en línea.",

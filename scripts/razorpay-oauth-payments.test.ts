@@ -203,12 +203,12 @@ async function main() {
     assert.deepEqual(mapPartnerWebhook({ event: 'payment.failed', account_id: 'acc_ORG', payload: { payment: { entity: pay } } }),
       { kind: 'failed', accountId: 'acc_ORG', bookingId: 'b1', orderId: 'order_X', paymentId: 'pay_1', reason: 'Card declined' })
     assert.deepEqual(mapPartnerWebhook({ event: 'refund.processed', account_id: 'acc_ORG', payload: { refund: { entity: { id: 'rfnd_1', payment_id: 'pay_1', amount: 41000, notes: { bookingId: 'b1' } } } } }),
-      { kind: 'refunded', accountId: 'acc_ORG', bookingId: 'b1', paymentId: 'pay_1', refundId: 'rfnd_1', amount: 41000 })
+      { kind: 'refunded', accountId: 'acc_ORG', bookingId: 'b1', paymentId: 'pay_1', refundId: 'rfnd_1', amount: 41000, paymentAmountRefunded: null })
     assert.deepEqual(mapPartnerWebhook({ event: 'account.app.authorization_revoked', account_id: 'acc_ORG' }), { kind: 'revoked', accountId: 'acc_ORG' })
     assert.equal(mapPartnerWebhook({ event: 'account.app.authorization_revoked' }).kind, 'ignore')
     assert.equal(mapPartnerWebhook({ event: 'order.paid' }).kind, 'ignore')
     assert.equal(mapPartnerWebhook({ event: 'payment.captured', payload: {} }).kind, 'ignore')
-    assert.deepEqual([...PARTNER_WEBHOOK_EVENTS], ['payment.captured', 'payment.failed', 'refund.processed', 'account.app.authorization_revoked'])
+    assert.deepEqual([...PARTNER_WEBHOOK_EVENTS], ['payment.captured', 'payment.failed', 'refund.processed', 'refund.failed', 'account.app.authorization_revoked'])
   })
 
   await test('webhook ↔ payment match: account and order must agree', () => {

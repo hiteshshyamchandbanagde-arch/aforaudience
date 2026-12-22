@@ -24,6 +24,8 @@ export async function GET() {
       event: { include: { venue: true, organiser: { select: { orgName: true } } } },
       bookingSeats: { include: { seat: true } },
       _count: { select: { plusOnes: true } },
+      // R2 fix (22 Dec) - owed OAuth refund state for "Refund of ₹X pending".
+      payment: { select: { refundStatus: true, refundOwedPaise: true, refundedPaise: true } },
       // Session 65 (Hitesh feedback) - surfaces who's tagged on each
       // booking + their response status directly on My Tickets, not just
       // buried in the checkout flow. Same PENDING/ACCEPTED/DECLINED
@@ -50,8 +52,10 @@ export async function GET() {
   type BookedSeat = { seat: { level: string; row: string; number: string; tierLabel: string } }
   // BUG-2612-009 - a +1 comp booking stored before the fix has seats {}:
   // bookingSections reads it as General · 1, so the stub shows a tier/qty.
-  const shaped = bookings.map(({ bookingSeats, _count, ...b }: { bookingSeats: BookedSeat[]; _count: { plusOnes: number } } & Record<string, unknown>) => ({
+  type RefundInfo = { refundStatus: string | null; refundOwedPaise: number | null; refundedPaise: number | null } | null
+  const shaped = bookings.map(({ bookingSeats, _count, payment, ...b }: { bookingSeats: BookedSeat[]; _count: { plusOnes: number }; payment: RefundInfo } & Record<string, unknown>) => ({
     ...b,
+    refundInfo: payment && payment.refundStatus ? payment : null,
     seats: bookingSections({ status: String(b.status), seats: b.seats, plusOnes: _count.plusOnes }),
     seatLabels: formatSeatLabels(bookingSeats.map((bs: BookedSeat) => bs.seat)),
     tierNames: bookingTierNames(bookingSections({ status: String(b.status), seats: b.seats, plusOnes: _count.plusOnes }), bookingSeats.map((bs: BookedSeat) => bs.seat)),

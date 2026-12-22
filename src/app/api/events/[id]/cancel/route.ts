@@ -25,6 +25,7 @@ import { loadCommitmentRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
+import { eventPendingRefunds } from '@/lib/refund-owed.server'
 
 // R2 / GEN-2612-014 - confirmed bookings paid into the organiser's own
 // Razorpay account (OAuth). Refundable (in full, incl. the fee) only while
@@ -40,6 +41,20 @@ async function loadOAuthPaid(eventId: string): Promise<{ bookingId: string; amou
     },
     select: { bookingId: true, amount: true },
   })
+}
+// R2 fix (22 Dec) - cancel popup line: what will be refunded in full
+// online (tickets incl. the AforAudience fee; a venue booking paid online).
+// Only when FLAG_RAZORPAY_CONNECT is on; absent otherwise (popup unchanged).
+async function onlineRefundPreview(eventId: string, oauthPaid: { bookingId: string; amount: number }[]): Promise<{ tickets: { count: number; paise: number }; venue: { count: number; paise: number } } | null> {
+  if (!isFlagOn('RAZORPAY_CONNECT')) return null
+  const venueRows = await prisma.venueBooking.findMany({
+    where: { eventId, onlinePaymentId: { not: null }, onlineRefundStatus: null, status: { in: ['PENDING', 'CONFIRMED'] } },
+    select: { onlineAmountPaise: true },
+  })
+  const tickets = { count: oauthPaid.length, paise: oauthPaid.reduce((a, p) => a + organiserCancelRefundPaise(p.amount), 0) }
+  const venue = { count: venueRows.length, paise: venueRows.reduce((a, v) => a + (v.onlineAmountPaise ?? 0), 0) }
+  if (tickets.count === 0 && venue.count === 0) return null
+  return { tickets, venue }
 }
 import { notifyAfterResponse, sendPushToUser } from '@/lib/push'
 import { sendEventCancelledEmail } from '@/lib/email'
@@ -82,7 +97,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     })
     if (!plan.ok) return NextResponse.json({ ok: false, code: plan.code, onlinePaid: plan.onlinePaid })
     if (plan.noop) return NextResponse.json({ ok: true, alreadyCancelled: true })
-    return NextResponse.json({ ok: true, alreadyCancelled: false, counts: plan.counts })
+    const onlineRefunds = await onlineRefundPreview(id, oauthPaid)
+    return NextResponse.json({ ok: true, alreadyCancelled: false, counts: plan.counts, ...(onlineRefunds ? { onlineRefunds } : {}) })
   } catch (err) {
     console.error('Error previewing event cancellation:', err)
     return NextResponse.json({ error: 'Failed to load the event' }, { status: 500 })
@@ -148,7 +164,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // R2 - organiser cancelled: full refund incl. the AforAudience fee,
     // through the organiser's token. Idempotent per booking (Payment
-    // refundStatus claim); a failure is logged and left retryable.
+    // refundStatus claim). R2 fix: a failure stays owed (FAILED) and the
+    // cron retries it hourly; the response reports it as refundsPending.
     let refundsFailed = 0
     for (const p of oauthPaid) {
       if (!outcome.bookingIds.includes(p.bookingId)) continue
@@ -205,7 +222,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }, 'event-cancelled')
 
-    return NextResponse.json({ ok: true, alreadyCancelled: false, counts: outcome.counts, ...(refundsFailed ? { refundsFailed } : {}) })
+    const refundsPending = refundsFailed && isFlagOn('RAZORPAY_CONNECT') ? await eventPendingRefunds(id).catch(() => null) : null
+    return NextResponse.json({
+      ok: true, alreadyCancelled: false, counts: outcome.counts,
+      ...(refundsFailed ? { refundsFailed } : {}),
+      ...(refundsPending && refundsPending.count > 0 ? { refundsPending } : {}),
+    })
   } catch (err) {
     console.error('Error cancelling event:', err)
     return NextResponse.json({ error: 'Failed to cancel the event' }, { status: 500 })

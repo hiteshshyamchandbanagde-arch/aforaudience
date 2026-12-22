@@ -20,6 +20,7 @@ import { isPastEvent } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import RefundsWaitingBanner from '@/components/dashboard/RefundsWaitingBanner'
 
 interface EventItem {
   id: string
@@ -140,6 +141,7 @@ export default function OrganiserDashboard() {
       <DashboardShell>
       <main style={{ minHeight: '100vh', background: 'var(--afa-surface-raised)', fontFamily: 'var(--font-sans)' }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6)' }}>
+          <RefundsWaitingBanner scope="organiser" />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 'var(--afa-space-32px)', flexWrap: 'wrap', gap: 'var(--afa-space-4)' }}>
             <div>
               <PageTitle size="lg" style={{ marginBottom: 'var(--afa-space-6px)' }}>

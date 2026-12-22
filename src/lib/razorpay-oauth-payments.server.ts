@@ -14,6 +14,7 @@ import {
   type CheckoutTotal,
   type Fetcher,
 } from '@/lib/razorpay-oauth-payments'
+import { refundCapJustReached, refundFailureData, refundRetryDecision, type RefundReason } from '@/lib/refund-owed'
 
 export const realFetcher: Fetcher = (url, init) => fetch(url, init as RequestInit)
 
@@ -88,38 +89,101 @@ export async function checkOAuthCapture(p: { organiserId: string; paymentId: str
 /**
  * Refund an OAuth booking through the organiser's token. Idempotent: the
  * Payment row is claimed (refundStatus null -> PENDING) before Razorpay is
- * called; a lost race or a second call does nothing. On failure the claim
- * is released so it can be retried.
+ * called; a lost race or a second call does nothing.
+ *
+ * R2 fix (22 Dec) - on failure the refund is NOT dropped: the row becomes
+ * refundStatus FAILED with the owed amount, attempt count and Razorpay's
+ * error (src/lib/refund-owed.ts), the organiser gets one push, and the
+ * 15-min cron retries it hourly (retryOwedTicketRefunds). Still throws so
+ * callers can report "pending".
  */
 export async function refundOAuthBooking(p: {
   bookingId: string
   organiserId: string
   amountPaise: number
-  reason: 'event_cancelled' | 'buyer_cancelled'
+  reason: RefundReason
   fetcher?: Fetcher
+  now?: Date
 }): Promise<{ refundId: string; amount: number } | null> {
   const payment = await prisma.payment.findUnique({ where: { bookingId: p.bookingId } })
   if (!payment || !payment.razorpayAccountId || !payment.razorpayPaymentId) return null
   if (p.amountPaise <= 0) return null
+  const now = p.now ?? new Date()
   const claim = await prisma.payment.updateMany({
     where: { bookingId: p.bookingId, refundStatus: null },
-    data: { refundStatus: 'PENDING', refundedPaise: p.amountPaise },
+    data: { refundStatus: 'PENDING', refundOwedPaise: p.amountPaise, refundReason: p.reason, refundLastTriedAt: now },
   })
   if (claim.count === 0) return null
   try {
-    const token = await getOrganiserRazorpayToken(p.organiserId)
-    if (!token) throw new Error('Organiser Razorpay token unavailable')
-    const r = await refundOAuthPayment(p.fetcher ?? realFetcher, token, {
-      paymentId: payment.razorpayPaymentId,
-      amountPaise: p.amountPaise,
-      bookingId: p.bookingId,
-      reason: p.reason,
-    })
-    await prisma.booking.update({ where: { id: p.bookingId }, data: { razorpayRefundId: r.refundId, refundAmount: r.amount / 100 } })
-    return { refundId: r.refundId, amount: r.amount }
+    const r = await attemptTicketRefund({ bookingId: p.bookingId, organiserId: p.organiserId, paymentId: payment.razorpayPaymentId, amountPaise: p.amountPaise, reason: p.reason, fetcher: p.fetcher })
+    return r
   } catch (err) {
-    await prisma.payment.update({ where: { bookingId: p.bookingId }, data: { refundStatus: null, refundedPaise: null } })
+    await recordTicketRefundFailure({ paymentId: payment.id, bookingId: p.bookingId, organiserId: p.organiserId, owedPaise: p.amountPaise, prevAttempts: payment.refundAttempts ?? 0, reason: p.reason, error: err, now })
     throw err
+  }
+}
+
+async function attemptTicketRefund(p: { bookingId: string; organiserId: string; paymentId: string; amountPaise: number; reason: RefundReason; fetcher?: Fetcher }): Promise<{ refundId: string; amount: number }> {
+  const token = await getOrganiserRazorpayToken(p.organiserId)
+  if (!token) throw new Error('Organiser Razorpay token unavailable')
+  const r = await refundOAuthPayment(p.fetcher ?? realFetcher, token, {
+    paymentId: p.paymentId,
+    amountPaise: p.amountPaise,
+    bookingId: p.bookingId,
+    reason: p.reason,
+  })
+  await prisma.booking.update({ where: { id: p.bookingId }, data: { razorpayRefundId: r.refundId, refundAmount: r.amount / 100 } })
+  return { refundId: r.refundId, amount: r.amount }
+}
+
+async function recordTicketRefundFailure(p: { paymentId: string; bookingId: string; organiserId: string; owedPaise: number; prevAttempts: number; reason: RefundReason; error: unknown; now: Date }): Promise<void> {
+  const data = refundFailureData({ owedPaise: p.owedPaise, prevAttempts: p.prevAttempts, error: p.error, reason: p.reason, now: p.now })
+  await prisma.payment.update({ where: { id: p.paymentId }, data })
+  console.error('[refund-owed] ticket refund failed, kept as FAILED', { bookingId: p.bookingId, attempts: data.refundAttempts, error: data.refundLastError })
+  if (data.refundAttempts === 1) {
+    const { notifyOrganiserRefundPending } = await import('@/lib/refund-owed.server')
+    await notifyOrganiserRefundPending(p.organiserId).catch((e: unknown) => console.error('[refund-owed] organiser push failed', e))
+  }
+  if (refundCapJustReached(data.refundAttempts)) {
+    const { alertAdminRefundCap } = await import('@/lib/refund-owed.server')
+    await alertAdminRefundCap({ kind: 'ticket', id: p.bookingId, owedPaise: p.owedPaise, lastError: data.refundLastError })
+  }
+}
+
+/**
+ * Cron retry of one FAILED ticket refund (claim FAILED -> PENDING first, so
+ * two cron runs never double-refund). Success: booking -> REFUNDED with the
+ * owed amount; failure: back to FAILED with attempts + 1.
+ */
+export async function retryTicketRefund(row: {
+  id: string
+  bookingId: string
+  razorpayPaymentId: string | null
+  refundOwedPaise: number | null
+  refundedPaise: number | null
+  refundAttempts: number
+  refundLastTriedAt: Date | null
+  refundReason: string | null
+  refundStatus: string | null
+  organiserId: string
+}, now: Date, fetcher?: Fetcher): Promise<'refunded' | 'failed' | 'skipped'> {
+  const d = refundRetryDecision(row, now)
+  if (!d.retry || !row.razorpayPaymentId) return 'skipped'
+  const claim = await prisma.payment.updateMany({
+    where: { id: row.id, refundStatus: 'FAILED', refundAttempts: row.refundAttempts },
+    data: { refundStatus: 'PENDING', refundLastTriedAt: now },
+  })
+  if (claim.count === 0) return 'skipped'
+  const reason = (row.refundReason as RefundReason) || 'event_cancelled'
+  try {
+    const r = await attemptTicketRefund({ bookingId: row.bookingId, organiserId: row.organiserId, paymentId: row.razorpayPaymentId, amountPaise: d.amountPaise, reason, fetcher })
+    const totalRupees = ((row.refundedPaise ?? 0) + r.amount) / 100
+    await prisma.booking.updateMany({ where: { id: row.bookingId, status: { in: ['CANCELLED', 'REFUNDED'] } }, data: { status: 'REFUNDED', refundAmount: totalRupees } })
+    await prisma.payment.update({ where: { id: row.id }, data: { refundLastError: null } })
+    return 'refunded'
+  } catch (err) {
+    await recordTicketRefundFailure({ paymentId: row.id, bookingId: row.bookingId, organiserId: row.organiserId, owedPaise: row.refundOwedPaise ?? d.amountPaise, prevAttempts: row.refundAttempts, reason, error: err, now })
+    return 'failed'
   }
 }
 

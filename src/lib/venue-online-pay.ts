@@ -101,7 +101,7 @@ export function venueWebhookMatches(
   if (!booking.onlineOrderId) return false
   if (action.accountId && booking.onlineAccountId && action.accountId !== booking.onlineAccountId) return false
   if (action.orderId && action.orderId !== booking.onlineOrderId) return false
-  if (action.kind === 'refunded' && booking.onlinePaymentId && action.paymentId && action.paymentId !== booking.onlinePaymentId) return false
+  if ((action.kind === 'refunded' || action.kind === 'refund_failed') && booking.onlinePaymentId && action.paymentId && action.paymentId !== booking.onlinePaymentId) return false
   return true
 }
 

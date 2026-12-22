@@ -21,6 +21,7 @@ export const PARTNER_WEBHOOK_EVENTS = [
   'payment.captured',
   'payment.failed',
   'refund.processed',
+  'refund.failed',
   'account.app.authorization_revoked',
 ] as const
 
@@ -102,10 +103,51 @@ export async function call(fetcher: Fetcher, token: string, method: string, path
   })
   const json = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const desc = json?.error?.description || json?.error?.code || `HTTP ${res.status}`
-    throw new Error(`Razorpay ${method} ${path} failed: ${desc}`)
+    const err = parseRazorpayError(res.status, json, method, path)
+    // Fields only - never the token or request headers.
+    console.error('[razorpay] API error', { method, path, status: err.status, code: err.code, description: err.description, field: err.field, source: err.source, step: err.step, reason: err.reason })
+    throw err
   }
   return json
+}
+
+/**
+ * R2 fix (22 Dec) - a failed Razorpay call with every field Razorpay sends
+ * (error.code / description / field / source / step / reason), so logs and
+ * refundLastError show why (e.g. a refund larger than the connected
+ * account's balance) instead of a bare "invalid request sent".
+ */
+export class RazorpayApiError extends Error {
+  readonly status: number
+  readonly code: string | null
+  readonly description: string | null
+  readonly field: string | null
+  readonly source: string | null
+  readonly step: string | null
+  readonly reason: string | null
+  constructor(p: { status: number; method: string; path: string; code: string | null; description: string | null; field: string | null; source: string | null; step: string | null; reason: string | null }) {
+    const detail = [p.code, p.description, p.field && `field=${p.field}`, p.source && `source=${p.source}`, p.step && `step=${p.step}`, p.reason && `reason=${p.reason}`]
+      .filter(Boolean)
+      .join('; ')
+    super(`Razorpay ${p.method} ${p.path} failed (HTTP ${p.status}): ${detail || 'no error details'}`)
+    this.name = 'RazorpayApiError'
+    this.status = p.status
+    this.code = p.code
+    this.description = p.description
+    this.field = p.field
+    this.source = p.source
+    this.step = p.step
+    this.reason = p.reason
+  }
+}
+
+export function parseRazorpayError(status: number, json: any, method: string, path: string): RazorpayApiError {
+  const e = json && typeof json === 'object' && json.error && typeof json.error === 'object' ? json.error : {}
+  const str = (v: unknown) => (typeof v === 'string' && v && v !== 'NA' ? v.slice(0, 300) : null)
+  return new RazorpayApiError({
+    status, method, path,
+    code: str(e.code), description: str(e.description), field: str(e.field), source: str(e.source), step: str(e.step), reason: str(e.reason),
+  })
 }
 
 export async function createOAuthOrder(fetcher: Fetcher, token: string, body: OAuthOrderBody): Promise<{ orderId: string; amount: number; currency: string }> {
@@ -122,7 +164,7 @@ export async function fetchOAuthPayment(fetcher: Fetcher, token: string, payment
 export async function refundOAuthPayment(
   fetcher: Fetcher,
   token: string,
-  p: { paymentId: string; amountPaise: number; bookingId: string; reason: 'event_cancelled' | 'buyer_cancelled' },
+  p: { paymentId: string; amountPaise: number; bookingId: string; reason: 'event_cancelled' | 'buyer_cancelled' | 'owner_cancelled' },
 ): Promise<{ refundId: string; amount: number; status: string }> {
   const r = await call(fetcher, token, 'POST', `/payments/${encodeURIComponent(p.paymentId)}/refund`, {
     amount: p.amountPaise,
@@ -188,7 +230,8 @@ export function verifyPartnerWebhookSignature(rawBody: string, signature: string
 export type WebhookAction =
   | { kind: 'captured'; accountId: string | null; bookingId: string | null; orderId: string | null; paymentId: string; amount: number }
   | { kind: 'failed'; accountId: string | null; bookingId: string | null; orderId: string | null; paymentId: string; reason: string }
-  | { kind: 'refunded'; accountId: string | null; bookingId: string | null; paymentId: string; refundId: string; amount: number }
+  | { kind: 'refunded'; accountId: string | null; bookingId: string | null; paymentId: string; refundId: string; amount: number; paymentAmountRefunded: number | null }
+  | { kind: 'refund_failed'; accountId: string | null; bookingId: string | null; paymentId: string; refundId: string; amount: number }
   | { kind: 'revoked'; accountId: string }
   | { kind: 'ignore'; reason: string }
 
@@ -211,7 +254,13 @@ export function mapPartnerWebhook(evt: any): WebhookAction {
     case 'refund.processed': {
       const ref = evt?.payload?.refund?.entity
       if (!ref?.id || !ref?.payment_id) return { kind: 'ignore', reason: 'no refund entity' }
-      return { kind: 'refunded', accountId, bookingId: notesBooking(ref.notes) ?? notesBooking(pay?.notes), paymentId: String(ref.payment_id), refundId: String(ref.id), amount: Number(ref.amount) }
+      const amountRefunded = pay && String(pay.id) === String(ref.payment_id) && Number.isFinite(Number(pay.amount_refunded)) && pay.amount_refunded !== null ? Number(pay.amount_refunded) : null
+      return { kind: 'refunded', accountId, bookingId: notesBooking(ref.notes) ?? notesBooking(pay?.notes), paymentId: String(ref.payment_id), refundId: String(ref.id), amount: Number(ref.amount), paymentAmountRefunded: amountRefunded }
+    }
+    case 'refund.failed': {
+      const ref = evt?.payload?.refund?.entity
+      if (!ref?.id || !ref?.payment_id) return { kind: 'ignore', reason: 'no refund entity' }
+      return { kind: 'refund_failed', accountId, bookingId: notesBooking(ref.notes) ?? notesBooking(pay?.notes), paymentId: String(ref.payment_id), refundId: String(ref.id), amount: Number(ref.amount) }
     }
     case 'account.app.authorization_revoked':
       if (!accountId) return { kind: 'ignore', reason: 'no account_id' }

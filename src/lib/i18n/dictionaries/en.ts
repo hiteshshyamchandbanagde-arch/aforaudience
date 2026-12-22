@@ -790,6 +790,8 @@ const en = {
     cancelTicketButton: "Cancel ticket",
     refundedNoteTemplate: "₹{amount} refunded to your original payment method.",
     cancelledNoRefund: "Cancelled - no amount was refunded.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "Refund of ₹{amount} pending - we'll send it as soon as the organiser's Razorpay account can pay it.",
     eventAlreadyHappenedCancelError: "This event has already happened - it can't be cancelled.",
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",
@@ -1419,6 +1421,11 @@ const en = {
   // GEN-2610-007 - everything under /dashboard/organiser, one sub-object
   // per page. Status/enum values stay English in data; only labels translate.
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{amount} in refunds to {count} buyer(s) is waiting. Your Razorpay balance is too low to pay it. Add funds in your Razorpay dashboard - we retry automatically every hour.",
+      cta: "Open Razorpay dashboard",
+    },
     // Your Events (/dashboard/organiser)
     yourEvents: {
       statusDraft: "Draft",
@@ -1476,6 +1483,10 @@ const en = {
       cancelEventReasonLabel: "Reason (10-300 characters, sent to everyone told)",
       cancelEventReasonError: "Please write a reason of 10 to 300 characters.",
       eventCancelledToast: "Event cancelled. Everyone attached is being told.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "{count} ticket(s) paid online will be refunded in full ({amount}, including the AforAudience fee).",
+      cancelEventOnlineVenueLine: "The venue booking paid online will be refunded in full ({amount}).",
+      eventCancelledRefundsPendingToast: "Event cancelled. {count} refund(s) of {amount} are pending - see your dashboard.",
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
@@ -2575,6 +2586,8 @@ const en = {
     payOnlineFailed: "Online payment didn't go through. Try again, or pay the venue directly.",
     paidOnlineLine: "Paid online · {amount}",
     paidOnlineRefunded: "Paid online · {amount} · refunded in full",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "Paid online · refund of {amount} pending - it will be sent as soon as the venue owner's Razorpay account can pay it.",
     rzpVenueConnectBody: "Organisers can pay venue hire online, straight into your own Razorpay account. AforAudience never holds it and takes no fee.",
     rzpVenueDisconnectBody: "Organisers won't see Pay online for your venues until you connect again. Direct UPI or cash still works.",
     rzpVenueReconnectBody: "Razorpay needs you to sign in again before organisers can pay your venues online.",
