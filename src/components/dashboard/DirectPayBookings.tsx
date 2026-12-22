@@ -315,9 +315,10 @@ export default function DirectPayBookings({
               </div>
 
               {b.paidOnline && (
-                // R3 - paid online into the owner's Razorpay account (confirmed = green chip above).
+                // R3 - paid online into the owner's Razorpay account (confirmed = green chip above);
+                // "refunded in full" only once refund.processed arrives (PENDING = Refund due chip).
                 <div data-afa-paid-online style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
-                  {b.onlineRefundStatus ? s.paidOnlineRefunded.replace('{amount}', formatINR(b.amount)) : s.paidOnlineLine.replace('{amount}', formatINR(b.amount))}
+                  {b.onlineRefundStatus === 'PROCESSED' ? s.paidOnlineRefunded.replace('{amount}', formatINR(b.amount)) : s.paidOnlineLine.replace('{amount}', formatINR(b.amount))}
                 </div>
               )}
 
