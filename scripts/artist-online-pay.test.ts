@@ -18,6 +18,7 @@ import {
   artistRefundDecision,
   artistWebhookMatches,
   buildArtistOrderBody,
+  callerSide,
   isArtistPaidOnline,
   paidOnlinePayeePush,
   paidOnlinePayerPush,
@@ -100,6 +101,14 @@ test('row state: cancelled / already paid online / not awaiting / expired', () =
 test('below Razorpay minimum (₹1) -> bad_amount', () => {
   assert.deepEqual(artistPayOnlineDecision({ flagOn: true, row: { ...buyIn, buyInAmount: 0.5 }, payeeConnection: conn, now: NOW }), { ok: false, reason: 'bad_amount' })
   assert.equal(MIN_ORDER_PAISE, 100)
+})
+
+test('callerSide: the payer side when the caller is on it; one user on both sides pays as the payer', () => {
+  assert.equal(callerSide('ARTIST', true, false), 'ARTIST')
+  assert.equal(callerSide('ARTIST', false, true), 'ORGANISER')
+  assert.equal(callerSide('ORGANISER', true, true), 'ORGANISER')
+  assert.equal(callerSide('ARTIST', true, true), 'ARTIST')
+  assert.equal(callerSide('ORGANISER', false, false), null)
 })
 
 // --- order body -------------------------------------------------------------

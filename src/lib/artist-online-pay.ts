@@ -109,6 +109,15 @@ export function artistPayOnlineDecision(p: {
   return { ok: true, amountPaise, kind: dir.kind, payer: dir.payer, payee: dir.payee }
 }
 
+/** The side the caller pays as: the payer when they are on that side, else the other side they are on. */
+export function callerSide(payer: Party, isArtist: boolean, isOrganiser: boolean): Party | null {
+  if (payer === 'ARTIST' && isArtist) return 'ARTIST'
+  if (payer === 'ORGANISER' && isOrganiser) return 'ORGANISER'
+  if (isArtist) return 'ARTIST'
+  if (isOrganiser) return 'ORGANISER'
+  return null
+}
+
 export type ArtistOrderBody = { amount: number; currency: 'INR'; receipt: string; notes: Record<string, string> }
 
 /** Order body on the payee's account. No transfers: no AforAudience fee. */
