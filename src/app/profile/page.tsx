@@ -13,6 +13,7 @@ import GenrePicker from '@/components/GenrePicker'
 import { ErrorBanner, SuccessBanner } from '@/components/ErrorBanner'
 import { FeeSheet } from '@/components/FeeSheet'
 import { PlusIcon } from '@/components/icons/VenueIcons'
+import { useFlag } from '@/lib/use-flags'
 import Button, { variantStyle } from '@/components/ui/Button'
 import { useLocale } from '@/lib/i18n/translate'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
@@ -36,6 +37,17 @@ function BuildingIcon({ style }: { style?: React.CSSProperties }) {
 }
 // One row of the phone profile's grouped menu (Create / Money & account).
 type ProfileMenuRow = { icon: React.ReactNode; title: string; hint?: string; danger?: boolean; soon?: boolean; onClick: () => void }
+
+// GEN-2612-009 - Profile -> "Help & FAQ" row icon (question mark in a circle).
+function HelpCircleIcon({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" style={style} aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="16.6" r=".9" fill="currentColor" />
+    </svg>
+  )
+}
 
 function UserBadgeIcon({ style }: { style?: React.CSSProperties }) {
   return (
@@ -166,6 +178,7 @@ function ProfileContent() {
   const { t: tr } = useLocale()
   const { data: session, status, update: updateSession } = useSession()
   const router = useRouter()
+  const faqOn = useFlag('faq')
   const searchParams = useSearchParams()
 
   // Feedback cmrzsmlus - if the person arrived here via the login
@@ -774,6 +787,7 @@ function ProfileContent() {
                   label: 'Money & account',
                   rows: [
                     { icon: <ReceiptIcon style={{ width: 18, height: 18 }} />, title: 'Fee breakdown', hint: 'How our 0% commission works', onClick: () => setFeeSheetOpen(true) },
+                    ...(faqOn ? [{ icon: <HelpCircleIcon style={{ width: 18, height: 18 }} />, title: 'Help & FAQ', onClick: () => router.push('/help/') }] : []),
                     { icon: <GearIcon style={{ width: 18, height: 18 }} />, title: 'Settings', onClick: () => scrollToCard('account-settings', undefined, false) },
                     { icon: <LogoutIcon style={{ width: 18, height: 18 }} />, title: 'Log out', danger: true, onClick: () => signOutAndClearCache({ callbackUrl: '/' }) },
                   ],
