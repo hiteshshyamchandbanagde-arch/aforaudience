@@ -139,3 +139,42 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }, 'upi-outcome')
   return NextResponse.json({ ok: true, state: t.next })
 }
+
+// GET - what the audience needs to pay: amount, organiser UPI ID + name, the
+// booking reference for the UPI note, and where the booking is now. Only the
+// booker sees it. Works with the flag OFF too (read-only), so a held booking
+// never strands its owner without the payee details.
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions)
+  const userId = (session?.user as { id?: string } | undefined)?.id
+  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { id } = await params
+  const b = await prisma.booking.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      paymentMethod: true,
+      expiresAt: true,
+      totalAmount: true,
+      upiPaidMarkedAt: true,
+      upiConfirmedAt: true,
+      upiUtr: true,
+      event: { select: { id: true, title: true, paymentMode: true, organiser: { select: { orgName: true, upiId: true } } } },
+    },
+  })
+  if (!b || b.userId !== userId || !isAudienceUpiBooking(b) || b.event.paymentMode !== 'UPI_DIRECT') {
+    return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+  }
+  return NextResponse.json({
+    id: b.id,
+    ref: `AFA-${b.id.slice(-8).toUpperCase()}`,
+    state: audienceUpiState(b),
+    amount: b.totalAmount,
+    expiresAt: b.expiresAt,
+    utr: b.upiUtr,
+    event: { id: b.event.id, title: b.event.title },
+    organiser: { name: b.event.organiser?.orgName || '', upiId: b.event.organiser?.upiId || '' },
+  })
+}
