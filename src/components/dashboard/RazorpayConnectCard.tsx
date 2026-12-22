@@ -14,11 +14,17 @@ import { useLocale } from '@/lib/i18n/translate'
 
 export type RazorpayConnection = { status: 'NOT_CONNECTED' | 'CONNECTED' | 'NEEDS_RECONNECT'; accountId: string | null; mode: 'test' | 'live' }
 
-const START = '/api/razorpay/oauth/start'
-
-export default function RazorpayConnectCard({ connection, onChange }: { connection: RazorpayConnection; onChange: (c: RazorpayConnection) => void }) {
+// R3 / GEN-2612-024 - role 'venue' = the venue owner's card (venue settings):
+// same states, `?as=venue` on start / disconnect, venue-hire wording.
+export default function RazorpayConnectCard({ connection, onChange, role = 'organiser' }: { connection: RazorpayConnection; onChange: (c: RazorpayConnection) => void; role?: 'organiser' | 'venue' }) {
   const { t } = useLocale()
-  const o = t.organiserDashboard.payouts
+  const base = t.organiserDashboard.payouts
+  const v = t.venueDirectPay
+  const o = role === 'venue'
+    ? { ...base, rzpConnectBody: v.rzpVenueConnectBody, rzpDisconnectBody: v.rzpVenueDisconnectBody, rzpReconnectBody: v.rzpVenueReconnectBody }
+    : base
+  const q = role === 'venue' ? '?as=venue' : ''
+  const START = `/api/razorpay/oauth/start${q}`
   const confirm = useConfirm()
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
@@ -32,7 +38,7 @@ export default function RazorpayConnectCard({ connection, onChange }: { connecti
     if (!ok) return
     setBusy(true)
     try {
-      const res = await fetch('/api/razorpay/oauth/disconnect', { method: 'POST' })
+      const res = await fetch(`/api/razorpay/oauth/disconnect${q}`, { method: 'POST' })
       if (!res.ok) throw new Error()
       onChange(await res.json())
       showToast(o.rzpDisconnected, 'success')
@@ -46,7 +52,7 @@ export default function RazorpayConnectCard({ connection, onChange }: { connecti
   if (connection.status === 'CONNECTED') {
     const mode = connection.mode === 'live' ? o.rzpModeLive : o.rzpModeTest
     return (
-      <div style={card} data-testid="rzp-connect-card" data-state="connected">
+      <div style={card} data-testid="rzp-connect-card" data-role={role} data-state="connected">
         <p style={{ ...heading, color: 'var(--afa-sage-bright)' }} data-testid="rzp-connected-line">
           {o.rzpConnectedLine.replace('{account}', connection.accountId ?? '').replace('{mode}', mode)}
         </p>
@@ -60,7 +66,7 @@ export default function RazorpayConnectCard({ connection, onChange }: { connecti
 
   if (connection.status === 'NEEDS_RECONNECT') {
     return (
-      <div style={{ ...card, border: '1px solid var(--afa-orange-dark)' }} data-testid="rzp-connect-card" data-state="needs-reconnect">
+      <div style={{ ...card, border: '1px solid var(--afa-orange-dark)' }} data-testid="rzp-connect-card" data-role={role} data-state="needs-reconnect">
         <p style={{ ...heading, color: 'var(--afa-orange-dark)' }}>{o.rzpReconnectTitle}</p>
         <p style={body}>{o.rzpReconnectBody}</p>
         <Button variant="primary" size="lg" fullWidth={false} onClick={() => { window.location.href = START }}>
@@ -71,7 +77,7 @@ export default function RazorpayConnectCard({ connection, onChange }: { connecti
   }
 
   return (
-    <div style={card} data-testid="rzp-connect-card" data-state="not-connected">
+    <div style={card} data-testid="rzp-connect-card" data-role={role} data-state="not-connected">
       <p style={heading}>{o.rzpConnectTitle}</p>
       <p style={body}>{o.rzpConnectBody}</p>
       <Button variant="primary" size="lg" fullWidth={false} onClick={() => { window.location.href = START }}>
