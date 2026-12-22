@@ -7,6 +7,8 @@ import EnvBadge from "@/components/EnvBadge"
 import BrandLoader from '@/components/BrandLoader'
 import AuthLayout from '@/components/AuthLayout'
 import { useLocale } from '@/lib/i18n/translate'
+import { useFlag } from '@/lib/use-flags'
+import { FAQ_LINKS } from '@/lib/faq-content'
 import Button from '@/components/ui/Button'
 import { isOfflineFailure } from '@/lib/network-error'
 import NewLogoMark from '@/components/brand/NewLogoMark'
@@ -71,6 +73,8 @@ function LoginForm() {
     }
   }, [])
   const otpLoginHidden = smsOtpEnabled === false
+  // GEN-2612-009 - "Trouble signing in?" -> /help#login (flag FAQ).
+  const faqOn = useFlag("faq")
   const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_LOGIN_ENABLED === "true"
   // A brand-new Google account refused by the W1 gate (WaveClosedError in
   // createUser) comes back from NextAuth as ?error=OAuthCreateAccount.
@@ -434,6 +438,13 @@ function LoginForm() {
           <Link href="/forgot-password" style={{ fontSize: "var(--afa-text-ui)", color: "var(--afa-amber)", textDecoration: "none" }}>
             {tr.loginPage.forgotPasswordLink}
           </Link>
+          {faqOn && (
+            <div style={{ marginTop: "var(--afa-space-2)" }}>
+              <Link href={FAQ_LINKS.login} data-testid="login-faq-link" style={{ fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
+                Trouble signing in?
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
