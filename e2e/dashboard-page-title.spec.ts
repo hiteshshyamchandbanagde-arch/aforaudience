@@ -63,7 +63,8 @@ async function organiserReference(newContext: (o?: BrowserContextOptions) => Pro
 const VENUE_PAGES = [
   { url: "/dashboard/venue", title: "Your Venues", tier: "--afa-text-page-title-lg", shot: "your-venues" },
   { url: "/dashboard/venue/sales", title: "Revenue Overview", tier: "--afa-text-page-title", shot: "revenue-overview" },
-  { url: "/dashboard/venue/edit", title: "Edit Your Profile", tier: "--afa-text-page-title-lg", shot: "edit-profile" },
+  // S1 (22 Dec 2026) - renamed "Account settings" (it holds UPI + Razorpay too); baseline file name kept.
+  { url: "/dashboard/venue/edit", title: "Account settings", tier: "--afa-text-page-title-lg", shot: "edit-profile" },
   { url: "/dashboard/venue-requests", title: "Venue Booking Requests", tier: "--afa-text-page-title", shot: "booking-requests" },
 ] as const;
 
