@@ -209,6 +209,7 @@ export default function VenueDashboard() {
               {venues.map((venue) => (
                 <Card
                   key={venue.id}
+                  data-afa-venue-card={venue.id}
                   onClick={() => router.push(`/dashboard/venue/${venue.id}`)}
                   style={{ display: 'flex', flexDirection: 'column', padding: 'var(--afa-space-5)', cursor: 'pointer' }}
                 >
