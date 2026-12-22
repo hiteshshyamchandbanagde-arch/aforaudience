@@ -6,6 +6,8 @@ import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { venueBookingIdFromWebhook, venueWebhookMatches } from '@/lib/venue-online-pay'
 import { applyVenueCapture, markVenueRefundFailed, markVenueRefundProcessed } from '@/lib/venue-online-pay.server'
+import { artistWebhookMatches, performanceIdFromWebhook } from '@/lib/artist-online-pay'
+import { applyArtistCapture, markArtistRefundFailed, markArtistRefundProcessed } from '@/lib/artist-online-pay.server'
 import { applyTicketRefundFailed, applyTicketRefundProcessed } from '@/lib/refund-owed.server'
 
 // R2 / GEN-2612-014 part 2 - Razorpay PARTNER webhook for payments taken on
@@ -71,6 +73,38 @@ export async function POST(req: Request) {
       }
       // failed: nothing to change - the booking stays waiting; the organiser can retry or pay directly.
       return NextResponse.json({ ok: true, venue: 'failed' })
+    }
+
+    // R4 / GEN-2612-025 - artist buy-in / fee paid online into the PAYEE's
+    // account (organiser's or artist's): mapped by notes.performanceId (or,
+    // for a refund, the stored payment id) + account_id.
+    const isRefund = action.kind === 'refunded' || action.kind === 'refund_failed'
+    const perfId = performanceIdFromWebhook(evt)
+    const perfSelect = { id: true, onlineOrderId: true, onlineAccountId: true, onlinePaymentId: true } as const
+    const perf = perfId
+      ? await prisma.performance.findUnique({ where: { id: perfId }, select: perfSelect })
+      : isRefund
+        ? await prisma.performance.findUnique({ where: { onlinePaymentId: action.paymentId }, select: perfSelect })
+        : null
+    if (perfId || perf) {
+      if (!perf) return NextResponse.json({ ok: true, ignored: 'unknown performance' })
+      const match = artistWebhookMatches(
+        { kind: action.kind, accountId: action.accountId, orderId: isRefund ? null : action.orderId, paymentId: action.paymentId },
+        perf,
+      )
+      if (!match) return NextResponse.json({ ok: true, ignored: 'artist account/order mismatch' })
+      if (action.kind === 'captured') {
+        return NextResponse.json({ ok: true, artist: await applyArtistCapture(perf.id, { paymentId: action.paymentId, amount: action.amount }) })
+      }
+      if (action.kind === 'refunded') {
+        const r = await markArtistRefundProcessed(perf.id, { refundId: action.refundId, amount: action.amount, paymentAmountRefunded: action.paymentAmountRefunded })
+        return NextResponse.json({ ok: true, artist: `refund_${r}` })
+      }
+      if (action.kind === 'refund_failed') {
+        await markArtistRefundFailed(perf.id, action.refundId)
+        return NextResponse.json({ ok: true, artist: 'refund_failed' })
+      }
+      return NextResponse.json({ ok: true, artist: 'failed' })
     }
 
     const payment = action.kind === 'refunded' || action.kind === 'refund_failed'
