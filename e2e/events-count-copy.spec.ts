@@ -41,18 +41,24 @@ async function useFirstCity(page: Page) {
 /**
  * Every-city /api/events: the real answer cut to 2 upcoming events.
  * City /api/events: empty, or (cityEvents) those 2 events placed in it.
+ *
+ * BUG-2612-057 - the real list is read ONCE here, before the page loads,
+ * and every route then answers from memory. The handler used to call
+ * route.fetch() per request; a request still in flight when the test's
+ * last assertion passed made the context close under it ("browserContext.close:
+ * Test ended"). No handler awaits the network now, and afterEach waits for
+ * any running handler before the context closes.
  */
 async function serveEvents(page: Page, city: string, cityEvents: boolean) {
+  const all = (await (await page.request.get("/api/events/")).json()) as ApiEvent[];
+  const two = all.filter(clearlyUpcoming).slice(0, 2);
+  expect(two.length, "QA has 2 upcoming events").toBe(2);
+  const inCity = cityEvents ? two.map((e) => ({ ...e, venue: { ...(e.venue ?? {}), city } })) : [];
   await page.route(
     (url) => /^\/api\/events\/?$/.test(url.pathname),
-    async (route) => {
+    (route) => {
       const url = new URL(route.request().url());
-      const res = await route.fetch({ url: `${url.origin}${url.pathname}` });
-      const two = ((await res.json()) as ApiEvent[]).filter(clearlyUpcoming).slice(0, 2);
-      expect(two.length, "QA has 2 upcoming events").toBe(2);
-      if (!url.searchParams.has("city")) return route.fulfill({ response: res, json: two });
-      const inCity = cityEvents ? two.map((e) => ({ ...e, venue: { ...(e.venue ?? {}), city } })) : [];
-      return route.fulfill({ response: res, json: inCity });
+      return route.fulfill({ status: 200, json: url.searchParams.has("city") ? inCity : two });
     },
   );
 }
@@ -63,8 +69,11 @@ test.beforeEach(async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
 });
 
-// QUARANTINED 21 Dec: BUG-2612-057 flaky in nightly 487989b, fix then remove fixme
-test.fixme("[events-copy-A] 0 results: no 'Showing 0 events' line and no count eyebrow; the empty state carries the message", async ({ page, isMobile }) => {
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "wait" });
+});
+
+test("[events-copy-A] 0 results: no 'Showing 0 events' line and no count eyebrow; the empty state carries the message", async ({ page, isMobile }) => {
   const city = await useFirstCity(page);
   await serveEvents(page, city, false);
   await page.goto("/events/");
