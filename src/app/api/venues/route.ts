@@ -5,6 +5,8 @@ import prisma from '@/lib/prisma'
 import { requirePhoneVerification } from '@/lib/verification'
 import { isValidMapsUrl } from '@/lib/maps-url'
 import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
+import { canSeeVenueRates, redactVenueRates } from '@/lib/venue-rates'
+import { getRateViewer } from '@/lib/venue-rates.server'
 
 export async function GET() {
   try {
@@ -25,9 +27,16 @@ export async function GET() {
         // counts grow large enough to matter.
         seats: { select: { tierLabel: true, level: true, row: true, number: true, x: true, y: true } },
         zonePrices: { select: { level: true, zoneName: true, suggestedPrice: true } },
+        owner: { select: { userId: true } },
       },
     })
-    return NextResponse.json(venues)
+    // GEN-2612-010 - rental rates only for approved organisers, the venue's
+    // owner and admins; the owner's user id is used for that check only and
+    // is not returned.
+    const viewer = await getRateViewer()
+    return NextResponse.json(
+      venues.map(({ owner, ...v }) => (canSeeVenueRates(viewer, { ownerUserId: owner?.userId ?? null }) ? v : redactVenueRates(v))),
+    )
   } catch (err) {
     return NextResponse.json({ error: 'Failed to fetch venues' }, { status: 500 })
   }

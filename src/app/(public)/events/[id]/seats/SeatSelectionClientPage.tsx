@@ -12,6 +12,8 @@ import { colorForZone } from "@/components/SeatLayoutPreview"
 import { SeatStateDot } from "@/components/EventCard"
 import { TicketIcon } from "@/components/icons/EventIcons"
 import { useLocale } from "@/lib/i18n/translate"
+import { useFlag } from "@/lib/use-flags"
+import { FAQ_LINKS } from "@/lib/faq-content"
 import { waveErrorMessage } from "@/lib/launch-waves-ui"
 import { dueAtEntryAmount } from "@/lib/pay-at-entry"
 
@@ -75,6 +77,7 @@ function SeatStepperButton({ onClick, glyph }: { onClick: () => void; glyph: 'âˆ
 
 export default function SeatSelectionClientPage({ event }: { event: EventData | null }) {
   const { t: tr } = useLocale()
+  const faqOn = useFlag("faq")
   const router = useRouter()
   const { data: session, status } = useSession()
 
@@ -451,6 +454,14 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                 <div style={{ marginTop: "var(--afa-space-3)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", textAlign: "center" }}>
                   {event.isFree ? tr.eventDetailPage.freeEntryFooter : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.noCollect : tr.eventDetailPage.securePaymentFooter}
                 </div>
+                {/* GEN-2612-009 - "Cancellation & payment rules" -> /help#booking (flag FAQ). */}
+                {faqOn && (
+                  <div style={{ marginTop: "var(--afa-space-2)", textAlign: "center" }}>
+                    <a href={FAQ_LINKS.booking} data-testid="booking-faq-link" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)" }}>
+                      {tr.helpAndAlerts.cancellationRules}
+                    </a>
+                  </div>
+                )}
               </div>
             </>
           )}

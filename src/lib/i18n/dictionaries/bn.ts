@@ -553,6 +553,17 @@ const bn: Dictionary = {
     enableNotifications: "নতুন ইভেন্টের বিজ্ঞপ্তি পান",
     notificationsOnTitle: "বিজ্ঞপ্তি চালু আছে - মিউট করতে ট্যাপ করুন",
     notificationsOffTitle: "বিজ্ঞপ্তি বন্ধ আছে - চালু করতে ট্যাপ করুন",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n}টি বিভাগ",
+    sectionsCount: "{n}টি বিভাগ",
+    rentalLabel: "ভাড়া",
+    rateHourlyFrom: "{amount}/ঘণ্টা থেকে",
+    rateDailyFrom: "{amount}/দিন থেকে",
+    rateOnRequest: "অনুরোধে দর",
+    requestThisVenue: "এই ভেন্যুর জন্য অনুরোধ করুন",
+    ratesForOrganisersNote: "এখানে শো করার পরিকল্পনা? ভাড়ার দর AforAudience-এ আয়োজকদের দেখানো হয়।",
+    becomeOrganiser: "আয়োজক হন",
+    ratesPendingNote: "আপনার আয়োজক অ্যাকাউন্ট অনুমোদিত হলে দর এখানে দেখা যাবে।",
   },
   eventDetailPage: {
     cancelledByOrganiser: "আয়োজক বাতিল করেছেন",
@@ -2365,6 +2376,26 @@ const bn: Dictionary = {
     timesChanged: "গ্রহণের পরে ইভেন্টের সময় বদলেছে",
     draftNotVisible: "দর্শকরা এখনও দেখতে পাচ্ছেন না",
     publishPendingVenue: "পাবলিশ করুন — ভেন্যু নিশ্চিত হলেই লাইভ হবে",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "সাহায্য ও FAQ",
+    troubleSigningIn: "সাইন ইন করতে সমস্যা?",
+    cancellationRules: "বাতিল ও পেমেন্টের নিয়ম",
+    iosTitle: "আপনার iPhone-এ অ্যালার্ট পান",
+    iosStep1: "Share (তীরচিহ্নসহ বর্গ) ট্যাপ করুন।",
+    iosStep2: "Add to Home Screen → Add ট্যাপ করুন।",
+    iosStep3: "নতুন আইকন থেকে AforAudience খুলুন।",
+    iosStep4: "নোটিফিকেশন নিয়ে জিজ্ঞেস করলে Allow ট্যাপ করুন।",
+    installTitle: "AforAudience ইনস্টল করুন",
+    installBody: "দ্রুত অ্যাক্সেস আর আপনার শো-এর অ্যালার্টের জন্য অ্যাপ ইনস্টল করুন।",
+    alertsTitle: "অ্যালার্ট চালু করুন",
+    alertsBody: "আপনার বুকিং, গিগ বা অনুরোধ বদলালে অ্যালার্ট পান।",
+    how: "কীভাবে?",
+    notNow: "এখন নয়",
+    install: "ইনস্টল করুন",
+    allowNotifications: "নোটিফিকেশনের অনুমতি দিন",
   },
 }
 

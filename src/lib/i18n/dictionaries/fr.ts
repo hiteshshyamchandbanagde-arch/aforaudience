@@ -558,6 +558,17 @@ const fr: Dictionary = {
     enableNotifications: "Être notifié des nouveaux événements",
     notificationsOnTitle: "Notifications activées - toucher pour désactiver",
     notificationsOffTitle: "Notifications désactivées - toucher pour activer",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} section",
+    sectionsCount: "{n} sections",
+    rentalLabel: "Location",
+    rateHourlyFrom: "À partir de {amount}/h",
+    rateDailyFrom: "À partir de {amount}/jour",
+    rateOnRequest: "Tarif sur demande",
+    requestThisVenue: "Demander ce lieu",
+    ratesForOrganisersNote: "Vous prévoyez un spectacle ici ? Les tarifs de location sont réservés aux organisateurs sur AforAudience.",
+    becomeOrganiser: "Devenir organisateur",
+    ratesPendingNote: "Les tarifs apparaîtront ici dès que votre compte organisateur sera approuvé.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "Annulé par l'organisateur",
@@ -2371,6 +2382,26 @@ const fr: Dictionary = {
     timesChanged: "Horaires modifiés après l’acceptation",
     draftNotVisible: "pas encore visible du public",
     publishPendingVenue: "Publier — en ligne dès que le lieu est confirmé",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "Aide et FAQ",
+    troubleSigningIn: "Un problème pour vous connecter ?",
+    cancellationRules: "Règles d'annulation et de paiement",
+    iosTitle: "Recevez des alertes sur votre iPhone",
+    iosStep1: "Touchez Partager (carré avec une flèche).",
+    iosStep2: "Touchez Sur l'écran d'accueil → Ajouter.",
+    iosStep3: "Ouvrez AforAudience depuis la nouvelle icône.",
+    iosStep4: "Touchez Autoriser quand les notifications sont demandées.",
+    installTitle: "Installer AforAudience",
+    installBody: "Installez l'application pour un accès rapide et des alertes sur vos spectacles.",
+    alertsTitle: "Activer les alertes",
+    alertsBody: "Recevez une alerte quand votre réservation, votre date ou votre demande change.",
+    how: "Comment ?",
+    notNow: "Plus tard",
+    install: "Installer",
+    allowNotifications: "Autoriser les notifications",
   },
 }
 

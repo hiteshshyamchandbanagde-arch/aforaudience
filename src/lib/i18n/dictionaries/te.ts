@@ -553,6 +553,17 @@ const te: Dictionary = {
     enableNotifications: "కొత్త ఈవెంట్‌ల నోటిఫికేషన్ పొందండి",
     notificationsOnTitle: "నోటిఫికేషన్‌లు ఆన్‌లో ఉన్నాయి - మ్యూట్ చేయడానికి నొక్కండి",
     notificationsOffTitle: "నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి - ఆన్ చేయడానికి నొక్కండి",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} విభాగం",
+    sectionsCount: "{n} విభాగాలు",
+    rentalLabel: "అద్దె",
+    rateHourlyFrom: "{amount}/గంట నుండి",
+    rateDailyFrom: "{amount}/రోజు నుండి",
+    rateOnRequest: "అభ్యర్థనపై ధర",
+    requestThisVenue: "ఈ వేదికను అభ్యర్థించండి",
+    ratesForOrganisersNote: "ఇక్కడ షో ప్లాన్ చేస్తున్నారా? అద్దె ధరలు AforAudience లో నిర్వాహకులకు చూపబడతాయి.",
+    becomeOrganiser: "నిర్వాహకులు అవ్వండి",
+    ratesPendingNote: "మీ నిర్వాహక ఖాతా ఆమోదం పొందిన తర్వాత ధరలు ఇక్కడ కనిపిస్తాయి.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "నిర్వాహకుడు రద్దు చేశారు",
@@ -2365,6 +2376,26 @@ const te: Dictionary = {
     timesChanged: "అంగీకరించిన తర్వాత ఈవెంట్ సమయం మారింది",
     draftNotVisible: "ప్రేక్షకులకు ఇంకా కనిపించదు",
     publishPendingVenue: "ప్రచురించండి — వేదిక నిర్ధారణ కాగానే లైవ్ అవుతుంది",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "సహాయం & FAQ",
+    troubleSigningIn: "సైన్ ఇన్ చేయడంలో సమస్యా?",
+    cancellationRules: "రద్దు & చెల్లింపు నియమాలు",
+    iosTitle: "మీ iPhone లో అలర్ట్‌లు పొందండి",
+    iosStep1: "Share (బాణం ఉన్న చతురస్రం) నొక్కండి.",
+    iosStep2: "Add to Home Screen → Add నొక్కండి.",
+    iosStep3: "కొత్త ఐకాన్ నుండి AforAudience తెరవండి.",
+    iosStep4: "నోటిఫికేషన్ల గురించి అడిగినప్పుడు Allow నొక్కండి.",
+    installTitle: "AforAudience ఇన్‌స్టాల్ చేయండి",
+    installBody: "త్వరిత యాక్సెస్ మరియు మీ షోల అలర్ట్‌ల కోసం యాప్ ఇన్‌స్టాల్ చేయండి.",
+    alertsTitle: "అలర్ట్‌లు ఆన్ చేయండి",
+    alertsBody: "మీ బుకింగ్, గిగ్ లేదా అభ్యర్థన మారినప్పుడు అలర్ట్ పొందండి.",
+    how: "ఎలా?",
+    notNow: "ఇప్పుడు కాదు",
+    install: "ఇన్‌స్టాల్ చేయండి",
+    allowNotifications: "నోటిఫికేషన్లను అనుమతించండి",
   },
 }
 

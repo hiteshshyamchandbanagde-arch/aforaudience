@@ -55,6 +55,8 @@ export const ALLOWED: Record<string, { locales: string[]; why: string }> = {
   'nav.wallOfFame': { locales: ['de'], why: 'feature name, kept in German' },
   'nav.tabWallOfFame': { locales: ['de'], why: 'feature name abbreviation (WOF)' },
   'nav.messages': { locales: ['fr'], why: '"Messages" is the French word' },
+  'venueDetailPage.sectionsCountOne': { locales: ['fr'], why: '"section" is the French word (GEN-2612-010)' },
+  'venueDetailPage.sectionsCount': { locales: ['fr'], why: '"sections" is the French word (GEN-2612-010)' },
   'roles.ADMIN': { locales: ['de', 'fr', 'es'], why: '"Admin" is the word in de/fr/es' },
   'eventTypes.OPEN_MIC': { locales: ['de'], why: 'German uses "Open Mic"' },
   'eventTypes.THEATER': { locales: ['de'], why: '"Theater" is the German word' },

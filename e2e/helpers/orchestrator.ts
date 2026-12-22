@@ -104,7 +104,7 @@ export const BLOCK_CHECKS: Check<OrchestratorCtx>[] = [
   {
     id: "venue-cities",
     kind: "block",
-    specs: ["e2e/zero-events-copy.spec.ts", "e2e/artist-events-load.spec.ts", "e2e/events-city-empty.spec.ts", "e2e/events-count-copy.spec.ts"],
+    specs: ["e2e/zero-events-copy.spec.ts", "e2e/artist-events-load.spec.ts", "e2e/events-city-empty.spec.ts", "e2e/events-count-copy.spec.ts", "e2e/venue-rates.spec.ts"],
     expects: "an approved venue in Mumbai (zero-events-copy's city dropdown option) and at least one venue city",
     fix: "Re-approve or restore the Mumbai venue (Bandra Basement Stage) on QA, or change the spec so it serves its own city list.",
     run: async ({ baseURL }) => {

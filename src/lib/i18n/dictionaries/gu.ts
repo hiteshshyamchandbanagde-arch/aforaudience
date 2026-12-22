@@ -553,6 +553,17 @@ const gu: Dictionary = {
     enableNotifications: "નવા ઇવેન્ટ્સની સૂચના મેળવો",
     notificationsOnTitle: "સૂચનાઓ ચાલુ છે - મ્યૂટ કરવા ટેપ કરો",
     notificationsOffTitle: "સૂચનાઓ બંધ છે - ચાલુ કરવા ટેપ કરો",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} વિભાગ",
+    sectionsCount: "{n} વિભાગો",
+    rentalLabel: "ભાડું",
+    rateHourlyFrom: "{amount}/કલાકથી",
+    rateDailyFrom: "{amount}/દિવસથી",
+    rateOnRequest: "વિનંતી પર દર",
+    requestThisVenue: "આ સ્થળની વિનંતી કરો",
+    ratesForOrganisersNote: "અહીં શો કરવાનું વિચારો છો? ભાડાના દર AforAudience પર આયોજકોને બતાવવામાં આવે છે.",
+    becomeOrganiser: "આયોજક બનો",
+    ratesPendingNote: "તમારું આયોજક ખાતું મંજૂર થયા પછી દર અહીં દેખાશે.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "આયોજકે રદ કર્યું",
@@ -2365,6 +2376,26 @@ const gu: Dictionary = {
     timesChanged: "સ્વીકાર પછી ઇવેન્ટનો સમય બદલાયો",
     draftNotVisible: "પ્રેક્ષકોને હજી દેખાતું નથી",
     publishPendingVenue: "પબ્લિશ કરો — વેન્યૂ કન્ફર્મ થતાં જ લાઇવ થશે",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "મદદ અને FAQ",
+    troubleSigningIn: "સાઇન ઇન કરવામાં તકલીફ?",
+    cancellationRules: "રદ કરવાના અને ચુકવણીના નિયમો",
+    iosTitle: "તમારા iPhone પર એલર્ટ મેળવો",
+    iosStep1: "Share (તીરવાળો ચોરસ) પર ટેપ કરો.",
+    iosStep2: "Add to Home Screen → Add પર ટેપ કરો.",
+    iosStep3: "નવા આઇકનથી AforAudience ખોલો.",
+    iosStep4: "નોટિફિકેશન વિશે પૂછવામાં આવે ત્યારે Allow પર ટેપ કરો.",
+    installTitle: "AforAudience ઇન્સ્ટોલ કરો",
+    installBody: "ઝડપી ઍક્સેસ અને તમારા શોના એલર્ટ માટે ઍપ ઇન્સ્ટોલ કરો.",
+    alertsTitle: "એલર્ટ ચાલુ કરો",
+    alertsBody: "તમારું બુકિંગ, ગિગ કે વિનંતી બદલાય ત્યારે એલર્ટ મેળવો.",
+    how: "કેવી રીતે?",
+    notNow: "હમણાં નહીં",
+    install: "ઇન્સ્ટોલ કરો",
+    allowNotifications: "નોટિફિકેશનની મંજૂરી આપો",
   },
 }
 

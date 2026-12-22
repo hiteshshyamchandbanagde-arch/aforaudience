@@ -553,6 +553,17 @@ const ta: Dictionary = {
     enableNotifications: "புதிய நிகழ்வுகளுக்கு அறிவிப்பு பெறவும்",
     notificationsOnTitle: "அறிவிப்புகள் ஆன் - நிசப்தமாக்க தட்டவும்",
     notificationsOffTitle: "அறிவிப்புகள் ஆஃப் - இயக்க தட்டவும்",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} பிரிவு",
+    sectionsCount: "{n} பிரிவுகள்",
+    rentalLabel: "வாடகை",
+    rateHourlyFrom: "{amount}/மணி முதல்",
+    rateDailyFrom: "{amount}/நாள் முதல்",
+    rateOnRequest: "கோரிக்கையின் பேரில் கட்டணம்",
+    requestThisVenue: "இந்த இடத்தைக் கோருங்கள்",
+    ratesForOrganisersNote: "இங்கே நிகழ்ச்சி நடத்த திட்டமா? வாடகைக் கட்டணங்கள் AforAudience இல் ஏற்பாட்டாளர்களுக்கு மட்டும் காட்டப்படும்.",
+    becomeOrganiser: "ஏற்பாட்டாளர் ஆகுங்கள்",
+    ratesPendingNote: "உங்கள் ஏற்பாட்டாளர் கணக்கு அங்கீகரிக்கப்பட்டதும் கட்டணங்கள் இங்கே தோன்றும்.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "ஏற்பாட்டாளரால் ரத்து செய்யப்பட்டது",
@@ -2365,6 +2376,26 @@ const ta: Dictionary = {
     timesChanged: "ஏற்ற பிறகு நிகழ்ச்சி நேரம் மாறியது",
     draftNotVisible: "இன்னும் பார்வையாளர்களுக்குத் தெரியாது",
     publishPendingVenue: "வெளியிடு — இடம் உறுதியானதும் நேரலையாகும்",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "உதவி & FAQ",
+    troubleSigningIn: "உள்நுழைவதில் சிக்கலா?",
+    cancellationRules: "ரத்து & கட்டண விதிகள்",
+    iosTitle: "உங்கள் iPhone இல் அறிவிப்புகளைப் பெறுங்கள்",
+    iosStep1: "Share (அம்புக்குறி உள்ள சதுரம்) தட்டவும்.",
+    iosStep2: "Add to Home Screen → Add தட்டவும்.",
+    iosStep3: "புதிய ஐகானிலிருந்து AforAudience ஐத் திறக்கவும்.",
+    iosStep4: "அறிவிப்புகள் பற்றிக் கேட்கும்போது Allow தட்டவும்.",
+    installTitle: "AforAudience ஐ நிறுவுங்கள்",
+    installBody: "விரைவான அணுகலுக்கும் உங்கள் நிகழ்ச்சி அறிவிப்புகளுக்கும் ஆப்பை நிறுவுங்கள்.",
+    alertsTitle: "அறிவிப்புகளை இயக்குங்கள்",
+    alertsBody: "உங்கள் முன்பதிவு, நிகழ்ச்சி வாய்ப்பு அல்லது கோரிக்கை மாறும்போது அறிவிப்பைப் பெறுங்கள்.",
+    how: "எப்படி?",
+    notNow: "இப்போது வேண்டாம்",
+    install: "நிறுவு",
+    allowNotifications: "அறிவிப்புகளை அனுமதி",
   },
 }
 

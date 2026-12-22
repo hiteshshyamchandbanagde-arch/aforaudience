@@ -6,6 +6,7 @@ import { appChromeColors, getDesignTokensSafe } from "@/lib/design-tokens.server
 import { buildDesignTokenCss } from "@/lib/design-tokens";
 import Providers from "@/components/Providers";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
+import PostSignInPrompt from "@/components/pwa/PostSignInPrompt";
 import NudgeStack from "@/components/NudgeStack";
 import WelcomeSequence from "@/components/WelcomeSequence";
 import SupportWidget from "@/components/SupportWidget";
@@ -524,8 +525,13 @@ export default async function RootLayout({
             <MobileTopBar />
             {children}
             <MobileTabBar />
+            <PostSignInPrompt />
           </NewLogoProvider>
         </Providers>
+        {/* GEN-2612-013 - flag INSTALL_PROMPT (read at runtime by both
+            components): ON, the post-sign-in prompt (inside Providers above,
+            it needs the session) replaces this Android-only banner; OFF
+            keeps the old banner as before. */}
         <InstallPrompt />
         <SupportWidget />
       </body>

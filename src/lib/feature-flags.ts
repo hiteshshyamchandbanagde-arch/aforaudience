@@ -7,7 +7,11 @@
 // Flags in use:
 //   CANCEL_EVENT - organiser "Cancel event" (BUG-2612-054 B). OFF on QA and
 //                  production until Hitesh's phone check.
-export type FlagName = 'CANCEL_EVENT'
+//   FAQ          - /help (+ /faq) and its entry points (GEN-2612-009). OFF:
+//                  /help is a 404 and no link points at it.
+//   INSTALL_PROMPT - install + notifications prompt after sign-in
+//                  (GEN-2612-013).
+export type FlagName = 'CANCEL_EVENT' | 'FAQ' | 'INSTALL_PROMPT'
 
 export function isFlagOn(name: FlagName, env: Record<string, string | undefined> = process.env): boolean {
   return env[`FLAG_${name}`] === '1'

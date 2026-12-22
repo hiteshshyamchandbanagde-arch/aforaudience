@@ -562,6 +562,17 @@ const de: Dictionary = {
     enableNotifications: "Über neue Events benachrichtigt werden",
     notificationsOnTitle: "Benachrichtigungen an - zum Stummschalten tippen",
     notificationsOffTitle: "Benachrichtigungen aus - zum Aktivieren tippen",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} Bereich",
+    sectionsCount: "{n} Bereiche",
+    rentalLabel: "Miete",
+    rateHourlyFrom: "Ab {amount}/Std.",
+    rateDailyFrom: "Ab {amount}/Tag",
+    rateOnRequest: "Preis auf Anfrage",
+    requestThisVenue: "Diesen Veranstaltungsort anfragen",
+    ratesForOrganisersNote: "Planst du hier eine Show? Mietpreise sehen auf AforAudience nur Veranstalter.",
+    becomeOrganiser: "Veranstalter werden",
+    ratesPendingNote: "Die Preise erscheinen hier, sobald dein Veranstalterkonto freigegeben ist.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "Vom Veranstalter abgesagt",
@@ -2374,6 +2385,26 @@ const de: Dictionary = {
     timesChanged: "Eventzeiten nach der Annahme geändert",
     draftNotVisible: "noch nicht für Publikum sichtbar",
     publishPendingVenue: "Veröffentlichen — geht live, sobald der Ort bestätigt ist",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "Hilfe & FAQ",
+    troubleSigningIn: "Probleme beim Anmelden?",
+    cancellationRules: "Storno- und Zahlungsregeln",
+    iosTitle: "Benachrichtigungen auf dem iPhone",
+    iosStep1: "Tippe auf Teilen (Quadrat mit Pfeil).",
+    iosStep2: "Tippe auf Zum Home-Bildschirm → Hinzufügen.",
+    iosStep3: "Öffne AforAudience über das neue Symbol.",
+    iosStep4: "Tippe auf Erlauben, wenn nach Mitteilungen gefragt wird.",
+    installTitle: "AforAudience installieren",
+    installBody: "Installiere die App für schnellen Zugriff und Hinweise zu deinen Shows.",
+    alertsTitle: "Benachrichtigungen einschalten",
+    alertsBody: "Erhalte einen Hinweis, wenn sich deine Buchung, dein Gig oder deine Anfrage ändert.",
+    how: "Wie?",
+    notNow: "Später",
+    install: "Installieren",
+    allowNotifications: "Benachrichtigungen erlauben",
   },
 }
 

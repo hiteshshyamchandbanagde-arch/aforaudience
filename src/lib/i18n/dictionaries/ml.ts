@@ -553,6 +553,17 @@ const ml: Dictionary = {
     enableNotifications: "പുതിയ ഇവന്റുകളുടെ അറിയിപ്പ് നേടുക",
     notificationsOnTitle: "അറിയിപ്പുകൾ ഓണാണ് - മ്യൂട്ട് ചെയ്യാൻ ടാപ്പ് ചെയ്യുക",
     notificationsOffTitle: "അറിയിപ്പുകൾ ഓഫാണ് - ഓൺ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} വിഭാഗം",
+    sectionsCount: "{n} വിഭാഗങ്ങൾ",
+    rentalLabel: "വാടക",
+    rateHourlyFrom: "{amount}/മണിക്കൂർ മുതൽ",
+    rateDailyFrom: "{amount}/ദിവസം മുതൽ",
+    rateOnRequest: "അഭ്യർത്ഥന പ്രകാരം നിരക്ക്",
+    requestThisVenue: "ഈ വേദി അഭ്യർത്ഥിക്കുക",
+    ratesForOrganisersNote: "ഇവിടെ ഒരു ഷോ പ്ലാൻ ചെയ്യുന്നുണ്ടോ? വാടക നിരക്കുകൾ AforAudience-ൽ സംഘാടകർക്ക് കാണിക്കും.",
+    becomeOrganiser: "സംഘാടകനാകുക",
+    ratesPendingNote: "നിങ്ങളുടെ സംഘാടക അക്കൗണ്ട് അംഗീകരിച്ചാൽ നിരക്കുകൾ ഇവിടെ കാണാം.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "സംഘാടകൻ റദ്ദാക്കി",
@@ -2365,6 +2376,26 @@ const ml: Dictionary = {
     timesChanged: "സ്വീകരിച്ച ശേഷം പരിപാടിയുടെ സമയം മാറി",
     draftNotVisible: "പ്രേക്ഷകർക്ക് ഇതുവരെ കാണാനാകില്ല",
     publishPendingVenue: "പ്രസിദ്ധീകരിക്കുക — വേദി സ്ഥിരീകരിച്ചാലുടൻ ലൈവ് ആകും",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "സഹായം & FAQ",
+    troubleSigningIn: "സൈൻ ഇൻ ചെയ്യാൻ പ്രശ്നമുണ്ടോ?",
+    cancellationRules: "റദ്ദാക്കൽ & പേയ്‌മെന്റ് നിയമങ്ങൾ",
+    iosTitle: "നിങ്ങളുടെ iPhone-ൽ അലേർട്ടുകൾ നേടുക",
+    iosStep1: "Share (അമ്പടയാളമുള്ള ചതുരം) ടാപ്പ് ചെയ്യുക.",
+    iosStep2: "Add to Home Screen → Add ടാപ്പ് ചെയ്യുക.",
+    iosStep3: "പുതിയ ഐക്കണിൽ നിന്ന് AforAudience തുറക്കുക.",
+    iosStep4: "നോട്ടിഫിക്കേഷനുകളെക്കുറിച്ച് ചോദിക്കുമ്പോൾ Allow ടാപ്പ് ചെയ്യുക.",
+    installTitle: "AforAudience ഇൻസ്റ്റാൾ ചെയ്യുക",
+    installBody: "വേഗത്തിലുള്ള ആക്സസിനും നിങ്ങളുടെ ഷോകളുടെ അലേർട്ടുകൾക്കും ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക.",
+    alertsTitle: "അലേർട്ടുകൾ ഓണാക്കുക",
+    alertsBody: "നിങ്ങളുടെ ബുക്കിംഗ്, ഗിഗ് അല്ലെങ്കിൽ അഭ്യർത്ഥന മാറുമ്പോൾ അലേർട്ട് നേടുക.",
+    how: "എങ്ങനെ?",
+    notNow: "ഇപ്പോൾ വേണ്ട",
+    install: "ഇൻസ്റ്റാൾ ചെയ്യുക",
+    allowNotifications: "നോട്ടിഫിക്കേഷനുകൾ അനുവദിക്കുക",
   },
 }
 

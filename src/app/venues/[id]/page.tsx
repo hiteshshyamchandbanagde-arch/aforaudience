@@ -1,5 +1,7 @@
 import prisma from '@/lib/prisma'
 import { buildDirectionsUrl } from '@/lib/maps-url'
+import { venueRateAccess, venueRateSummary } from '@/lib/venue-rates'
+import { getRateViewer } from '@/lib/venue-rates.server'
 import VenueDetailClient, { VenueDetailData } from './VenueDetailClient'
 
 // See src/app/venues/page.tsx for why this is needed.
@@ -14,7 +16,10 @@ interface SeatSection {
 
 async function getVenue(id: string) {
   try {
-    return await prisma.venue.findUnique({ where: { id } })
+    return await prisma.venue.findUnique({
+      where: { id },
+      include: { owner: { select: { userId: true } }, dayRates: { select: { hourlyRate: true, dailyRate: true } } },
+    })
   } catch (err) {
     console.error('Failed to fetch venue:', err)
     return null
@@ -23,7 +28,7 @@ async function getVenue(id: string) {
 
 export default async function VenuePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const venue = await getVenue(id)
+  const [venue, viewer] = await Promise.all([getVenue(id), getRateViewer()])
 
   if (!venue || !venue.isApproved) {
     return <VenueDetailClient venue={null} />
@@ -51,6 +56,20 @@ export default async function VenuePage({ params }: { params: Promise<{ id: stri
     directionsUrl: buildDirectionsUrl(venue),
     photos: venue.photos,
     acousticRating: venue.acousticRating,
+    // GEN-2612-010 - the rate summary is only computed (and only crosses
+    // to the client) for approved organisers, the owner and admins.
+    rateAccess: venueRateAccess(viewer, { ownerUserId: venue.owner?.userId ?? null }),
+    rate: null,
+    signedIn: viewer !== null,
+    canRequest: viewer?.organiserApproved === true,
+  }
+  if (venueData.rateAccess === 'rates') {
+    venueData.rate = venueRateSummary({
+      rateType: venue.rateType,
+      hourlyRate: venue.hourlyRate,
+      dailyRate: venue.dailyRate,
+      dayRates: venue.dayRates,
+    })
   }
 
   return <VenueDetailClient venue={venueData} />

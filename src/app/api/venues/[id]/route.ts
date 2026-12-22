@@ -5,6 +5,8 @@ import prisma from '@/lib/prisma'
 import { isValidMapsUrl } from '@/lib/maps-url'
 import { requirePhoneVerification } from '@/lib/verification'
 import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
+import { canSeeVenueRates, redactVenueRates } from '@/lib/venue-rates'
+import { getRateViewer } from '@/lib/venue-rates.server'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -15,7 +17,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     })
     // H3 - same suspension gate as the public listing (GET /api/venues).
     if (!venue || venue.owner.user.isSuspended) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    return NextResponse.json(venue)
+    // GEN-2612-010 - same rental-rate gate as the venue page.
+    const viewer = await getRateViewer()
+    return NextResponse.json(canSeeVenueRates(viewer, { ownerUserId: venue.owner.userId }) ? venue : redactVenueRates(venue))
   } catch (err) {
     return NextResponse.json({ error: 'Failed to fetch venue' }, { status: 500 })
   }

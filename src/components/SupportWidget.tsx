@@ -7,6 +7,7 @@ import { CheckIcon } from '@/components/icons/EventIcons';
 import { ABOVE_CHAT_BUTTON_MOBILE, CHAT_BUTTON_MOBILE_BOTTOM, CHAT_BUTTON_SIZE, CHAT_PANEL_GAP, MOBILE_BREAKPOINT_MAX } from '@/components/mobile/chromeOffsets';
 import { MIN_TOP, setChatButtonLifted, useActionRowClearance } from '@/components/mobile/useActionRowClearance';
 import { supportChatHiddenOn } from '@/lib/support-chat-routes';
+import { useFlag } from '@/lib/use-flags';
 
 /**
  * Floating support widget: chat first, feedback-form fallback.
@@ -140,6 +141,8 @@ const inputStyle = {
 } as const;
 
 export default function SupportWidget() {
+  // GEN-2612-009 - runtime flag read (the root layout is prerendered).
+  const faqOn = useFlag('faq');
   const pathname = usePathname();
   const [panel, setPanel] = useState<Panel>('closed');
   // BUG-2609-068 - the closed bubble lifts above (or hides behind) a
@@ -618,6 +621,16 @@ export default function SupportWidget() {
                       <div style={{ color: 'var(--afa-text-secondary)', fontSize: 'var(--afa-text-ui)', padding: 'var(--afa-space-2)' }}>
                         Ask anything about booking, becoming an Artist/Organiser, fees, or
                         how AforAudience works.
+                        {/* GEN-2612-009 - first quick link: Help & FAQ (flag FAQ). */}
+                        {faqOn && (
+                          <a
+                            href="/help/"
+                            data-testid="support-chat-faq-link"
+                            style={{ display: 'block', marginTop: 'var(--afa-space-2)', color: 'var(--afa-fill-solid)', fontWeight: 600 }}
+                          >
+                            Help &amp; FAQ
+                          </a>
+                        )}
                       </div>
                     )}
                     {chatMessages.map((m, i) => (

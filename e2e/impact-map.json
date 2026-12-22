@@ -68,7 +68,8 @@
         "e2e/homepage-hindi.spec.ts",
         "e2e/discover-carousels.mobile.spec.ts",
         "e2e/zero-events-copy.spec.ts",
-        "e2e/intro-hydration.spec.ts"
+        "e2e/intro-hydration.spec.ts",
+        "e2e/help-faq.spec.ts"
       ]
     },
     {
@@ -94,7 +95,8 @@
         "src/app/(public)/venue-owners/**"
       ],
       "specs": [
-        "e2e/venues-hindi-seats.spec.ts"
+        "e2e/venues-hindi-seats.spec.ts",
+        "e2e/venue-rates.spec.ts"
       ]
     },
     {
@@ -131,6 +133,16 @@
       ]
     },
     {
+      "name": "public: help / FAQ (GEN-2612-009)",
+      "paths": [
+        "src/app/help/**",
+        "src/app/faq/**"
+      ],
+      "specs": [
+        "e2e/help-faq.spec.ts"
+      ]
+    },
+    {
       "name": "organiser dashboard",
       "paths": [
         "src/app/dashboard/organiser/**",
@@ -149,7 +161,8 @@
         "e2e/event-save-no-home-flash.spec.ts",
         "e2e/event-edit-validation.spec.ts",
         "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts",
-        "e2e/venue-turn-status.spec.ts"
+        "e2e/venue-turn-status.spec.ts",
+        "e2e/venue-rates.spec.ts"
       ]
     },
     {
@@ -235,7 +248,8 @@
         "e2e/welcome-role.spec.ts",
         "e2e/register-polish.spec.ts",
         "e2e/push-account-switch.mobile.spec.ts",
-        "e2e/signout-pwa-session.mobile.spec.ts"
+        "e2e/signout-pwa-session.mobile.spec.ts",
+        "e2e/help-faq.spec.ts"
       ]
     },
     {

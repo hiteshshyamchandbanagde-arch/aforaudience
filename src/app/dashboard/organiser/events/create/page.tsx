@@ -18,6 +18,8 @@ import { EVENT_TERMS_CHECKLIST, SPECIAL_NOTES_MAX_LENGTH, REFUND_POLICY_LINK, AG
 import { billableHours, hourlyNote, hourlyTotal } from '@/lib/venue-billing'
 import { presetLabels, longEventText, seatsText, sectionsText, weekdayName } from '@/components/dashboard/eventFormText'
 import { useLocale } from '@/lib/i18n/translate'
+import { useFlag } from '@/lib/use-flags'
+import { FAQ_LINKS } from '@/lib/faq-content'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { checkEventLimits, eventLimitMessage, limitErrorFromResponse, venueSeatCapacity, type EventLimitField } from '@/lib/event-limits'
@@ -132,6 +134,7 @@ export default function CreateEventPage() {
   const { t: tr, locale } = useLocale()
   const f = tr.organiserDashboard.eventForm
   const c = tr.organiserDashboard.createEvent
+  const faqOn = useFlag('faq')
   const labels = presetLabels(f)
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -376,6 +379,10 @@ export default function CreateEventPage() {
         if (res.ok) {
           const data = await res.json()
           setVenues(data)
+          // GEN-2612-010 - "Request this venue" on the venue page lands here
+          // with ?venueId=; preselect it when it is in the list.
+          const wanted = new URLSearchParams(window.location.search).get('venueId')
+          if (wanted && Array.isArray(data) && data.some((v: VenueOption) => v.id === wanted)) setVenueId(wanted)
         }
       } catch {
         // Venue picker is optional; fail quietly and let the organiser create without one.
@@ -871,6 +878,14 @@ export default function CreateEventPage() {
                   {venueAmountBlockedByWave && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>
                       <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
+                    </div>
+                  )}
+                  {/* GEN-2612-009 - "Cancellation & payment rules" -> /help#organisers (flag FAQ). */}
+                  {faqOn && (
+                    <div style={{ marginTop: 'var(--afa-space-2)' }}>
+                      <a href={FAQ_LINKS.organisers} data-testid="venue-request-faq-link" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
+                        {tr.helpAndAlerts.cancellationRules}
+                      </a>
                     </div>
                   )}
                 </div>
