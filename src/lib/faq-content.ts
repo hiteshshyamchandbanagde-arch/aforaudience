@@ -12,8 +12,9 @@
 //     "You need a mobile number" sentence is dropped.
 //   - commission: performerSlot/ticketCommissionRate are read only by
 //     /api/platform-settings and nothing charges or shows them; "0%" stays.
-//   - venue payment deadline: 48h today (venue-direct-pay.ts), no owner-set
-//     field yet, so the answer says it is shown on the request.
+//   - venue payment deadline: owner-set since GEN-2612-023 (Venue.paymentDeadline,
+//     paymentExpiresAt in venue-direct-pay.ts) and shown before the request is
+//     sent; the answer already says the owner sets it.
 //
 // Inline markup kept deliberately tiny so the copy stays readable here:
 //   **bold**         -> <strong>
