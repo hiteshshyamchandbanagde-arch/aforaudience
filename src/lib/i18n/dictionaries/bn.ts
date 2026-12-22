@@ -2309,6 +2309,14 @@ const bn: Dictionary = {
     notReceivedBody: "বুকিং বাতিল হবে, সিট ছেড়ে দেওয়া হবে এবং {name}-কে জানানো হবে।",
     genericError: "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "অনলাইন পেমেন্ট (Razorpay)",
+    modeHelp: "দর্শকরা অনলাইনে পেমেন্ট করেন। টিকিটের টাকা সরাসরি আপনার Razorpay অ্যাকাউন্টে যায়; Razorpay-এর নিজস্ব চার্জ সেখান থেকেই কাটা হয়।",
+    needsConnect: "অনলাইন পেমেন্ট নিতে আপনার Razorpay অ্যাকাউন্ট যুক্ত করুন।",
+    connectLink: "Payouts-এ Razorpay যুক্ত করুন",
+    feeLabel: "AforAudience ফি",
+    feeHint: "প্রতি বুকিংয়ে একবার, GST সহ।",
+  },
   payAtEntry: {
     priceLine: "₹{price} · প্রবেশের সময় {organiser}-কে পেমেন্ট করুন (নগদ/UPI)",
     headline: "₹{price} · প্রবেশের সময় পেমেন্ট",
