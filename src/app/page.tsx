@@ -1,5 +1,6 @@
 import HomePageClient from "./HomePageClient"
 import { getLiveCitiesSafe } from "@/lib/live-cities.server"
+import { isFlagOn } from "@/lib/feature-flags"
 
 // Events copy A (Hitesh, 14 Oct) - the hero tag counts the cities with an
 // upcoming APPROVED show. Read here on the server, cached for 5 minutes
@@ -10,5 +11,6 @@ export const revalidate = 300
 
 export default async function Home() {
   const liveCities = await getLiveCitiesSafe()
-  return <HomePageClient liveCities={liveCities} />
+  // GEN-2612-009 - footer "Help & FAQ" only while FLAG_FAQ is on.
+  return <HomePageClient liveCities={liveCities} faqOn={isFlagOn("FAQ")} />
 }
