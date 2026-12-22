@@ -1,0 +1,155 @@
+// GEN-2612-022 (Hitesh, 22 Dec 2026) - audience tickets paid by UPI straight
+// to the organiser ("Pay by UPI (you confirm)"). AforAudience never holds the
+// money. Same shape as the venue direct-pay flow (src/lib/venue-direct-pay.ts):
+//   book -> seat held 30 min (AWAITING_PAYMENT) -> audience pays by UPI and
+//   taps "I've paid" with the 12-digit UTR (PAID_MARKED, held until the event)
+//   -> organiser confirms receipt (CONFIRMED, ticket issued) or says "Not
+//   received" (CANCELLED, seats released).
+// Behind the AUDIENCE_UPI flag (src/lib/feature-flags.ts), default OFF.
+//
+// Storage (no new table): Event.paymentMode = UPI_DIRECT;
+// Booking.paymentMethod = DIRECT, status PENDING while waiting, expiresAt =
+// the hold (30 min, then the event end once paid-marked), upiPaidMarkedAt,
+// upiUtr, upiConfirmedAt.
+//
+// Pure helpers only (no Prisma import) so self-tests and client components
+// can use them.
+
+import { parseUpiId } from './venue-direct-pay'
+
+export { parseUpiId }
+
+export type AudienceUpiState = 'AWAITING_PAYMENT' | 'PAID_MARKED' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
+export type AudienceUpiSide = 'AUDIENCE' | 'ORGANISER'
+export type AudienceUpiAction = 'markPaid' | 'confirmReceived' | 'notReceived'
+type Fail = { ok: false; status: 400 | 403; error: string }
+
+export const AUDIENCE_UPI_MODE = 'UPI_DIRECT'
+export const AUDIENCE_UPI_HOLD_MINUTES = 30
+export const AUDIENCE_UPI_HOLD_MS = AUDIENCE_UPI_HOLD_MINUTES * 60 * 1000
+export const UTR_LENGTH = 12
+
+export const AUDIENCE_UPI_NO_COLLECT_NOTE =
+  'You pay the organiser directly by UPI. AforAudience never holds this money.'
+
+/**
+ * Can an organiser pick "Pay by UPI (you confirm)"? Only with the flag ON
+ * and a valid UPI ID saved on their organiser profile.
+ *   hidden      - flag OFF: the mode is never shown
+ *   needsUpiId  - flag ON, no valid UPI ID: shown disabled with a link to add it
+ *   selectable  - flag ON and a UPI ID saved
+ */
+export function audienceUpiModeAvailability(
+  flagOn: boolean,
+  organiserUpiId: string | null | undefined
+): 'hidden' | 'needsUpiId' | 'selectable' {
+  if (!flagOn) return 'hidden'
+  const parsed = parseUpiId(organiserUpiId)
+  return parsed.ok && parsed.value ? 'selectable' : 'needsUpiId'
+}
+
+/** 12-digit UPI transaction reference (spaces ignored). */
+export function parseUtr(v: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof v !== 'string') return { ok: false, error: 'Enter the 12-digit UPI reference (UTR).' }
+  const t = v.replace(/\s+/g, '')
+  if (!/^\d{12}$/.test(t)) return { ok: false, error: 'Enter the 12-digit UPI reference (UTR).' }
+  return { ok: true, value: t }
+}
+
+/** Expiry for a fresh booking: 30 minutes to pay and tap "I've paid". */
+export function audienceUpiHoldExpiresAt(now: number = Date.now()): Date {
+  return new Date(now + AUDIENCE_UPI_HOLD_MS)
+}
+
+/**
+ * Expiry once the audience has tapped "I've paid": never before the event.
+ * Held until the event ends (eventEnd), so the seats stay taken while the
+ * organiser checks their UPI app.
+ */
+export function audienceUpiPaidExpiresAt(eventEnd: Date | string | number): Date {
+  return new Date(new Date(eventEnd).getTime())
+}
+
+type BookingLike = {
+  status: string
+  paymentMethod?: string | null
+  expiresAt?: Date | string | null
+  upiPaidMarkedAt?: Date | string | null
+  upiConfirmedAt?: Date | string | null
+}
+
+/** True for a booking that belongs to the audience UPI flow. */
+export function isAudienceUpiBooking(b: { paymentMethod?: string | null }): boolean {
+  return b.paymentMethod === 'DIRECT'
+}
+
+/**
+ * Where a UPI booking is now. An unpaid booking past its 30-min hold is
+ * EXPIRED (seats released); a paid-marked one is never expired by this
+ * helper - it waits for the organiser.
+ */
+export function audienceUpiState(b: BookingLike, now: number = Date.now()): AudienceUpiState {
+  if (b.status === 'CONFIRMED' || b.upiConfirmedAt) return 'CONFIRMED'
+  if (b.status === 'CANCELLED' || b.status === 'REFUNDED') return 'CANCELLED'
+  if (b.upiPaidMarkedAt) return 'PAID_MARKED'
+  if (b.expiresAt && now > new Date(b.expiresAt).getTime()) return 'EXPIRED'
+  return 'AWAITING_PAYMENT'
+}
+
+/** Expiry helper: should an unpaid, unconfirmed booking release its seats now? */
+export function isAudienceUpiHoldExpired(b: BookingLike, now: number = Date.now()): boolean {
+  return audienceUpiState(b, now) === 'EXPIRED'
+}
+
+/**
+ * The state machine:
+ *   markPaid        AUDIENCE   AWAITING_PAYMENT -> PAID_MARKED
+ *   confirmReceived ORGANISER  AWAITING_PAYMENT | PAID_MARKED -> CONFIRMED
+ *   notReceived     ORGANISER  PAID_MARKED -> CANCELLED (seats released)
+ */
+export function audienceUpiTransition(
+  current: AudienceUpiState,
+  action: AudienceUpiAction,
+  side: AudienceUpiSide
+): { ok: true; next: AudienceUpiState } | Fail {
+  if (action === 'markPaid') {
+    if (side !== 'AUDIENCE') return { ok: false, status: 403, error: 'Only the ticket holder can mark this as paid.' }
+    if (current === 'EXPIRED') return { ok: false, status: 400, error: 'This booking expired. Book again to pay.' }
+    if (current !== 'AWAITING_PAYMENT') return { ok: false, status: 400, error: 'This booking is no longer waiting for payment.' }
+    return { ok: true, next: 'PAID_MARKED' }
+  }
+  if (action === 'confirmReceived' || action === 'notReceived') {
+    if (side !== 'ORGANISER') return { ok: false, status: 403, error: 'Only the organiser can do this.' }
+    if (action === 'confirmReceived') {
+      if (current !== 'AWAITING_PAYMENT' && current !== 'PAID_MARKED') {
+        return { ok: false, status: 400, error: 'This booking is no longer waiting for confirmation.' }
+      }
+      return { ok: true, next: 'CONFIRMED' }
+    }
+    if (current !== 'PAID_MARKED') return { ok: false, status: 400, error: 'This booking is not waiting for confirmation.' }
+    return { ok: true, next: 'CANCELLED' }
+  }
+  return { ok: false, status: 400, error: 'Invalid action' }
+}
+
+/** Check-in: a UPI ticket the organiser has not confirmed can't be checked in. */
+export function audienceUpiCheckInBlock(b: BookingLike): string | null {
+  if (!isAudienceUpiBooking(b)) return null
+  const s = audienceUpiState(b)
+  if (s === 'CONFIRMED') return null
+  if (s === 'PAID_MARKED' || s === 'AWAITING_PAYMENT') {
+    return 'Payment not confirmed yet. Confirm the UPI payment in Sales before checking this ticket in.'
+  }
+  return 'This booking was not confirmed.'
+}
+
+/** upi://pay deep link (rendered as the QR and the "Pay in your UPI app" button). */
+export function upiPayUri(p: { pa: string; pn: string; am: number; tn: string }): string {
+  const q = new URLSearchParams({ pa: p.pa, pn: p.pn, am: p.am.toFixed(2), cu: 'INR', tn: p.tn })
+  return `upi://pay?${q.toString()}`
+}
+
+/** Last 4 of a UTR for pushes ("UTR …1234"). */
+export function utrLast4(utr: string | null | undefined): string {
+  return utr ? utr.slice(-4) : ''
+}
