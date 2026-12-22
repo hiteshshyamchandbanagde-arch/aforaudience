@@ -104,7 +104,8 @@ export const BLOCK_CHECKS: Check<OrchestratorCtx>[] = [
   {
     // BUG-2612-018 B (T8) - the partner phone step is the SMS-OTP-ON flow
     // (code to the number, dev OTP on QA). With SMS OTP off the profile
-    // shows the save-number variant instead and the spec cannot pass.
+    // shows the "temporarily unavailable" blocker and the code steps cannot
+    // run (the SMS-off test mocks the flag itself).
     id: "sms-otp-on",
     kind: "block",
     specs: ["e2e/partner-phone-required.spec.ts"],
