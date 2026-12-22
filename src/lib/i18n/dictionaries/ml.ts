@@ -563,6 +563,13 @@ const ml: Dictionary = {
     rateDailyFrom: "{amount}/ദിവസം മുതൽ",
     rateOnRequest: "അഭ്യർത്ഥന പ്രകാരം നിരക്ക്",
     requestThisVenue: "ഈ വേദി അഭ്യർത്ഥിക്കുക",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "സ്വീകരിച്ച് 24 മണിക്കൂറിനുള്ളിൽ പണമടയ്ക്കുക",
+      HOURS_48: "സ്വീകരിച്ച് 48 മണിക്കൂറിനുള്ളിൽ പണമടയ്ക്കുക",
+      DAYS_7: "സ്വീകരിച്ച് 7 ദിവസത്തിനുള്ളിൽ പണമടയ്ക്കുക",
+      EVENT_DAY: "ഇവന്റ് ദിവസത്തിനകം പണമടയ്ക്കുക",
+    },
     ratesForOrganisersNote: "ഇവിടെ ഒരു ഷോ പ്ലാൻ ചെയ്യുന്നുണ്ടോ? വാടക നിരക്കുകൾ AforAudience-ൽ സംഘാടകർക്ക് കാണിക്കും.",
     becomeOrganiser: "സംഘാടകനാകുക",
     ratesPendingNote: "നിങ്ങളുടെ സംഘാടക അക്കൗണ്ട് അംഗീകരിച്ചാൽ നിരക്കുകൾ ഇവിടെ കാണാം.",
@@ -2023,6 +2030,10 @@ const ml: Dictionary = {
       ratePerHourPlaceholder: "ഉദാ., 2500",
       minDuration: "കുറഞ്ഞ ദൈർഘ്യം (മണിക്കൂർ)",
       minDurationPlaceholder: "ഉദാ., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "സ്വീകരിച്ച ശേഷമുള്ള പണമടയ്ക്കൽ സമയപരിധി",
+      paymentDeadlineHelp: "നിങ്ങൾ സ്വീകരിച്ച ശേഷം സംഘാടകന് നിങ്ങൾക്ക് പണം നൽകാൻ എത്ര സമയമുണ്ട്.",
+      paymentDeadlineOptions: { HOURS_24: "24 മണിക്കൂർ", HOURS_48: "48 മണിക്കൂർ", DAYS_7: "7 ദിവസം", EVENT_DAY: "ഇവന്റ് ദിവസം വരെ" },
       ratePerDay: "ദിവസ നിരക്ക് (₹) *",
       ratePerDayPlaceholder: "ഉദാ., 15000",
       flexibleNote: "നിശ്ചിത നിരക്ക് പ്രസിദ്ധീകരിച്ചിട്ടില്ല. സംഘാടകർ ദൈർഘ്യവും തീയതിയും അയയ്ക്കും, ഉറപ്പാകുന്നതിന് മുമ്പ് നിങ്ങൾ ക്വട്ടേഷൻ നൽകും.",
