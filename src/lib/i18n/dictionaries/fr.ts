@@ -2336,6 +2336,26 @@ const fr: Dictionary = {
     closedW3: "Billets bientôt disponibles — les réservations ne sont pas encore ouvertes.",
     closedW4: "Les réservations payantes ouvrent bientôt — les créneaux d'artistes gratuits et les réservations de lieu à montant nul sont autorisés.",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "En attente de l’acceptation de {owner} (propriétaire du lieu) · envoyé {date}",
+    orgPayNow: "À vous : payez {amount} à {owner} avant {deadline}",
+    orgPayNowNoDeadline: "À vous : payez {amount} à {owner}",
+    orgMarkedPaid: "En attente de la confirmation de {owner} pour {amount}",
+    confirmed: "Lieu confirmé ✓",
+    orgDeclined: "{owner} a refusé la demande",
+    expired: "Demande expirée",
+    cancelled: "Réservation du lieu annulée",
+    ownerAcceptOrReject: "À vous : acceptez ou refusez",
+    ownerWaitingPayment: "En attente du paiement",
+    ownerConfirmPaid: "L’organisateur dit avoir payé — confirmez",
+    messageOwner: "Écrire au propriétaire",
+    payNow: "Payer maintenant",
+    chooseVenue: "Choisir un autre lieu",
+    timesChanged: "Horaires modifiés après l’acceptation",
+    draftNotVisible: "pas encore visible du public",
+    publishPendingVenue: "Publier — en ligne dès que le lieu est confirmé",
+  },
 }
 
 export default fr
