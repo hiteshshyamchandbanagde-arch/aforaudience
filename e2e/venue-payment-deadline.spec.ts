@@ -8,9 +8,10 @@ import { useRuleViewport } from "./helpers/viewports";
  *
  *  - Owner (Vinayak): venue edit shows "Payment deadline after you accept"
  *    with its help line; choosing 7 days sends paymentDeadline: "DAYS_7"
- *    on save. The PATCH is answered here (never reaches QA), and the GET is
- *    the real venue with paymentDeadline forced to HOURS_48, so the spec
- *    owns the starting value (T8).
+ *    on save. The PATCH is answered here (never reaches QA), and the form's
+ *    GET (/api/venues/{id}/owner) is the real venue with paymentDeadline
+ *    forced to HOURS_48 and one complete GA section, so the spec owns the
+ *    starting value and the form is saveable (T8).
  *  - Organiser (Omkar): the venue list is the real one with the chosen venue
  *    forced to DAYS_7; the request form shows "Pay within 7 days of
  *    acceptance" before anything is sent, and the venue page shows it in
@@ -34,10 +35,21 @@ test.describe("venue owner", () => {
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: GA_VENUE, ...sent }) });
         return;
       }
-      if (req.method() !== "GET" || !/\/api\/venues\/[^/]+\/?$/.test(new URL(req.url()).pathname)) return route.fallback();
+      // The edit form loads GET /api/venues/{id}/owner. The spec owns what it
+      // returns (T8): paymentDeadline starts at HOURS_48, and one complete GA
+      // section, because QA's row has seatMap NULL and the form refuses to save
+      // an empty section row (rule 27 Jul) - so Save would never send a PATCH.
+      if (req.method() !== "GET" || !/\/api\/venues\/[^/]+\/owner\/?$/.test(new URL(req.url()).pathname)) return route.fallback();
       const res = await route.fetch();
       const body = await res.json();
-      await route.fulfill({ response: res, json: { ...body, paymentDeadline: "HOURS_48" } });
+      await route.fulfill({
+        response: res,
+        json: {
+          ...body,
+          paymentDeadline: "HOURS_48",
+          seatMap: { sections: [{ id: "e2e-ga", name: "General", seats: 100, price: 500 }] },
+        },
+      });
     });
     await gotoDashboard(page, `/dashboard/venue/${GA_VENUE}/edit/`);
 
