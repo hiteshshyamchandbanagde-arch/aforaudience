@@ -1,8 +1,8 @@
 // BUG-2612-018 part B - self-test: partners (venue owner, organiser,
-// artist) must have a phone to apply, and a number can be saved without an
-// OTP only while SMS OTP is off. Regression shape: on origin/qa
-// partnerPhoneRequirement / savePhoneWithoutOtpDecision don't exist and the
-// apply routes don't gate, so this fails; passes on the branch.
+// artist) must have a VERIFIED phone to apply, whatever the SMS OTP setting
+// (Hitesh, 22 Dec). No unverified save path exists. Regression shape: on
+// origin/qa partnerPhoneRequirement doesn't exist and the apply routes don't
+// gate, so this fails; passes on the branch.
 //
 //   npx tsx scripts/partner-phone.test.ts
 import assert from 'node:assert/strict'
@@ -49,19 +49,41 @@ async function main() {
     await test('SMS ON: verified phone -> ok', () => {
       assert.deepEqual(req({ phone: '+917000000501', isVerified: true }, ON), { ok: true })
     })
-    await test('SMS OFF: no phone -> NO_PHONE (a number is still required)', () => {
-      assert.deepEqual(req({ phone: null, isVerified: false }, OFF), { ok: false, reason: 'NO_PHONE' })
-      assert.deepEqual(req({ phone: '   ', isVerified: false }, OFF), { ok: false, reason: 'NO_PHONE' })
+    await test('SMS OFF: unverified phone is NOT enough -> SMS_UNAVAILABLE (22 Dec, no fallback)', () => {
+      assert.deepEqual(req({ phone: '+917000000501', isVerified: false }, OFF), { ok: false, reason: 'SMS_UNAVAILABLE' })
     })
-    await test('SMS OFF: unverified phone -> ok (verification impossible)', () => {
-      assert.deepEqual(req({ phone: '+917000000501', isVerified: false }, OFF), { ok: true })
+    await test('SMS OFF: no phone -> SMS_UNAVAILABLE', () => {
+      assert.deepEqual(req({ phone: null, isVerified: false }, OFF), { ok: false, reason: 'SMS_UNAVAILABLE' })
+      assert.deepEqual(req({ phone: '   ', isVerified: true }, OFF), { ok: false, reason: 'SMS_UNAVAILABLE' })
+    })
+    await test('SMS OFF: already-verified phone -> ok', () => {
+      assert.deepEqual(req({ phone: '+917000000501', isVerified: true }, OFF), { ok: true })
     })
   }
   await test('PHONE_REQUIRED body has the code and the partner message', () => {
     const body = gate.PHONE_REQUIRED_BODY as { code: string; error: string } | undefined
     assert.ok(body, 'PHONE_REQUIRED_BODY missing')
     assert.equal(body.code, 'PHONE_REQUIRED')
-    assert.match(body.error, /Venue owners, organisers and artists need a mobile number/)
+    assert.match(body.error, /need a verified mobile number/)
+  })
+  await test('SMS OFF refusal: PHONE_VERIFICATION_UNAVAILABLE with the blocker copy', () => {
+    const pick = gate.partnerPhoneRefusalBody as ((r: string) => { code: string; error: string }) | undefined
+    assert.equal(typeof pick, 'function', 'partnerPhoneRefusalBody missing')
+    if (!pick) return
+    const off = pick('SMS_UNAVAILABLE')
+    assert.equal(off.code, 'PHONE_VERIFICATION_UNAVAILABLE')
+    assert.equal(off.error, 'Phone verification is temporarily unavailable. Please try again later or contact us.')
+    assert.equal(pick('NO_PHONE').code, 'PHONE_REQUIRED')
+    assert.equal(pick('NOT_VERIFIED').code, 'PHONE_REQUIRED')
+  })
+  await test('verifiedPhoneOrNull: admin sees the number only when verified', () => {
+    const v = gate.verifiedPhoneOrNull as ((u: { phone?: string | null; isVerified?: boolean | null }) => string | null) | undefined
+    assert.equal(typeof v, 'function', 'verifiedPhoneOrNull missing')
+    if (!v) return
+    assert.equal(v({ phone: '+917000000501', isVerified: true }), '+917000000501')
+    assert.equal(v({ phone: '+917000000501', isVerified: false }), null)
+    assert.equal(v({ phone: null, isVerified: true }), null)
+    assert.equal(v({ phone: ' ', isVerified: true }), null)
   })
 
   for (const f of [
@@ -69,10 +91,10 @@ async function main() {
     'src/app/api/organisers/apply/route.ts',
     'src/app/api/artists/apply/route.ts',
   ]) {
-    await test(`${f} refuses 403 PHONE_REQUIRED via partnerPhoneRequirement before creating anything`, () => {
+    await test(`${f} refuses 403 via partnerPhoneRequirement before creating anything`, () => {
       const src = read(f)
       const check = src.search(/partnerPhoneRequirement\(user, await getPlatformSettings\(\)\)/)
-      const refuse = src.search(/NextResponse\.json\(PHONE_REQUIRED_BODY, \{ status: 403 \}\)/)
+      const refuse = src.search(/NextResponse\.json\(partnerPhoneRefusalBody\(phoneCheck\.reason\), \{ status: 403 \}\)/)
       const create = src.search(/prisma\.\$transaction\(/)
       assert.ok(check >= 0, 'partnerPhoneRequirement not called')
       assert.ok(refuse > check, '403 PHONE_REQUIRED missing after the check')
@@ -80,27 +102,9 @@ async function main() {
     })
   }
 
-  await test('savePhoneWithoutOtpDecision exists', () => {
-    assert.equal(typeof addPhone.savePhoneWithoutOtpDecision, 'function')
+  await test('no unverified save path: savePhoneWithoutOtpDecision is gone', () => {
+    assert.equal(addPhone.savePhoneWithoutOtpDecision, undefined)
   })
-  const save = addPhone.savePhoneWithoutOtpDecision as
-    | ((i: { sessionUserId: string; phone: string | null; existingOwnerId: string | null; smsOn: boolean }) => string)
-    | undefined
-  if (save) {
-    const base = { sessionUserId: 'u1', phone: '+917000000501', existingOwnerId: null, smsOn: false }
-    await test('save without OTP: SMS ON -> SMS_ON (404, OTP path only), checked first', () => {
-      assert.equal(save({ ...base, smsOn: true }), 'SMS_ON')
-      assert.equal(save({ ...base, smsOn: true, phone: null, existingOwnerId: 'u2' }), 'SMS_ON')
-    })
-    await test('save without OTP: SMS OFF, free valid number -> ok', () => {
-      assert.equal(save(base), 'ok')
-      assert.equal(save({ ...base, existingOwnerId: 'u1' }), 'ok')
-    })
-    await test('save without OTP: invalid -> INVALID_PHONE, taken -> PHONE_IN_USE', () => {
-      assert.equal(save({ ...base, phone: null }), 'INVALID_PHONE')
-      assert.equal(save({ ...base, existingOwnerId: 'u2' }), 'PHONE_IN_USE')
-    })
-  }
 
   await test('maskIndianMobile: +91 98xxx xx690, passthrough, empty -> null', () => {
     const mask = addPhone.maskIndianMobile as ((p: string | null | undefined) => string | null) | undefined
@@ -113,16 +117,11 @@ async function main() {
     assert.equal(mask(''), null)
   })
 
-  const ROUTE = 'src/app/api/users/me/phone/route.ts'
-  await test(`${ROUTE}: session, decision, never sets isVerified, generic PHONE_IN_USE`, () => {
-    assert.ok(existsSync(join(ROOT, ROUTE)), `${ROUTE} missing`)
-    const src = read(ROUTE)
-    assert.match(src, /if \(!userId\) return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\)/)
-    assert.match(src, /savePhoneWithoutOtpDecision\(/)
-    assert.match(src, /normaliseIndianMobile\(/)
-    assert.match(src, /PHONE_IN_USE_BODY/)
-    assert.doesNotMatch(src, /isVerified: true/, 'must never mark the phone verified')
-    assert.match(src, /status: 404/)
+  await test('no unverified save path: POST /api/users/me/phone is removed, AddPhoneCard has no save mode', () => {
+    assert.equal(existsSync(join(ROOT, 'src/app/api/users/me/phone/route.ts')), false, 'route must be deleted')
+    const card = read('src/components/AddPhoneCard.tsx')
+    assert.doesNotMatch(card, /'\/api\/users\/me\/phone'/)
+    assert.doesNotMatch(card, /mode=|'save'/)
   })
 
   await test('profile: Mobile row + phone step before each apply, PHONE_REQUIRED handled', () => {
