@@ -552,6 +552,17 @@ const hi: Dictionary = {
     enableNotifications: "नए इवेंट की सूचना पाएं",
     notificationsOnTitle: "सूचनाएं चालू हैं - म्यूट करने के लिए टैप करें",
     notificationsOffTitle: "सूचनाएं बंद हैं - चालू करने के लिए टैप करें",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} सेक्शन",
+    sectionsCount: "{n} सेक्शन्स",
+    rentalLabel: "किराया",
+    rateHourlyFrom: "{amount}/घंटा से",
+    rateDailyFrom: "{amount}/दिन से",
+    rateOnRequest: "अनुरोध पर दर",
+    requestThisVenue: "इस स्थल का अनुरोध करें",
+    ratesForOrganisersNote: "यहाँ शो की योजना बना रहे हैं? किराये की दरें AforAudience पर आयोजकों को दिखाई जाती हैं।",
+    becomeOrganiser: "आयोजक बनें",
+    ratesPendingNote: "आपका आयोजक खाता स्वीकृत होते ही दरें यहाँ दिखेंगी।",
   },
   eventDetailPage: {
     cancelledByOrganiser: "आयोजक ने रद्द किया",
@@ -2364,6 +2375,26 @@ const hi: Dictionary = {
     timesChanged: "स्वीकृति के बाद इवेंट का समय बदला",
     draftNotVisible: "दर्शकों को अभी नहीं दिखता",
     publishPendingVenue: "पब्लिश करें — वेन्यू कन्फ़र्म होते ही लाइव होगा",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "सहायता और FAQ",
+    troubleSigningIn: "साइन इन में दिक्कत?",
+    cancellationRules: "रद्द करने और भुगतान के नियम",
+    iosTitle: "अपने iPhone पर अलर्ट पाएं",
+    iosStep1: "Share (तीर वाला चौकोर) पर टैप करें।",
+    iosStep2: "Add to Home Screen → Add पर टैप करें।",
+    iosStep3: "नए आइकन से AforAudience खोलें।",
+    iosStep4: "नोटिफिकेशन के बारे में पूछे जाने पर Allow पर टैप करें।",
+    installTitle: "AforAudience इंस्टॉल करें",
+    installBody: "जल्दी पहुँच और अपने शो के अलर्ट के लिए ऐप इंस्टॉल करें।",
+    alertsTitle: "अलर्ट चालू करें",
+    alertsBody: "आपकी बुकिंग, गिग या अनुरोध बदलने पर अलर्ट पाएं।",
+    how: "कैसे?",
+    notNow: "अभी नहीं",
+    install: "इंस्टॉल करें",
+    allowNotifications: "नोटिफिकेशन की अनुमति दें",
   },
 }
 
