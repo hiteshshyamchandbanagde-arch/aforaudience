@@ -9,6 +9,7 @@ import InstallPrompt from "@/components/pwa/InstallPrompt";
 import NudgeStack from "@/components/NudgeStack";
 import WelcomeSequence from "@/components/WelcomeSequence";
 import SupportWidget from "@/components/SupportWidget";
+import { isFlagOn } from "@/lib/feature-flags";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
 import MobileTopBar from "@/components/mobile/MobileTopBar";
 import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
@@ -527,7 +528,7 @@ export default async function RootLayout({
           </NewLogoProvider>
         </Providers>
         <InstallPrompt />
-        <SupportWidget />
+        <SupportWidget faqOn={isFlagOn("FAQ")} />
       </body>
     </html>
   );

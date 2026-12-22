@@ -139,7 +139,7 @@ const inputStyle = {
   color: 'var(--afa-text-primary)',
 } as const;
 
-export default function SupportWidget() {
+export default function SupportWidget({ faqOn = false }: { faqOn?: boolean }) {
   const pathname = usePathname();
   const [panel, setPanel] = useState<Panel>('closed');
   // BUG-2609-068 - the closed bubble lifts above (or hides behind) a
@@ -618,6 +618,16 @@ export default function SupportWidget() {
                       <div style={{ color: 'var(--afa-text-secondary)', fontSize: 'var(--afa-text-ui)', padding: 'var(--afa-space-2)' }}>
                         Ask anything about booking, becoming an Artist/Organiser, fees, or
                         how AforAudience works.
+                        {/* GEN-2612-009 - first quick link: Help & FAQ (flag FAQ). */}
+                        {faqOn && (
+                          <a
+                            href="/help/"
+                            data-testid="support-chat-faq-link"
+                            style={{ display: 'block', marginTop: 'var(--afa-space-2)', color: 'var(--afa-fill-solid)', fontWeight: 600 }}
+                          >
+                            Help &amp; FAQ
+                          </a>
+                        )}
                       </div>
                     )}
                     {chatMessages.map((m, i) => (
