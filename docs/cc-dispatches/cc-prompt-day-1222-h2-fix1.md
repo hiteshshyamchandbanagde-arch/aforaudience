@@ -1,0 +1,8 @@
+# CC dispatch: 22 Dec — H2 FIX-1 (PR #848, GEN-2612-023): 4 short-run failures
+
+> Existing branch **`feat/h2-owner-deadline-1222`** (head 24725335; check out from origin; rebase on origin/qa — G5/H1/H4 merged since — resolve locale/impact-map unions; force-with-lease). Last commit no `[wip]`. **40-min limit. Commit nothing named cc-autopilot-status.md. No workflow edits. No new migrations** (20261222090000 is already applied on QA). **No QA data changes.** T2: fix causes, don't weaken specs.
+
+Short run (check-run 157434448555): 330 passed, 4 failed (both projects):
+1. `e2e/venue-bookings-action-first.spec.ts:71` (BUG-2612-019, existing spec, passed on qa after G4b #843) — expected `"27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500"`, got `" 27 Dec 2026 · 20:00–23:00 · 4.5 hr × ₹2,500 = ₹7,500"` — wrong hours (4.5 for a 3-h event; 4.5 × 2,500 ≠ 7,500) AND a leading space. Something in H2 (paymentExpiresAt / snapshot / card rendering / rebase over G4b's venue-hire-snapshot) broke the hours shown on the owner card. Find it and fix the PRODUCT (hours must come from the saved snapshot / event times per G4b; text must match exactly, no leading whitespace).
+2. `e2e/venue-payment-deadline.spec.ts:27` (new) — "owner picks 7 days and the save sends DAYS_7": no `PATCH /api/venues/{id}` within 15 s. Check how the venue edit form actually saves (method/route, a disabled Save button, the select not marking the form dirty, a confirm step) — fix the product if Save doesn't fire, otherwise align the spec with the real save request (not by removing the assertion that DAYS_7 is sent).
+Verify both specs against the PR preview after your push if possible (find it via the deployments API), else locally. Report.
