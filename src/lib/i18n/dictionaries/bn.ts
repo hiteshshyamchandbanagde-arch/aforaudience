@@ -2343,6 +2343,16 @@ const bn: Dictionary = {
   // D2 - venue bookings paid directly to the owner.
   venueDirectPay: {
     title: "ভেন্যু বুকিং · সরাসরি পেমেন্ট",
+    // R3 / GEN-2612-024 - venue Pay online + venue Connect Razorpay.
+    payOnline: "অনলাইনে পে করুন {amount}",
+    payOnlineDone: "পেমেন্ট হয়েছে। আপনার ভেন্যু বুকিং নিশ্চিত।",
+    payOnlinePending: "পেমেন্ট পাওয়া গেছে। কিছুক্ষণের মধ্যে বুকিং নিশ্চিত হবে।",
+    payOnlineFailed: "অনলাইন পেমেন্ট হয়নি। আবার চেষ্টা করুন, অথবা ভেন্যুকে সরাসরি পে করুন।",
+    paidOnlineLine: "অনলাইনে পে করা হয়েছে · {amount}",
+    paidOnlineRefunded: "অনলাইনে পে করা হয়েছে · {amount} · পুরো রিফান্ড",
+    rzpVenueConnectBody: "আয়োজকরা ভেন্যু ভাড়া সরাসরি আপনার নিজের Razorpay অ্যাকাউন্টে অনলাইনে দিতে পারেন। AforAudience এই টাকা কখনও রাখে না এবং কোনো ফি নেয় না।",
+    rzpVenueDisconnectBody: "আপনি আবার কানেক্ট না করা পর্যন্ত আয়োজকরা আপনার ভেন্যুর জন্য অনলাইন পেমেন্ট দেখতে পাবেন না। সরাসরি UPI বা নগদ চালু থাকবে।",
+    rzpVenueReconnectBody: "আয়োজকরা আপনার ভেন্যুর জন্য অনলাইনে পে করার আগে Razorpay চায় আপনি আবার সাইন ইন করুন।",
     chipRequested: "অনুরোধ পাঠানো হয়েছে",
     chipAwaitingPayment: "গৃহীত – পেমেন্ট বাকি",
     chipPaymentMarked: "পেমেন্ট জানানো হয়েছে",
