@@ -138,6 +138,15 @@ async function main() {
     assert.doesNotMatch(src, /mode=\{/, 'no save-number mode left')
   })
 
+  await test('admin approvals: API sends verifiedPhoneOrNull, UI shows it on both lists', () => {
+    const api = read('src/app/api/admin/approvals/route.ts')
+    assert.match(api, /verifiedPhone: verifiedPhoneOrNull\(\{ phone, isVerified \}\)/)
+    assert.match(api, /organisers: organisers\.map\(withPhone\), venueOwners: venueOwners\.map\(withPhone\)/)
+    const ui = read('src/app/dashboard/admin/feedback/page.tsx')
+    assert.match(ui, /<ApprovalPhone phone=\{o\.user\.verifiedPhone\} \/>/)
+    assert.match(ui, /<ApprovalPhone phone=\{v\.user\.verifiedPhone\} \/>/)
+  })
+
   console.log(`\n${passed} passed, ${failed} failed`)
   if (failed) process.exit(1)
 }

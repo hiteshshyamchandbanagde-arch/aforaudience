@@ -46,7 +46,17 @@ interface PendingItem {
   orgName?: string
   bio?: string | null
   createdAt: string
-  user: { name: string | null; email: string | null; createdAt: string }
+  user: { name: string | null; email: string | null; createdAt: string; verifiedPhone?: string | null }
+}
+
+// BUG-2612-018 B - the applicant's verified mobile on a pending approval
+// (admin-only, English like the rest of this screen).
+function ApprovalPhone({ phone }: { phone?: string | null }) {
+  return (
+    <div data-testid="approval-verified-phone" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>
+      {phone ? `Mobile (verified): ${phone}` : 'No verified mobile'}
+    </div>
+  )
 }
 
 interface GenreRequestItem {
@@ -635,6 +645,7 @@ function AdminFeedbackBoard() {
                     <div style={{ minWidth: '200px' }}>
                       <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{o.orgName}</div>
                       <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>{o.user.name} · {o.user.email}</div>
+                      <ApprovalPhone phone={o.user.verifiedPhone} />
                       {o.bio && <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6, marginTop: 'var(--afa-space-1)' }}>{o.bio}</div>}
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
@@ -655,6 +666,7 @@ function AdminFeedbackBoard() {
                     <div style={{ minWidth: '200px' }}>
                       <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{v.user.name}</div>
                       <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>{v.user.email}</div>
+                      <ApprovalPhone phone={v.user.verifiedPhone} />
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
                       <ApproveButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'approve', v.user.name || v.user.email)} />
