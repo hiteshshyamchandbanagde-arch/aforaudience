@@ -954,9 +954,8 @@ const de: Dictionary = {
     addButton: "Hinzufügen",
     changeButton: "Ändern",
     cancelButton: "Abbrechen",
-    partnerNeedsPhone: "Venue-Betreiber, Veranstalter und Künstler brauchen eine Handynummer, damit Publikum und Partner dich erreichen können.",
-    saveNumberButton: "Nummer speichern",
-    savingEllipsis: "Wird gespeichert…",
+    partnerNeedsPhone: "Venue-Betreiber, Veranstalter und Künstler brauchen eine verifizierte Handynummer, damit Publikum und Partner dich erreichen können.",
+    verificationUnavailable: "Die Telefonverifizierung ist vorübergehend nicht verfügbar. Bitte versuche es später erneut oder kontaktiere uns.",
   },
   homePage: {
     heroEyebrow: "Live-Kunst. Echte Momente.",

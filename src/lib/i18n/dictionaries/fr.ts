@@ -950,9 +950,8 @@ const fr: Dictionary = {
     addButton: "Ajouter",
     changeButton: "Modifier",
     cancelButton: "Annuler",
-    partnerNeedsPhone: "Les propriétaires de lieux, organisateurs et artistes ont besoin d’un numéro de mobile pour que le public et les partenaires puissent vous joindre.",
-    saveNumberButton: "Enregistrer le numéro",
-    savingEllipsis: "Enregistrement…",
+    partnerNeedsPhone: "Les propriétaires de lieux, organisateurs et artistes ont besoin d’un numéro de mobile vérifié pour que le public et les partenaires puissent vous joindre.",
+    verificationUnavailable: "La vérification du téléphone est temporairement indisponible. Veuillez réessayer plus tard ou nous contacter.",
   },
   homePage: {
     heroEyebrow: "Art vivant. Moments réels.",

@@ -949,9 +949,8 @@ const es: Dictionary = {
     addButton: "Añadir",
     changeButton: "Cambiar",
     cancelButton: "Cancelar",
-    partnerNeedsPhone: "Los propietarios de espacios, organizadores y artistas necesitan un número de móvil para que el público y los socios puedan contactarte.",
-    saveNumberButton: "Guardar número",
-    savingEllipsis: "Guardando…",
+    partnerNeedsPhone: "Los propietarios de espacios, organizadores y artistas necesitan un número de móvil verificado para que el público y los socios puedan contactarte.",
+    verificationUnavailable: "La verificación del teléfono no está disponible temporalmente. Inténtalo de nuevo más tarde o contáctanos.",
   },
   homePage: {
     heroEyebrow: "Arte en vivo. Momentos reales.",
