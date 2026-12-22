@@ -14,7 +14,10 @@
 //   AUDIENCE_UPI - audience "Pay by UPI (you confirm)" event mode
 //                  (GEN-2612-022, src/lib/audience-upi.ts). OFF: the mode is
 //                  never selectable or shown.
-export type FlagName = 'CANCEL_EVENT' | 'FAQ' | 'INSTALL_PROMPT' | 'AUDIENCE_UPI'
+//   RAZORPAY_CONNECT - organiser "Connect Razorpay" via OAuth (GEN-2612-014,
+//                  R1). OFF: /api/razorpay/oauth/* are 404 and Payouts shows
+//                  the old Route linked-account UI.
+export type FlagName = 'CANCEL_EVENT' | 'FAQ' | 'INSTALL_PROMPT' | 'AUDIENCE_UPI' | 'RAZORPAY_CONNECT'
 
 export function isFlagOn(name: FlagName, env: Record<string, string | undefined> = process.env): boolean {
   return env[`FLAG_${name}`] === '1'

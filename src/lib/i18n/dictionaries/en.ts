@@ -1992,6 +1992,25 @@ const en = {
       linking: "Linking…",
       linkAccount: "Link account",
       testModeNote: "Test mode only for now — no real money moves. Once your business completes real KYC with Razorpay later, the same account works for live payouts with no changes needed here.",
+      // R1 / GEN-2612-014 - "Connect Razorpay" (OAuth), behind FLAG_RAZORPAY_CONNECT.
+      rzpConnectTitle: "Connect your Razorpay account",
+      rzpConnectBody: "Ticket money goes straight to your own Razorpay account. AforAudience never holds it.",
+      rzpConnect: "Connect Razorpay",
+      // {account} is the Razorpay account ID (acc_…), {mode} is rzpModeTest or rzpModeLive.
+      rzpConnectedLine: "Connected · Razorpay account {account} · {mode}",
+      rzpModeTest: "Test mode",
+      rzpModeLive: "Live mode",
+      rzpDisconnect: "Disconnect",
+      rzpDisconnectTitle: "Disconnect your Razorpay account?",
+      rzpDisconnectBody: "Ticket money can't reach your Razorpay account until you connect it again.",
+      rzpDisconnected: "Razorpay account disconnected.",
+      rzpDisconnectFailed: "Couldn't disconnect. Please try again.",
+      rzpReconnectTitle: "Reconnect your Razorpay account",
+      rzpReconnectBody: "Razorpay needs you to sign in again before ticket money can reach your account.",
+      rzpReconnect: "Reconnect",
+      rzpConnectedToast: "Razorpay account connected.",
+      rzpDeniedToast: "You didn't allow access, so nothing was connected.",
+      rzpFailedToast: "Couldn't connect your Razorpay account. Please try again.",
     },
     // Edit Profile (/dashboard/organiser/edit).
     editProfile: {

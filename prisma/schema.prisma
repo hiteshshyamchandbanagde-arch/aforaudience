@@ -907,6 +907,32 @@ model Organiser {
   payoutLedgerEntries OrganiserPayoutLedger[]
   artistRatings OrganiserArtistRating[]
   tours         Tour[]
+  razorpayConnections OrganiserRazorpayConnection[]
+}
+
+// R1 (GEN-2612-014, 22 Dec 2026) - "Connect Razorpay" via OAuth (Platform
+// Partner). Each organiser connects their OWN Razorpay account; buyers'
+// money lands there and AforAudience never holds it. One row per organiser
+// per mode (test / live). Tokens are AES-256-GCM encrypted at rest
+// (src/lib/token-crypto.ts) and cleared on disconnect. Behind
+// FLAG_RAZORPAY_CONNECT. The old Route fields above stay (old model).
+model OrganiserRazorpayConnection {
+  id                    String    @id @default(cuid())
+  organiserId           String
+  organiser             Organiser @relation(fields: [organiserId], references: [id], onDelete: Cascade)
+  mode                  String    // 'test' | 'live'
+  razorpayAccountId     String
+  accessTokenEnc        String?
+  refreshTokenEnc       String?
+  publicToken           String?
+  tokenExpiresAt        DateTime?
+  scope                 String?
+  status                String    @default("CONNECTED") // CONNECTED | NEEDS_RECONNECT | REVOKED
+  connectedAt           DateTime  @default(now())
+  revokedAt             DateTime?
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([organiserId, mode])
 }
 
 // Artist Reputation epic (design doc, session 52-53) - the one genuine

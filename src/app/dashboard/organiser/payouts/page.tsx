@@ -12,6 +12,7 @@ import { ErrorBanner } from '@/components/ErrorBanner'
 import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import RazorpayConnectCard, { type RazorpayConnection } from '@/components/dashboard/RazorpayConnectCard'
 
 interface PayoutStatus {
   linked: boolean
@@ -47,6 +48,9 @@ export default function OrganiserPayoutsPage() {
   const [accountIdInput, setAccountIdInput] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // R1 / GEN-2612-014 - set only when FLAG_RAZORPAY_CONNECT is ON; then the
+  // OAuth card replaces the old Route linked-account UI.
+  const [connection, setConnection] = useState<RazorpayConnection | null>(null)
 
   useEffect(() => {
     if (sessionStatus === 'unauthenticated') router.push('/login')
@@ -54,6 +58,11 @@ export default function OrganiserPayoutsPage() {
 
   const fetchPayout = async () => {
     try {
+      const conn = await fetch('/api/razorpay/oauth/status', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      if (conn?.enabled) {
+        setConnection({ status: conn.status, accountId: conn.accountId, mode: conn.mode })
+        return
+      }
       const res = await fetch('/api/organiser/payout-account')
       if (!res.ok) throw new Error(o.loadFailed)
       setPayout(await res.json())
@@ -63,6 +72,17 @@ export default function OrganiserPayoutsPage() {
       setLoading(false)
     }
   }
+
+  // Back from Razorpay: ?razorpay=connected|denied|failed -> one toast, then drop the param.
+  useEffect(() => {
+    const outcome = new URLSearchParams(window.location.search).get('razorpay')
+    if (!outcome) return
+    if (outcome === 'connected') showToast(o.rzpConnectedToast, 'success')
+    else if (outcome === 'denied') showToast(o.rzpDeniedToast, 'error')
+    else showToast(o.rzpFailedToast, 'error')
+    router.replace('/dashboard/organiser/payouts')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (session?.user) fetchPayout()
@@ -113,6 +133,10 @@ export default function OrganiserPayoutsPage() {
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
           )}
 
+          {connection ? (
+            <RazorpayConnectCard connection={connection} onChange={setConnection} />
+          ) : (
+          <>
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-5)' }}>
             {payout?.linked ? (
               <>
@@ -187,6 +211,8 @@ export default function OrganiserPayoutsPage() {
             <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
               {o.testModeNote}
             </p>
+          )}
+          </>
           )}
         </div>
       </main>
