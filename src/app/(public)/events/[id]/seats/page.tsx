@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { isFlagOn } from '@/lib/feature-flags'
 import prisma from '@/lib/prisma'
 import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
@@ -32,7 +33,9 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
   // paid event. Back to the event page, which shows "Booking opens soon".
   // POST /api/bookings refuses these anyway; this keeps a deep link honest.
   // D1 - PAY_AT_ENTRY is never blocked by the switch.
-  if (event.paymentMode !== 'PAY_AT_ENTRY' && requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) && !(await getPaidBookingsEnabled())) {
+  // GEN-2612-022 - UPI_DIRECT: only the AUDIENCE_UPI flag pauses it.
+  if (event.paymentMode === 'UPI_DIRECT' && !isFlagOn('AUDIENCE_UPI')) redirect(`/events/${id}`)
+  if (event.paymentMode !== 'PAY_AT_ENTRY' && event.paymentMode !== 'UPI_DIRECT' && requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) && !(await getPaidBookingsEnabled())) {
     redirect(`/events/${id}`)
   }
 

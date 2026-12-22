@@ -9,8 +9,29 @@
 // enforcement; this is the UI.
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useLocale } from '@/lib/i18n/translate'
 import { type EventPaymentMode, onlineOptionState } from '@/lib/pay-at-entry'
+import { useFlag } from '@/lib/use-flags'
+import { audienceUpiModeAvailability } from '@/lib/audience-upi'
+
+/**
+ * GEN-2612-022 - the organiser's saved UPI ID, read only while the
+ * AUDIENCE_UPI flag is ON (no fetch at all while OFF). null = none/unknown.
+ */
+function useOrganiserUpiId(enabled: boolean): string | null {
+  const [upiId, setUpiId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    let cancelled = false
+    fetch('/api/organisers/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled) setUpiId(typeof data?.upiId === 'string' ? data.upiId : null) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [enabled])
+  return upiId
+}
 
 /**
  * Reads the public paid-bookings flag. `null` while loading; a failed
@@ -42,6 +63,13 @@ export default function PaymentModePicker({
   const { t } = useLocale()
   const p = t.payAtEntry
   const online = onlineOptionState(paidEnabled, value)
+  // GEN-2612-022 - "Pay by UPI (you confirm)": never rendered while the
+  // AUDIENCE_UPI flag is OFF; disabled with an "Add UPI ID" link until the
+  // organiser has saved one. An event already UPI_DIRECT stays checked.
+  const audienceUpiFlag = useFlag('audienceUpi')
+  const organiserUpiId = useOrganiserUpiId(audienceUpiFlag)
+  const upi = audienceUpiModeAvailability(audienceUpiFlag, organiserUpiId)
+  const u = t.audienceUpi
 
   const optionStyle = (disabled: boolean): React.CSSProperties => ({
     display: 'flex',
@@ -94,7 +122,32 @@ export default function PaymentModePicker({
             </span>
           )}
         </label>
+        {(upi !== 'hidden' || value === 'UPI_DIRECT') && (
+          <label style={optionStyle(upi !== 'selectable' && value !== 'UPI_DIRECT')}>
+            <input
+              type="radio"
+              name="paymentMode"
+              value="UPI_DIRECT"
+              data-testid="payment-mode-upi-direct"
+              checked={value === 'UPI_DIRECT'}
+              disabled={upi !== 'selectable'}
+              onChange={() => onChange('UPI_DIRECT')}
+            />{' '}
+            {u.modeLabel}
+          </label>
+        )}
       </div>
+      {upi === 'needsUpiId' && (
+        <p data-testid="payment-mode-upi-needs-id" style={hintStyle}>
+          {u.needsUpiId}{' '}
+          <Link href="/dashboard/organiser/edit" style={{ color: 'var(--afa-text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+            {u.addUpiIdLink}
+          </Link>
+        </p>
+      )}
+      {value === 'UPI_DIRECT' && (
+        <p data-testid="payment-mode-upi-direct-help" style={hintStyle}>{u.modeHelp}</p>
+      )}
       {value === 'PAY_AT_ENTRY' && (
         <p data-testid="payment-mode-pay-at-entry-help" style={hintStyle}>{p.modePayAtEntryHelp}</p>
       )}

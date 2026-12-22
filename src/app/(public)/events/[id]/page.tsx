@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { isFlagOn } from '@/lib/feature-flags'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
@@ -184,10 +185,14 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // routes refuse paid bookings regardless; this is the UI side.
   // D1 - a PAY_AT_ENTRY event moves no money through AFA, so it is
   // never paused by the switch.
+  // GEN-2612-022 - UPI_DIRECT moves no money through AFA either: paused
+  // only while the AUDIENCE_UPI flag is OFF, never by the paid switch.
   const bookingPaused =
-    event.paymentMode !== 'PAY_AT_ENTRY' &&
-    requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) &&
-    !(await getPaidBookingsEnabled())
+    event.paymentMode === 'UPI_DIRECT'
+      ? !isFlagOn('AUDIENCE_UPI')
+      : event.paymentMode !== 'PAY_AT_ENTRY' &&
+        requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) &&
+        !(await getPaidBookingsEnabled())
 
   // S1b-b2 - launch wave W3 (tickets) closed: "Tickets open soon" for every
   // event (free and pay-at-entry too), and it wins over the paid switch.
