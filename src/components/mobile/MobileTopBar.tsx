@@ -16,6 +16,7 @@ import { MOBILE_SEARCH_EVENT, MOBILE_SEARCH_OPEN_FILTERS_EVENT, MOBILE_SEARCH_SY
 import NewLogoMark from '@/components/brand/NewLogoMark'
 import BrandWordmark from '@/components/brand/BrandWordmark'
 import { useNewLogo } from '@/components/brand/NewLogoProvider'
+import { headerSearchScope, headerSearchHref, isScopeListRoute } from '@/lib/header-search-scope'
 
 // Mobile Nav v3, Phase A (GEN-2609-019) - global mobile top bar, ported
 // from the Figma Make "AFA Mobile App v3" export's TopBar.tsx (structure,
@@ -66,6 +67,16 @@ export default function MobileTopBar() {
 
   const normalizedPathname = pathname && pathname !== '/' ? pathname.replace(/\/$/, '') : pathname
   const onEventsRoute = normalizedPathname === '/events'
+  // BUG-2612-034 - the search follows the page: venues on /venues (and
+  // venue pages), artists on /artists, events everywhere else. On a list
+  // page it filters in place (the page listens for MOBILE_SEARCH_EVENT);
+  // elsewhere Enter goes to that list with the query.
+  const searchScope = headerSearchScope(normalizedPathname)
+  const onSearchListRoute = isScopeListRoute(normalizedPathname)
+  const searchPlaceholder =
+    searchScope === 'venues' ? t.search.topBarPlaceholderVenues
+      : searchScope === 'artists' ? t.search.topBarPlaceholderArtists
+        : t.search.mobileTopBarPlaceholder
 
   const [query, setQuery] = useState('')
   const [langOpen, setLangOpen] = useState(false)
@@ -102,7 +113,7 @@ export default function MobileTopBar() {
 
   const handleQueryChange = (value: string) => {
     setQuery(value)
-    if (onEventsRoute) {
+    if (onSearchListRoute) {
       window.dispatchEvent(new CustomEvent(MOBILE_SEARCH_EVENT, { detail: { query: value } }))
     }
   }
@@ -114,10 +125,10 @@ export default function MobileTopBar() {
 
   const handleSearchSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
-    if (onEventsRoute) return
+    if (onSearchListRoute) return
     const trimmed = query.trim()
     if (!trimmed) return
-    router.push(`/events?search=${encodeURIComponent(trimmed)}`)
+    router.push(headerSearchHref(searchScope, trimmed))
   }
 
   const user = session?.user as { name?: string | null } | undefined
@@ -195,7 +206,7 @@ export default function MobileTopBar() {
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           onKeyDown={handleSearchSubmit}
-          placeholder={t.search.mobileTopBarPlaceholder}
+          placeholder={searchPlaceholder}
           style={{
             width: '100%',
             boxSizing: 'border-box',

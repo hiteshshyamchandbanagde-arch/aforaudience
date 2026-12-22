@@ -9,6 +9,7 @@ import Photo from "@/components/Photo"
 import ArtistNoPhoto from "@/components/ArtistNoPhoto"
 import { isPlaceholderImageUrl } from "@/lib/placeholder-image"
 import { useLocale } from "@/lib/i18n/translate"
+import { MOBILE_SEARCH_EVENT, MOBILE_SEARCH_SYNC_EVENT } from "@/lib/app-events"
 import { SearchIcon, SparkIcon, ArrowIcon } from "@/components/icons/ArtistIcons"
 
 type SceneStatusTier = "NEW_EMERGING" | "RISING" | "FEATURED" | "HEADLINER"
@@ -85,6 +86,22 @@ export default function ArtistsPage() {
   const [error, setError] = useState("")
 
   const [search, setSearch] = useState("")
+  // BUG-2612-034 - the header search searches artists here: it filters
+  // this list in place, and /artists?q= (Enter from an artist page) lands
+  // filtered.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q") ?? ""
+    if (initial) {
+      setSearch(initial)
+      window.dispatchEvent(new CustomEvent(MOBILE_SEARCH_SYNC_EVENT, { detail: { query: initial } }))
+    }
+    const onHeaderSearch = (e: Event) => {
+      const detail = (e as CustomEvent<{ query: string }>).detail
+      if (detail) setSearch(detail.query)
+    }
+    window.addEventListener(MOBILE_SEARCH_EVENT, onHeaderSearch)
+    return () => window.removeEventListener(MOBILE_SEARCH_EVENT, onHeaderSearch)
+  }, [])
   const [selectedGenre, setSelectedGenre] = useState("All")
   // BUG-2608-079 - a dead portrait URL previously left Photo rendering a
   // broken image instead of falling back to ArtistNoPhoto. Grid cards are
