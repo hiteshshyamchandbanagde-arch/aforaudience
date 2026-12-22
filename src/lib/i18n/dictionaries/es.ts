@@ -2347,6 +2347,16 @@ const es: Dictionary = {
   // D2 - venue bookings paid directly to the owner.
   venueDirectPay: {
     title: "Reservas de local · pago directo",
+    // R3 / GEN-2612-024 - venue Pay online + venue Connect Razorpay.
+    payOnline: "Pagar en línea {amount}",
+    payOnlineDone: "Pagado. Tu reserva del local está confirmada.",
+    payOnlinePending: "Pago recibido. La reserva se confirma en un momento.",
+    payOnlineFailed: "El pago en línea no se completó. Inténtalo de nuevo o paga directamente al local.",
+    paidOnlineLine: "Pagado en línea · {amount}",
+    paidOnlineRefunded: "Pagado en línea · {amount} · reembolsado por completo",
+    rzpVenueConnectBody: "Los organizadores pueden pagar el alquiler del local en línea, directamente en tu propia cuenta de Razorpay. AforAudience nunca retiene el dinero ni cobra comisión.",
+    rzpVenueDisconnectBody: "Los organizadores no verán Pagar en línea para tus locales hasta que vuelvas a conectar. El pago directo por UPI o en efectivo sigue funcionando.",
+    rzpVenueReconnectBody: "Razorpay necesita que vuelvas a iniciar sesión antes de que los organizadores puedan pagar tus locales en línea.",
     chipRequested: "Solicitada",
     chipAwaitingPayment: "Aceptada – pago pendiente",
     chipPaymentMarked: "Pago marcado",
