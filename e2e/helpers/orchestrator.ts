@@ -102,6 +102,21 @@ export const BLOCK_CHECKS: Check<OrchestratorCtx>[] = [
     }),
   },
   {
+    // BUG-2612-018 B (T8) - the partner phone step is the SMS-OTP-ON flow
+    // (code to the number, dev OTP on QA). With SMS OTP off the profile
+    // shows the "temporarily unavailable" blocker and the code steps cannot
+    // run (the SMS-off test mocks the flag itself).
+    id: "sms-otp-on",
+    kind: "block",
+    specs: ["e2e/partner-phone-required.spec.ts"],
+    expects: "SMS OTP ON on QA (PlatformSettings.smsOtpEnabled)",
+    fix: "Turn SMS OTP back on in Admin -> Platform settings on QA.",
+    run: async ({ baseURL }) => {
+      const body = (await getJson(baseURL, "/api/auth/sms-otp/", "the SMS OTP switch")) as { enabled?: boolean };
+      return { rows: body?.enabled === true ? [] : missing("sms-otp", "SMS OTP switched on") };
+    },
+  },
+  {
     id: "venue-cities",
     kind: "block",
     specs: ["e2e/zero-events-copy.spec.ts", "e2e/artist-events-load.spec.ts", "e2e/events-city-empty.spec.ts", "e2e/events-count-copy.spec.ts", "e2e/venue-rates.spec.ts"],

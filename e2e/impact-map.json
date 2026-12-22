@@ -248,6 +248,7 @@
         "e2e/account-locale.spec.ts",
         "e2e/phone-verify-nudge-i18n.spec.ts",
         "e2e/add-phone.spec.ts",
+        "e2e/partner-phone-required.spec.ts",
         "e2e/location-chip-accounts.spec.ts",
         "e2e/welcome-role.spec.ts",
         "e2e/register-polish.spec.ts",

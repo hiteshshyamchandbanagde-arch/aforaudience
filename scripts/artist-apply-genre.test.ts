@@ -44,7 +44,9 @@ test('apply route returns 400 when validation fails, before creating the artist'
 
 test('profile: Become an Artist disabled until a genre is picked, inline hint under GenrePicker', () => {
   const src = readFileSync('src/app/profile/page.tsx', 'utf8')
-  assert.match(src, /onClick=\{applyArtist\} disabled=\{applying === 'artist' \|\| genre\.length === 0\}/)
+  // BUG-2612-018 B: the handler now takes an options arg, so the button
+  // calls it as () => applyArtist(); the disabled rule is unchanged.
+  assert.match(src, /onClick=\{\(\) => applyArtist\(\)\} disabled=\{applying === 'artist' \|\| genre\.length === 0\}/)
   const picker = src.indexOf('<GenrePicker value={genre}')
   const hint = src.indexOf('tr.profilePage.artistGenreRequiredHint')
   assert.ok(picker > 0 && hint > picker && hint - picker < 600, 'hint sits right under the picker')

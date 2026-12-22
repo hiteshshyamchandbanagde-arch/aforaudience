@@ -23,6 +23,11 @@ import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import WaveSoonNote from '@/components/WaveSoonNote'
 import Badge from '@/components/ui/Badge'
 import { STATUS_TONE } from '@/lib/statusStyle'
+import AddPhoneCard from '@/components/AddPhoneCard'
+import { partnerPhoneRequirement } from '@/lib/phone-gate'
+import { maskIndianMobile } from '@/lib/add-phone'
+
+type PartnerKind = 'organiser' | 'venue' | 'artist'
 
 // Mobile Redesign Phase 4c (GEN-2609-008) - small inline line-icons for the
 // mobile nav-hub's two grouped action lists below. No dedicated shared
@@ -274,6 +279,16 @@ function ProfileContent() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
+  // BUG-2612-018 B - Mobile row + "partners need a phone". phone/phoneVerified
+  // from /api/users/me; smsOn from the public /api/auth/sms-otp flag (a
+  // failed read keeps ON, same as /verify-phone). phoneStepFor = the apply
+  // card showing the add-number step; its form state stays as typed.
+  const [phone, setPhone] = useState<string | null>(null)
+  const [phoneVerified, setPhoneVerified] = useState(false)
+  const [smsOn, setSmsOn] = useState(true)
+  const [phoneEditing, setPhoneEditing] = useState(false)
+  const [phoneStepFor, setPhoneStepFor] = useState<PartnerKind | null>(null)
+
   // Display name lives separately from the login username. Loaded from
   // /api/users/me on mount so we know whether it's blank; edited via
   // PATCH. Deliberately not read from session — the session cache doesn't
@@ -326,6 +341,42 @@ function ProfileContent() {
     if (status === 'unauthenticated') router.push('/login')
   }, [status, router])
 
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/auth/sms-otp')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d && d.enabled === false) setSmsOn(false)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  // Verified phone always required (Hitesh, 22 Dec). While SMS OTP is off
+  // the step shows the "temporarily unavailable" blocker, never a save box.
+  const partnerPhoneOk = () => partnerPhoneRequirement({ phone, isVerified: phoneVerified }, { smsOtpEnabled: smsOn }).ok
+  // The apply API's refusal codes -> the phone step (true = handled).
+  const phoneRefusal = (status: number, data: { code?: string } | null, kind: PartnerKind) => {
+    if (status !== 403) return false
+    if (data?.code === 'PHONE_VERIFICATION_UNAVAILABLE') setSmsOn(false)
+    else if (data?.code !== 'PHONE_REQUIRED') return false
+    setPhoneStepFor(kind)
+    return true
+  }
+
+  // After the number is added/verified: update the row, and if an apply
+  // card asked for it, carry on with that application (form kept).
+  const onPhoneAdded = (saved: string) => {
+    setPhone(saved)
+    setPhoneVerified(true)
+    setPhoneEditing(false)
+    const pending = phoneStepFor
+    setPhoneStepFor(null)
+    if (pending === 'organiser') applyOrganiser({ phoneJustAdded: true })
+    else if (pending === 'venue') applyVenueOwner({ phoneJustAdded: true })
+    else if (pending === 'artist') applyArtist({ phoneJustAdded: true })
+  }
+
   const loadStatuses = async () => {
     const [meRes, orgRes, venueRes, artistRes, currenciesRes, feedbackRes] = await Promise.all([
       fetch('/api/users/me'),
@@ -349,6 +400,8 @@ function ProfileContent() {
       const currentBio = d.user?.bio ?? ''
       setBio(currentBio)
       setInitialBio(currentBio)
+      setPhone(d.user?.phone || null)
+      setPhoneVerified(d.user?.isVerified === true)
     }
     // Set regardless of meRes.ok - if the fetch failed we still want to
     // stop showing the placeholder and fall through to the username,
@@ -518,7 +571,7 @@ function ProfileContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
-  const applyOrganiser = async () => {
+  const applyOrganiser = async (opts?: { phoneJustAdded?: boolean }) => {
     if (!orgName.trim()) {
       setOrgNameError(tr.profilePage.enterOrgNameFirst)
       const field = orgNameRef.current
@@ -529,6 +582,10 @@ function ProfileContent() {
       return
     }
     setOrgNameError('')
+    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
+      setPhoneStepFor('organiser')
+      return
+    }
     setApplying('organiser')
     setError('')
     setMessage('')
@@ -539,6 +596,7 @@ function ProfileContent() {
         body: JSON.stringify({ orgName }),
       })
       const data = await res.json()
+      if (phoneRefusal(res.status, data, 'organiser')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -550,13 +608,18 @@ function ProfileContent() {
     }
   }
 
-  const applyVenueOwner = async () => {
+  const applyVenueOwner = async (opts?: { phoneJustAdded?: boolean }) => {
+    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
+      setPhoneStepFor('venue')
+      return
+    }
     setApplying('venue')
     setError('')
     setMessage('')
     try {
       const res = await fetch('/api/venue-owners/apply', { method: 'POST' })
       const data = await res.json()
+      if (phoneRefusal(res.status, data, 'venue')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -568,7 +631,11 @@ function ProfileContent() {
     }
   }
 
-  const applyArtist = async () => {
+  const applyArtist = async (opts?: { phoneJustAdded?: boolean }) => {
+    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
+      setPhoneStepFor('artist')
+      return
+    }
     setApplying('artist')
     setError('')
     setMessage('')
@@ -579,6 +646,7 @@ function ProfileContent() {
         body: JSON.stringify({ genre }),
       })
       const data = await res.json()
+      if (phoneRefusal(res.status, data, 'artist')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -616,6 +684,30 @@ function ProfileContent() {
 
   if (status === 'loading') return (<><SiteNav /><BrandLoader /></>)
   if (!session) return <SiteNav />
+
+  // BUG-2612-018 B - the verify-number step an apply card shows when the
+  // partner phone requirement fails. Same AddPhoneCard (code) as
+  // /verify-phone; while SMS OTP is off, a clear blocker instead (Hitesh,
+  // 22 Dec) - the application never goes through without a verified number.
+  const renderPhoneStep = (kind: PartnerKind) =>
+    phoneStepFor === kind ? (
+      <div data-testid={`partner-phone-step-${kind}`} style={{ marginBottom: 'var(--afa-space-4)', padding: 'var(--afa-space-4)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-10)', background: 'var(--afa-surface-page)' }}>
+        <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-4)' }}>
+          {tr.addPhone.partnerNeedsPhone}
+        </p>
+        {smsOn ? (
+          <AddPhoneCard
+            onVerified={onPhoneAdded}
+            onSkip={() => setPhoneStepFor(null)}
+            skipLabel={tr.addPhone.cancelButton}
+          />
+        ) : (
+          <div data-testid={`partner-phone-unavailable-${kind}`}>
+            <ErrorBanner style={{ fontSize: 'var(--afa-text-ui)' }}>{tr.addPhone.verificationUnavailable}</ErrorBanner>
+          </div>
+        )}
+      </div>
+    ) : null
 
   const user = session.user as { name?: string | null; email?: string | null; code?: string | null }
 
@@ -953,6 +1045,50 @@ function ProfileContent() {
             </Button>
           </div>
 
+          {/* BUG-2612-018 B - Mobile row: masked number + Verified / Not
+              verified, or "No mobile number". Add / Change opens AddPhoneCard
+              inline - always a code to the NEW number (the old one stays
+              until verified). SMS OTP off: no Add / Change, the
+              "temporarily unavailable" note instead. */}
+          <div style={cardStyle()} data-testid="profile-mobile-row">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-lead)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-6px)' }}>
+                  {tr.addPhone.mobileRowLabel}
+                </h2>
+                <p data-testid="profile-mobile-status" style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 0 }}>
+                  {phone
+                    ? `${maskIndianMobile(phone)} · ${phoneVerified ? tr.addPhone.verifiedBadge : tr.addPhone.notVerifiedBadge}`
+                    : tr.addPhone.noMobileNumber}
+                </p>
+              </div>
+              {!phoneEditing && nameLoaded && smsOn && (
+                <Button
+                  data-testid="profile-mobile-action"
+                  variant="outline-neutral"
+                  fullWidth={false}
+                  onClick={() => setPhoneEditing(true)}
+                >
+                  {phone ? tr.addPhone.changeButton : tr.addPhone.addButton}
+                </Button>
+              )}
+            </div>
+            {!smsOn && !phoneVerified && (
+              <p data-testid="profile-mobile-unavailable" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-3) 0 0' }}>
+                {tr.addPhone.verificationUnavailable}
+              </p>
+            )}
+            {phoneEditing && smsOn && (
+              <div style={{ marginTop: 'var(--afa-space-4)' }}>
+                <AddPhoneCard
+                  onVerified={onPhoneAdded}
+                  onSkip={() => setPhoneEditing(false)}
+                  skipLabel={tr.addPhone.cancelButton}
+                />
+              </div>
+            )}
+          </div>
+
           {/* "About You" - optional photo + short bio (session 62,
               design.md §9.5). Never required. Shown wherever this
               account's name/photo already surface publicly, e.g.
@@ -1068,7 +1204,8 @@ function ProfileContent() {
                     </p>
                   )}
                 </div>
-                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyArtist} disabled={applying === 'artist' || genre.length === 0}>
+                {renderPhoneStep('artist')}
+                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={() => applyArtist()} disabled={applying === 'artist' || genre.length === 0}>
                   {applying === 'artist' ? tr.profilePage.settingUpEllipsis : tr.profilePage.becomeArtistBtn}
                 </Button>
               </>
@@ -1119,7 +1256,8 @@ function ProfileContent() {
                     {orgNameError}
                   </p>
                 )}
-                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyOrganiser} disabled={applying === 'organiser'}>
+                {renderPhoneStep('organiser')}
+                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={() => applyOrganiser()} disabled={applying === 'organiser'}>
                   {applying === 'organiser' ? tr.profilePage.submittingEllipsis : tr.profilePage.applyBtn}
                 </Button>
               </>
@@ -1140,9 +1278,12 @@ function ProfileContent() {
             ) : applicationsClosed ? (
               <WaveSoonNote wave="W2">{tr.launchWaves.applicationsSoon}</WaveSoonNote>
             ) : (
-              <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={applyVenueOwner} disabled={applying === 'venue'}>
-                {applying === 'venue' ? tr.profilePage.submittingEllipsis : tr.profilePage.applyBtn}
-              </Button>
+              <>
+                {renderPhoneStep('venue')}
+                <Button data-afa-action-row {...roleCtaProps} fullWidth={false} onClick={() => applyVenueOwner()} disabled={applying === 'venue'}>
+                  {applying === 'venue' ? tr.profilePage.submittingEllipsis : tr.profilePage.applyBtn}
+                </Button>
+              </>
             )}
           </div>
 

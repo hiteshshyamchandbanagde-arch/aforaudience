@@ -17,6 +17,9 @@ import { FILL_SOLID_TINT } from '@/lib/statusStyle'
 // file) and the welcome sequence's phone step. Never rendered while SMS
 // OTP is off - its callers already skip/redirect then, and the endpoints
 // 404 anyway.
+//
+// BUG-2612-018 B - also the Profile Mobile row and the partner apply step.
+// Always the code flow: a number is never saved unverified (Hitesh, 22 Dec).
 
 const labelStyle = { fontSize: 'var(--afa-text-ui)', fontWeight: 500, color: 'var(--afa-text-primary)', opacity: 0.7, display: 'block', marginBottom: 'var(--afa-space-6px)' }
 
@@ -36,10 +39,13 @@ const codeInputStyle = {
 export default function AddPhoneCard({
   onVerified,
   onSkip,
+  skipLabel,
 }: {
   onVerified: (phone: string) => void
   /** When given, a "Not now" link is shown (welcome sequence). */
   onSkip?: () => void
+  /** Label for the onSkip link (default "Not now"). */
+  skipLabel?: string
 }) {
   const { update } = useSession()
   const { t: tr } = useLocale()
@@ -195,7 +201,7 @@ export default function AddPhoneCard({
       {onSkip && (
         <div style={{ marginTop: 'var(--afa-space-4)' }}>
           <Button variant="link" onClick={onSkip} disabled={submitting}>
-            {tr.addPhone.notNowButton}
+            {skipLabel ?? tr.addPhone.notNowButton}
           </Button>
         </div>
       )}

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
+import { verifiedPhoneOrNull } from '@/lib/phone-gate'
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
@@ -20,17 +21,23 @@ export async function GET() {
   const [organisers, venueOwners] = await Promise.all([
     prisma.organiser.findMany({
       where: { isApproved: false },
-      include: { user: { select: { name: true, email: true, createdAt: true } } },
+      include: { user: { select: { name: true, email: true, createdAt: true, phone: true, isVerified: true } } },
       orderBy: { createdAt: 'asc' },
     }),
     prisma.venueOwner.findMany({
       where: { isApproved: false },
-      include: { user: { select: { name: true, email: true, createdAt: true } } },
+      include: { user: { select: { name: true, email: true, createdAt: true, phone: true, isVerified: true } } },
       orderBy: { createdAt: 'asc' },
     }),
   ])
 
-  return NextResponse.json({ organisers, venueOwners })
+  // BUG-2612-018 B - admins see the applicant's VERIFIED number (null when
+  // not verified); the raw phone / isVerified never leave the server.
+  const withPhone = <T extends { user: { name: string | null; email: string | null; createdAt: Date; phone: string | null; isVerified: boolean } }>(row: T) => {
+    const { phone, isVerified, ...user } = row.user
+    return { ...row, user: { ...user, verifiedPhone: verifiedPhoneOrNull({ phone, isVerified }) } }
+  }
+  return NextResponse.json({ organisers: organisers.map(withPhone), venueOwners: venueOwners.map(withPhone) })
 }
 
 export async function PATCH(req: Request) {

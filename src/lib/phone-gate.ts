@@ -84,3 +84,51 @@ export function currentPathForVerify(): string {
   if (typeof window === 'undefined') return '/'
   return window.location.pathname + window.location.search
 }
+
+/**
+ * BUG-2612-018 part B (Hitesh, 20 Dec: "partners - venue owner, organiser,
+ * artist - MUST have a phone"; 22 Dec: "the number must be verified -
+ * always"). May this user submit a NEW partner application? Used by all
+ * three /api/{venue-owners,organisers,artists}/apply routes and by the
+ * apply UI on /profile.
+ * - A phone saved AND verified by SMS code is required, whatever the SMS
+ *   OTP setting. There is no unverified fallback.
+ * - Not verified while SMS OTP is OFF -> SMS_UNAVAILABLE (no code can be
+ *   sent, so the UI shows "temporarily unavailable" instead of a dead end).
+ * Existing partners are not affected (only new applications call this).
+ */
+export type PartnerPhoneReason = 'NO_PHONE' | 'NOT_VERIFIED' | 'SMS_UNAVAILABLE'
+export function partnerPhoneRequirement(
+  user: { phone?: string | null; isVerified: boolean },
+  settings: PhoneGateSettings
+): { ok: true } | { ok: false; reason: PartnerPhoneReason } {
+  const hasPhone = typeof user.phone === 'string' && user.phone.trim() !== ''
+  if (hasPhone && user.isVerified === true) return { ok: true }
+  if (!phoneVerificationRequired(settings)) return { ok: false, reason: 'SMS_UNAVAILABLE' }
+  return { ok: false, reason: hasPhone ? 'NOT_VERIFIED' : 'NO_PHONE' }
+}
+
+/** The 403 body an apply route returns when the user has no verified phone. */
+export const PHONE_REQUIRED_BODY = {
+  code: 'PHONE_REQUIRED',
+  error: 'Venue owners, organisers and artists need a verified mobile number so audiences and partners can reach you.',
+} as const
+
+/** The 403 body while SMS OTP is off and the user has no verified phone. */
+export const PHONE_VERIFICATION_UNAVAILABLE_BODY = {
+  code: 'PHONE_VERIFICATION_UNAVAILABLE',
+  error: 'Phone verification is temporarily unavailable. Please try again later or contact us.',
+} as const
+
+/** Which 403 body goes with a failed partnerPhoneRequirement. */
+export function partnerPhoneRefusalBody(reason: PartnerPhoneReason) {
+  return reason === 'SMS_UNAVAILABLE' ? PHONE_VERIFICATION_UNAVAILABLE_BODY : PHONE_REQUIRED_BODY
+}
+
+/**
+ * Admin approval screens: the applicant's number only when it is verified
+ * (null otherwise), so an admin never acts on an unverified number.
+ */
+export function verifiedPhoneOrNull(user: { phone?: string | null; isVerified?: boolean | null }): string | null {
+  return user.isVerified === true && typeof user.phone === 'string' && user.phone.trim() !== '' ? user.phone : null
+}

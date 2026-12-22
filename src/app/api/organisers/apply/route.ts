@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { launchWaveBlock } from '@/lib/platform-settings'
+import { getPlatformSettings, launchWaveBlock } from '@/lib/platform-settings'
+import { partnerPhoneRefusalBody, partnerPhoneRequirement } from '@/lib/phone-gate'
 import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 
 // Multi-role support: a person can hold an Organiser profile alongside
@@ -47,6 +48,13 @@ export async function POST(req: Request) {
   const orgName = typeof body?.orgName === 'string' ? body.orgName.trim() : ''
   if (!orgName) {
     return NextResponse.json({ error: 'Organisation / brand name is required.' }, { status: 400 })
+  }
+
+  // BUG-2612-018 B - partners must have a VERIFIED phone, always (Hitesh,
+  // 22 Dec). Only NEW applications are gated; existing partners keep working.
+  const phoneCheck = partnerPhoneRequirement(user, await getPlatformSettings())
+  if (!phoneCheck.ok) {
+    return NextResponse.json(partnerPhoneRefusalBody(phoneCheck.reason), { status: 403 })
   }
 
   const isFirstRole = user.role === 'AUDIENCE'
