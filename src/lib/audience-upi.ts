@@ -183,3 +183,43 @@ export function resolveAudienceUpiMode(
   }
   return { ok: true, mode: 'UPI_DIRECT' }
 }
+
+// --- pushes (English, like the other push builders) ---
+
+function seatsWord(n: number): string {
+  return `${n} ${n === 1 ? 'seat' : 'seats'}`
+}
+
+/** To the organiser when the audience taps "I've paid". */
+export function buildUpiPaidMarkedPush(i: {
+  name: string
+  seats: number
+  amount: number
+  utr: string
+  eventTitle: string
+  eventId: string
+}): { title: string; body: string; url: string } {
+  return {
+    title: 'UPI payment to confirm',
+    body: `${i.name} paid ₹${i.amount.toLocaleString('en-IN')} for ${seatsWord(i.seats)} (${i.eventTitle.trim() || 'your event'}). UTR …${utrLast4(i.utr)}. Check your UPI app and confirm.`,
+    url: `/dashboard/organiser/events/${i.eventId}/sales`,
+  }
+}
+
+/** To the audience when the organiser confirms or says not received. */
+export function buildUpiOutcomePush(i: {
+  outcome: 'CONFIRMED' | 'CANCELLED'
+  organiserName: string
+  eventTitle: string
+}): { title: string; body: string; url: string } {
+  const title = i.eventTitle.trim() || 'your event'
+  const org = i.organiserName.trim() || 'The organiser'
+  if (i.outcome === 'CONFIRMED') {
+    return { title: 'Payment confirmed', body: `${org} confirmed your UPI payment. Your ticket for ${title} is ready.`, url: '/tickets' }
+  }
+  return {
+    title: 'Payment not received',
+    body: `${org} did not receive your UPI payment for ${title}, so the booking was cancelled and the seats released. If you paid, contact the organiser with your UTR.`,
+    url: '/tickets',
+  }
+}

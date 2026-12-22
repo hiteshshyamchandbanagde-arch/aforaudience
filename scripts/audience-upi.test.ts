@@ -9,6 +9,8 @@ import assert from 'node:assert/strict'
 import {
   AUDIENCE_UPI_HOLD_MINUTES,
   audienceUpiCheckInBlock,
+  buildUpiOutcomePush,
+  buildUpiPaidMarkedPush,
   audienceUpiHoldExpiresAt,
   audienceUpiModeAvailability,
   audienceUpiPaidExpiresAt,
@@ -150,5 +152,20 @@ test('flag ON, no UPI ID: refused with UPI_ID_REQUIRED', () => {
 test('flag ON, unpriced: refused (price required)', () => assert.equal(resolveAudienceUpiMode('UPI_DIRECT', false, true, 'org@okaxis')?.ok, false))
 test('flag ON, priced, UPI ID: UPI_DIRECT', () =>
   assert.deepEqual(resolveAudienceUpiMode('UPI_DIRECT', true, true, 'org@okaxis'), { ok: true, mode: 'UPI_DIRECT' }))
+
+// --- pushes ---
+test('organiser push: name, seats, amount, UTR last 4, link to Sales', () => {
+  const p = buildUpiPaidMarkedPush({ name: 'Asha', seats: 2, amount: 500, utr: '123456789012', eventTitle: 'Open Mic', eventId: 'ev1' })
+  assert.match(p.body, /Asha/)
+  assert.match(p.body, /2 seats/)
+  assert.match(p.body, /₹500/)
+  assert.match(p.body, /9012/)
+  assert.doesNotMatch(p.body, /12345678/)
+  assert.equal(p.url, '/dashboard/organiser/events/ev1/sales')
+})
+test('audience push: confirmed / not received', () => {
+  assert.match(buildUpiOutcomePush({ outcome: 'CONFIRMED', organiserName: 'Mic Co', eventTitle: 'Open Mic' }).body, /ticket/i)
+  assert.match(buildUpiOutcomePush({ outcome: 'CANCELLED', organiserName: 'Mic Co', eventTitle: 'Open Mic' }).body, /cancelled/i)
+})
 
 console.log(`\n${passed} audience-upi self-tests passed`)
