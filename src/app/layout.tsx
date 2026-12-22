@@ -15,7 +15,7 @@ import MobileTopBar from "@/components/mobile/MobileTopBar";
 import { LOGO_BEAM_PATH, LOGO_COLORS, LOGO_HEADS, LOGO_VIEWBOX } from "@/lib/brand-logo";
 import NewLogoProvider from "@/components/brand/NewLogoProvider";
 import LogoIntro from "@/components/brand/LogoIntro";
-import { LOGO_INTRO_SESSION_KEY, LOGO_INTRO_THEME_OFF_INLINE_JS, LOGO_INTRO_THEME_ON_INLINE_JS, NEW_LOGO_ON_INLINE_JS } from "@/lib/new-logo-preview";
+import { IN_APP_RETURN_INLINE_JS, LOGO_INTRO_SESSION_KEY, LOGO_INTRO_THEME_OFF_INLINE_JS, LOGO_INTRO_THEME_ON_INLINE_JS, NEW_LOGO_ON_INLINE_JS } from "@/lib/new-logo-preview";
 import { htmlLangInlineScript } from "@/lib/i18n/html-lang";
 
 // Real webfonts, not system-font fallbacks. "Georgia, serif" /
@@ -514,7 +514,7 @@ export default async function RootLayout({
         <div
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var on=${NEW_LOGO_ON_INLINE_JS};if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';${LOGO_INTRO_THEME_ON_INLINE_JS}(c);setTimeout(function(){if(c.style.display!=='none'){c.style.display='none';${LOGO_INTRO_THEME_OFF_INLINE_JS}()}},5000)}catch(e){}})()</script>`,
+            __html: `<div id="afa-logo-cover" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--afa-surface-inverse)"></div><script>(function(){try{var q=location.search;var on=${NEW_LOGO_ON_INLINE_JS};if(!on)return;var forced=/[?&]intro=force(&|$)/.test(q);if(navigator.webdriver&&!forced)return;if(!forced&&${IN_APP_RETURN_INLINE_JS}){sessionStorage.setItem('${LOGO_INTRO_SESSION_KEY}','1');return}if(!forced&&sessionStorage.getItem('${LOGO_INTRO_SESSION_KEY}')==='1')return;var c=document.getElementById('afa-logo-cover');c.style.display='block';${LOGO_INTRO_THEME_ON_INLINE_JS}(c);setTimeout(function(){if(c.style.display!=='none'){c.style.display='none';${LOGO_INTRO_THEME_OFF_INLINE_JS}()}},5000)}catch(e){}})()</script>`,
           }}
         />
         <Providers>

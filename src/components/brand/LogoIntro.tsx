@@ -40,6 +40,7 @@ import {
   NEW_LOGO_ASSETS,
   clearLogoIntroThemeColor,
   setLogoIntroThemeColor,
+  isInAppReturn,
   isNewLogoOn,
   logoIntroCloseAfterMs,
   logoIntroVersion,
@@ -84,11 +85,22 @@ function decide(): Decision {
   } catch {
     seen = false
   }
+  // S1 (22 Dec 2026) - no intro on the Razorpay OAuth return or any
+  // in-app redirect; that load also counts as "seen" for this tab.
+  const inAppReturn = isInAppReturn(window.location.search, document.referrer, window.location.origin)
+  if (inAppReturn) {
+    try {
+      sessionStorage.setItem(LOGO_INTRO_SESSION_KEY, "1")
+    } catch {
+      // private mode: harmless
+    }
+  }
   const show = shouldShowLogoIntro({
     on: isNewLogoOn(document.cookie, window.location.search),
     webdriver: !!navigator.webdriver,
     search: window.location.search,
     seenThisSession: seen,
+    inAppReturn,
   })
   decided = {
     show,
