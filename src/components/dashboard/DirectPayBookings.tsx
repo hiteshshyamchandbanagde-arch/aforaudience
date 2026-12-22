@@ -21,6 +21,8 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { payModeCopy } from '@/lib/direct-pay-mode-copy'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
+import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
+import { useSession } from 'next-auth/react'
 import {
   venueBookingChip,
   cancelConfirmedOutcome,
@@ -102,6 +104,7 @@ export default function DirectPayBookings({
   const s = t.venueDirectPay
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const { data: session } = useSession()
   const [items, setItems] = useState<Item[]>([])
   const [refs, setRefs] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -193,6 +196,8 @@ export default function DirectPayBookings({
         currency: order.currency,
         bookingId: b.id,
         eventTitle: b.payee.venueName,
+        // S2 - organiser's email, and phone only when verified.
+        prefill: buildRazorpayPrefill(prefillUserFromSession(session?.user)),
       })
       const conf = await fetch(`/api/venue-bookings/${b.id}/pay-online/confirm`, {
         method: 'POST',
