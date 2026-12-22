@@ -563,6 +563,13 @@ const kn: Dictionary = {
     rateDailyFrom: "{amount}/ದಿನದಿಂದ",
     rateOnRequest: "ವಿನಂತಿಯ ಮೇರೆಗೆ ದರ",
     requestThisVenue: "ಈ ಸ್ಥಳವನ್ನು ವಿನಂತಿಸಿ",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "ಸ್ವೀಕಾರದ 24 ಗಂಟೆಗಳೊಳಗೆ ಪಾವತಿಸಿ",
+      HOURS_48: "ಸ್ವೀಕಾರದ 48 ಗಂಟೆಗಳೊಳಗೆ ಪಾವತಿಸಿ",
+      DAYS_7: "ಸ್ವೀಕಾರದ 7 ದಿನಗಳೊಳಗೆ ಪಾವತಿಸಿ",
+      EVENT_DAY: "ಈವೆಂಟ್ ದಿನದೊಳಗೆ ಪಾವತಿಸಿ",
+    },
     ratesForOrganisersNote: "ಇಲ್ಲಿ ಶೋ ಯೋಜಿಸುತ್ತಿದ್ದೀರಾ? ಬಾಡಿಗೆ ದರಗಳನ್ನು AforAudience ನಲ್ಲಿ ಆಯೋಜಕರಿಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ.",
     becomeOrganiser: "ಆಯೋಜಕರಾಗಿ",
     ratesPendingNote: "ನಿಮ್ಮ ಆಯೋಜಕ ಖಾತೆ ಅನುಮೋದನೆಯಾದ ನಂತರ ದರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
@@ -2023,6 +2030,10 @@ const kn: Dictionary = {
       ratePerHourPlaceholder: "ಉದಾ., 2500",
       minDuration: "ಕನಿಷ್ಠ ಅವಧಿ (ಗಂಟೆಗಳು)",
       minDurationPlaceholder: "ಉದಾ., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "ಸ್ವೀಕರಿಸಿದ ನಂತರ ಪಾವತಿ ಗಡುವು",
+      paymentDeadlineHelp: "ನೀವು ಸ್ವೀಕರಿಸಿದ ನಂತರ ಆಯೋಜಕರು ನಿಮಗೆ ಪಾವತಿಸಲು ಎಷ್ಟು ಸಮಯವಿದೆ.",
+      paymentDeadlineOptions: { HOURS_24: "24 ಗಂಟೆಗಳು", HOURS_48: "48 ಗಂಟೆಗಳು", DAYS_7: "7 ದಿನಗಳು", EVENT_DAY: "ಈವೆಂಟ್ ದಿನದವರೆಗೆ" },
       ratePerDay: "ದಿನದ ದರ (₹) *",
       ratePerDayPlaceholder: "ಉದಾ., 15000",
       flexibleNote: "ನಿಗದಿತ ದರ ಪ್ರಕಟಿಸಿಲ್ಲ. ಆಯೋಜಕರು ಅವಧಿ ಮತ್ತು ದಿನಾಂಕ ಕಳುಹಿಸುತ್ತಾರೆ, ದೃಢೀಕರಣಕ್ಕೆ ಮೊದಲು ನೀವು ಕೊಟೇಶನ್ ನೀಡುತ್ತೀರಿ.",
