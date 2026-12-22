@@ -10,6 +10,7 @@ import { requirePhoneVerification } from '@/lib/verification'
 import { getPlatformSettings, getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidTickets } from '@/lib/paid-bookings'
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
+import { oauthOnlineModeAllowed } from '@/lib/razorpay-oauth-payments.server'
 import { resolveAudienceUpiMode } from '@/lib/audience-upi'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { isTourStopBookable, recomputeTourStatus } from '@/lib/tours'
@@ -210,7 +211,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           : null
       const modeResult =
         resolveAudienceUpiMode(requestedMode, pricedRequest, isFlagOn('AUDIENCE_UPI'), upiOrg?.upiId, event.paymentMode) ??
-        resolveEventPaymentMode(requestedMode, pricedRequest, await getPaidBookingsEnabled())
+        resolveEventPaymentMode(
+          requestedMode,
+          pricedRequest,
+          // R2 / GEN-2612-014 - ONLINE also allowed for a connected organiser (flag RAZORPAY_CONNECT).
+          (await getPaidBookingsEnabled()) || (requestedMode === 'ONLINE' && (await oauthOnlineModeAllowed(event.organiserId)))
+        )
       if (!modeResult.ok) {
         return NextResponse.json(
           modeResult.status === 403

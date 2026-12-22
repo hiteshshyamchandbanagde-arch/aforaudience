@@ -121,3 +121,15 @@ export async function refundOAuthBooking(p: {
     throw err
   }
 }
+
+/**
+ * Event create/edit: may this organiser pick ONLINE without the old
+ * paid-bookings switch? Only with FLAG_RAZORPAY_CONNECT ON and a CONNECTED
+ * account. Callers ask only when ONLINE was explicitly requested, so a
+ * priced event with no mode still defaults exactly as before.
+ */
+export async function oauthOnlineModeAllowed(organiserId: string): Promise<boolean> {
+  if (!isFlagOn('RAZORPAY_CONNECT')) return false
+  const conn = await getOrganiserConnection(organiserId)
+  return conn?.status === 'CONNECTED' && Boolean(conn.publicToken)
+}
