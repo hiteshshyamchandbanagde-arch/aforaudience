@@ -24,6 +24,7 @@ import {
 import { loadCommitmentRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
+import { refundVenueBooking } from '@/lib/venue-online-pay.server'
 
 // R2 / GEN-2612-014 - confirmed bookings paid into the organiser's own
 // Razorpay account (OAuth). Refundable (in full, incl. the fee) only while
@@ -157,6 +158,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       } catch (err) {
         refundsFailed++
         console.error('[event-cancel] OAuth refund failed', { eventId: id, bookingId: p.bookingId }, err)
+      }
+    }
+
+    // R3 / GEN-2612-024 - a venue booking paid online into the owner's
+    // Razorpay account is refunded in full from that account (organiser
+    // cancels = full refund). Idempotent (onlineRefundStatus claim); does
+    // nothing for direct-pay bookings. refund.processed marks it RECEIVED.
+    for (const u of outcome.venueBookings) {
+      try {
+        await refundVenueBooking(u.id, 'event_cancelled')
+      } catch (err) {
+        refundsFailed++
+        console.error('[event-cancel] venue online refund failed', { eventId: id, venueBookingId: u.id }, err)
       }
     }
 
