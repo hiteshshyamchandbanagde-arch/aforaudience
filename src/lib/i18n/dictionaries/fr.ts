@@ -753,6 +753,8 @@ const fr: Dictionary = {
     cancelTicketButton: "Annuler le billet",
     refundedNoteTemplate: "₹{amount} remboursés sur votre moyen de paiement d'origine.",
     cancelledNoRefund: "Annulé - aucun montant n'a été remboursé.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "Remboursement de ₹{amount} en attente - nous l'enverrons dès que le compte Razorpay de l'organisateur pourra le payer.",
     eventAlreadyHappenedCancelError: "Cet événement a déjà eu lieu - il ne peut pas être annulé.",
     failedToCancelFallback: "Échec de l'annulation",
     refundEventHappened: "Cet événement a déjà eu lieu",
@@ -1332,6 +1334,11 @@ const fr: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{amount} de remboursements pour {count} acheteur(s) sont en attente. Votre solde Razorpay est insuffisant pour les payer. Ajoutez des fonds dans votre tableau de bord Razorpay - nous réessayons automatiquement toutes les heures.",
+      cta: "Ouvrir le tableau de bord Razorpay",
+    },
     yourEvents: {
       statusDraft: "Brouillon",
       statusPublished: "Publié",
@@ -1384,6 +1391,10 @@ const fr: Dictionary = {
       cancelEventReasonLabel: "Motif (10-300 caractères, envoyé à tous les prévenus)",
       cancelEventReasonError: "Indiquez un motif de 10 à 300 caractères.",
       eventCancelledToast: "Événement annulé. Toutes les personnes concernées sont prévenues.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "{count} billet(s) payé(s) en ligne seront remboursés en totalité ({amount}, frais AforAudience compris).",
+      cancelEventOnlineVenueLine: "La réservation du lieu payée en ligne sera remboursée en totalité ({amount}).",
+      eventCancelledRefundsPendingToast: "Événement annulé. {count} remboursement(s) de {amount} en attente - voir votre tableau de bord.",
       cancelEventFailed: "Impossible d'annuler l'événement. Réessayez.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Note spéciale refusée · Motif : {reason}",
@@ -2356,6 +2367,8 @@ const fr: Dictionary = {
     payOnlineFailed: "Le paiement en ligne n'a pas abouti. Réessayez, ou payez le lieu directement.",
     paidOnlineLine: "Payé en ligne · {amount}",
     paidOnlineRefunded: "Payé en ligne · {amount} · remboursé intégralement",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "Payé en ligne · remboursement de {amount} en attente - il sera envoyé dès que le compte Razorpay du propriétaire du lieu pourra le payer.",
     rzpVenueConnectBody: "Les organisateurs peuvent payer la location du lieu en ligne, directement sur votre propre compte Razorpay. AforAudience ne détient jamais cet argent et ne prend aucuns frais.",
     rzpVenueDisconnectBody: "Les organisateurs ne verront pas Payer en ligne pour vos lieux tant que vous n'aurez pas reconnecté votre compte. Le paiement direct par UPI ou en espèces fonctionne toujours.",
     rzpVenueReconnectBody: "Razorpay vous demande de vous reconnecter avant que les organisateurs puissent payer vos lieux en ligne.",
