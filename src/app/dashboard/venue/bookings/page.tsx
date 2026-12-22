@@ -84,6 +84,8 @@ export default function VenueBookingsPage() {
   const [calendarOpen, setCalendarOpen] = useState(false)
   // BUG-2612-019 - does the owner have a UPI ID or QR? null = not known yet (today's buttons until it is).
   const [hasUpi, setHasUpi] = useState<boolean | null>(null)
+  // BUG-2612-040 - the owner's first venue, for the empty state's Share / Check rates links.
+  const [firstVenueId, setFirstVenueId] = useState<string | null>(null)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -111,6 +113,10 @@ export default function VenueBookingsPage() {
       fetch('/api/venue-owners/me')
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => { if (d) setHasUpi(Boolean(d.upiId || d.upiQrUrl)) })
+        .catch(() => {})
+      fetch('/api/venues/my-venues')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (Array.isArray(d) && d[0]?.id) setFirstVenueId(d[0].id) })
         .catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,6 +185,22 @@ export default function VenueBookingsPage() {
       showToast(err.message || v.updateFailed, 'error')
     } finally {
       setActingOn(null)
+    }
+  }
+
+  // BUG-2612-040 - share the public venue page: the phone's share sheet, else copy the link.
+  const shareVenue = async () => {
+    if (!firstVenueId) return
+    const url = `${window.location.origin}/venues/${firstVenueId}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      showToast(v.linkCopied, 'success')
+    } catch {
+      // Share sheet dismissed or clipboard blocked: nothing to undo.
     }
   }
 
@@ -317,20 +339,38 @@ export default function VenueBookingsPage() {
 
           <DirectPayBookings key={directPayTick} side="VENUE_OWNER" onChange={fetchBookings} />
 
-          {/* F3 - Revenue summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-5)' }}>
-            {[
-              { key: 'this-month', label: v.thisMonth, value: thisMonthRevenue, sub: tr.common.byEventDate },
-              { key: 'total-confirmed', label: v.totalConfirmed, value: totalRevenue, sub: null },
-              { key: 'pending-value', label: v.pendingValue, value: pendingValue, sub: null },
-            ].map((s) => (
-              <Card key={s.key} data-afa-stat={s.key} style={{ padding: 'var(--afa-space-18px) var(--afa-space-5)' }}>
-                <StatLabel style={{ margin: '0 0 var(--afa-space-2)' }}>{s.label}</StatLabel>
-                <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-heading)', color: 'var(--afa-text-primary)', margin: 0 }}>{formatINR(s.value)}</p>
-                {s.sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', margin: 'var(--afa-space-1) 0 0' }}>{s.sub}</p>}
-              </Card>
-            ))}
-          </div>
+          {/* BUG-2612-040 - no bookings ever: a short guide card instead of three ₹0 tiles. */}
+          {bookings.length === 0 && !loadError ? (
+            <Card data-afa-bookings-empty style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
+              <h2 style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 500, color: 'var(--afa-text-primary)', margin: '0 0 var(--afa-space-2)' }}>{v.emptyTitle}</h2>
+              <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: '0 0 var(--afa-space-4)' }}>{v.emptyBody}</p>
+              <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
+                {firstVenueId && (
+                  <Button data-afa-empty-share onClick={shareVenue} style={{ padding: 'var(--afa-space-2) var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)' }}>
+                    {v.shareVenueLink}
+                  </Button>
+                )}
+                <SharedButton variant="outline" href={firstVenueId ? `/dashboard/venue/${firstVenueId}/edit` : '/dashboard/venue'} data-afa-empty-edit style={{ fontSize: 'var(--afa-text-ui)' }}>
+                  {v.checkRatesPhotos}
+                </SharedButton>
+              </div>
+            </Card>
+          ) : (
+            /* F3 - Revenue summary */
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--afa-space-14px)', marginBottom: 'var(--afa-space-5)' }}>
+              {[
+                { key: 'this-month', label: v.thisMonth, value: thisMonthRevenue, sub: tr.common.byEventDate },
+                { key: 'total-confirmed', label: v.totalConfirmed, value: totalRevenue, sub: null },
+                { key: 'pending-value', label: v.pendingValue, value: pendingValue, sub: null },
+              ].map((s) => (
+                <Card key={s.key} data-afa-stat={s.key} style={{ padding: 'var(--afa-space-18px) var(--afa-space-5)' }}>
+                  <StatLabel style={{ margin: '0 0 var(--afa-space-2)' }}>{s.label}</StatLabel>
+                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-heading)', color: 'var(--afa-text-primary)', margin: 0 }}>{formatINR(s.value)}</p>
+                  {s.sub && <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', margin: 'var(--afa-space-1) 0 0' }}>{s.sub}</p>}
+                </Card>
+              ))}
+            </div>
+          )}
 
           {/* F3 - Calendar */}
           <Card style={{ padding: 'var(--afa-space-5) var(--afa-space-6)', marginBottom: 'var(--afa-space-5)' }}>
