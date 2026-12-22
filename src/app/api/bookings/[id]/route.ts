@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
-import { oauthCheckoutKey } from '@/lib/razorpay-oauth-payments.server'
+import { oauthCheckoutKey, refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
+import { buyerCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
@@ -263,6 +264,36 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       })
       notifyOrganiserOfCancel(id) // GEN-2612-021
       return NextResponse.json(updated)
+    }
+
+    // R2 / GEN-2612-014 - paid into the organiser's connected Razorpay
+    // account: the ticket part is refunded per the refund tiers through the
+    // organiser's token; the AforAudience fee is kept. Same claim-first
+    // double-refund guard as below (booking CONFIRMED -> REFUNDED/CANCELLED).
+    if (booking.payment.razorpayAccountId) {
+      const ticketsPaise = Math.round(booking.subtotalAmount * 100)
+      const { refundPaise } = buyerCancelRefundPaise(ticketsPaise, eventStart, now)
+      if (refundPaise > 0 && (!booking.payment.razorpayPaymentId || (booking.payment.status !== 'VERIFIED' && booking.payment.status !== 'WEBHOOK_CONFIRMED'))) {
+        return NextResponse.json({ error: 'This booking has no confirmed payment to refund - contact support.' }, { status: 400 })
+      }
+      const claimed = await prisma.booking.updateMany({
+        where: { id, status: 'CONFIRMED' },
+        data: { status: refundPaise > 0 ? 'REFUNDED' : 'CANCELLED', cancelledAt: new Date(), refundAmount: refundPaise / 100 },
+      })
+      if (claimed.count === 0) {
+        return NextResponse.json({ error: 'This booking was already cancelled.' }, { status: 400 })
+      }
+      if (refundPaise > 0) {
+        try {
+          await refundOAuthBooking({ bookingId: id, organiserId: booking.event.organiserId, amountPaise: refundPaise, reason: 'buyer_cancelled' })
+        } catch (refundErr) {
+          console.error('OAuth refund failed, rolling back booking status:', refundErr)
+          await prisma.booking.update({ where: { id }, data: { status: 'CONFIRMED', cancelledAt: null, refundAmount: null } })
+          return NextResponse.json({ error: 'Refund could not be processed right now - please try again or contact support.' }, { status: 502 })
+        }
+      }
+      notifyOrganiserOfCancel(id) // GEN-2612-021
+      return NextResponse.json(await prisma.booking.findUnique({ where: { id } }))
     }
 
     const { refund: refundAmount, tier } = computeRefund(booking, eventStart, now)
