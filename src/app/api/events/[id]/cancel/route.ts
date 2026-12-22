@@ -25,6 +25,7 @@ import { loadCommitmentRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
+import { refundArtistPayment } from '@/lib/artist-online-pay.server'
 import { eventPendingRefunds } from '@/lib/refund-owed.server'
 
 // R2 / GEN-2612-014 - confirmed bookings paid into the organiser's own
@@ -188,6 +189,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       } catch (err) {
         refundsFailed++
         console.error('[event-cancel] venue online refund failed', { eventId: id, venueBookingId: u.id }, err)
+      }
+    }
+
+    // R4 / GEN-2612-025 - an artist buy-in paid online into the organiser's
+    // account is refunded in full to the artist (decision table in
+    // src/lib/artist-online-pay.ts; organiser-paid fees: no automatic
+    // refund). Idempotent; failures stay owed and the cron retries hourly.
+    const artistPaid = await prisma.performance.findMany({
+      where: { eventId: id, onlinePaymentId: { not: null }, onlineRefundStatus: null },
+      select: { id: true },
+    })
+    for (const ap of artistPaid) {
+      try {
+        await refundArtistPayment(ap.id, 'event_cancelled')
+      } catch (err) {
+        refundsFailed++
+        console.error('[event-cancel] artist online refund failed', { eventId: id, performanceId: ap.id }, err)
       }
     }
 
