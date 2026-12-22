@@ -36,6 +36,9 @@ interface BookingRequest {
   event: { id: string; title: string; date: string; startTime?: string | null; endTime?: string | null; totalSeats?: number | null } | null
   // D2 - set on direct-payment bookings (shown in the DirectPayBookings panel).
   directPayStatus?: string | null
+  // BUG-2612-047 - the stored hours/rate snapshot (null on old rows).
+  durationHours?: number | null
+  snapshotHourlyRate?: number | null
 }
 
 const STATUS_TONE: Record<string, StatusPillTone> = {
@@ -272,6 +275,8 @@ export default function VenueBookingsPage() {
                         minDurationHours: b.venue.minDurationHours,
                         days: bookingDays(b.fromDate, b.toDate),
                         amount: b.amount,
+                        durationHours: b.durationHours,
+                        snapshotHourlyRate: b.snapshotHourlyRate,
                       }, { hr: v.unitHr, day: v.unitDay, days: v.unitDays })}
                     </p>
                     {(() => {

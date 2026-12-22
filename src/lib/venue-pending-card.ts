@@ -3,8 +3,9 @@
 //   "27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500"
 // plus a warning when the event sells more seats than the venue holds,
 // and which button goes first when the owner has no UPI ID.
-import { storedDurationHours, formatHours } from './venue-billing'
+import { formatHours } from './venue-billing'
 import { formatINR } from './money-display'
+import { hireHoursAndRate } from './venue-hire-snapshot'
 
 export interface PendingCardInput {
   /** The booking date, already formatted for display (e.g. "27 Dec 2026"). */
@@ -21,6 +22,9 @@ export interface PendingCardInput {
   days?: number
   /** Venue minimum hours, as the server bills it. */
   minDurationHours?: number | null
+  /** BUG-2612-047 - the booking's stored snapshot; wins over a recompute when set. */
+  durationHours?: number | null
+  snapshotHourlyRate?: number | null
 }
 
 export interface PendingCardUnits {
@@ -44,9 +48,14 @@ export function timeRange(startTime?: string | null, endTime?: string | null): s
  */
 export function rateMaths(input: PendingCardInput, units: PendingCardUnits = EN_UNITS): string {
   const total = formatINR(input.amount)
-  if (input.rateType === 'HOURLY' && input.hourlyRate && input.startTime && input.endTime) {
-    const hours = storedDurationHours(input.startTime, input.endTime, input.minDurationHours)
-    if (hours) return `${formatHours(hours)} ${units.hr} × ${formatINR(input.hourlyRate)} = ${total}`
+  if (input.rateType === 'HOURLY') {
+    const { hours, rate } = hireHoursAndRate(
+      { amount: input.amount, durationHours: input.durationHours, snapshotHourlyRate: input.snapshotHourlyRate },
+      { hourlyRate: input.hourlyRate, minDurationHours: input.minDurationHours },
+      input.startTime,
+      input.endTime,
+    )
+    if (hours && rate) return `${formatHours(hours)} ${units.hr} × ${formatINR(rate)} = ${total}`
   }
   if (input.rateType === 'DAILY' && input.dailyRate) {
     const days = Math.max(1, input.days ?? 1)
