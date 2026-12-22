@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { normaliseVenuePaymentDeadline } from '@/lib/venue-direct-pay'
 import { buildDirectionsUrl } from '@/lib/maps-url'
 import { venueRateAccess, venueRateSummary } from '@/lib/venue-rates'
 import { getRateViewer } from '@/lib/venue-rates.server'
@@ -60,6 +61,7 @@ export default async function VenuePage({ params }: { params: Promise<{ id: stri
     // to the client) for approved organisers, the owner and admins.
     rateAccess: venueRateAccess(viewer, { ownerUserId: venue.owner?.userId ?? null }),
     rate: null,
+    paymentDeadline: normaliseVenuePaymentDeadline(venue.paymentDeadline),
     signedIn: viewer !== null,
     canRequest: viewer?.organiserApproved === true,
   }

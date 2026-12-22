@@ -18,6 +18,7 @@ import { EVENT_TERMS_CHECKLIST, SPECIAL_NOTES_MAX_LENGTH, REFUND_POLICY_LINK, AG
 import { billableHours, hourlyNote, hourlyTotal } from '@/lib/venue-billing'
 import { presetLabels, longEventText, seatsText, sectionsText, weekdayName } from '@/components/dashboard/eventFormText'
 import { useLocale } from '@/lib/i18n/translate'
+import { normaliseVenuePaymentDeadline } from '@/lib/venue-direct-pay'
 import { useFlag } from '@/lib/use-flags'
 import { FAQ_LINKS } from '@/lib/faq-content'
 import { PageTitle } from '@/components/dashboard/PageTitle'
@@ -62,6 +63,7 @@ interface VenueOption {
   hourlyRate?: number | null
   dailyRate?: number | null
   minDurationHours?: number | null
+  paymentDeadline?: string | null
   dayRates?: VenueDayRate[]
 }
 
@@ -880,6 +882,10 @@ export default function CreateEventPage() {
                       <WaveSoonNote wave="W2" compact>{tr.launchWaves.paidVenueSoonNote}</WaveSoonNote>
                     </div>
                   )}
+                  {/* GEN-2612-023 - the owner's payment deadline, before the request is sent. */}
+                  <div data-testid="venue-pay-deadline" style={{ marginTop: 'var(--afa-space-2)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
+                    {tr.venueDetailPage.payWithin[normaliseVenuePaymentDeadline(selectedVenue?.paymentDeadline)]}
+                  </div>
                   {/* GEN-2612-009 - "Cancellation & payment rules" -> /help#organisers (flag FAQ). */}
                   {faqOn && (
                     <div style={{ marginTop: 'var(--afa-space-2)' }}>

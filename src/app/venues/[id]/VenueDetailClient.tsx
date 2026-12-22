@@ -1,4 +1,5 @@
 "use client"
+import type { VenuePaymentDeadline } from "@/lib/venue-direct-pay"
 import { useState } from "react"
 import SiteNav from "@/components/SiteNav"
 import Photo from "@/components/Photo"
@@ -38,6 +39,8 @@ export interface VenueDetailData {
   // 'rates' (decided on the server, venue-rates.ts).
   rateAccess: VenueRateAccess
   rate: RateSummary | null
+  // GEN-2612-023 - the owner's payment deadline after accept (shown with the rates).
+  paymentDeadline: VenuePaymentDeadline
   signedIn: boolean
   canRequest: boolean
 }
@@ -303,7 +306,8 @@ function VenueRentalBlock({ venue }: { venue: VenueDetailData }) {
     return (
       <div data-testid="venue-rental-rate" style={box}>
         <p style={label}>{v.rentalLabel}</p>
-        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", lineHeight: 1.2, color: "var(--afa-text-primary)", marginBottom: venue.canRequest ? "var(--afa-space-4)" : 0 }}>{rateText(venue.rate, v)}</p>
+        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", lineHeight: 1.2, color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-1)" }}>{rateText(venue.rate, v)}</p>
+        <p data-testid="venue-pay-deadline" style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", marginBottom: venue.canRequest ? "var(--afa-space-4)" : 0 }}>{v.payWithin[venue.paymentDeadline]}</p>
         {venue.canRequest && (
           <Button variant="primary" href={`/dashboard/organiser/events/create/?venueId=${encodeURIComponent(venue.id)}`} data-testid="venue-request-button" fullWidth>
             {v.requestThisVenue}
