@@ -13,6 +13,7 @@ import {
   normaliseVenuePaymentDeadline,
   VENUE_PAYMENT_DEADLINES,
 } from '../src/lib/venue-direct-pay'
+import { payWindowText, venueDirectAcceptPush, venueDealDirectAcceptPush } from '../src/lib/direct-pay-honesty'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -94,6 +95,14 @@ test('both accept routes compute expiresAt from the venue setting', () => {
     assert.match(src, /paymentExpiresAt\(new Date\(\), (request|booking)\.venue\.paymentDeadline, eventStart\)/, f)
     assert.match(src, /paymentDeadline/, f)
   }
+})
+
+test('accept push says the real deadline (IST), or the old 48 h line without one', () => {
+  const d = new Date('2027-01-05T14:00:00.000Z') // 7:30 pm IST, 5 Jan
+  assert.match(payWindowText(d), /^by 5 Jan.*7:30/i)
+  assert.equal(payWindowText(null), 'within 48 hours')
+  assert.match(venueDirectAcceptPush('Blue Room', 7500, d).body, /directly by 5 Jan/)
+  assert.match(venueDealDirectAcceptPush('Blue Room', 7500, true, d).body, /owner by 5 Jan/)
 })
 
 console.log(`\n${passed} passed`)

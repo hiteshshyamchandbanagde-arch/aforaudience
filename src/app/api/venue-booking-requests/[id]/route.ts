@@ -184,7 +184,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           () =>
             sendPushToUser(otherSideUserId(), {
               // BUG-2612-025 - ₹7,500, not ₹7500.
-              ...venueDealDirectAcceptPush(request.venue.name, lastOffer.amount, callerSide === 'VENUE_OWNER'),
+              ...venueDealDirectAcceptPush(request.venue.name, lastOffer.amount, callerSide === 'VENUE_OWNER', expiresAt),
               url: '/dashboard/venue-requests',
             }),
           'booking-request-accept-direct'

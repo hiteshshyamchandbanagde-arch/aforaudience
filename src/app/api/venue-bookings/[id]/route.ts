@@ -215,7 +215,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       notifyAfterResponse(
         () =>
           sendPushToUser(booking.organiser.userId, {
-            ...venueDirectAcceptPush(booking.venue.name, booking.amount), // BUG-2612-025 - ₹7,500
+            ...venueDirectAcceptPush(booking.venue.name, booking.amount, accepted.expiresAt), // BUG-2612-025 - ₹7,500
             url: '/dashboard/venue-requests',
           }),
         'venue-direct-accept'

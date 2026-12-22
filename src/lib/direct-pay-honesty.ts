@@ -71,20 +71,30 @@ export interface PushCopy {
   body: string
 }
 
+/**
+ * GEN-2612-023 - the venue owner sets the payment deadline, so the push says
+ * the real one ("by 5 Jan, 7:30 pm" IST). No deadline = the old 48 h line.
+ */
+export function payWindowText(deadline?: Date | null): string {
+  if (!deadline || !Number.isFinite(deadline.getTime())) return 'within 48 hours'
+  const when = deadline.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return `by ${when}`
+}
+
 /** Venue owner accepted a fixed-rate booking on the direct-pay path (to the organiser). */
-export function venueDirectAcceptPush(venueName: string, amount: number): PushCopy {
+export function venueDirectAcceptPush(venueName: string, amount: number, deadline?: Date | null): PushCopy {
   return {
     title: 'Venue request accepted - pay the owner',
-    body: `${venueName} accepted. Pay ${formatINR(amount)} directly within 48 hours, then tap "I've paid".`,
+    body: `${venueName} accepted. Pay ${formatINR(amount)} directly ${payWindowText(deadline)}, then tap "I've paid".`,
   }
 }
 
 /** A negotiated deal was accepted on the direct-pay path. `toOrganiser` = the organiser pays next. */
-export function venueDealDirectAcceptPush(venueName: string, amount: number, toOrganiser: boolean): PushCopy {
+export function venueDealDirectAcceptPush(venueName: string, amount: number, toOrganiser: boolean, deadline?: Date | null): PushCopy {
   return {
     title: 'Venue deal accepted - payment next',
     body: toOrganiser
-      ? `${venueName}: pay ${formatINR(amount)} directly to the owner within 48 hours, then tap "I've paid".`
+      ? `${venueName}: pay ${formatINR(amount)} directly to the owner ${payWindowText(deadline)}, then tap "I've paid".`
       : `The Organiser accepted ${formatINR(amount)} for ${venueName}. Confirm when you receive the payment.`,
   }
 }
