@@ -20,6 +20,8 @@ import {
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { payAtEntrySeatCapError } from '@/lib/pay-at-entry'
+import { audienceUpiHoldExpiresAt } from '@/lib/audience-upi'
+import { isFlagOn } from '@/lib/feature-flags'
 
 // PENDING bookings expire after this window if payment doesn't complete.
 // Keeps abandoned checkouts from permanently eating capacity. 15 minutes
@@ -179,6 +181,11 @@ export async function POST(req: Request) {
     // organiser at the venue. No Razorpay order, no booking fee, and not
     // gated by the S1a switch (which guards online money only).
     let atEntry = false
+    // GEN-2612-022 - UPI_DIRECT event: seat held 30 min (PENDING, DIRECT)
+    // while the audience pays the organiser by UPI; no booking fee, no
+    // Razorpay, not gated by the S1a switch. Ticket only after the
+    // organiser confirms (POST /api/bookings/[id]/upi).
+    let upiDirect = false
     // BUG-2612-010 - true when the seats were added to the person's
     // existing ticket instead of a new booking.
     let mergedIntoExisting = false
@@ -208,6 +215,10 @@ export async function POST(req: Request) {
       }
 
       atEntry = event.paymentMode === 'PAY_AT_ENTRY'
+      upiDirect = event.paymentMode === 'UPI_DIRECT'
+      if (upiDirect && !isFlagOn('AUDIENCE_UPI')) {
+        throw new Error('Booking for this event is paused')
+      }
 
       // BUG-2612-010 (Hitesh, 14 Dec) - maxSeatsPerBooking is a per-person,
       // per-event cap: everything this person already holds for the show
@@ -294,12 +305,12 @@ export async function POST(req: Request) {
         }
 
         const bookingFeeRupees =
-          subtotalAmount > 0 && !atEntry
+          subtotalAmount > 0 && !atEntry && !upiDirect
             ? (bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
             : 0
         const totalAmount = subtotalAmount + bookingFeeRupees
         // S1a - refuse a paid ONLINE booking while the switch is off (D1: not pay-at-entry).
-        if (!atEntry) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
+        if (!atEntry && !upiDirect) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
         if (addTo && immediate(totalAmount)) {
           return tx.booking.update({
@@ -321,6 +332,8 @@ export async function POST(req: Request) {
             totalAmount,
             ...(atEntry && totalAmount > 0
               ? { status: 'CONFIRMED', paymentMethod: 'AT_ENTRY', expiresAt: null }
+              : upiDirect && totalAmount > 0
+              ? { status: 'PENDING', paymentMethod: 'DIRECT', expiresAt: audienceUpiHoldExpiresAt(now.getTime()) }
               : {
                   status: 'PENDING',
                   paymentMethod: totalAmount > 0 ? 'ONLINE' : 'NONE',
@@ -391,13 +404,13 @@ export async function POST(req: Request) {
       // override (validated above) takes priority over the platform
       // default when present — see comment at the top of this handler.
       const bookingFeeRupees =
-        subtotalAmount > 0 && !atEntry
+        subtotalAmount > 0 && !atEntry && !upiDirect
           ? (bookingFeeOverrideRupees !== null ? bookingFeeOverrideRupees : feeSettings.audienceBookingFee / 100)
           : 0
       const totalAmount = subtotalAmount + bookingFeeRupees
       // S1a - refuse a paid ONLINE booking (rolls the tx back) while the
       // switch is off. D1: pay-at-entry moves no money through AFA.
-      if (!atEntry) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
+      if (!atEntry && !upiDirect) assertPaidAllowed(Math.round(totalAmount * 100), paidBookingsEnabled)
 
       if (addTo && immediate(totalAmount)) {
         return tx.booking.update({
@@ -416,6 +429,8 @@ export async function POST(req: Request) {
           totalAmount,
           ...(atEntry && totalAmount > 0
             ? { status: 'CONFIRMED', paymentMethod: 'AT_ENTRY', expiresAt: null }
+            : upiDirect && totalAmount > 0
+            ? { status: 'PENDING', paymentMethod: 'DIRECT', expiresAt: audienceUpiHoldExpiresAt(now.getTime()) }
             : {
                 status: 'PENDING',
                 paymentMethod: totalAmount > 0 ? 'ONLINE' : 'NONE',
@@ -441,6 +456,15 @@ export async function POST(req: Request) {
             : 'Seats reserved. Pay the organiser at entry (cash/UPI).',
           merged: mergedIntoExisting,
         },
+        { status: 201 }
+      )
+    }
+
+    // GEN-2612-022 - UPI direct: seats held, no ticket yet. The client
+    // sends the audience to /tickets/upi/[id] (UPI QR + "I've paid").
+    if (booking.paymentMethod === 'DIRECT') {
+      return NextResponse.json(
+        { booking, upi: true, message: 'Seats held for 30 minutes. Pay the organiser by UPI, then tap "I\'ve paid".' },
         { status: 201 }
       )
     }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { audienceUpiCheckInBlock } from '@/lib/audience-upi'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
@@ -56,6 +57,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (booking.eventId !== eventId) {
       return NextResponse.json({ ok: false, reason: 'WRONG_EVENT', message: 'This ticket is for a different event.' }, { status: 409 })
+    }
+
+    // GEN-2612-022 - a UPI ticket the organiser hasn't confirmed can't be
+    // checked in; say why instead of a bare status.
+    const upiBlock = audienceUpiCheckInBlock(booking)
+    if (upiBlock) {
+      return NextResponse.json({ ok: false, reason: 'UPI_NOT_CONFIRMED', message: upiBlock }, { status: 409 })
     }
 
     if (booking.status !== 'CONFIRMED') {

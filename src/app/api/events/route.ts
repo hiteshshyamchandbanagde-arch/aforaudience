@@ -15,6 +15,8 @@ import { getPlatformSettings, getPaidBookingsEnabled, launchWaveBlock } from '@/
 import { DIRECT_BOOKINGS_WAVE, isPaidVenueBooking } from '@/lib/launch-waves'
 import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidTickets } from '@/lib/paid-bookings'
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
+import { resolveAudienceUpiMode } from '@/lib/audience-upi'
+import { isFlagOn } from '@/lib/feature-flags'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { recomputeTourStatus } from '@/lib/tours'
 import { formatDate } from '@/lib/format-date'
@@ -245,7 +247,11 @@ export async function POST(req: Request) {
     // a priced event with no mode defaults to PAY_AT_ENTRY while OFF.
     const pricedRequest = requestsPaidTickets({ isFree, ticketPrice, ticketTiers })
     const paidOn = await getPaidBookingsEnabled()
-    const modeResult = resolveEventPaymentMode(paymentMode, pricedRequest, paidOn)
+    // GEN-2612-022 - "Pay by UPI (you confirm)": flag AUDIENCE_UPI + a saved
+    // organiser UPI ID; any other mode resolves exactly as before.
+    const modeResult =
+      resolveAudienceUpiMode(paymentMode, pricedRequest, isFlagOn('AUDIENCE_UPI'), organiser.upiId) ??
+      resolveEventPaymentMode(paymentMode, pricedRequest, paidOn)
     if (!modeResult.ok) {
       return NextResponse.json(
         modeResult.status === 403

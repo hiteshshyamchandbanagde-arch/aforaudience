@@ -64,7 +64,9 @@ export async function deliverTicket(bookingId: string): Promise<void> {
     // SENDING); deliveredAt is set only once the email really went
     // (src/lib/ticket-delivery-state.ts).
     const claim = await prisma.booking.updateMany({
-      where: deliveryClaimWhere(bookingId),
+      // GEN-2612-022 - a UPI-direct booking gets its ticket only once the
+      // organiser has confirmed the payment (status CONFIRMED).
+      where: { ...deliveryClaimWhere(bookingId), NOT: { paymentMethod: 'DIRECT', status: { not: 'CONFIRMED' } } },
       data: {
         deliveryError: DELIVERY_SENDING,
       },

@@ -57,6 +57,9 @@ function resultMessage(r: ScanResult, c: Dictionary['organiserDashboard']['check
       const m = r.message?.match(/status is (\S+),/)
       return m ? c.reasonNotConfirmed.replace('{status}', m[1]) : r.message
     }
+    // GEN-2612-022 - a UPI ticket the organiser hasn't confirmed yet: the
+    // server's reason ("Confirm the UPI payment in Sales...") is shown as is.
+    case 'UPI_NOT_CONFIRMED': return r.message
     // The heading already says it.
     case 'ALREADY_CHECKED_IN': return undefined
     case 'ERROR': return c.reasonError

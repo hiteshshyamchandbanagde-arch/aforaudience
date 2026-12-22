@@ -10,6 +10,7 @@ import { requirePhoneVerification } from '@/lib/verification'
 import { getPlatformSettings, getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { PAID_BOOKINGS_DISABLED, PAID_TICKETS_COMING_SOON_MESSAGE, requestsPaidTickets } from '@/lib/paid-bookings'
 import { resolveEventPaymentMode } from '@/lib/pay-at-entry'
+import { resolveAudienceUpiMode } from '@/lib/audience-upi'
 import { EVENT_TERMS_CHECKLIST_KEYS, SPECIAL_NOTES_MAX_LENGTH } from '@/lib/event-terms'
 import { isTourStopBookable, recomputeTourStatus } from '@/lib/tours'
 import { EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL } from '@/lib/event-cancellation'
@@ -189,7 +190,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // D1 - PAY_AT_ENTRY prices are allowed. Only resolved when the body
     // touches pricing or the mode, so a publish-only PATCH is unaffected.
     // A priced edit with no mode keeps the event's current paid mode.
-    let paymentModeUpdate: { paymentMode: 'FREE' | 'PAY_AT_ENTRY' | 'ONLINE' } | Record<string, never> = {}
+    let paymentModeUpdate: { paymentMode: 'FREE' | 'PAY_AT_ENTRY' | 'ONLINE' | 'UPI_DIRECT' } | Record<string, never> = {}
     if (
       paymentMode !== undefined || isFree !== undefined ||
       ticketPrice !== undefined || ticketTiers !== undefined
@@ -201,7 +202,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           : pricedRequest && event.paymentMode !== 'FREE'
             ? event.paymentMode
             : undefined
-      const modeResult = resolveEventPaymentMode(requestedMode, pricedRequest, await getPaidBookingsEnabled())
+      // GEN-2612-022 - UPI_DIRECT needs the flag + the organiser's UPI ID
+      // (an event already UPI_DIRECT keeps it); other modes unchanged.
+      const upiOrg =
+        requestedMode === 'UPI_DIRECT'
+          ? await prisma.organiser.findUnique({ where: { id: event.organiserId }, select: { upiId: true } })
+          : null
+      const modeResult =
+        resolveAudienceUpiMode(requestedMode, pricedRequest, isFlagOn('AUDIENCE_UPI'), upiOrg?.upiId, event.paymentMode) ??
+        resolveEventPaymentMode(requestedMode, pricedRequest, await getPaidBookingsEnabled())
       if (!modeResult.ok) {
         return NextResponse.json(
           modeResult.status === 403

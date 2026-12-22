@@ -20,7 +20,8 @@ export async function GET() {
   const bookings = await prisma.booking.findMany({
     where: { userId: user.id },
     include: {
-      event: { include: { venue: true } },
+      // GEN-2612-022 - organiser name for "Waiting for {organiser} to confirm".
+      event: { include: { venue: true, organiser: { select: { orgName: true } } } },
       bookingSeats: { include: { seat: true } },
       _count: { select: { plusOnes: true } },
       // Session 65 (Hitesh feedback) - surfaces who's tagged on each

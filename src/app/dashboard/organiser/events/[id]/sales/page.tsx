@@ -7,6 +7,7 @@ import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import BackLink from '@/components/BackLink'
 import RangePicker from '@/components/RangePicker'
+import AudienceUpiAwaiting from '@/components/dashboard/AudienceUpiAwaiting'
 import BrandLoader from '@/components/BrandLoader'
 import { PageTitle, StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
@@ -145,6 +146,9 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
           <div style={{ marginBottom: 'var(--afa-space-6)' }}>
             <RangePicker value={range} onChange={setRange} />
           </div>
+
+          {/* GEN-2612-022 - UPI payments waiting for the organiser (renders nothing when none / flag OFF). */}
+          <AudienceUpiAwaiting eventId={event.id} />
 
           {error && (
             <div style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-error-bright)', marginBottom: 'var(--afa-space-4)' }}>{s.staleData.replace('{error}', error)}</div>

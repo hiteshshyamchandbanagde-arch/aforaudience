@@ -106,6 +106,8 @@ interface BookingItem {
   // D1 - pay at entry + attendance (scalars from /api/bookings/my).
   paymentMethod?: string
   attendance?: string
+  // GEN-2612-022 - UPI direct: set when the audience tapped "I've paid".
+  upiPaidMarkedAt?: string | null
   // Mobile Redesign Phase 4a (GEN-2609-006) - same story as checkedInAt
   // above: /api/bookings/my's `include` already returns this scalar,
   // it just had no client-side field to land in before this restyle's
@@ -123,6 +125,7 @@ interface BookingItem {
     title: string
     date: string
     startTime: string
+    organiser?: { orgName: string } | null
     // Mobile Redesign Phase 4a (GEN-2609-006) - both already present in
     // /api/bookings/my's response (event is a full-scalar `include`),
     // just newly typed/surfaced here for the restyled poster header.
@@ -1026,9 +1029,22 @@ export default function MyTicketsPage() {
 
                     {/* PENDING: single fill-solid Pay Now + outline
                         Cancel - matches current behavior, restyled. */}
-                    {isLivePending && (
+                    {/* GEN-2612-022 - UPI direct: pay page link until
+                        "I've paid", then the waiting line (no ticket/QR
+                        until the organiser confirms). */}
+                    {isLivePending && b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt && (
+                      <p data-testid="ticket-upi-waiting" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-3) var(--afa-space-14px) var(--afa-space-14px)' }}>
+                        {tr.audienceUpi.waiting.replace('{organiser}', b.event.organiser?.orgName || '')}
+                      </p>
+                    )}
+                    {isLivePending && !(b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt) && (
                       <div style={{ display: 'flex', gap: 'var(--afa-space-2)', padding: 'var(--afa-space-3) var(--afa-space-14px) var(--afa-space-14px)' }}>
-                        {b.totalAmount > 0 && (
+                        {b.totalAmount > 0 && b.paymentMethod === 'DIRECT' && (
+                          <Button variant="primary" size="sm" href={`/tickets/upi/${b.id}`} style={{ flex: 1 }}>
+                            {tr.audienceUpi.payNow}
+                          </Button>
+                        )}
+                        {b.totalAmount > 0 && b.paymentMethod !== 'DIRECT' && (
                           <Button variant="primary" size="sm" href={`/checkout/${b.id}`} style={{ flex: 1 }}>
                             {tr.ticketsPage.payNowArrow}
                           </Button>

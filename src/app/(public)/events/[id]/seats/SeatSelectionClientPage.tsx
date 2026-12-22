@@ -187,6 +187,11 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
         router.push(`/checkout/${data.booking.id}`)
         return
       }
+      // GEN-2612-022 - UPI direct: seats held, pay the organiser by UPI.
+      if (data.upi && data.booking) {
+        router.push(`/tickets/upi/${data.booking.id}`)
+        return
+      }
 
       // No payment step (free event, or Razorpay not configured in this
       // env) - booking is already CONFIRMED. Show the contribution
@@ -407,7 +412,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                       <span style={{ fontSize: "var(--afa-text-body)", color: "var(--afa-text-primary)" }}>₹{totalAmount.toLocaleString("en-IN")}</span>
                     </div>
                     {/* D1 - pay at entry: no booking fee (AFA collects nothing). */}
-                    {event.paymentMode !== "PAY_AT_ENTRY" && (
+                    {event.paymentMode !== "PAY_AT_ENTRY" && event.paymentMode !== "UPI_DIRECT" && (
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--afa-space-10px)", gap: "var(--afa-space-3)" }}>
                       <div>
                         <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)" }}>{tr.eventDetailPage.bookingFeeLabel}</div>
@@ -435,7 +440,7 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                     )}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "var(--afa-space-10px)", borderTop: "1px solid var(--afa-tint-10)" }}>
                       <span style={{ fontSize: "var(--afa-text-ui)", fontWeight: 600, color: "var(--afa-text-primary)" }}>{tr.eventDetailPage.totalLabel}</span>
-                      <span style={{ fontSize: "var(--afa-text-lead)", fontWeight: 700, color: "var(--afa-text-primary)" }}>₹{(event.paymentMode === "PAY_AT_ENTRY" ? totalAmount : totalAmount + feeInput).toLocaleString("en-IN")}</span>
+                      <span style={{ fontSize: "var(--afa-text-lead)", fontWeight: 700, color: "var(--afa-text-primary)" }}>₹{(event.paymentMode === "PAY_AT_ENTRY" || event.paymentMode === "UPI_DIRECT" ? totalAmount : totalAmount + feeInput).toLocaleString("en-IN")}</span>
                     </div>
                   </div>
                 ) : (
@@ -448,11 +453,11 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
 
                 <Button variant="primary" onClick={handleBookClick} disabled={reserving || status === "loading"}>
                   <TicketIcon style={{ width: "18px", height: "18px" }} />
-                  {reserving ? tr.eventDetailPage.reserving : status === "loading" ? tr.eventDetailPage.loadingButton : event.isFree ? tr.eventDetailPage.confirmFreeBooking : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.reserveCta : tr.eventDetailPage.continueToCheckout}
+                  {reserving ? tr.eventDetailPage.reserving : status === "loading" ? tr.eventDetailPage.loadingButton : event.isFree ? tr.eventDetailPage.confirmFreeBooking : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.reserveCta : event.paymentMode === "UPI_DIRECT" ? tr.audienceUpi.payNow : tr.eventDetailPage.continueToCheckout}
                 </Button>
 
                 <div style={{ marginTop: "var(--afa-space-3)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", textAlign: "center" }}>
-                  {event.isFree ? tr.eventDetailPage.freeEntryFooter : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.noCollect : tr.eventDetailPage.securePaymentFooter}
+                  {event.isFree ? tr.eventDetailPage.freeEntryFooter : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.noCollect : event.paymentMode === "UPI_DIRECT" ? tr.audienceUpi.noCollect : tr.eventDetailPage.securePaymentFooter}
                 </div>
                 {/* GEN-2612-009 - "Cancellation & payment rules" -> /help#booking (flag FAQ). */}
                 {faqOn && (

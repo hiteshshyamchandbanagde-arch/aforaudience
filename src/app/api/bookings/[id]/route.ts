@@ -228,6 +228,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // PENDING (unpaid reservation) - unchanged from the original
     // behavior, nothing to refund since nothing was ever charged.
+    // GEN-2612-022 - once the audience told the organiser "I've paid" (UPI
+    // direct), only the organiser can settle it (confirm / not received).
+    if (booking.status === 'PENDING' && booking.paymentMethod === 'DIRECT' && booking.upiPaidMarkedAt) {
+      return NextResponse.json({ error: 'Payment is marked as sent. The organiser confirms or declines it.' }, { status: 400 })
+    }
     if (booking.status === 'PENDING') {
       const updated = await prisma.booking.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date() } })
       return NextResponse.json(updated)
