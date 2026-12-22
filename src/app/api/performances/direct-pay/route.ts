@@ -5,6 +5,9 @@ import prisma from '@/lib/prisma'
 import { performanceDirection } from '@/lib/performance-direct-pay'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
 import { publicName } from '@/lib/public-name'
+import { isFlagOn } from '@/lib/feature-flags'
+import { artistPayOnlineDecision, isArtistPaidOnline } from '@/lib/artist-online-pay'
+import { getPayeeConnections } from '@/lib/artist-online-pay.server'
 
 /**
  * D3 - the caller's direct-payment performances, both sides:
@@ -33,7 +36,7 @@ export async function GET(req: Request) {
 
     const include = {
       artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
-      event: { select: { id: true, title: true, date: true, startTime: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
+      event: { select: { id: true, title: true, date: true, startTime: true, organiserId: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
     } as const
     const base = { paymentMethod: 'DIRECT' as const, directPayStatus: { not: null } }
     const [mine, theirs] = await Promise.all([
@@ -41,7 +44,23 @@ export async function GET(req: Request) {
       organiserWhere ? prisma.performance.findMany({ where: { ...base, ...organiserWhere }, include, orderBy: { createdAt: 'desc' }, take: 100 }) : [],
     ])
 
-    const shape = (p: (typeof mine)[number]) => {
+    // R4 / GEN-2612-025 - "Pay online ₹X" only with FLAG_RAZORPAY_CONNECT ON
+    // and the PAYEE connected (one query for all). Flag OFF -> payOnline null
+    // and paidOnline false on every item: cards render as before.
+    const flagOn = isFlagOn('RAZORPAY_CONNECT')
+    const all = [...mine, ...theirs]
+    const conns = flagOn
+      ? await getPayeeConnections(all.map((p) => p.event.organiserId), all.map((p) => p.artistId))
+      : { organisers: new Map(), artists: new Map() }
+    const payOnlineFor = (p: (typeof mine)[number], viewer: 'ARTIST' | 'ORGANISER') => {
+      if (!flagOn) return null
+      const dir = performanceDirection(p)
+      if (!dir || dir.payer !== viewer) return null
+      const connection = (dir.payee === 'ORGANISER' ? conns.organisers.get(p.event.organiserId) : conns.artists.get(p.artistId)) ?? null
+      const d = artistPayOnlineDecision({ flagOn, row: p, payeeConnection: connection, actor: viewer })
+      return d.ok ? { amountPaise: d.amountPaise, kind: d.kind } : null
+    }
+    const shape = (p: (typeof mine)[number], viewer: 'ARTIST' | 'ORGANISER') => {
       const dir = performanceDirection(p)
       const artistName = publicName(p.artist.user, 'Artist')
       const payeeIsArtist = dir?.payee === 'ARTIST'
@@ -60,6 +79,9 @@ export async function GET(req: Request) {
         directRefundStatus: p.directRefundStatus,
         cancelledBy: p.cancelledBy,
         refundReceivedAt: p.refundReceivedAt,
+        payOnline: payOnlineFor(p, viewer),
+        paidOnline: isArtistPaidOnline(p),
+        onlineRefundStatus: p.onlineRefundStatus,
         event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime },
         artistName,
         orgName: p.event.organiser.orgName,
@@ -70,7 +92,7 @@ export async function GET(req: Request) {
         },
       }
     }
-    return NextResponse.json({ asArtist: mine.map(shape), asOrganiser: theirs.map(shape) })
+    return NextResponse.json({ asArtist: mine.map((p) => shape(p, 'ARTIST')), asOrganiser: theirs.map((p) => shape(p, 'ORGANISER')) })
   } catch (err) {
     console.error('Error listing direct-pay performances:', err)
     return NextResponse.json({ error: 'Failed to load payments' }, { status: 500 })
