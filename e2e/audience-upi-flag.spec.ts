@@ -68,7 +68,7 @@ test("[H3] flag ON (mocked), no UPI ID: option disabled with an Add UPI ID link"
   await expect(picker.locator('input[value="UPI_DIRECT"]')).toBeDisabled();
   const needs = picker.getByTestId("payment-mode-upi-needs-id");
   await expect(needs).toContainText("Add your UPI ID to use this.");
-  await expect(needs.getByRole("link", { name: "Add UPI ID" })).toHaveAttribute("href", "/dashboard/organiser/edit");
+  await expect(needs.getByRole("link", { name: "Add UPI ID" })).toHaveAttribute("href", "/dashboard/organiser/edit/");
   await picker.scrollIntoViewIfNeeded();
   await picker.screenshot({ path: `test-results/h3-upi-picker-needs-id-${vp}.png` });
 });
