@@ -557,6 +557,17 @@ const es: Dictionary = {
     enableNotifications: "Recibir notificaciones de nuevos eventos",
     notificationsOnTitle: "Notificaciones activadas - toca para silenciar",
     notificationsOffTitle: "Notificaciones desactivadas - toca para activar",
+    // GEN-2612-010 - rental rates (organisers only) + section count plural.
+    sectionsCountOne: "{n} sección",
+    sectionsCount: "{n} secciones",
+    rentalLabel: "Alquiler",
+    rateHourlyFrom: "Desde {amount}/h",
+    rateDailyFrom: "Desde {amount}/día",
+    rateOnRequest: "Tarifa a consultar",
+    requestThisVenue: "Solicitar este lugar",
+    ratesForOrganisersNote: "¿Planeas un show aquí? Las tarifas de alquiler solo se muestran a organizadores en AforAudience.",
+    becomeOrganiser: "Hazte organizador",
+    ratesPendingNote: "Las tarifas aparecerán aquí cuando se apruebe tu cuenta de organizador.",
   },
   eventDetailPage: {
     cancelledByOrganiser: "Cancelado por el organizador",
@@ -2369,6 +2380,26 @@ const es: Dictionary = {
     timesChanged: "El horario del evento cambió después de aceptar",
     draftNotVisible: "aún no visible para el público",
     publishPendingVenue: "Publicar — se publica cuando el local esté confirmado",
+  },
+  // G6 (22 Dec 2026) - Help & FAQ entry points (GEN-2612-009) and the
+  // install + notifications prompt (GEN-2612-013).
+  helpAndAlerts: {
+    helpFaq: "Ayuda y FAQ",
+    troubleSigningIn: "¿Problemas para iniciar sesión?",
+    cancellationRules: "Reglas de cancelación y pago",
+    iosTitle: "Recibe alertas en tu iPhone",
+    iosStep1: "Toca Compartir (cuadrado con flecha).",
+    iosStep2: "Toca Añadir a pantalla de inicio → Añadir.",
+    iosStep3: "Abre AforAudience desde el nuevo icono.",
+    iosStep4: "Toca Permitir cuando se pregunte por las notificaciones.",
+    installTitle: "Instalar AforAudience",
+    installBody: "Instala la app para un acceso rápido y alertas de tus shows.",
+    alertsTitle: "Activa las alertas",
+    alertsBody: "Recibe una alerta cuando cambie tu reserva, tu actuación o tu solicitud.",
+    how: "¿Cómo?",
+    notNow: "Ahora no",
+    install: "Instalar",
+    allowNotifications: "Permitir notificaciones",
   },
 }
 
