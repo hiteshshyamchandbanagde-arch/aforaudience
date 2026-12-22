@@ -205,9 +205,14 @@ test("[GEN-2612-006b] Sales overview: By event column is Collected, sub-line for
 
   // Sub-lines never push the page sideways, and stay inside their row.
   await expectNoHorizontalScroll(page);
-  const rowBox = await rows.nth(0).boundingBox();
-  const subBox = await first.getByTestId("sales-by-event-noshow").boundingBox();
-  expect(rowBox && subBox && subBox.x + subBox.width <= rowBox.x + rowBox.width + 1, "no-show line overflows its row").toBe(true);
+  // BUG-2612-052 - under 480 px the table rows are not rendered (stacked
+  // cards replace them; sales-by-event-phone.spec.ts checks those fit), so
+  // the row box exists only at 1440.
+  if (!isMobile) {
+    const rowBox = await rows.nth(0).boundingBox();
+    const subBox = await first.getByTestId("sales-by-event-noshow").boundingBox();
+    expect(rowBox && subBox && subBox.x + subBox.width <= rowBox.x + rowBox.width + 1, "no-show line overflows its row").toBe(true);
+  }
 });
 
 test("[GEN-2612-006b] Sales overview: real API sorts By event by Collected and rows add up to the card", async ({ page }) => {

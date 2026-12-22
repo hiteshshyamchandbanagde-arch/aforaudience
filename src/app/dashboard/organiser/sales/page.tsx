@@ -13,6 +13,7 @@ import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { timeAgo } from '@/lib/sales-time-ago'
 import { axisDateLabel, showAxisLabel } from '@/lib/sales-axis'
+import { revenueChartState } from '@/lib/sales-chart-state'
 
 interface EventRow {
   id: string
@@ -108,6 +109,7 @@ export default function OrganiserSalesOverviewPage() {
 
   const { totals, events, timeline } = data
   const maxTimelineRevenue = Math.max(1, ...timeline.map((t) => t.revenue))
+  const chart = revenueChartState(timeline, totals.dueAtEntry)
 
   return (
     <>
@@ -148,12 +150,19 @@ export default function OrganiserSalesOverviewPage() {
           </div>
 
           <Section title={s.revenueOverTime}>
-            {timeline.length === 0 ? (
+            {/* BUG-2612-052 - no lone unlabeled bar at ₹0 collected online. */}
+            {chart.kind === 'no-sales' ? (
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noSalesInRange}</p>
+            ) : chart.kind === 'no-online' ? (
+              <p data-testid="sales-chart-empty" style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noOnlineRevenueYet.replace('{due}', money(chart.dueAtEntry))}</p>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--afa-space-6px)', height: '120px', overflowX: 'auto', paddingBottom: 'var(--afa-space-1)' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--afa-space-6px)', height: '140px', overflowX: 'auto', paddingBottom: 'var(--afa-space-1)' }}>
                 {timeline.map((t, i) => (
-                  <div key={t.date} data-testid="sales-axis-bar" title={`${axisDateLabel(t.date, locale)}: ${money(t.revenue)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '44px' }}>
+                  <div key={t.date} data-testid="sales-axis-bar" title={`${axisDateLabel(t.date, locale)}: ${money(t.revenue)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', minWidth: '44px' }}>
+                    {/* BUG-2612-052 - the value on the bar, so a single bar still reads. */}
+                    {t.revenue > 0 && (
+                      <span data-testid="sales-axis-value" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-1)', whiteSpace: 'nowrap' }}>{money(t.revenue)}</span>
+                    )}
                     <div style={{ width: '18px', height: `${Math.max(4, (t.revenue / maxTimelineRevenue) * 90)}px`, background: 'var(--afa-fill-solid)', borderRadius: 'var(--afa-radius-xs) var(--afa-radius-xs) var(--afa-radius-sharp) var(--afa-radius-sharp)' }} />
                     <span data-testid="sales-axis-label" style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)', marginTop: 'var(--afa-space-1)', whiteSpace: 'nowrap', visibility: showAxisLabel(i, timeline.length) ? 'visible' : 'hidden' }}>
                       {axisDateLabel(t.date, locale)}
@@ -168,7 +177,45 @@ export default function OrganiserSalesOverviewPage() {
             {events.length === 0 ? (
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-muted)' }}>{s.noEvents}</p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
+              <>
+              {/* BUG-2612-052 - under 480 px the 4-column table crushed its
+                  headers together; there it is stacked cards instead. */}
+              <style>{`
+                .afa-sales-cards { display: none; }
+                @media (max-width: 479px) {
+                  .afa-sales-table { display: none !important; }
+                  .afa-sales-cards { display: flex; }
+                }
+              `}</style>
+              <div className="afa-sales-cards" style={{ flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
+                {events.map((e) => (
+                  <Link
+                    key={e.id}
+                    data-testid="sales-by-event-card"
+                    href={`/dashboard/organiser/events/${e.id}/sales?range=${range}`}
+                    style={{ display: 'block', padding: 'var(--afa-space-3)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-06)', textDecoration: 'none', color: 'var(--afa-text-primary)' }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', marginBottom: 'var(--afa-space-2)', overflowWrap: 'anywhere' }}>{e.title}</div>
+                    <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--afa-space-2) var(--afa-space-3)', margin: 0 }}>
+                      {[
+                        { label: s.collected, value: money(e.collected) },
+                        ...(e.dueAtEntry > 0 ? [{ label: s.dueAtEntry, value: money(e.dueAtEntry) }] : []),
+                        { label: s.colTickets, value: `${e.ticketsSold} / ${e.totalSeats}` },
+                        { label: s.colBookings, value: String(e.bookings) },
+                      ].map((f) => (
+                        <div key={f.label} style={{ minWidth: 0 }}>
+                          <dt style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)' }}>{f.label}</dt>
+                          <dd style={{ margin: 0, fontSize: 'var(--afa-text-ui)' }}>{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {e.noShow > 0 && (
+                      <div style={{ marginTop: 'var(--afa-space-2)', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)' }}>{s.noShowNotCollected.replace('{amount}', money(e.noShow))}</div>
+                    )}
+                  </Link>
+                ))}
+              </div>
+              <div className="afa-sales-table" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
                 <div data-testid="sales-by-event-head" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr))', columnGap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em', color: 'var(--afa-text-muted)', padding: '0 var(--afa-space-3)' }}>
                   <span>{s.colEvent}</span>
                   <span data-testid="sales-by-event-col-amount">{s.collected}</span>
@@ -206,6 +253,7 @@ export default function OrganiserSalesOverviewPage() {
                   </Link>
                 ))}
               </div>
+              </>
             )}
           </Section>
         </div>
