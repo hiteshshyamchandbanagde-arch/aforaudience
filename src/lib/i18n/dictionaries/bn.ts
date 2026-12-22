@@ -2330,6 +2330,26 @@ const bn: Dictionary = {
     closedW3: "টিকিট শীঘ্রই চালু হবে — সংরক্ষণ এখনও শুরু হয়নি।",
     closedW4: "সশুল্ক বুকিং শীঘ্রই চালু হবে — বিনামূল্যের শিল্পী স্লট ও শূন্য টাকার ভেন্যু বুকিং করা যাবে।",
   },
+  // GEN-2612-018 - venue booking status by whose turn it is.
+  venueTurn: {
+    orgRequestSent: "{owner} (ভেন্যু মালিক) গ্রহণ করার অপেক্ষায় · পাঠানো হয়েছে {date}",
+    orgPayNow: "আপনার পালা: {deadline}-এর মধ্যে {owner}-কে {amount} দিন",
+    orgPayNowNoDeadline: "আপনার পালা: {owner}-কে {amount} দিন",
+    orgMarkedPaid: "{owner} {amount} পেয়েছেন বলে নিশ্চিত করার অপেক্ষায়",
+    confirmed: "ভেন্যু নিশ্চিত ✓",
+    orgDeclined: "{owner} অনুরোধ ফিরিয়ে দিয়েছেন",
+    expired: "অনুরোধের মেয়াদ শেষ",
+    cancelled: "ভেন্যু বুকিং বাতিল",
+    ownerAcceptOrReject: "আপনার পালা: গ্রহণ বা প্রত্যাখ্যান করুন",
+    ownerWaitingPayment: "পেমেন্টের অপেক্ষায়",
+    ownerConfirmPaid: "আয়োজক বলছেন পেমেন্ট হয়েছে — নিশ্চিত করুন",
+    messageOwner: "মালিককে মেসেজ করুন",
+    payNow: "এখনই পেমেন্ট করুন",
+    chooseVenue: "অন্য ভেন্যু বেছে নিন",
+    timesChanged: "গ্রহণের পরে ইভেন্টের সময় বদলেছে",
+    draftNotVisible: "দর্শকরা এখনও দেখতে পাচ্ছেন না",
+    publishPendingVenue: "পাবলিশ করুন — ভেন্যু নিশ্চিত হলেই লাইভ হবে",
+  },
 }
 
 export default bn
