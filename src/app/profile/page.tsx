@@ -349,13 +349,23 @@ function ProfileContent() {
     return () => { cancelled = true }
   }, [])
 
+  // Verified phone always required (Hitesh, 22 Dec). While SMS OTP is off
+  // the step shows the "temporarily unavailable" blocker, never a save box.
   const partnerPhoneOk = () => partnerPhoneRequirement({ phone, isVerified: phoneVerified }, { smsOtpEnabled: smsOn }).ok
+  // The apply API's refusal codes -> the phone step (true = handled).
+  const phoneRefusal = (status: number, data: { code?: string } | null, kind: PartnerKind) => {
+    if (status !== 403) return false
+    if (data?.code === 'PHONE_VERIFICATION_UNAVAILABLE') setSmsOn(false)
+    else if (data?.code !== 'PHONE_REQUIRED') return false
+    setPhoneStepFor(kind)
+    return true
+  }
 
   // After the number is added/verified: update the row, and if an apply
   // card asked for it, carry on with that application (form kept).
   const onPhoneAdded = (saved: string) => {
     setPhone(saved)
-    setPhoneVerified(smsOn)
+    setPhoneVerified(true)
     setPhoneEditing(false)
     const pending = phoneStepFor
     setPhoneStepFor(null)
@@ -583,10 +593,7 @@ function ProfileContent() {
         body: JSON.stringify({ orgName }),
       })
       const data = await res.json()
-      if (res.status === 403 && data?.code === 'PHONE_REQUIRED') {
-        setPhoneStepFor('organiser')
-        return
-      }
+      if (phoneRefusal(res.status, data, 'organiser')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -609,10 +616,7 @@ function ProfileContent() {
     try {
       const res = await fetch('/api/venue-owners/apply', { method: 'POST' })
       const data = await res.json()
-      if (res.status === 403 && data?.code === 'PHONE_REQUIRED') {
-        setPhoneStepFor('venue')
-        return
-      }
+      if (phoneRefusal(res.status, data, 'venue')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -639,10 +643,7 @@ function ProfileContent() {
         body: JSON.stringify({ genre }),
       })
       const data = await res.json()
-      if (res.status === 403 && data?.code === 'PHONE_REQUIRED') {
-        setPhoneStepFor('artist')
-        return
-      }
+      if (phoneRefusal(res.status, data, 'artist')) return
       if (!res.ok) throw new Error(waveErrorMessage(data, tr.launchWaves, tr.profilePage.submitApplicationFailed))
       setMessage(data.message)
       await updateSession()
@@ -681,21 +682,27 @@ function ProfileContent() {
   if (status === 'loading') return (<><SiteNav /><BrandLoader /></>)
   if (!session) return <SiteNav />
 
-  // BUG-2612-018 B - the add-number step an apply card shows when the
-  // partner phone requirement fails. Same AddPhoneCard as /verify-phone
-  // (code, SMS on) or its save-number variant (SMS off).
+  // BUG-2612-018 B - the verify-number step an apply card shows when the
+  // partner phone requirement fails. Same AddPhoneCard (code) as
+  // /verify-phone; while SMS OTP is off, a clear blocker instead (Hitesh,
+  // 22 Dec) - the application never goes through without a verified number.
   const renderPhoneStep = (kind: PartnerKind) =>
     phoneStepFor === kind ? (
       <div data-testid={`partner-phone-step-${kind}`} style={{ marginBottom: 'var(--afa-space-4)', padding: 'var(--afa-space-4)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-tint-10)', background: 'var(--afa-surface-page)' }}>
         <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-4)' }}>
           {tr.addPhone.partnerNeedsPhone}
         </p>
-        <AddPhoneCard
-          mode={smsOn ? 'otp' : 'save'}
-          onVerified={onPhoneAdded}
-          onSkip={() => setPhoneStepFor(null)}
-          skipLabel={tr.addPhone.cancelButton}
-        />
+        {smsOn ? (
+          <AddPhoneCard
+            onVerified={onPhoneAdded}
+            onSkip={() => setPhoneStepFor(null)}
+            skipLabel={tr.addPhone.cancelButton}
+          />
+        ) : (
+          <div data-testid={`partner-phone-unavailable-${kind}`}>
+            <ErrorBanner style={{ fontSize: 'var(--afa-text-ui)' }}>{tr.addPhone.verificationUnavailable}</ErrorBanner>
+          </div>
+        )}
       </div>
     ) : null
 
@@ -1031,8 +1038,9 @@ function ProfileContent() {
 
           {/* BUG-2612-018 B - Mobile row: masked number + Verified / Not
               verified, or "No mobile number". Add / Change opens AddPhoneCard
-              inline (code to the NEW number while SMS OTP is on - the old
-              one stays until verified; save-number while it is off). */}
+              inline - always a code to the NEW number (the old one stays
+              until verified). SMS OTP off: no Add / Change, the
+              "temporarily unavailable" note instead. */}
           <div style={cardStyle()} data-testid="profile-mobile-row">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
@@ -1045,7 +1053,7 @@ function ProfileContent() {
                     : tr.addPhone.noMobileNumber}
                 </p>
               </div>
-              {!phoneEditing && nameLoaded && (
+              {!phoneEditing && nameLoaded && smsOn && (
                 <Button
                   data-testid="profile-mobile-action"
                   variant="outline-neutral"
@@ -1056,10 +1064,14 @@ function ProfileContent() {
                 </Button>
               )}
             </div>
-            {phoneEditing && (
+            {!smsOn && !phoneVerified && (
+              <p data-testid="profile-mobile-unavailable" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-3) 0 0' }}>
+                {tr.addPhone.verificationUnavailable}
+              </p>
+            )}
+            {phoneEditing && smsOn && (
               <div style={{ marginTop: 'var(--afa-space-4)' }}>
                 <AddPhoneCard
-                  mode={smsOn ? 'otp' : 'save'}
                   onVerified={onPhoneAdded}
                   onSkip={() => setPhoneEditing(false)}
                   skipLabel={tr.addPhone.cancelButton}

@@ -124,14 +124,18 @@ async function main() {
     assert.doesNotMatch(card, /mode=|'save'/)
   })
 
-  await test('profile: Mobile row + phone step before each apply, PHONE_REQUIRED handled', () => {
+  await test('profile: Mobile row + verify step before each apply, both 403 codes handled, SMS-off blocker', () => {
     const src = read('src/app/profile/page.tsx')
     assert.match(src, /data-testid="profile-mobile-row"/)
     assert.match(src, /maskIndianMobile\(phone\)/)
     assert.match(src, /partnerPhoneRequirement\(\{ phone, isVerified: phoneVerified \}, \{ smsOtpEnabled: smsOn \}\)/)
-    assert.equal((src.match(/data\?\.code === 'PHONE_REQUIRED'/g) ?? []).length, 3, 'all three apply handlers')
-    for (const k of ['organiser', 'venue', 'artist']) assert.match(src, new RegExp(`renderPhoneStep\\('${k}'\\)`), k)
-    assert.match(src, /mode=\{smsOn \? 'otp' : 'save'\}/)
+    for (const k of ['organiser', 'venue', 'artist']) {
+      assert.match(src, new RegExp(`renderPhoneStep\\('${k}'\\)`), k)
+      assert.match(src, new RegExp(`phoneRefusal\\(res\\.status, data, '${k}'\\)`), `${k} handler maps the 403`)
+    }
+    assert.match(src, /data\?\.code === 'PHONE_VERIFICATION_UNAVAILABLE'/)
+    assert.match(src, /tr\.addPhone\.verificationUnavailable/)
+    assert.doesNotMatch(src, /mode=\{/, 'no save-number mode left')
   })
 
   console.log(`\n${passed} passed, ${failed} failed`)
