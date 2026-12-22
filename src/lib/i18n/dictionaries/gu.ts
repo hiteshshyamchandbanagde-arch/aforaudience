@@ -2343,6 +2343,16 @@ const gu: Dictionary = {
   // D2 - venue bookings paid directly to the owner.
   venueDirectPay: {
     title: "સ્થળ બુકિંગ · સીધી ચુકવણી",
+    // R3 / GEN-2612-024 - venue Pay online + venue Connect Razorpay.
+    payOnline: "ઓનલાઇન ચૂકવો {amount}",
+    payOnlineDone: "ચુકવણી થઈ ગઈ. તમારું સ્થળ બુકિંગ પાકું છે.",
+    payOnlinePending: "ચુકવણી મળી ગઈ. બુકિંગ થોડી ક્ષણોમાં પાકું થશે.",
+    payOnlineFailed: "ઓનલાઇન ચુકવણી થઈ નહીં. ફરી પ્રયાસ કરો, અથવા સ્થળને સીધું ચૂકવો.",
+    paidOnlineLine: "ઓનલાઇન ચૂકવ્યું · {amount}",
+    paidOnlineRefunded: "ઓનલાઇન ચૂકવ્યું · {amount} · પૂરું રિફંડ",
+    rzpVenueConnectBody: "આયોજકો સ્થળનું ભાડું સીધું તમારા પોતાના Razorpay ખાતામાં ઓનલાઇન ચૂકવી શકે છે. AforAudience આ પૈસા ક્યારેય રાખતું નથી અને કોઈ ફી લેતું નથી.",
+    rzpVenueDisconnectBody: "તમે ફરી કનેક્ટ ન કરો ત્યાં સુધી આયોજકોને તમારાં સ્થળો માટે ઓનલાઇન ચુકવણી દેખાશે નહીં. સીધું UPI કે રોકડ ચાલુ રહેશે.",
+    rzpVenueReconnectBody: "આયોજકો તમારાં સ્થળો માટે ઓનલાઇન ચૂકવી શકે તે પહેલાં Razorpay ઇચ્છે છે કે તમે ફરી સાઇન ઇન કરો.",
     chipRequested: "વિનંતી મોકલી",
     chipAwaitingPayment: "સ્વીકાર્યું – ચુકવણી બાકી",
     chipPaymentMarked: "ચુકવણી નોંધાઈ",
