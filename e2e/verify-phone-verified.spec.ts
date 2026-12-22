@@ -19,18 +19,43 @@ test.use({ storageState: authFile("atul") });
 
 const PHONE = "+919876511811";
 
+/**
+ * The real /api/users/me body is fetched once per test and read straight
+ * away; every later GET is answered from that cached copy. Before, each GET
+ * called route.fetch() and res.json(): a second request still in flight as
+ * the page moved on (Continue) or the test ended failed with
+ * "apiResponse.json: Response has been disposed". afterEach removes the
+ * routes and waits out any running handler before the context closes.
+ */
 async function stub(page: Page) {
   await page.route("**/api/auth/sms-otp**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) }),
   );
+  let me: Promise<string> | null = null;
   await page.route("**/api/users/me", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
-    const res = await route.fetch();
-    const body = (await res.json()) as { user: Record<string, unknown> };
-    body.user = { ...body.user, phone: PHONE, isVerified: true };
-    return route.fulfill({ response: res, body: JSON.stringify(body) });
+    me ??= route
+      .fetch()
+      .then((res) => res.text())
+      .then((text) => {
+        const body = JSON.parse(text) as { user: Record<string, unknown> };
+        body.user = { ...body.user, phone: PHONE, isVerified: true };
+        return JSON.stringify(body);
+      });
+    let body: string;
+    try {
+      body = await me;
+    } catch (e) {
+      me = null;
+      throw e;
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body });
   });
 }
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
 
 test("[BUG-2612-041] verified phone shows masked number + Continue to next", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
