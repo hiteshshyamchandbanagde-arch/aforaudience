@@ -79,6 +79,8 @@ const fr: Dictionary = {
   search: {
     placeholder: "Rechercher événements, artistes, lieux...",
     mobileTopBarPlaceholder: "Rechercher...",
+    topBarPlaceholderVenues: "Rechercher des lieux",
+    topBarPlaceholderArtists: "Rechercher des artistes",
     searching: "Recherche en cours...",
     noResultsFor: 'Aucun résultat pour "{query}"',
   },
@@ -589,7 +591,7 @@ const fr: Dictionary = {
     no: "Non",
     eventTermsHeading: "Conditions de l'événement",
     specialNoteLabel: "Remarque spéciale",
-    refundPolicyLinkText: "La politique de remboursement et d'annulation d'AFA s'applique à chaque réservation — {link}.",
+    refundPolicyLinkText: "La politique de remboursement et d'annulation d'AforAudience s'applique à chaque réservation — {link}.",
     refundPolicyLinkLabel: "voir ici",
     competitionShow: "Spectacle de compétition",
     firstPrize: "1er prix",
@@ -1648,6 +1650,7 @@ const fr: Dictionary = {
       confirmedBookings: "Réservations confirmées",
       revenueOverTime: "Revenus dans le temps",
       noSalesInRange: "Aucune vente confirmée sur cette période.",
+      noOnlineRevenueYet: "Pas encore de revenus en ligne — {due} à encaisser à l’entrée",
       byEvent: "Par événement",
       noEvents: "Aucun événement pour l'instant.",
       colEvent: "Événement",
@@ -2242,6 +2245,8 @@ const fr: Dictionary = {
   // D1 (Hitesh, 8 Nov) - Pay at entry + attendance.
   payAtEntry: {
     priceLine: "₹{price} · payez {organiser} à l’entrée (espèces/UPI)",
+    headline: "₹{price} · Paiement à l’entrée",
+    payOrganiserLine: "Payez {organiser} sur place (espèces/UPI)",
     noCollect: "AforAudience n’encaisse pas ce paiement.",
     payAtVenueLine: "Payez l'organisateur sur place. AFA ne perçoit pas cet argent.",
     reserveCta: "Réserver",
