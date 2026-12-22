@@ -85,6 +85,17 @@ test('accepted request is never silently changed; the note shows instead', () =>
   assert.equal(timesChangedAfterAcceptance({ ...accepted, agreedRateType: 'DAILY' }, DAILY, '18:00', '22:00'), false)
 })
 
+test('S2 - rule change alone is not "times changed" (Read My Room: 18:00-21:01, accepted as 3.5 hr)', () => {
+  const accepted = { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT', amount: 7000, agreedRateType: 'HOURLY', durationHours: 3.5, snapshotHourlyRate: 2000 }
+  assert.equal(timesChangedAfterAcceptance(accepted, HOURLY, '18:00', '21:01'), false)
+  assert.equal(timesChangedAfterAcceptance({ ...accepted, status: 'CONFIRMED', directPayStatus: 'PAID' }, HOURLY, '18:00', '21:01'), false)
+  // a real time change is still flagged
+  assert.equal(timesChangedAfterAcceptance(accepted, HOURLY, '18:00', '22:00'), true)
+  assert.equal(timesChangedAfterAcceptance(accepted, HOURLY, '17:00', '21:01'), true)
+  // owner changed the minimum since acceptance: not a times change either
+  assert.equal(timesChangedAfterAcceptance({ ...accepted, durationHours: 3 }, { ...HOURLY, minDurationHours: 4 }, '18:00', '21:01'), false)
+})
+
 test('DAILY / FLEXIBLE are not touched by an edit', () => {
   assert.equal(pendingHireUpdate({ status: 'PENDING', amount: 8000, agreedRateType: 'DAILY' }, DAILY, '18:00', '22:00'), null)
   assert.equal(pendingHireUpdate({ status: 'PENDING', amount: 8000 }, FLEX, '18:00', '22:00'), null)
