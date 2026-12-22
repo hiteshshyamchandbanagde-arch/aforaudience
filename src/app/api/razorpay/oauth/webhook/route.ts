@@ -5,7 +5,8 @@ import { mapPartnerWebhook, verifyPartnerWebhookSignature, webhookMatchesPayment
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { venueBookingIdFromWebhook, venueWebhookMatches } from '@/lib/venue-online-pay'
-import { applyVenueCapture, markVenueRefundProcessed } from '@/lib/venue-online-pay.server'
+import { applyVenueCapture, markVenueRefundFailed, markVenueRefundProcessed } from '@/lib/venue-online-pay.server'
+import { applyTicketRefundFailed, applyTicketRefundProcessed } from '@/lib/refund-owed.server'
 
 // R2 / GEN-2612-014 part 2 - Razorpay PARTNER webhook for payments taken on
 // organisers' connected accounts. Set in the Razorpay Partner dashboard (not
@@ -45,13 +46,13 @@ export async function POST(req: Request) {
     const vbId = venueBookingIdFromWebhook(evt)
     const vb = vbId
       ? await prisma.venueBooking.findUnique({ where: { id: vbId }, select: { id: true, onlineOrderId: true, onlineAccountId: true, onlinePaymentId: true } })
-      : action.kind === 'refunded'
+      : action.kind === 'refunded' || action.kind === 'refund_failed'
         ? await prisma.venueBooking.findUnique({ where: { onlinePaymentId: action.paymentId }, select: { id: true, onlineOrderId: true, onlineAccountId: true, onlinePaymentId: true } })
         : null
     if (vbId || vb) {
       if (!vb) return NextResponse.json({ ok: true, ignored: 'unknown venue booking' })
       const match = venueWebhookMatches(
-        { kind: action.kind, accountId: action.accountId, orderId: action.kind === 'refunded' ? null : action.orderId, paymentId: action.paymentId },
+        { kind: action.kind, accountId: action.accountId, orderId: action.kind === 'refunded' || action.kind === 'refund_failed' ? null : action.orderId, paymentId: action.paymentId },
         vb,
       )
       if (!match) return NextResponse.json({ ok: true, ignored: 'venue account/order mismatch' })
@@ -60,14 +61,19 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, venue: outcome })
       }
       if (action.kind === 'refunded') {
-        await markVenueRefundProcessed(vb.id, { refundId: action.refundId, amount: action.amount })
-        return NextResponse.json({ ok: true, venue: 'refund_processed' })
+        // R2 fix - also a refund started on the Razorpay dashboard; summed, idempotent per refund id.
+        const r = await markVenueRefundProcessed(vb.id, { refundId: action.refundId, amount: action.amount, paymentAmountRefunded: action.paymentAmountRefunded })
+        return NextResponse.json({ ok: true, venue: `refund_${r}` })
+      }
+      if (action.kind === 'refund_failed') {
+        await markVenueRefundFailed(vb.id, action.refundId)
+        return NextResponse.json({ ok: true, venue: 'refund_failed' })
       }
       // failed: nothing to change - the booking stays waiting; the organiser can retry or pay directly.
       return NextResponse.json({ ok: true, venue: 'failed' })
     }
 
-    const payment = action.kind === 'refunded'
+    const payment = action.kind === 'refunded' || action.kind === 'refund_failed'
       ? await prisma.payment.findUnique({ where: { razorpayPaymentId: action.paymentId } })
       : action.orderId
         ? await prisma.payment.findUnique({ where: { razorpayOrderId: action.orderId } })
@@ -76,7 +82,7 @@ export async function POST(req: Request) {
           : null
     // Not ours (or an old platform-account order): acknowledge so Razorpay stops retrying.
     if (!payment || !payment.razorpayAccountId) return NextResponse.json({ ok: true, ignored: 'unknown payment' })
-    if (!webhookMatchesPayment({ accountId: action.accountId, orderId: action.kind === 'refunded' ? null : action.orderId }, payment)) {
+    if (!webhookMatchesPayment({ accountId: action.accountId, orderId: action.kind === 'refunded' || action.kind === 'refund_failed' ? null : action.orderId }, payment)) {
       return NextResponse.json({ ok: true, ignored: 'account/order mismatch' })
     }
     if (action.bookingId && action.bookingId !== payment.bookingId) {
@@ -118,16 +124,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true })
     }
 
-    // refunded
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { refundStatus: 'PROCESSED', refundedPaise: action.amount },
-    })
-    await prisma.booking.updateMany({
-      where: { id: payment.bookingId, razorpayRefundId: null },
-      data: { razorpayRefundId: action.refundId },
-    })
-    return NextResponse.json({ ok: true })
+    if (action.kind === 'refund_failed') {
+      await applyTicketRefundFailed(payment.id, action.refundId)
+      return NextResponse.json({ ok: true })
+    }
+
+    // refunded - R2 fix: summed per refund id (also refunds started on the
+    // Razorpay dashboard); PROCESSED + booking REFUNDED once refunded >= owed.
+    const outcome = await applyTicketRefundProcessed(payment, { refundId: action.refundId, amount: action.amount, paymentAmountRefunded: action.paymentAmountRefunded })
+    return NextResponse.json({ ok: true, refund: outcome })
   } catch (err) {
     console.error('[razorpay.oauth.webhook] error:', err)
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 })

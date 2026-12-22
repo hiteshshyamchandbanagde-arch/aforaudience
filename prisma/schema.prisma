@@ -1452,6 +1452,7 @@ model VenueBooking {
   onlineRefundLastError   String?
   onlineRefundLastTriedAt DateTime?
   onlineRefundReason      String?
+  onlineRefundProcessedId String?
 
   @@index([directPayStatus, expiresAt])
   @@index([onlineRefundStatus, onlineRefundLastTriedAt])
@@ -2035,6 +2036,7 @@ model Payment {
   refundLastError   String?
   refundLastTriedAt DateTime?
   refundReason      String?       // event_cancelled | buyer_cancelled | owner_cancelled
+  refundProcessedId String?       // last refund id applied from refund.processed
 
   // Checkpoint 3 — ticket delivery tracking.
   // @deprecated — source of truth moved to Booking.deliveredAt /

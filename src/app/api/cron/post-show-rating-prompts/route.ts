@@ -6,6 +6,7 @@ import { shouldAutoNoShow } from '@/lib/pay-at-entry'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
 import { sendAudienceUpiReminders } from '@/lib/audience-upi.server'
+import { retryOwedRefunds } from '@/lib/refund-owed.server'
 
 // D1 (Hitesh, 8 Nov) - automatic no-show pass, run from this existing
 // cron: a CONFIRMED booking still RESERVED (not checked in) 24 h after the
@@ -138,7 +139,17 @@ export async function GET(req: Request) {
       console.error('[cron] audience UPI reminder pass failed', err)
     }
 
-    return NextResponse.json({ checked: candidates.length, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders })
+    // R2 fix (22 Dec) - owed Razorpay OAuth refunds (FAILED, e.g. balance
+    // too low) retried hourly per row, capped at 72 tries. No-op while
+    // RAZORPAY_CONNECT is OFF.
+    let refundRetries: Awaited<ReturnType<typeof retryOwedRefunds>> = { tickets: {}, venue: {} }
+    try {
+      refundRetries = await retryOwedRefunds(now)
+    } catch (err) {
+      console.error('[cron] owed refund retry pass failed', err)
+    }
+
+    return NextResponse.json({ checked: candidates.length, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries })
   } catch (err) {
     console.error('[cron] post-show-rating-prompts failed', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

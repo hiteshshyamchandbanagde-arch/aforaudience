@@ -23,6 +23,7 @@ import {
   type PayOnlineDecision,
   type RefundTrigger,
 } from '@/lib/venue-online-pay'
+import { applyRefundProcessed, refundCapJustReached, refundFailureData, refundRetryDecision, type RefundReason } from '@/lib/refund-owed'
 
 // ---------------------------------------------------------------------------
 // Venue owner's connection (same table as R1, keyed by venueOwnerId)
@@ -215,58 +216,146 @@ export async function applyVenueCapture(venueBookingId: string, capture: { payme
 /**
  * Full refund of an online-paid venue booking from the owner's account.
  * Claims the row first (onlineRefundStatus null -> PENDING) so a double
- * tap / replay refunds once; on failure the claim is released (retryable).
- * Returns null when there is nothing to refund.
+ * tap / replay refunds once. Returns null when there is nothing to refund.
+ *
+ * R2 fix (22 Dec) - on failure the refund stays owed: onlineRefundStatus
+ * FAILED + owed amount / attempts / Razorpay error; the owner gets one push
+ * and the 15-min cron retries hourly (retryVenueRefund). Still throws.
  */
-export async function refundVenueBooking(venueBookingId: string, trigger: RefundTrigger, fetcher: Fetcher = realFetcher): Promise<{ refundId: string; amount: number } | null> {
+export async function refundVenueBooking(venueBookingId: string, trigger: RefundTrigger, fetcher: Fetcher = realFetcher, now: Date = new Date()): Promise<{ refundId: string; amount: number } | null> {
   const b = await prisma.venueBooking.findUnique({
     where: { id: venueBookingId },
-    select: {
-      id: true, onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true,
-      organiser: { select: { userId: true } },
-      venue: { select: { name: true, ownerId: true, owner: { select: { userId: true } } } },
-    },
+    select: { id: true, onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true, onlineRefundAttempts: true },
   })
   if (!b) return null
   const d = venueRefundDecision(b, trigger)
   if (!d.refund) return null
   const claim = await prisma.venueBooking.updateMany({
     where: { id: b.id, onlineRefundStatus: null },
-    data: { onlineRefundStatus: 'PENDING', onlineRefundedPaise: d.amountPaise },
+    data: { onlineRefundStatus: 'PENDING', onlineRefundOwedPaise: d.amountPaise, onlineRefundReason: trigger, onlineRefundLastTriedAt: now },
   })
   if (claim.count === 0) return null
   try {
-    const token = await getOwnerRazorpayToken(b.venue.ownerId)
-    if (!token) throw new Error('Owner Razorpay token unavailable')
-    const r = await call(fetcher, token, 'POST', `/payments/${encodeURIComponent(b.onlinePaymentId as string)}/refund`, {
-      amount: d.amountPaise,
-      speed: 'normal',
-      receipt: `vbr_${b.id}`.slice(0, 40),
-      notes: { venueBookingId: b.id, reason: trigger },
-    })
-    const refundId = String(r?.id ?? '')
-    await prisma.venueBooking.update({ where: { id: b.id }, data: { onlineRefundId: refundId || null } })
-    const push = { ...venueRefundPush(b.venue.name, d.amountPaise) }
-    notifyAfterResponse(async () => {
-      await sendPushToUser(b.organiser.userId, { ...push, url: '/dashboard/venue-requests' })
-      if (b.venue.owner.userId !== b.organiser.userId) await sendPushToUser(b.venue.owner.userId, { ...push, url: '/dashboard/venue/bookings' })
-    }, 'venue-online-refund')
-    return { refundId, amount: Number(r?.amount ?? d.amountPaise) }
+    return await attemptVenueRefund(b.id, b.onlinePaymentId as string, d.amountPaise, trigger, fetcher)
   } catch (err) {
-    await prisma.venueBooking.update({ where: { id: b.id }, data: { onlineRefundStatus: null, onlineRefundedPaise: null } })
+    await recordVenueRefundFailure(b.id, d.amountPaise, b.onlineRefundAttempts ?? 0, trigger, err, now)
     throw err
   }
 }
 
-/** Webhook refund.processed: record it; the direct refund line reads RECEIVED. */
-export async function markVenueRefundProcessed(venueBookingId: string, refund: { refundId: string; amount: number }): Promise<void> {
-  const now = new Date()
+async function attemptVenueRefund(venueBookingId: string, paymentId: string, amountPaise: number, trigger: string, fetcher: Fetcher): Promise<{ refundId: string; amount: number }> {
+  const b = await prisma.venueBooking.findUniqueOrThrow({
+    where: { id: venueBookingId },
+    select: { id: true, organiser: { select: { userId: true } }, venue: { select: { name: true, ownerId: true, owner: { select: { userId: true } } } } },
+  })
+  const token = await getOwnerRazorpayToken(b.venue.ownerId)
+  if (!token) throw new Error('Owner Razorpay token unavailable')
+  const r = await call(fetcher, token, 'POST', `/payments/${encodeURIComponent(paymentId)}/refund`, {
+    amount: amountPaise,
+    speed: 'normal',
+    receipt: `vbr_${b.id}`.slice(0, 40),
+    notes: { venueBookingId: b.id, reason: trigger },
+  })
+  const refundId = String(r?.id ?? '')
+  await prisma.venueBooking.update({ where: { id: b.id }, data: { onlineRefundId: refundId || null, onlineRefundLastError: null } })
+  const push = { ...venueRefundPush(b.venue.name, amountPaise) }
+  notifyAfterResponse(async () => {
+    await sendPushToUser(b.organiser.userId, { ...push, url: '/dashboard/venue-requests' })
+    if (b.venue.owner.userId !== b.organiser.userId) await sendPushToUser(b.venue.owner.userId, { ...push, url: '/dashboard/venue/bookings' })
+  }, 'venue-online-refund')
+  return { refundId, amount: Number(r?.amount ?? amountPaise) }
+}
+
+async function recordVenueRefundFailure(venueBookingId: string, owedPaise: number, prevAttempts: number, trigger: string, error: unknown, now: Date): Promise<void> {
+  const f = refundFailureData({ owedPaise, prevAttempts, error, reason: trigger as RefundReason, now })
   await prisma.venueBooking.update({
     where: { id: venueBookingId },
-    data: { onlineRefundStatus: 'PROCESSED', onlineRefundedPaise: refund.amount, onlineRefundId: refund.refundId },
+    data: {
+      onlineRefundStatus: f.refundStatus,
+      onlineRefundOwedPaise: f.refundOwedPaise,
+      onlineRefundAttempts: f.refundAttempts,
+      onlineRefundLastError: f.refundLastError,
+      onlineRefundLastTriedAt: f.refundLastTriedAt,
+      onlineRefundReason: trigger,
+    },
   })
+  console.error('[refund-owed] venue refund failed, kept as FAILED', { venueBookingId, attempts: f.refundAttempts, error: f.refundLastError })
+  const { notifyOwnerRefundPending, alertAdminRefundCap } = await import('@/lib/refund-owed.server')
+  if (f.refundAttempts === 1) await notifyOwnerRefundPending(venueBookingId).catch((e: unknown) => console.error('[refund-owed] owner push failed', e))
+  if (refundCapJustReached(f.refundAttempts)) await alertAdminRefundCap({ kind: 'venue', id: venueBookingId, owedPaise, lastError: f.refundLastError })
+}
+
+/** Cron retry of one FAILED venue refund (claim FAILED -> PENDING first). */
+export async function retryVenueRefund(row: {
+  id: string
+  onlinePaymentId: string | null
+  onlineRefundStatus: string | null
+  onlineRefundOwedPaise: number | null
+  onlineRefundedPaise: number | null
+  onlineRefundAttempts: number
+  onlineRefundLastTriedAt: Date | null
+  onlineRefundReason: string | null
+}, now: Date, fetcher: Fetcher = realFetcher): Promise<'refunded' | 'failed' | 'skipped'> {
+  const d = refundRetryDecision({
+    refundStatus: row.onlineRefundStatus, refundOwedPaise: row.onlineRefundOwedPaise, refundedPaise: row.onlineRefundedPaise,
+    refundAttempts: row.onlineRefundAttempts, refundLastTriedAt: row.onlineRefundLastTriedAt,
+  }, now)
+  if (!d.retry || !row.onlinePaymentId) return 'skipped'
+  const claim = await prisma.venueBooking.updateMany({
+    where: { id: row.id, onlineRefundStatus: 'FAILED', onlineRefundAttempts: row.onlineRefundAttempts },
+    data: { onlineRefundStatus: 'PENDING', onlineRefundLastTriedAt: now },
+  })
+  if (claim.count === 0) return 'skipped'
+  const trigger = row.onlineRefundReason || 'event_cancelled'
+  try {
+    await attemptVenueRefund(row.id, row.onlinePaymentId, d.amountPaise, trigger, fetcher)
+    return 'refunded'
+  } catch (err) {
+    await recordVenueRefundFailure(row.id, row.onlineRefundOwedPaise ?? d.amountPaise, row.onlineRefundAttempts, trigger, err, now)
+    return 'failed'
+  }
+}
+
+/**
+ * Webhook refund.processed (also a refund started on the Razorpay
+ * dashboard): add it up (idempotent per refund id); PROCESSED once
+ * refunded >= owed, then the direct refund line reads RECEIVED.
+ */
+export async function markVenueRefundProcessed(venueBookingId: string, refund: { refundId: string; amount: number; paymentAmountRefunded?: number | null }): Promise<'processed' | 'partial' | 'unchanged'> {
+  const now = new Date()
+  const b = await prisma.venueBooking.findUnique({
+    where: { id: venueBookingId },
+    select: { onlineRefundStatus: true, onlineRefundOwedPaise: true, onlineRefundedPaise: true, onlineRefundProcessedId: true },
+  })
+  if (!b) return 'unchanged'
+  const r = applyRefundProcessed(
+    { refundStatus: b.onlineRefundStatus, refundOwedPaise: b.onlineRefundOwedPaise, refundedPaise: b.onlineRefundedPaise, lastRefundId: b.onlineRefundProcessedId },
+    refund,
+  )
+  if (!r.changed) return 'unchanged'
+  await prisma.venueBooking.update({
+    where: { id: venueBookingId },
+    data: {
+      onlineRefundStatus: r.refundStatus,
+      onlineRefundedPaise: r.refundedPaise,
+      onlineRefundProcessedId: r.refundId,
+      onlineRefundOwedPaise: b.onlineRefundOwedPaise ?? r.owedPaise,
+      ...(r.processed ? { onlineRefundId: r.refundId, onlineRefundLastError: null } : {}),
+    },
+  })
+  if (!r.processed) return 'partial'
   await prisma.venueBooking.updateMany({
     where: { id: venueBookingId, directRefundStatus: { in: ['DUE', 'AS_AGREED'] } },
     data: { directRefundStatus: 'RECEIVED', refundReceivedAt: now },
   })
+  return 'processed'
+}
+
+/** Webhook refund.failed after Razorpay accepted it: FAILED so the cron retries. */
+export async function markVenueRefundFailed(venueBookingId: string, refundId: string): Promise<boolean> {
+  const res = await prisma.venueBooking.updateMany({
+    where: { id: venueBookingId, onlineRefundStatus: 'PENDING' },
+    data: { onlineRefundStatus: 'FAILED', onlineRefundLastError: `refund ${refundId} failed at Razorpay`.slice(0, 500) },
+  })
+  return res.count > 0
 }
