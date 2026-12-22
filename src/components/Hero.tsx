@@ -17,6 +17,9 @@ import { heroLiveTag } from "@/lib/live-cities"
  * (extracted GEN-2608-072) so the Artist landing page's hero reuses it
  * instead of duplicating the crossfade mechanics.
  */
+// Room for HomeHeader, which floats over the hero at lg+ only (BUG-2612-058).
+const DESKTOP_PADDING = "128px var(--afa-space-6) 72px" // token-ok(spacing-literal): 72px/128px used under 10 times, no exact token (GEN-2609-107)
+
 export default function Hero({ liveCities }: { liveCities: string[] }) {
   const { t: tr } = useLocale()
   // Events copy A - cities with an upcoming APPROVED show, read on the
@@ -26,7 +29,8 @@ export default function Hero({ liveCities }: { liveCities: string[] }) {
 
   return (
     <section
-      style={{ position: "relative", minHeight: "100svh", width: "100%", overflow: "hidden", background: "var(--afa-surface-inverse)" }}
+      className="home-hero"
+      style={{ position: "relative", width: "100%", overflow: "hidden", background: "var(--afa-surface-inverse)" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -34,7 +38,7 @@ export default function Hero({ liveCities }: { liveCities: string[] }) {
     >
       <PhotoCrossfadeBackdrop photos={photos} active={active} />
 
-      <div style={{ position: "relative", zIndex: 2, maxWidth: "1400px", margin: "0 auto", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: "100svh", padding: "128px var(--afa-space-6) 72px" }}>{/* token-ok(spacing-literal): 72px/128px used under 10 times, no exact token (GEN-2609-107) */}
+      <div className="home-hero-inner" style={{ position: "relative", zIndex: 2, maxWidth: "1400px", margin: "0 auto", display: "flex", flexDirection: "column" }}>
         <div style={{ maxWidth: "760px" }}>
           {liveTag && (
             <div data-testid="hero-live-tag" style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6)" }}>
@@ -73,7 +77,20 @@ export default function Hero({ liveCities }: { liveCities: string[] }) {
         <PhotoRotationDots photos={photos} active={active} setActive={setActive} paused={paused} reduced={reduced} />
       </div>
 
+      {/* BUG-2612-058 - the 128px top padding makes room for HomeHeader,
+          which floats over the hero only at lg+ (it is display:none below
+          1024px, where the in-flow MobileTopBar sits above the hero
+          instead). On a phone that padding plus centring the copy in a
+          100svh box left a ~220px empty dark block above the live tag,
+          worse when no event has a poster and the backdrop is just the
+          gradient. Below lg the hero now sizes to its content. */}
       <style>{`
+        .home-hero, .home-hero-inner { min-height: 100svh; }
+        .home-hero-inner { justify-content: center; padding: ${DESKTOP_PADDING}; }
+        @media (max-width: 1023px) {
+          .home-hero, .home-hero-inner { min-height: 0; }
+          .home-hero-inner { justify-content: flex-start; padding: var(--afa-space-40px) var(--afa-space-6) var(--afa-space-56px); }
+        }
         @keyframes heroPing {
           75%, 100% { transform: scale(2.4); opacity: 0; }
         }

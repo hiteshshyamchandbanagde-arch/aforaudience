@@ -260,7 +260,7 @@ function ProfileContent() {
   // inventing new role-state.
   const held = useHeldRoles()
   const activeRole = (session?.user as { role?: string } | undefined)?.role
-  const quickLinks = profileQuickLinksFor(activeRole)
+  const quickLinks = profileQuickLinksFor(activeRole, faqOn)
 
   const [orgStatus, setOrgStatus] = useState<RoleStatus | null>(null)
   const [venueStatus, setVenueStatus] = useState<RoleStatus | null>(null)
@@ -806,6 +806,7 @@ function ProfileContent() {
                 dashboard: { icon: <DashboardIcon style={{ width: 18, height: 18 }} />, title: tr.nav.dashboard, badge: pendingCount, href: dashboardHref },
                 messages: { icon: <MessageIcon style={{ width: 18, height: 18 }} />, title: tr.nav.messages, badge: unreadCount, href: '/dashboard/messages' },
                 saved: { icon: <SavedTabIcon style={{ width: 18, height: 18 }} />, title: tr.nav.tabSaved, badge: 0, href: '/saved' },
+                help: { icon: <HelpCircleIcon style={{ width: 18, height: 18 }} />, title: tr.helpAndAlerts.helpFaq, badge: 0, href: '/help/' },
               })[q.id]).map((row, i) => (
                 <Link
                   key={row.href}

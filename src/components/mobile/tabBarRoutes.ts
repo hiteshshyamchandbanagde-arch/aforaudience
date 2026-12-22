@@ -193,15 +193,21 @@ export const ROLE_BAR_TABS: Record<RoleBarKind, string[]> = {
  * `desktop: true` rows also show at lg+ (1440). Partners reach Saved only
  * from here (their phone bar has Dashboard in its slot, and there is no
  * desktop Saved link anywhere else), so their Saved row shows at every
- * width. Dashboard/Messages stay phone-only (the desktop sidebar has them).
- * Audience keeps Saved in the bar and gets no Saved row.
+ * width. Audience keeps Saved in the bar and gets no Saved row; its
+ * Dashboard/Messages rows stay phone-only (the desktop sidebar has them).
  */
-export type ProfileQuickLinkId = 'dashboard' | 'messages' | 'saved'
-export function profileQuickLinksFor(role: string | undefined): { id: ProfileQuickLinkId; desktop: boolean }[] {
-  const rows: { id: ProfileQuickLinkId; desktop: boolean }[] = [
+export type ProfileQuickLinkId = 'dashboard' | 'messages' | 'saved' | 'help'
+export function profileQuickLinksFor(role: string | undefined, faqOn = false): { id: ProfileQuickLinkId; desktop: boolean }[] {
+  // BUG-2612-059 (Hitesh 22 Dec) - partners' Dashboard and Messages are in
+  // their phone bar (BUG-2612-033) and the desktop sidebar, so their quick
+  // links are Saved only, plus Help & FAQ while FLAG_FAQ is on.
+  if (isPartnerRole(role)) {
+    const rows: { id: ProfileQuickLinkId; desktop: boolean }[] = [{ id: 'saved', desktop: true }]
+    if (faqOn) rows.push({ id: 'help', desktop: true })
+    return rows
+  }
+  return [
     { id: 'dashboard', desktop: false },
     { id: 'messages', desktop: false },
   ]
-  if (isPartnerRole(role)) rows.push({ id: 'saved', desktop: true })
-  return rows
 }

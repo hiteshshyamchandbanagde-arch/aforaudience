@@ -68,29 +68,39 @@ test('MobileTabBar renders the primary bar from primaryTabsFor (one source)', ()
   assert.match(src, /primaryTabsFor\(role\)/)
 })
 
-test('Profile quick links: every partner role gets a Saved row shown at every width (FIX-1)', () => {
+// BUG-2612-059 (Hitesh 22 Dec) - partners' Dashboard/Messages rows duplicated
+// their phone bar; their quick links are now Saved only (+ Help & FAQ when
+// FLAG_FAQ is on). Replaces FIX-1's dashboard+messages+saved expectation.
+test('Profile quick links: every partner role gets Saved only, shown at every width (BUG-2612-059)', () => {
   for (const role of ['ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN']) {
-    assert.deepEqual(profileQuickLinksFor(role), [
-      { id: 'dashboard', desktop: false },
-      { id: 'messages', desktop: false },
+    assert.deepEqual(profileQuickLinksFor(role), [{ id: 'saved', desktop: true }], role)
+    assert.deepEqual(profileQuickLinksFor(role, false), [{ id: 'saved', desktop: true }], role)
+  }
+})
+
+test('Profile quick links: partners get Help & FAQ after Saved when FLAG_FAQ is on (BUG-2612-059)', () => {
+  for (const role of ['ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN']) {
+    assert.deepEqual(profileQuickLinksFor(role, true), [
       { id: 'saved', desktop: true },
+      { id: 'help', desktop: true },
     ], role)
   }
 })
 
 test('Profile quick links: audience and signed-out unchanged (no Saved row, phone-only)', () => {
-  for (const role of ['AUDIENCE', undefined]) {
-    assert.deepEqual(profileQuickLinksFor(role), [
+  for (const [role, faq] of [['AUDIENCE', false], [undefined, false], ['AUDIENCE', true], [undefined, true]] as const) {
+    assert.deepEqual(profileQuickLinksFor(role, faq), [
       { id: 'dashboard', desktop: false },
       { id: 'messages', desktop: false },
-    ], String(role))
+    ], `${role} faq=${faq}`)
   }
 })
 
 test('Profile renders its quick links from profileQuickLinksFor, Saved row to /saved', () => {
   const src = readFileSync('src/app/profile/page.tsx', 'utf8')
-  assert.match(src, /profileQuickLinksFor\(activeRole\)/)
+  assert.match(src, /profileQuickLinksFor\(activeRole, faqOn\)/)
   assert.match(src, /saved: \{[^\n]*href: '\/saved' \}/)
+  assert.match(src, /help: \{[^\n]*href: '\/help\/' \}/)
   // The block is only phone-only when no row is a desktop row.
   assert.match(src, /quickLinks\.some\(\(r\) => r\.desktop\) \? undefined : 'lg:hidden'/)
 })
