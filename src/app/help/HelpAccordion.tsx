@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import Button from "@/components/ui/Button"
 import { parseFaqInline, sectionForHash, type FaqBlock, type FaqSection } from "@/lib/faq-content"
 
 // GEN-2612-009 - one accordion row per question. A deep link (#alerts,
@@ -93,32 +94,25 @@ export default function HelpAccordion({ sections }: { sections: FaqSection[] }) 
               const isOpen = open.has(it.id)
               return (
                 <div key={it.id} id={it.id} style={{ borderBottom: "1px solid var(--afa-tint-12)", scrollMarginTop: "var(--afa-space-80px)" }}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="disclosure"
+                    fullWidth
                     aria-expanded={isOpen}
                     aria-controls={`${it.id}-answer`}
                     onClick={() => toggle(it.id)}
                     style={{
-                      width: "100%",
                       minHeight: "var(--afa-space-48px)",
-                      display: "flex",
-                      alignItems: "center",
                       justifyContent: "space-between",
                       gap: "var(--afa-space-3)",
                       padding: "var(--afa-space-3) 0",
-                      background: "none",
-                      border: "none",
                       color: "var(--afa-text-primary)",
-                      fontFamily: "var(--font-sans)",
                       fontSize: "var(--afa-text-title)",
                       fontWeight: 600,
-                      textAlign: "left",
-                      cursor: "pointer",
                     }}
                   >
                     <span>{it.q}</span>
                     <span aria-hidden="true" style={{ color: "var(--afa-text-muted)" }}>{isOpen ? "−" : "+"}</span>
-                  </button>
+                  </Button>
                   <div
                     id={`${it.id}-answer`}
                     role="region"
