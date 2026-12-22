@@ -75,7 +75,7 @@ test.describe("organiser event page", () => {
     const turn = page.locator("[data-afa-venue-turn]");
     await expect(turn).toHaveAttribute("data-afa-venue-turn", "REQUEST_SENT");
     await expect(turn).toHaveAttribute("data-afa-venue-turn-tone", "amber");
-    await expect(turn.locator("[data-afa-venue-turn-text]")).toContainText("Waiting for E2E Turn Hall (venue owner) to accept · sent 22 Dec 2026, 16:00");
+    await expect(turn.locator("[data-afa-venue-turn-text]")).toContainText(/Waiting for E2E Turn Hall \(venue owner\) to accept · sent 22 Dec 2026, 4:00[\s\u202f]?pm/i);
     await expect(turn.getByRole("button", { name: "Message owner" })).toBeVisible();
     await expect(page.locator("[data-afa-venue-card]")).toHaveAttribute("data-afa-venue-card-tone", "amber");
     await expect(page.locator("[data-afa-draft-note]")).toHaveText("· not visible to audience yet");
@@ -98,7 +98,7 @@ test.describe("organiser event page", () => {
     await gotoDashboard(page, `/dashboard/organiser/events/${EVENT_ID}`);
     const turn = page.locator("[data-afa-venue-turn]");
     await expect(turn).toHaveAttribute("data-afa-venue-turn-tone", "orange");
-    await expect(turn.locator("[data-afa-venue-turn-text]")).toContainText("Your turn: pay ₹6,000 to E2E Turn Hall by 24 Dec 2026, 18:00");
+    await expect(turn.locator("[data-afa-venue-turn-text]")).toContainText(/Your turn: pay ₹6,000 to E2E Turn Hall by 24 Dec 2026, 6:00[\s\u202f]?pm/i);
     await expect(turn.locator("[data-afa-turn-pay-now]")).toHaveAttribute("href", `/dashboard/venue-requests/#booking-${BOOKING_ID}`);
     await expect(page.locator("[data-afa-venue-card]")).toHaveAttribute("data-afa-venue-card-tone", "orange");
     await expect(page.locator("[data-afa-draft-note]")).toHaveCount(0);

@@ -39,7 +39,7 @@ export default function VenueTurnLine({
   const state = venueTurnState(booking, viewer)
   if (!state) return null
   const tone = STATUS_TONE[TURN_TONE_TO_STATUS[state.tone]]
-  const when = (iso?: string | null) => (iso ? formatDate(iso, 'medium', locale) + ', ' + new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }) : '')
+  const when = (iso?: string | null) => (iso ? formatDate(iso, 'dateTime', locale) : '')
   const template = state.messageKey === 'orgPayNow' && !booking.expiresAt ? v.orgPayNowNoDeadline : v[state.messageKey]
   const text = fillTurnMessage(template, {
     owner: ownerName,
