@@ -2,7 +2,7 @@
 // rental rates, and the "from" amount).
 //   npx tsx scripts/venue-rates.test.ts
 import assert from 'node:assert/strict'
-import { canSeeVenueRates, venueRateAccess, venueRateSummary, type RateViewer } from '../src/lib/venue-rates'
+import { canSeeVenueRates, redactVenueRates, venueRateAccess, venueRateSummary, type RateViewer } from '../src/lib/venue-rates'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -68,6 +68,17 @@ test('FLEXIBLE / unset / no positive rate -> on request', () => {
   assert.deepEqual(venueRateSummary({ rateType: 'HOURLY', hourlyRate: null, dailyRate: 5000, dayRates: [] }), { kind: 'request' })
   assert.deepEqual(venueRateSummary({ rateType: 'HOURLY', hourlyRate: 0, dailyRate: null, dayRates: [{ hourlyRate: -5, dailyRate: null }] }), { kind: 'request' })
   assert.deepEqual(venueRateSummary({ rateType: 'DAILY', hourlyRate: null, dailyRate: Number.NaN, dayRates: [] }), { kind: 'request' })
+})
+
+test('redactVenueRates blanks the numbers, keeps everything else', () => {
+  const v = { id: 'v1', name: 'Hall', rateType: 'HOURLY', hourlyRate: 2000, dailyRate: 9000, dayRates: [{ hourlyRate: 1500 }] }
+  const r = redactVenueRates(v)
+  assert.deepEqual(r, { id: 'v1', name: 'Hall', rateType: 'HOURLY', hourlyRate: null, dailyRate: null, dayRates: [] })
+  assert.equal(v.hourlyRate, 2000, 'input not mutated')
+  assert.ok(!JSON.stringify(r).match(/2000|9000|1500/))
+})
+test('redactVenueRates without dayRates does not add the key', () => {
+  assert.ok(!('dayRates' in redactVenueRates({ hourlyRate: 1, dailyRate: 2 })))
 })
 
 console.log(`\n${passed} passed`)

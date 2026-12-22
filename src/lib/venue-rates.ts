@@ -50,3 +50,12 @@ export function venueRateSummary(v: RateInput): RateSummary {
   if (amounts.length === 0) return { kind: 'request' }
   return { kind: v.rateType === 'HOURLY' ? 'hourly' : 'daily', from: Math.min(...amounts) }
 }
+
+// The public venue APIs (GET /api/venues, GET /api/venues/[id]) return the
+// raw Venue row. For anyone canSeeVenueRates says no to, the rental numbers
+// are blanked (rateType stays: "hourly / daily / flexible" is not a price).
+export function redactVenueRates<T extends { hourlyRate?: number | null; dailyRate?: number | null; dayRates?: unknown[] }>(venue: T): T {
+  const out = { ...venue, hourlyRate: null, dailyRate: null }
+  if ('dayRates' in venue) out.dayRates = []
+  return out
+}
