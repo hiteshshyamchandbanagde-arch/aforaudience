@@ -2568,6 +2568,16 @@ const en = {
   // D2 (Hitesh, 8 Nov) - Organiser -> Venue owner bookings, paid directly.
   venueDirectPay: {
     title: "Venue bookings · direct payment",
+    // R3 / GEN-2612-024 - "Pay online" into the venue owner's own Razorpay account. {amount}: ₹ total.
+    payOnline: "Pay online {amount}",
+    payOnlineDone: "Paid. Your venue booking is confirmed.",
+    payOnlinePending: "Payment received. The booking confirms in a moment.",
+    payOnlineFailed: "Online payment didn't go through. Try again, or pay the venue directly.",
+    paidOnlineLine: "Paid online · {amount}",
+    paidOnlineRefunded: "Paid online · {amount} · refunded in full",
+    rzpVenueConnectBody: "Organisers can pay venue hire online, straight into your own Razorpay account. AforAudience never holds it and takes no fee.",
+    rzpVenueDisconnectBody: "Organisers won't see Pay online for your venues until you connect again. Direct UPI or cash still works.",
+    rzpVenueReconnectBody: "Razorpay needs you to sign in again before organisers can pay your venues online.",
     chipRequested: "Requested",
     chipAwaitingPayment: "Accepted – awaiting payment",
     chipPaymentMarked: "Payment marked",

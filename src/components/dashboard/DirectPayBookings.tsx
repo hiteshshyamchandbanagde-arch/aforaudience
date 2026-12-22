@@ -19,6 +19,7 @@ import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { payModeCopy } from '@/lib/direct-pay-mode-copy'
+import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
 import {
   venueBookingChip,
   cancelConfirmedOutcome,
@@ -45,6 +46,10 @@ type Item = {
   venue: { name: string; city: string }
   organiser: { orgName: string }
   payee: { name: string; venueName: string; upiId: string | null; upiQrUrl?: string | null }
+  /** R3 / GEN-2612-024 - set only when the organiser may pay the owner online (flag ON + owner connected). */
+  payOnline?: { amountPaise: number } | null
+  paidOnline?: boolean
+  onlineRefundStatus?: 'PENDING' | 'PROCESSED' | null
 }
 
 type Strings = Dictionary['venueDirectPay']
@@ -164,6 +169,45 @@ export default function DirectPayBookings({
     if (ok) await act(b.id, 'cancelConfirmed')
   }
 
+  // R3 / GEN-2612-024 - "Pay online ₹X": order on the venue owner's own
+  // Razorpay account, Checkout with the owner's key, then the server
+  // verifies and confirms (the partner webhook confirms it too if this tab closes).
+  const payOnline = async (b: Item) => {
+    setBusy(b.id)
+    try {
+      const res = await fetch(`/api/venue-bookings/${b.id}/pay-online`, { method: 'POST' })
+      const order = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        showToast(order.error || s.payOnlineFailed, 'error')
+        return
+      }
+      await loadRazorpayCheckoutScript()
+      const success = await openRazorpayCheckout({
+        keyId: order.keyId,
+        orderId: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        bookingId: b.id,
+        eventTitle: b.payee.venueName,
+      })
+      const conf = await fetch(`/api/venue-bookings/${b.id}/pay-online/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(success),
+      })
+      const done = await conf.json().catch(() => ({}))
+      if (!conf.ok) showToast(done.error || s.payOnlineFailed, 'error')
+      else showToast(done.pending ? s.payOnlinePending : s.payOnlineDone, 'success')
+      setTick((n) => n + 1)
+      refreshBadgeCounts()
+      if (conf.ok) onChange?.()
+    } catch (err) {
+      if ((err as { code?: string })?.code !== 'DISMISSED') showToast(s.payOnlineFailed, 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   // BUG-2612-036 - cash-only: no UTR to give; the shared confirm dialog asks once, then marks paid.
   const markPaidCash = async (b: Item) => {
     const ok = await confirm({
@@ -270,6 +314,14 @@ export default function DirectPayBookings({
                 </span>
               </div>
 
+              {b.paidOnline && (
+                // R3 - paid online into the owner's Razorpay account (confirmed = green chip above);
+                // "refunded in full" only once refund.processed arrives (PENDING = Refund due chip).
+                <div data-afa-paid-online style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {b.onlineRefundStatus === 'PROCESSED' ? s.paidOnlineRefunded.replace('{amount}', formatINR(b.amount)) : s.paidOnlineLine.replace('{amount}', formatINR(b.amount))}
+                </div>
+              )}
+
               {/* GEN-2612-018 - whose turn it is, same rule as the organiser event page. */}
               <div style={{ marginTop: 'var(--afa-space-3)' }}>
                 <VenueTurnLine booking={b} viewer={side} ownerName={b.payee?.venueName || b.venue.name} />
@@ -284,9 +336,9 @@ export default function DirectPayBookings({
               )}
 
               {(canCancelConfirmed ||
-                (side === 'ORGANISER' && (b.directRefundStatus === 'DUE' || b.directRefundStatus === 'AS_AGREED'))) && (
+                (side === 'ORGANISER' && !b.paidOnline && (b.directRefundStatus === 'DUE' || b.directRefundStatus === 'AS_AGREED'))) && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {side === 'ORGANISER' && (b.directRefundStatus === 'DUE' || b.directRefundStatus === 'AS_AGREED') && (
+                  {side === 'ORGANISER' && !b.paidOnline && (b.directRefundStatus === 'DUE' || b.directRefundStatus === 'AS_AGREED') && (
                     <Button type="button" data-afa-refund-received-btn disabled={busy === b.id} onClick={() => act(b.id, 'refundReceived')}>
                       {s.iReceivedRefund}
                     </Button>
@@ -315,6 +367,11 @@ export default function DirectPayBookings({
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && b.payOnline && (
+                    <Button type="button" data-afa-pay-online-btn disabled={busy === b.id} onClick={() => payOnline(b)}>
+                      {s.payOnline.replace('{amount}', formatINR(b.payOnline.amountPaise / 100))}
+                    </Button>
+                  )}
                   {side === 'ORGANISER' && chip === 'awaitingPayment' && mode.cash && (
                     <Button type="button" data-afa-paid-cash-btn disabled={busy === b.id} onClick={() => markPaidCash(b)}>
                       {s.iPaidCash}

@@ -4,6 +4,8 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { mapPartnerWebhook, verifyPartnerWebhookSignature, webhookMatchesPayment } from '@/lib/razorpay-oauth-payments'
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
+import { venueBookingIdFromWebhook, venueWebhookMatches } from '@/lib/venue-online-pay'
+import { applyVenueCapture, markVenueRefundProcessed } from '@/lib/venue-online-pay.server'
 
 // R2 / GEN-2612-014 part 2 - Razorpay PARTNER webhook for payments taken on
 // organisers' connected accounts. Set in the Razorpay Partner dashboard (not
@@ -36,6 +38,34 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, revoked: r.count })
     }
     if (action.kind === 'ignore') return NextResponse.json({ ok: true, ignored: action.reason })
+
+    // R3 / GEN-2612-024 - venue hire paid online into the venue OWNER's
+    // account: mapped by notes.venueBookingId (or, for a refund, the stored
+    // payment id) + account_id. Ticket payments fall through unchanged.
+    const vbId = venueBookingIdFromWebhook(evt)
+    const vb = vbId
+      ? await prisma.venueBooking.findUnique({ where: { id: vbId }, select: { id: true, onlineOrderId: true, onlineAccountId: true, onlinePaymentId: true } })
+      : action.kind === 'refunded'
+        ? await prisma.venueBooking.findUnique({ where: { onlinePaymentId: action.paymentId }, select: { id: true, onlineOrderId: true, onlineAccountId: true, onlinePaymentId: true } })
+        : null
+    if (vbId || vb) {
+      if (!vb) return NextResponse.json({ ok: true, ignored: 'unknown venue booking' })
+      const match = venueWebhookMatches(
+        { kind: action.kind, accountId: action.accountId, orderId: action.kind === 'refunded' ? null : action.orderId, paymentId: action.paymentId },
+        vb,
+      )
+      if (!match) return NextResponse.json({ ok: true, ignored: 'venue account/order mismatch' })
+      if (action.kind === 'captured') {
+        const outcome = await applyVenueCapture(vb.id, { paymentId: action.paymentId, amount: action.amount })
+        return NextResponse.json({ ok: true, venue: outcome })
+      }
+      if (action.kind === 'refunded') {
+        await markVenueRefundProcessed(vb.id, { refundId: action.refundId, amount: action.amount })
+        return NextResponse.json({ ok: true, venue: 'refund_processed' })
+      }
+      // failed: nothing to change - the booking stays waiting; the organiser can retry or pay directly.
+      return NextResponse.json({ ok: true, venue: 'failed' })
+    }
 
     const payment = action.kind === 'refunded'
       ? await prisma.payment.findUnique({ where: { razorpayPaymentId: action.paymentId } })

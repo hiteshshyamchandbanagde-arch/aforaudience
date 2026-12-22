@@ -4,6 +4,9 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { publicName } from '@/lib/public-name'
+import { isFlagOn } from '@/lib/feature-flags'
+import { isPaidOnline, payOnlineDecision } from '@/lib/venue-online-pay'
+import { getOwnerConnections } from '@/lib/venue-online-pay.server'
 
 /**
  * D2 - the caller's direct-payment venue bookings, both sides:
@@ -48,6 +51,9 @@ export async function GET() {
       cancelledBy: true,
       cancelledAt: true,
       refundReceivedAt: true,
+      onlinePaidAt: true,
+      onlinePaymentId: true,
+      onlineRefundStatus: true,
       platformFeeAmount: true,
       createdAt: true,
       venue: {
@@ -55,6 +61,7 @@ export async function GET() {
           id: true,
           name: true,
           city: true,
+          ownerId: true,
           owner: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
         },
       },
@@ -80,8 +87,20 @@ export async function GET() {
         : [],
     ])
 
-    const shape = (b: (typeof asOwner)[number]) => ({
+    // R3 / GEN-2612-024 - "Pay online ₹X" only with FLAG_RAZORPAY_CONNECT ON
+    // and the owner CONNECTED (one query for all owners). Flag OFF -> every
+    // item has payOnline null and paidOnline false: cards render as before.
+    const flagOn = isFlagOn('RAZORPAY_CONNECT')
+    const conns = flagOn ? await getOwnerConnections(asOrganiser.map((b) => b.venue.ownerId)) : new Map()
+    const shape = (b: (typeof asOwner)[number], forOrganiser: boolean) => ({
       ...b,
+      onlinePaymentId: undefined,
+      paidOnline: isPaidOnline(b),
+      payOnline: (() => {
+        if (!forOrganiser || !flagOn) return null
+        const d = payOnlineDecision({ flagOn, connection: conns.get(b.venue.ownerId) ?? null, booking: b })
+        return d.ok ? { amountPaise: d.amountPaise } : null
+      })(),
       payee: {
         name: publicName(b.venue.owner.user, b.venue.name),
         venueName: b.venue.name,
@@ -89,7 +108,7 @@ export async function GET() {
         upiQrUrl: b.venue.owner.upiQrUrl,
       },
     })
-    return NextResponse.json({ asOrganiser: asOrganiser.map(shape), asOwner: asOwner.map(shape) })
+    return NextResponse.json({ asOrganiser: asOrganiser.map((b) => shape(b, true)), asOwner: asOwner.map((b) => shape(b, false)) })
   } catch (err) {
     console.error('Error listing direct-pay venue bookings:', err)
     return NextResponse.json({ error: 'Failed to load bookings' }, { status: 500 })

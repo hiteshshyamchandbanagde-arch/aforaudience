@@ -9,6 +9,7 @@ import DashboardShell from '@/components/DashboardShell'
 import { PageHead, Card, SectionTitle, Label, Field, outlineLinkStyle, ErrorBanner, SuccessBanner } from '@/components/dashboard/VenuePortalUI'
 import Button from '@/components/ui/Button'
 import { useLocale } from '@/lib/i18n/translate'
+import VenueRazorpayConnect from '@/components/dashboard/VenueRazorpayConnect'
 
 // Session 62, design.md §9.5. First edit surface for VenueOwner - the role
 // had no editable fields of its own at all until bio was added this
@@ -163,6 +164,9 @@ export default function VenueOwnerEditPage() {
           {error && (
             <ErrorBanner style={{ marginBottom: 'var(--afa-space-5)' }}>{error}</ErrorBanner>
           )}
+
+          {/* R3 / GEN-2612-024 - Connect Razorpay (renders nothing while the flag is OFF). */}
+          <VenueRazorpayConnect />
 
           <Card style={{ padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)' }}>
             <SectionTitle n="01" title={v.basicInfo} />

@@ -93,7 +93,8 @@ export function buildOAuthOrderBody(p: {
 // Razorpay API calls on the organiser's account (Bearer = OAuth access token)
 // ---------------------------------------------------------------------------
 
-async function call(fetcher: Fetcher, token: string, method: string, path: string, body?: unknown): Promise<any> {
+// R3 - exported so venue-online-pay.server.ts can refund on the owner's account.
+export async function call(fetcher: Fetcher, token: string, method: string, path: string, body?: unknown): Promise<any> {
   const res = await fetcher(`${RAZORPAY_API_BASE}${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

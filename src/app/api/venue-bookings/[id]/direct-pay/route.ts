@@ -16,6 +16,8 @@ import {
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush } from '@/lib/direct-pay-honesty'
+import { isPaidOnline } from '@/lib/venue-online-pay'
+import { refundVenueBooking } from '@/lib/venue-online-pay.server'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -130,7 +132,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       data = { status: 'CONFIRMED', directPayStatus: 'CONFIRMED', confirmedAt: now }
     } else if (action === 'cancelConfirmed') {
       // CONFIRMED means the owner confirmed receipt: that is the advance.
-      refundOutcome = cancelConfirmedOutcome(booking.fromDate, now, booking.confirmedAt != null)
+      // R3 / GEN-2612-024 - paid online: a full refund from the owner's
+      // Razorpay account whoever cancels, so the refund is always DUE.
+      refundOutcome = isPaidOnline(booking) ? 'DUE' : cancelConfirmedOutcome(booking.fromDate, now, booking.confirmedAt != null)
       data = {
         status: 'CANCELLED',
         directPayStatus: 'CANCELLED',
@@ -166,6 +170,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       })
     }
 
+    // R3 - refund an online-paid booking in full (idempotent; failure logged, retryable).
+    let onlineRefundFailed = false
+    if (action === 'cancelConfirmed' && isPaidOnline(booking)) {
+      try {
+        await refundVenueBooking(booking.id, side === 'ORGANISER' ? 'organiser_cancelled' : 'owner_cancelled')
+      } catch (err) {
+        onlineRefundFailed = true
+        console.error('[venue-direct-pay] online refund failed', { venueBookingId: booking.id }, err)
+      }
+    }
+
     const otherUserId = side === 'ORGANISER' ? booking.venue.owner.userId : booking.organiser.userId
     const venueName = booking.venue.name
     const push =
@@ -183,7 +198,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const updated = await prisma.venueBooking.findUnique({ where: { id: booking.id } })
-    return NextResponse.json(updated)
+    return NextResponse.json(onlineRefundFailed ? { ...updated, onlineRefundFailed: true } : updated)
   } catch (err) {
     console.error('Error updating direct-pay venue booking:', err)
     return NextResponse.json({ error: 'Failed to update booking' }, { status: 500 })
