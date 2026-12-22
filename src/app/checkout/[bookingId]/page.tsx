@@ -12,6 +12,7 @@ import {
   loadRazorpayCheckoutScript,
   openRazorpayCheckout,
 } from '@/lib/razorpay-checkout'
+import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 import { FeeSheet } from '@/components/FeeSheet'
 import ContributionMoment from '@/components/ContributionMoment'
 import CompanionTagger from '@/components/CompanionTagger'
@@ -196,11 +197,8 @@ export default function CheckoutPage() {
         currency: state.payment.currency,
         bookingId: state.booking.id,
         eventTitle: state.booking.event.title,
-        prefill: {
-          name: (session?.user as any)?.name,
-          email: (session?.user as any)?.email,
-          contact: (session?.user as any)?.phone,
-        },
+        // S2 - email always; phone only when verified (Razorpay digits, no +).
+        prefill: buildRazorpayPrefill(prefillUserFromSession(session?.user)),
       })
 
       // Paid. Now verify server-side and mark booking CONFIRMED.

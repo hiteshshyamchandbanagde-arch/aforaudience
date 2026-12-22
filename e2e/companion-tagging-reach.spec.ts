@@ -13,17 +13,22 @@ import { useRuleViewport } from "./helpers/viewports";
  * seats page shows) reads "You're in – 3 seats", "You're the first to
  * book for {event}.", "17 seats left — bring more friends.", has a
  * Share button and the "Who's coming with you?" tag step. Atul consents,
- * tags Hrithik (a QA persona used as the throwaway companion; his own
- * state is untouched: a CompanionTag row on Atul's booking only), and
- * My Tickets then shows "Going with Hrithik".
+ * tags a throwaway companion this spec creates (and deletes), and My
+ * Tickets then shows "Going with <companion>".
+ *
+ * S2 (22 Dec) - the companion used to be Hrithik, a QA persona whose push
+ * subscription can belong to a real tester's phone: every run pushed
+ * "You've been tagged ... E2E Tag reach" to a real person. The spec-owned
+ * companion has no push subscription, so the tag push goes nowhere
+ * (scripts/e2e-push-targets.test.ts guards this).
  *
  * Regression shape: on origin/qa the tag UI exists only on unconfirmed
  * online checkout and the screen says "You're one of 1 people supporting
  * ... helps decide if this show happens", so this fails; on the branch
  * it passes.
  *
- * Writes data: one event + its bookings (CompanionTag rows cascade), all
- * deleted in finally (T6). Persona saved state is never touched.
+ * Writes data: one event + its bookings (CompanionTag rows cascade) and the
+ * throwaway companion user, all deleted in finally (T6). Persona saved state is never touched.
  */
 test.use({ storageState: authFile("omkar") });
 
@@ -37,8 +42,25 @@ test("[BUG-2612-029] pay-at-entry 3 seats: You're going shows seat copy + tag st
   const vp = isMobile ? 390 : 1440;
   const title = `E2E Tag reach ${vp} ${Date.now()}`;
   let eventId: string | null = null;
+  const stamp = String(Date.now());
+  const companion = {
+    id: `e2etagcomp${vp}${stamp}`,
+    name: `e2e_tag${stamp.slice(-10)}`,
+    displayName: `E2E Companion ${stamp.slice(-6)}`,
+  };
+  let companionCreated = false;
 
   try {
+    // Spec-owned companion: no push subscription, so tagging it pushes to nobody.
+    await withQaDb(async (db) => {
+      await db.query(
+        `INSERT INTO "User" (id, name, "displayName", email, password, role, "isVerified", "onboardedAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, 'x-not-a-login', 'AUDIENCE', true, now(), now())`,
+        [companion.id, companion.name, companion.displayName, `${companion.name}@example.com`],
+      );
+    });
+    companionCreated = true;
+
     const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const create = await page.request.post("/api/events", {
       data: {
@@ -90,11 +112,11 @@ test("[BUG-2612-029] pay-at-entry 3 seats: You're going shows seat copy + tag st
       await atul.screenshot({ path: `test-results/bug-2612-029-going-${vp}.png`, fullPage: false });
 
       await tagStep.getByRole("checkbox").check();
-      await tagStep.getByRole("textbox").fill("Hrithik");
-      const hrithikRow = tagStep.getByRole("button", { name: /Hrithik/ }).first();
-      await expect(hrithikRow).toBeVisible({ timeout: 10_000 });
-      await hrithikRow.click();
-      await expect(tagStep).toContainText(/Hrithik/);
+      await tagStep.getByRole("textbox").fill(companion.name);
+      const companionRow = tagStep.getByRole("button", { name: new RegExp(companion.displayName) }).first();
+      await expect(companionRow).toBeVisible({ timeout: 10_000 });
+      await companionRow.click();
+      await expect(tagStep).toContainText(companion.displayName);
 
       const tags = await withQaDb(async (db) => {
         const { rows } = await db.query<{ n: string }>(`SELECT COUNT(*)::text AS n FROM "CompanionTag" WHERE "bookingId" = $1`, [bookingId]);
@@ -104,7 +126,7 @@ test("[BUG-2612-029] pay-at-entry 3 seats: You're going shows seat copy + tag st
 
       // --- My Tickets shows the tagged name; one slot left -> Tag friends still offered ---
       await gotoDashboard(atul, "/tickets");
-      await expect(atul.getByText(/Going with\s+Hrithik/).first()).toBeVisible();
+      await expect(atul.getByText(new RegExp(`Going with\\s+${companion.displayName}`)).first()).toBeVisible();
       await expect(atul.locator("[data-afa-tag-friends-open]").first()).toBeVisible();
       await atul.screenshot({ path: `test-results/bug-2612-029-tickets-${vp}.png`, fullPage: false });
     } finally {
@@ -117,6 +139,12 @@ test("[BUG-2612-029] pay-at-entry 3 seats: You're going shows seat copy + tag st
         await db.query(`DELETE FROM "Booking" WHERE "eventId" = $1`, [eventId]);
         await db.query(`DELETE FROM "TicketTier" WHERE "eventId" = $1`, [eventId]);
         await db.query(`DELETE FROM "Event" WHERE id = $1`, [eventId]);
+      });
+    }
+    if (companionCreated) {
+      await withQaDb(async (db) => {
+        await db.query(`DELETE FROM "CompanionTag" WHERE "taggedUserId" = $1`, [companion.id]);
+        await db.query(`DELETE FROM "User" WHERE id = $1`, [companion.id]);
       });
     }
   }
