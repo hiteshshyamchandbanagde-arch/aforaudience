@@ -76,6 +76,8 @@ const en = {
   search: {
     placeholder: "Search events, artists, venues...",
     mobileTopBarPlaceholder: "Search...",
+    topBarPlaceholderVenues: "Search venues",
+    topBarPlaceholderArtists: "Search artists",
     searching: "Searching...",
     noResultsFor: 'No results for "{query}"',
   },
@@ -618,7 +620,7 @@ const en = {
     no: "No",
     eventTermsHeading: "Event terms",
     specialNoteLabel: "Special note",
-    refundPolicyLinkText: "AFA's refund and cancellation policy applies to every booking — {link}.",
+    refundPolicyLinkText: "AforAudience's refund and cancellation policy applies to every booking — {link}.",
     refundPolicyLinkLabel: "view it here",
     competitionShow: "Competition Show",
     firstPrize: "1st Prize",
@@ -1775,6 +1777,7 @@ const en = {
       confirmedBookings: "Confirmed Bookings",
       revenueOverTime: "Revenue over time",
       noSalesInRange: "No confirmed sales in this range.",
+      noOnlineRevenueYet: "No online revenue yet — {due} due at entry",
       byEvent: "By event",
       noEvents: "No events yet.",
       colEvent: "Event",
@@ -2457,6 +2460,8 @@ const en = {
   // D1 (Hitesh, 8 Nov) - Pay at entry + attendance.
   payAtEntry: {
     priceLine: "₹{price} · pay {organiser} at entry (cash/UPI)",
+    headline: "₹{price} · Pay at entry",
+    payOrganiserLine: "Pay {organiser} at the venue (cash/UPI)",
     noCollect: "AforAudience does not collect this payment.",
     payAtVenueLine: "Pay the organiser at the venue. AFA doesn't collect this money.",
     reserveCta: "Reserve",
