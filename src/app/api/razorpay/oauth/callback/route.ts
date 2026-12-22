@@ -7,6 +7,7 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { ROLE_COOKIE, STATE_COOKIE, connectReturnPath, exchangeCode, parseConnectRole, verifyOAuthState, type ConnectRole } from '@/lib/razorpay-oauth'
 import { saveOrganiserConnection } from '@/lib/razorpay-oauth.server'
 import { saveOwnerConnection } from '@/lib/venue-online-pay.server'
+import { saveArtistConnection } from '@/lib/artist-online-pay.server'
 
 // R1 / GEN-2612-014 - Razorpay sends the organiser back here with ?code&state
 // (or ?error=access_denied). Verifies the state (CSRF, user-bound, 10 min,
@@ -43,14 +44,17 @@ export async function GET(req: Request) {
   const code = url.searchParams.get('code')
   if (!code) return back(req, 'failed', role)
 
-  const profile = role === 'venue'
-    ? await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
-    : await prisma.organiser.findUnique({ where: { userId }, select: { id: true } })
+  const profile = role === 'artist'
+    ? await prisma.artist.findUnique({ where: { userId }, select: { id: true } })
+    : role === 'venue'
+      ? await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
+      : await prisma.organiser.findUnique({ where: { userId }, select: { id: true } })
   if (!profile) return back(req, 'failed', role)
   try {
     const tokens = await exchangeCode(code)
     if (!tokens.razorpayAccountId) throw new Error('no razorpay_account_id in token response')
-    if (role === 'venue') await saveOwnerConnection(profile.id, tokens)
+    if (role === 'artist') await saveArtistConnection(profile.id, tokens)
+    else if (role === 'venue') await saveOwnerConnection(profile.id, tokens)
     else await saveOrganiserConnection(profile.id, tokens)
   } catch (e) {
     console.error('[razorpay-oauth] code exchange failed:', e instanceof Error ? e.message : 'unknown')

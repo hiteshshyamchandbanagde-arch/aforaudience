@@ -18,7 +18,11 @@ export async function GET(req: Request) {
   const userId = (session?.user as { id?: string } | undefined)?.id
   if (!userId) return NextResponse.redirect(new URL('/login', req.url))
   const role = parseConnectRole(new URL(req.url).searchParams.get('as'))
-  if (role === 'venue') {
+  if (role === 'artist') {
+    // R4 / GEN-2612-025 - ?as=artist connects the caller's Artist profile.
+    const artist = await prisma.artist.findUnique({ where: { userId }, select: { id: true } })
+    if (!artist) return NextResponse.json({ error: 'Not an Artist account' }, { status: 403 })
+  } else if (role === 'venue') {
     const owner = await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
     if (!owner) return NextResponse.json({ error: 'Not a Venue Owner account' }, { status: 403 })
   } else {

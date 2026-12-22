@@ -20,7 +20,13 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const mode = oauthMode()
   let row
-  if (parseConnectRole(new URL(req.url).searchParams.get('as')) === 'venue') {
+  const role = parseConnectRole(new URL(req.url).searchParams.get('as'))
+  if (role === 'artist') {
+    // R4 / GEN-2612-025 - ?as=artist disconnects the caller's artist connection.
+    const artist = await prisma.artist.findUnique({ where: { userId }, select: { id: true } })
+    if (!artist) return NextResponse.json({ error: 'Not an Artist account' }, { status: 403 })
+    row = await prisma.organiserRazorpayConnection.findUnique({ where: { artistId_mode: { artistId: artist.id, mode } } })
+  } else if (role === 'venue') {
     const owner = await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
     if (!owner) return NextResponse.json({ error: 'Not a Venue Owner account' }, { status: 403 })
     row = await prisma.organiserRazorpayConnection.findUnique({ where: { venueOwnerId_mode: { venueOwnerId: owner.id, mode } } })

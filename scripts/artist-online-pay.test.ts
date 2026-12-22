@@ -26,6 +26,7 @@ import {
 } from '../src/lib/artist-online-pay'
 import { venueBookingIdFromWebhook } from '../src/lib/venue-online-pay'
 import { mapPartnerWebhook } from '../src/lib/razorpay-oauth-payments'
+import { connectReturnPath, parseConnectRole } from '../src/lib/razorpay-oauth'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -183,6 +184,17 @@ test('paid online needs both the capture time and the payment id', () => {
 test('push copy names the amount and event, per direction', () => {
   assert.match(paidOnlinePayerPush('BUY_IN', 'Open Mic', 500).body, /buy-in.*Open Mic/)
   assert.match(paidOnlinePayeePush('PAID', 'Mausami', 'Open Mic', 2500).body, /Mausami paid you/)
+})
+
+// --- connect role (R1 routes reused for artists) -----------------------------
+test('parseConnectRole: "artist" is artist; venue/organiser unchanged', () => {
+  assert.equal(parseConnectRole('artist'), 'artist')
+  assert.equal(parseConnectRole('venue'), 'venue')
+  for (const v of [null, '', 'ARTIST', 'organiser']) assert.equal(parseConnectRole(v), 'organiser')
+})
+test('connectReturnPath: artist -> artist settings page', () => {
+  assert.equal(connectReturnPath('artist', 'connected'), '/dashboard/artist/edit?razorpay=connected')
+  assert.equal(connectReturnPath('artist', 'failed'), '/dashboard/artist/edit?razorpay=failed')
 })
 
 console.log(`\n${passed} passed`)

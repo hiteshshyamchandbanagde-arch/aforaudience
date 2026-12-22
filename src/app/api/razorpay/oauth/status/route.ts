@@ -6,6 +6,7 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import { parseConnectRole } from '@/lib/razorpay-oauth'
 import { getOwnerConnectionView } from '@/lib/venue-online-pay.server'
+import { getArtistConnectionView } from '@/lib/artist-online-pay.server'
 
 // R1 / GEN-2612-014 - Payouts page reads this first. Flag OFF -> { enabled:
 // false } (200, so the page falls back to the old Route UI without an error).
@@ -17,7 +18,14 @@ export async function GET(req: Request) {
   const session = await getServerSession(authOptions)
   const userId = (session?.user as { id?: string } | undefined)?.id
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (parseConnectRole(new URL(req.url).searchParams.get('as')) === 'venue') {
+  const role = parseConnectRole(new URL(req.url).searchParams.get('as'))
+  if (role === 'artist') {
+    // R4 / GEN-2612-025 - ?as=artist reads the caller's artist connection.
+    const artist = await prisma.artist.findUnique({ where: { userId }, select: { id: true } })
+    if (!artist) return NextResponse.json({ error: 'Not an Artist account' }, { status: 403 })
+    return NextResponse.json({ enabled: true, ...(await getArtistConnectionView(artist.id)) }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (role === 'venue') {
     const owner = await prisma.venueOwner.findUnique({ where: { userId }, select: { id: true } })
     if (!owner) return NextResponse.json({ error: 'Not a Venue Owner account' }, { status: 403 })
     return NextResponse.json({ enabled: true, ...(await getOwnerConnectionView(owner.id)) }, { headers: { 'Cache-Control': 'no-store' } })
