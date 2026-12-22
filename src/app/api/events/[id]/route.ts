@@ -17,6 +17,7 @@ import { loadUnpublishBlockers } from '@/lib/event-cancellation.server'
 import { isFlagOn } from '@/lib/feature-flags'
 import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
+import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -451,6 +452,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         // POST/DELETE /api/events/[id]/panelists(/invite) and /celebrities(/invite).
       },
     })
+
+    // BUG-2612-047 - new event times re-price a venue request the owner
+    // has not accepted yet. Accepted/confirmed bookings are left alone;
+    // both sides see "Event times changed after acceptance" instead.
+    if ((startTime || endTime) && (updated.startTime !== event.startTime || updated.endTime !== event.endTime)) {
+      const pendingBookings = await prisma.venueBooking.findMany({
+        where: { eventId: id, status: 'PENDING', directPayStatus: null },
+        include: { venue: { select: { rateType: true, hourlyRate: true, dailyRate: true, minDurationHours: true } } },
+      })
+      for (const b of pendingBookings) {
+        const change = pendingHireUpdate(b, b.venue, updated.startTime, updated.endTime)
+        if (change) await prisma.venueBooking.update({ where: { id: b.id }, data: change })
+      }
+    }
 
     // Only a genuine DRAFT/PENDING_APPROVAL -> APPROVED transition counts as
     // "new event" - re-saving an already-live event must not re-notify.
