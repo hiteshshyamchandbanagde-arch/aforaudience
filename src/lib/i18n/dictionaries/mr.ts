@@ -563,6 +563,13 @@ const mr: Dictionary = {
     rateDailyFrom: "{amount}/दिवस पासून",
     rateOnRequest: "विनंतीनुसार दर",
     requestThisVenue: "या स्थळाची विनंती करा",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "स्वीकृतीनंतर 24 तासांत पेमेंट करा",
+      HOURS_48: "स्वीकृतीनंतर 48 तासांत पेमेंट करा",
+      DAYS_7: "स्वीकृतीनंतर 7 दिवसांत पेमेंट करा",
+      EVENT_DAY: "इव्हेंटच्या दिवसापर्यंत पेमेंट करा",
+    },
     ratesForOrganisersNote: "इथे शो करायचा विचार आहे? भाड्याचे दर AforAudience वर आयोजकांना दाखवले जातात.",
     becomeOrganiser: "आयोजक व्हा",
     ratesPendingNote: "तुमचे आयोजक खाते मंजूर झाल्यावर दर इथे दिसतील.",
@@ -2021,6 +2028,10 @@ const mr: Dictionary = {
       ratePerHourPlaceholder: "उदा., 2500",
       minDuration: "किमान कालावधी (तास)",
       minDurationPlaceholder: "उदा., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "स्वीकारल्यानंतर पेमेंटची मुदत",
+      paymentDeadlineHelp: "तुम्ही स्वीकारल्यानंतर आयोजकाकडे तुम्हाला पेमेंट करण्यासाठी किती वेळ आहे.",
+      paymentDeadlineOptions: { HOURS_24: "24 तास", HOURS_48: "48 तास", DAYS_7: "7 दिवस", EVENT_DAY: "इव्हेंटच्या दिवसापर्यंत" },
       ratePerDay: "दिवसाचा दर (₹) *",
       ratePerDayPlaceholder: "उदा., 15000",
       flexibleNote: "ठरलेला दर प्रकाशित नाही. आयोजक तुम्हाला कालावधी आणि तारीख पाठवतील आणि निश्चित होण्यापूर्वी तुम्ही कोटेशन द्याल.",

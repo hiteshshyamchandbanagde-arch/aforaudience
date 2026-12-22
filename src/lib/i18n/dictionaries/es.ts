@@ -567,6 +567,13 @@ const es: Dictionary = {
     rateDailyFrom: "Desde {amount}/día",
     rateOnRequest: "Tarifa a consultar",
     requestThisVenue: "Solicitar este lugar",
+    // GEN-2612-023 - the owner's payment deadline, shown before a request is sent.
+    payWithin: {
+      HOURS_24: "Paga en 24 horas tras la aceptación",
+      HOURS_48: "Paga en 48 horas tras la aceptación",
+      DAYS_7: "Paga en 7 días tras la aceptación",
+      EVENT_DAY: "Paga antes del día del evento",
+    },
     ratesForOrganisersNote: "¿Planeas un show aquí? Las tarifas de alquiler solo se muestran a organizadores en AforAudience.",
     becomeOrganiser: "Hazte organizador",
     ratesPendingNote: "Las tarifas aparecerán aquí cuando se apruebe tu cuenta de organizador.",
@@ -2027,6 +2034,10 @@ const es: Dictionary = {
       ratePerHourPlaceholder: "p. ej., 2500",
       minDuration: "Duración mínima (horas)",
       minDurationPlaceholder: "p. ej., 3",
+      // GEN-2612-023 - owner-set payment deadline after accept.
+      paymentDeadline: "Plazo de pago tras aceptar",
+      paymentDeadlineHelp: "Cuánto tiempo tiene el organizador para pagarte después de que aceptes.",
+      paymentDeadlineOptions: { HOURS_24: "24 horas", HOURS_48: "48 horas", DAYS_7: "7 días", EVENT_DAY: "Hasta el día del evento" },
       ratePerDay: "Tarifa por día (₹) *",
       ratePerDayPlaceholder: "p. ej., 15000",
       flexibleNote: "Sin tarifa fija publicada. Los organizadores te enviarán una duración y una fecha, y responderás con un presupuesto antes de confirmar.",

@@ -48,6 +48,12 @@ async function mockPending(page: Page, opts: { hasUpi: boolean }) {
           status: "PENDING",
           directPayStatus: null,
           amount: 7500,
+          // The spec owns the saved hire snapshot (BUG-2612-047): the card
+          // shows the snapshot, so never inherit the copied booking's own
+          // (QA's newest is 18:30–23:00, 4.5 hr) — 20:00–23:00 saves 3 hr.
+          agreedRateType: "HOURLY",
+          durationHours: 3,
+          snapshotHourlyRate: 2500,
           fromDate: "2026-12-27T00:00:00.000Z",
           toDate: "2026-12-27T00:00:00.000Z",
           venue: { ...(template.venue as object), capacity: 80, rateType: "HOURLY", hourlyRate: 2500, dailyRate: null, minDurationHours: null },
@@ -86,6 +92,8 @@ test("[BUG-2612-019] Needs your action is above the tiles and calendar; card sho
 
   const card = main.locator("div").filter({ hasText: TITLE }).filter({ has: page.locator("[data-afa-pending-line]") }).last();
   await expect(card.locator("[data-afa-pending-line]")).toHaveText("27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500");
+  // Exact text, not whitespace-normalised: no leading space before the date.
+  expect(await card.locator("[data-afa-pending-line]").evaluate((el) => el.textContent)).toBe("27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500");
   await expect(card.locator("[data-afa-capacity-warning]")).toHaveText("This event is selling 100 seats — your venue holds 80.");
 
   // With UPI on file: Confirm stays the primary button, no add-UPI link.

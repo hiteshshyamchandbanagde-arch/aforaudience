@@ -21,6 +21,8 @@ import SharedButton from '@/components/ui/Button'
 import { SELECTED, SELECTED_BG } from '@/lib/statusStyle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useLocale } from '@/lib/i18n/translate'
+import PaymentDeadlineSelect from '@/components/venue/PaymentDeadlineSelect'
+import { normaliseVenuePaymentDeadline, type VenuePaymentDeadline } from '@/lib/venue-direct-pay'
 import { countText } from '@/lib/i18n/plural'
 
 const inputStyle = {
@@ -99,6 +101,7 @@ export default function CreateVenuePage() {
   const [hourlyRate, setHourlyRate] = useState('')
   const [dailyRate, setDailyRate] = useState('')
   const [minDurationHours, setMinDurationHours] = useState('')
+  const [paymentDeadline, setPaymentDeadline] = useState<VenuePaymentDeadline>('HOURS_48')
   const [useDayOverrides, setUseDayOverrides] = useState(false)
   const [dayRates, setDayRates] = useState<Record<string, string>>({
     MONDAY: '', TUESDAY: '', WEDNESDAY: '', THURSDAY: '', FRIDAY: '', SATURDAY: '', SUNDAY: '',
@@ -257,6 +260,7 @@ export default function CreateVenuePage() {
           dailyRate: rateType === 'DAILY' && dailyRate ? Number(dailyRate) : null,
           minDurationHours: minDurationHours ? Number(minDurationHours) : null,
           dayRates: dayRatesPayload,
+          paymentDeadline,
           publish,
         }),
       })
@@ -495,6 +499,8 @@ export default function CreateVenuePage() {
                   )}
                 </div>
               )}
+
+              <PaymentDeadlineSelect value={paymentDeadline} onChange={setPaymentDeadline} labelStyle={labelStyle} inputStyle={inputStyle} />
             </Card>
 
             {/* Seating & pricing */}

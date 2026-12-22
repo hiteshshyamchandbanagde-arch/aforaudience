@@ -127,6 +127,15 @@ enum VenueSeatingMode {
   NUMBERED
 }
 
+// GEN-2612-023 (22 Dec 2026) - how long the organiser has to pay after the
+// venue owner accepts. EVENT_DAY = until the end of the event day (IST).
+enum VenuePaymentDeadline {
+  HOURS_24
+  HOURS_48
+  DAYS_7
+  EVENT_DAY
+}
+
 // §9.4 seat-map cluster item #6 (batch decision, 31 Jul session 48) -
 // safety/reference markers, scoped as potentially Fire-NOC-relevant.
 // STAGE_DISTANCE_REF doesn't auto-measure (no real-world scale
@@ -1011,6 +1020,10 @@ model Venue {
   // Json qty map on Booking. Old venues never touch this - column has a
   // default, no backfill needed.
   seatingMode   VenueSeatingMode @default(GENERAL_ADMISSION)
+
+  // GEN-2612-023 - owner-set payment deadline after accept (direct pay).
+  // Default keeps today's 48 h for every existing venue.
+  paymentDeadline VenuePaymentDeadline @default(HOURS_48)
   seats         Seat[]
   zonePrices    VenueZonePrice[]
   markers       VenueMarker[]

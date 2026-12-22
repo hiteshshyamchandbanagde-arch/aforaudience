@@ -7,6 +7,7 @@ import { requirePhoneVerification } from '@/lib/verification'
 import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
 import { canSeeVenueRates, redactVenueRates } from '@/lib/venue-rates'
 import { getRateViewer } from '@/lib/venue-rates.server'
+import { isVenuePaymentDeadline } from '@/lib/venue-direct-pay'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -65,7 +66,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const body = await req.json()
-    const { name, address, city, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish, mapsUrl, rateType, hourlyRate, dailyRate, minDurationHours, dayRates } = body
+    const { name, address, city, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish, mapsUrl, rateType, hourlyRate, dailyRate, minDurationHours, dayRates, paymentDeadline } = body
+    // GEN-2612-023 - owner-set payment deadline; undefined = not touched.
+    if (paymentDeadline !== undefined && !isVenuePaymentDeadline(paymentDeadline)) {
+      return NextResponse.json({ error: 'Invalid payment deadline' }, { status: 400 })
+    }
 
     // Verify-gate at Publish - was entirely missing from this route (only
     // POST /api/venues, i.e. create, had it). This meant an unverified
@@ -311,6 +316,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         ...(facilities !== undefined && { facilities: Array.isArray(facilities) ? facilities : [] }),
         ...(sections !== undefined && { seatMap: { sections } }),
         ...(publish !== undefined && { isApproved: Boolean(publish) }),
+        ...(paymentDeadline !== undefined && { paymentDeadline }),
         ...(rateType !== undefined && {
           rateType: rateType || null,
           hourlyRate: rateType === 'HOURLY' && hourlyRate ? parseFloat(hourlyRate) : null,

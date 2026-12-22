@@ -8,7 +8,8 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { venueDirectAcceptPush } from '@/lib/direct-pay-honesty'
 import {
   DIRECT_PAY_PLATFORM_FEE,
-  directPayExpiresAt,
+  istEventStartAt,
+  paymentExpiresAt,
   isDirectPayExpired,
   isWaitingDirectPay,
   hasAmountToPay,
@@ -59,7 +60,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (booking.directPayStatus) {
       if (isDirectPayExpired(booking)) {
         await expireDirectPayBookings({ id: booking.id })
-        return NextResponse.json({ error: 'This booking expired after 48 hours.' }, { status: 400 })
+        return NextResponse.json({ error: 'This booking expired: the payment deadline passed.' }, { status: 400 })
       }
       if (!isWaitingDirectPay(booking.directPayStatus)) {
         return NextResponse.json({ error: 'This booking is already settled.' }, { status: 400 })
@@ -195,6 +196,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     if (direct) {
+      // GEN-2612-023 - the owner's payment deadline, measured to the event start.
+      const ev = booking.eventId
+        ? await prisma.event.findUnique({ where: { id: booking.eventId }, select: { date: true, startTime: true } })
+        : null
+      const eventStart = ev ? istEventStartAt(ev.date, ev.startTime) : istEventStartAt(booking.fromDate)
       const accepted = await prisma.venueBooking.update({
         where: { id },
         data: {
@@ -202,14 +208,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           status: 'PENDING',
           paymentMethod: 'DIRECT',
           directPayStatus: 'AWAITING_PAYMENT',
-          expiresAt: directPayExpiresAt(),
+          expiresAt: paymentExpiresAt(new Date(), booking.venue.paymentDeadline, eventStart),
           platformFeeAmount: DIRECT_PAY_PLATFORM_FEE,
         },
       })
       notifyAfterResponse(
         () =>
           sendPushToUser(booking.organiser.userId, {
-            ...venueDirectAcceptPush(booking.venue.name, booking.amount), // BUG-2612-025 - ₹7,500
+            ...venueDirectAcceptPush(booking.venue.name, booking.amount, accepted.expiresAt), // BUG-2612-025 - ₹7,500
             url: '/dashboard/venue-requests',
           }),
         'venue-direct-accept'

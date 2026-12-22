@@ -70,6 +70,79 @@ export function directPayExpiresAt(now: number = Date.now()): Date {
   return new Date(now + DIRECT_PAY_EXPIRY_MS)
 }
 
+// GEN-2612-023 (Hitesh, 22 Dec 2026) - the venue owner sets how long the
+// organiser has to pay after the owner accepts. HOURS_48 is the default
+// (and every venue's value before this setting existed).
+export const VENUE_PAYMENT_DEADLINES = ['HOURS_24', 'HOURS_48', 'DAYS_7', 'EVENT_DAY'] as const
+export type VenuePaymentDeadline = (typeof VENUE_PAYMENT_DEADLINES)[number]
+export const DEFAULT_VENUE_PAYMENT_DEADLINE: VenuePaymentDeadline = 'HOURS_48'
+
+const HOUR_MS = 60 * 60 * 1000
+const DEADLINE_WINDOW_MS: Record<Exclude<VenuePaymentDeadline, 'EVENT_DAY'>, number> = {
+  HOURS_24: 24 * HOUR_MS,
+  HOURS_48: 48 * HOUR_MS,
+  DAYS_7: 7 * 24 * HOUR_MS,
+}
+/** EVENT_DAY never gives less than this from accept (unless the event starts sooner). */
+export const EVENT_DAY_MIN_WINDOW_MS = 24 * HOUR_MS
+
+export function isVenuePaymentDeadline(v: unknown): v is VenuePaymentDeadline {
+  return typeof v === 'string' && (VENUE_PAYMENT_DEADLINES as readonly string[]).includes(v)
+}
+
+/** Unknown / missing values fall back to the 48-hour default. */
+export function normaliseVenuePaymentDeadline(v: unknown): VenuePaymentDeadline {
+  return isVenuePaymentDeadline(v) ? v : DEFAULT_VENUE_PAYMENT_DEADLINE
+}
+
+/** Last millisecond (23:59:59.999) of the IST calendar day containing `t`. */
+export function endOfIstDay(t: Date | string | number): Date {
+  const ms = new Date(t).getTime()
+  const istDay = Math.floor((ms + IST_OFFSET_MS) / DAY_MS)
+  return new Date((istDay + 1) * DAY_MS - IST_OFFSET_MS - 1)
+}
+
+/**
+ * Event start as a real instant: the IST calendar day of `date` (stored as
+ * UTC or IST midnight, both land on the same IST day) at `startTime`
+ * ("HH:MM") IST. A missing/bad time means 00:00 IST.
+ */
+export function istEventStartAt(date: Date | string | number, startTime?: string | null): Date {
+  const istDay = Math.floor((new Date(date).getTime() + IST_OFFSET_MS) / DAY_MS)
+  const [h, m] = String(startTime || '00:00').split(':').map(Number)
+  const mins = (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0)
+  return new Date(istDay * DAY_MS - IST_OFFSET_MS + mins * 60 * 1000)
+}
+
+/**
+ * When the organiser's payment window ends, for a booking accepted at
+ * `acceptedAt` on a venue whose owner chose `deadline`.
+ *   HOURS_24 / HOURS_48 / DAYS_7  accept + window, but never after the
+ *                                 event start (pay before the event).
+ *   EVENT_DAY  end of the event's IST day, never before 24 h from accept;
+ *              if the event starts within those 24 h, the event start.
+ * An event start that is missing or not after `acceptedAt` caps nothing
+ * (EVENT_DAY then gives the 24 h floor).
+ */
+export function paymentExpiresAt(
+  acceptedAt: Date | string | number,
+  deadline: unknown,
+  eventStart?: Date | string | number | null
+): Date {
+  const acc = new Date(acceptedAt).getTime()
+  const d = normaliseVenuePaymentDeadline(deadline)
+  const startMs = eventStart === null || eventStart === undefined ? NaN : new Date(eventStart).getTime()
+  const start = Number.isFinite(startMs) && startMs > acc ? startMs : null
+  if (d === 'EVENT_DAY') {
+    const floor = acc + EVENT_DAY_MIN_WINDOW_MS
+    if (start === null) return new Date(floor)
+    if (start < floor) return new Date(start)
+    return endOfIstDay(start)
+  }
+  const end = acc + DEADLINE_WINDOW_MS[d]
+  return new Date(start !== null && start < end ? start : end)
+}
+
 export function isWaitingDirectPay(status: string | null | undefined): status is 'AWAITING_PAYMENT' | 'PAID_MARKED' {
   return status === 'AWAITING_PAYMENT' || status === 'PAID_MARKED'
 }

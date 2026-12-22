@@ -7,6 +7,7 @@ import { isValidMapsUrl } from '@/lib/maps-url'
 import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
 import { canSeeVenueRates, redactVenueRates } from '@/lib/venue-rates'
 import { getRateViewer } from '@/lib/venue-rates.server'
+import { isVenuePaymentDeadline, normaliseVenuePaymentDeadline } from '@/lib/venue-direct-pay'
 
 export async function GET() {
   try {
@@ -71,8 +72,12 @@ export async function POST(req: Request) {
     const body = await req.json()
     const {
       name, address, city, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish,
-      rateType, hourlyRate, dailyRate, minDurationHours, dayRates, mapsUrl, seatingMode,
+      rateType, hourlyRate, dailyRate, minDurationHours, dayRates, mapsUrl, seatingMode, paymentDeadline,
     } = body
+    // GEN-2612-023 - owner-set payment deadline; missing = the 48 h default.
+    if (paymentDeadline !== undefined && paymentDeadline !== null && !isVenuePaymentDeadline(paymentDeadline)) {
+      return NextResponse.json({ error: 'Invalid payment deadline' }, { status: 400 })
+    }
 
     // Verify-gate only applies at Publish - a Draft isn't a commitment an
     // Organiser plans around yet (see lib/verification.ts doc comment).
@@ -257,6 +262,7 @@ export async function POST(req: Request) {
         facilities: Array.isArray(facilities) ? facilities : [],
         seatMap: resolvedSeatingMode === 'GENERAL_ADMISSION' && sections.length > 0 ? { sections } : undefined,
         seatingMode: resolvedSeatingMode,
+        paymentDeadline: normaliseVenuePaymentDeadline(paymentDeadline),
         // No admin-review pipeline exists yet, so venue owners publish their own
         // listings directly. Gate this behind real moderation once that exists.
         isApproved: Boolean(publish),
