@@ -55,8 +55,25 @@ test.use({ storageState: authFile("atul") });
  */
 const BASELINE_BOOKINGS = new Set(["cmuqxnjnh000004jzbtnmcc8t", BOOKING_ID]);
 
+/**
+ * BUG-2612-055 - the route below used to call route.fetch() even with the
+ * context offline: the saved view's own /api/bookings/my request was then
+ * handed to route.fetch() anyway, and when that was still in flight as the
+ * test finished the run failed with
+ * "route.fetch: Test ended" (passed on retry). Offline it now fails at once
+ * the way a phone in airplane mode does, and afterEach removes the route
+ * and waits out any running handler before the context closes.
+ */
+let offline = false;
+async function setOffline(context: BrowserContext, value: boolean) {
+  offline = value;
+  await context.setOffline(value);
+}
+
 test.beforeEach(async ({ context }) => {
+  offline = false;
   await context.route(/\/api\/bookings\/my\/?(\?.*)?$/, async (route) => {
+    if (offline) return route.abort("internetdisconnected");
     const res = await route.fetch();
     if (!res.ok()) return route.fulfill({ response: res });
     const bookings = (await res.json()) as { id: string }[];
@@ -65,7 +82,8 @@ test.beforeEach(async ({ context }) => {
 });
 
 test.afterEach(async ({ context, playwright, baseURL }) => {
-  await context.setOffline(false);
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  await setOffline(context, false);
   const atul = await playwright.request.newContext({ baseURL, storageState: authFile("atul") });
   try {
     const res = await atul.post("/api/user/location/", { data: { city: ATUL_CITY.city, country: ATUL_CITY.country } });
@@ -167,7 +185,7 @@ function shellCached(page: Page): Promise<boolean> {
 }
 
 async function goOffline(context: BrowserContext, page: Page) {
-  await context.setOffline(true);
+  await setOffline(context, true);
   await page.goto("/tickets/");
 }
 
@@ -180,7 +198,7 @@ test("[BUG-2610-001] reached by the Tickets tab, offline My Tickets reopens with
   expect(saved.tickets.map((t) => t.id).filter((id) => !BASELINE_BOOKINGS.has(id)), "no booking outside the baseline's").toEqual([]);
 
   // Airplane mode, the tab closed, My Tickets opened again.
-  await context.setOffline(true);
+  await setOffline(context, true);
   await first.close();
   const page = await context.newPage();
   await useRuleViewport(page, isMobile);
@@ -254,13 +272,13 @@ test("[BUG-2610-001] losing signal with My Tickets open switches to the saved vi
   await expect(actions(page).first()).toBeVisible();
   await expect(page.locator("[data-afa-offline-banner]")).toHaveCount(0);
 
-  await context.setOffline(true);
+  await setOffline(context, true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await expect(page.locator("[data-afa-offline-banner]")).toHaveText(/You're offline\. Showing your saved tickets, last updated .+\./);
   await expect(qr(page)).toBeVisible();
   await expect(actions(page)).toHaveCount(0);
 
-  await context.setOffline(false);
+  await setOffline(context, false);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator("[data-afa-offline-banner]")).toHaveCount(0, AFTER_WRITE);
   await expect(actions(page).first()).toBeVisible(AFTER_WRITE);
@@ -275,14 +293,13 @@ test("[BUG-2610-001] losing signal with My Tickets open switches to the saved vi
  * tickets, the top bars hide the auth links while offline, and the top
  * banner says only "You're offline" (the page's own notice says the rest).
  */
-// QUARANTINED 21 Dec: BUG-2612-055 flaky in nightly 2584071, fix then remove fixme
-test.fixme("[BUG-2610-001] offline, Show my saved tickets on the offline page opens the saved tickets, with no Sign in / Sign up", async ({ context, isMobile }) => {
+test("[BUG-2610-001] offline, Show my saved tickets on the offline page opens the saved tickets, with no Sign in / Sign up", async ({ context, isMobile }) => {
   const first = await context.newPage();
   await useRuleViewport(first, isMobile);
   await openTicketsByTab(first, isMobile);
 
   // Airplane mode, then another tab: the offline page.
-  await context.setOffline(true);
+  await setOffline(context, true);
   await first.close();
   const page = await context.newPage();
   await useRuleViewport(page, isMobile);

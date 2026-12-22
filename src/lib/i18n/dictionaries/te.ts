@@ -920,7 +920,7 @@ const te: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "మీ ఖాతాను లోడ్ చేయలేకపోయాము.",
     verifyYourPhoneHeading: "మీ ఫోన్‌ను ధృవీకరించండి",
-    alreadyVerifiedMessage: "✓ మీ ఫోన్ ఇప్పటికే ధృవీకరించబడింది. ఇక్కడ చేయడానికి ఏమీ లేదు.",
+    alreadyVerifiedMessage: "మీ ఫోన్ {phone} ధృవీకరించబడింది ✓",
     continueArrow: "కొనసాగించండి →",
     introPrefix: "టికెట్‌ను బుక్ చేయడానికి ధృవీకరించిన ఫోన్ ఫైల్‌లో అవసరం - మేము (మరియు ఈవెంట్ నిర్వాహకుడు) మీ బుకింగ్ గురించి మిమ్మల్ని ఎలా సంప్రదించగలమో అదే. ధృవీకరణకు ఒక కోడ్ మాత్రమే పంపబడుతుంది",
     introSuffix: "కి.",

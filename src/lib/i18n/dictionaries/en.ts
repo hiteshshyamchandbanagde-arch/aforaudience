@@ -977,7 +977,7 @@ const en = {
   verifyPhonePage: {
     couldNotLoadAccount: "Could not load your account.",
     verifyYourPhoneHeading: "Verify Your Phone",
-    alreadyVerifiedMessage: "✓ Your phone is already verified. Nothing to do here.",
+    alreadyVerifiedMessage: "Your phone {phone} is verified ✓",
     continueArrow: "Continue →",
     introPrefix: "Booking a ticket needs a verified phone on file - it's how we (and the event Organiser) can reach you about your booking. Verifying takes one code sent to",
     introSuffix: ".",

@@ -920,7 +920,7 @@ const gu: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "તમારું ખાતું લોડ કરી શકાયું નથી.",
     verifyYourPhoneHeading: "તમારો ફોન ચકાસો",
-    alreadyVerifiedMessage: "✓ તમારો ફોન પહેલેથી ચકાસાયેલ છે. અહીં કરવા માટે કંઈ નથી.",
+    alreadyVerifiedMessage: "તમારો ફોન {phone} ચકાસાયેલ છે ✓",
     continueArrow: "ચાલુ રાખો →",
     introPrefix: "ટિકિટ બુક કરવા ફાઇલમાં ચકાસાયેલ ફોન જરૂરી છે - આ રીતે અમે (અને ઇવેન્ટ આયોજક) તમારા બુકિંગ વિશે તમારો સંપર્ક કરી શકીએ છીએ. ચકાસવા માટે ફક્ત એક કોડ મોકલવામાં આવે છે",
     introSuffix: " પર.",

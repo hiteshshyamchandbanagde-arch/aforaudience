@@ -924,7 +924,7 @@ const es: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "No se pudo cargar tu cuenta.",
     verifyYourPhoneHeading: "Verifica tu teléfono",
-    alreadyVerifiedMessage: "✓ Tu teléfono ya está verificado. Nada que hacer aquí.",
+    alreadyVerifiedMessage: "Tu teléfono {phone} está verificado ✓",
     continueArrow: "Continuar →",
     introPrefix: "Reservar una entrada requiere un teléfono verificado - así podemos (nosotros y el organizador del evento) contactarte sobre tu reserva. La verificación solo envía un código a",
     introSuffix: ".",

@@ -920,7 +920,7 @@ const mr: Dictionary = {
   verifyPhonePage: {
     couldNotLoadAccount: "तुमचे अकाउंट लोड होऊ शकले नाही.",
     verifyYourPhoneHeading: "तुमचा फोन व्हेरिफाय करा",
-    alreadyVerifiedMessage: "✓ तुमचा फोन आधीच व्हेरिफाय झाला आहे. इथे काही करायचे नाही.",
+    alreadyVerifiedMessage: "तुमचा फोन {phone} व्हेरिफाय झाला आहे ✓",
     continueArrow: "पुढे →",
     introPrefix: "तिकीट बुक करण्यासाठी व्हेरिफाय केलेला फोन नंबर लागतो - त्यावरच आम्ही (आणि इव्हेंटचे आयोजक) तुमच्या बुकिंगबद्दल तुमच्याशी संपर्क करू शकतो. व्हेरिफाय करण्यासाठी एक कोड पाठवला जाईल:",
     introSuffix: ".",
