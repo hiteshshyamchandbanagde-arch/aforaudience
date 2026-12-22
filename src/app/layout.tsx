@@ -526,12 +526,13 @@ export default async function RootLayout({
             <MobileTopBar />
             {children}
             <MobileTabBar />
+            {isFlagOn("INSTALL_PROMPT") && <PostSignInPrompt faqOn={isFlagOn("FAQ")} />}
           </NewLogoProvider>
         </Providers>
-        {/* GEN-2612-013 - flag INSTALL_PROMPT: the post-sign-in install +
-            notifications prompt replaces the Android-only banner; OFF keeps
-            the old banner exactly as before. */}
-        {isFlagOn("INSTALL_PROMPT") ? <PostSignInPrompt faqOn={isFlagOn("FAQ")} /> : <InstallPrompt />}
+        {/* GEN-2612-013 - flag INSTALL_PROMPT: the post-sign-in prompt
+            (inside Providers above, it needs the session) replaces this
+            Android-only banner; OFF keeps the old banner exactly as before. */}
+        {!isFlagOn("INSTALL_PROMPT") && <InstallPrompt />}
         <SupportWidget faqOn={isFlagOn("FAQ")} />
       </body>
     </html>
