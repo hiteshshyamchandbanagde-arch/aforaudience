@@ -140,3 +140,50 @@ export function deriveBarState(pathname: string | null, role: string | undefined
 export function unifiedTabBarShows(pathname: string | null, role: string | undefined): boolean {
   return deriveBarState(pathname, role).kind !== 'hidden'
 }
+
+// BUG-2612-033 (Hitesh 21 Dec, max 5 tabs) - partners (organiser, venue
+// owner, artist, admin) lost their way back to the dashboard on the
+// primary-bar pages (/, /profile, /tickets, messages...): that bar had
+// Saved where they need Dashboard. Partners get Dashboard in Saved's slot
+// and reach Saved from a link inside Profile. Audience keeps Saved. The
+// Discover bar (... Dashboard) and the role work bars are unchanged.
+export const PARTNER_ROLES: readonly string[] = ['ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN']
+
+export function isPartnerRole(role: string | undefined): boolean {
+  return !!role && PARTNER_ROLES.includes(role)
+}
+
+/** Primary-bar tab ids for a role, in bar order. */
+export type PrimaryBarTab = 'discover' | 'dashboard' | PrimaryTab
+
+export function primaryTabsFor(role: string | undefined): PrimaryBarTab[] {
+  return isPartnerRole(role)
+    ? ['discover', 'messages', 'tickets', 'dashboard', 'profile']
+    : ['discover', 'messages', 'tickets', 'saved', 'profile']
+}
+
+/**
+ * Tab ids of the bottom bar a role sees on a page ([] = no bar). Only the
+ * primary bar varies by role; the Discover bar and the role work bars are
+ * owned by MobileTabBar's item lists and listed here for the inventory.
+ */
+export function tabsFor(role: string | undefined, pathname: string | null): string[] {
+  const state = deriveBarState(pathname, role)
+  switch (state.kind) {
+    case 'primary':
+      return [...primaryTabsFor(role)]
+    case 'discover':
+      return ['events', 'artists', 'venues', 'wall-of-fame', 'dashboard']
+    case 'role':
+      return ROLE_BAR_TABS[state.role]
+    default:
+      return []
+  }
+}
+
+export const ROLE_BAR_TABS: Record<RoleBarKind, string[]> = {
+  ARTIST: ['overview', 'find-gigs', 'edit-profile', 'inquiries'],
+  ORGANISER: ['my-events', 'create', 'sales', 'requests', 'more'],
+  VENUE_OWNER: ['my-venues', 'bookings', 'sales', 'requests', 'more'],
+  ADMIN: ['overview', 'bookings', 'revenue', 'users', 'more'],
+}

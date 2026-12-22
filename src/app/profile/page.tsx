@@ -9,6 +9,8 @@ import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell, { getShellDashboardLink, useBadgeCounts } from '@/components/DashboardShell'
 import { useHeldRoles } from '@/components/HeldRolesContext'
+import { isPartnerRole } from '@/components/mobile/tabBarRoutes'
+import { SavedTabIcon } from '@/components/icons/MobileTabIcons'
 import GenrePicker from '@/components/GenrePicker'
 import { ErrorBanner, SuccessBanner } from '@/components/ErrorBanner'
 import { FeeSheet } from '@/components/FeeSheet'
@@ -708,6 +710,11 @@ function ProfileContent() {
               {[
                 { icon: <DashboardIcon style={{ width: 18, height: 18 }} />, title: tr.nav.dashboard, badge: pendingCount, href: dashboardHref },
                 { icon: <MessageIcon style={{ width: 18, height: 18 }} />, title: tr.nav.messages, badge: unreadCount, href: '/dashboard/messages' },
+                // BUG-2612-033 - partners' bottom bar has Dashboard in Saved's
+                // slot, so Saved lives here for them.
+                ...(isPartnerRole(activeRole)
+                  ? [{ icon: <SavedTabIcon style={{ width: 18, height: 18 }} />, title: tr.nav.tabSaved, badge: 0, href: '/saved' }]
+                  : []),
               ].map((row, i) => (
                 <Link
                   key={row.href}
