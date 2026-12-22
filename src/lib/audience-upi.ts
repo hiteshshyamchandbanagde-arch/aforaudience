@@ -153,3 +153,33 @@ export function upiPayUri(p: { pa: string; pn: string; am: number; tn: string })
 export function utrLast4(utr: string | null | undefined): string {
   return utr ? utr.slice(-4) : ''
 }
+
+/**
+ * Event create/edit: handles a body asking for UPI_DIRECT; returns null for
+ * any other mode (the caller then runs resolveEventPaymentMode unchanged).
+ *   - flag OFF                       -> 400 "Invalid payment mode" (never
+ *                                       selectable), except an event that
+ *                                       is already UPI_DIRECT keeps it
+ *   - flag ON, no organiser UPI ID   -> 400 (add one first)
+ *   - not priced                     -> 400 (price required)
+ */
+export function resolveAudienceUpiMode(
+  requested: unknown,
+  priced: boolean,
+  flagOn: boolean,
+  organiserUpiId: string | null | undefined,
+  currentMode?: string | null
+): { ok: true; mode: 'UPI_DIRECT' } | { ok: false; status: 400; body: { error: string; code?: string } } | null {
+  if (requested !== AUDIENCE_UPI_MODE) return null
+  const keeping = currentMode === AUDIENCE_UPI_MODE
+  if (!flagOn && !keeping) return { ok: false, status: 400, body: { error: 'Invalid payment mode' } }
+  if (!priced) return { ok: false, status: 400, body: { error: 'Set a ticket price above ₹0 for a paid show.' } }
+  if (audienceUpiModeAvailability(true, organiserUpiId) !== 'selectable') {
+    return {
+      ok: false,
+      status: 400,
+      body: { error: 'Add your UPI ID in your organiser profile to take payment by UPI.', code: 'UPI_ID_REQUIRED' },
+    }
+  }
+  return { ok: true, mode: 'UPI_DIRECT' }
+}

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic"
 
 export function GET() {
   return NextResponse.json(
-    { faq: isFlagOn("FAQ"), installPrompt: isFlagOn("INSTALL_PROMPT") },
+    { faq: isFlagOn("FAQ"), installPrompt: isFlagOn("INSTALL_PROMPT"), audienceUpi: isFlagOn("AUDIENCE_UPI") },
     { headers: { "Cache-Control": "no-store" } },
   )
 }

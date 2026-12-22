@@ -16,6 +16,7 @@ import {
   audienceUpiTransition,
   isAudienceUpiHoldExpired,
   parseUtr,
+  resolveAudienceUpiMode,
   upiPayUri,
   utrLast4,
 } from '../src/lib/audience-upi'
@@ -132,5 +133,22 @@ test('upi:// link carries payee, amount, booking ref', () => {
   assert.equal(q.get('cu'), 'INR')
   assert.equal(q.get('tn'), 'AFA-ABC123')
 })
+
+// --- event create/edit mode resolution ---
+test('other modes fall through (null)', () => {
+  assert.equal(resolveAudienceUpiMode('PAY_AT_ENTRY', true, true, 'org@okaxis'), null)
+  assert.equal(resolveAudienceUpiMode(undefined, true, true, 'org@okaxis'), null)
+})
+test('flag OFF: UPI_DIRECT refused', () => assert.equal(resolveAudienceUpiMode('UPI_DIRECT', true, false, 'org@okaxis')?.ok, false))
+test('flag OFF: an already-UPI event keeps its mode', () =>
+  assert.deepEqual(resolveAudienceUpiMode('UPI_DIRECT', true, false, 'org@okaxis', 'UPI_DIRECT'), { ok: true, mode: 'UPI_DIRECT' }))
+test('flag ON, no UPI ID: refused with UPI_ID_REQUIRED', () => {
+  const r = resolveAudienceUpiMode('UPI_DIRECT', true, true, null)
+  assert.equal(r?.ok, false)
+  if (r && !r.ok) assert.equal(r.body.code, 'UPI_ID_REQUIRED')
+})
+test('flag ON, unpriced: refused (price required)', () => assert.equal(resolveAudienceUpiMode('UPI_DIRECT', false, true, 'org@okaxis')?.ok, false))
+test('flag ON, priced, UPI ID: UPI_DIRECT', () =>
+  assert.deepEqual(resolveAudienceUpiMode('UPI_DIRECT', true, true, 'org@okaxis'), { ok: true, mode: 'UPI_DIRECT' }))
 
 console.log(`\n${passed} audience-upi self-tests passed`)

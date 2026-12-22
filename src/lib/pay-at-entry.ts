@@ -9,10 +9,14 @@
 
 import { paidBookingBlock, PAID_BOOKINGS_DISABLED, PAID_BOOKINGS_DISABLED_MESSAGE } from './paid-bookings'
 
-export type EventPaymentMode = 'FREE' | 'PAY_AT_ENTRY' | 'ONLINE'
+// UPI_DIRECT (GEN-2612-022, src/lib/audience-upi.ts) is in the type but
+// deliberately NOT in PAYMENT_MODES: resolveEventPaymentMode refuses it, and
+// only resolveAudienceUpiMode (flag AUDIENCE_UPI) can store it.
+export type EventPaymentMode = 'FREE' | 'PAY_AT_ENTRY' | 'ONLINE' | 'UPI_DIRECT'
 export type AttendanceStatus = 'RESERVED' | 'ATTENDED' | 'NO_SHOW'
 
 export const PAYMENT_MODES: readonly EventPaymentMode[] = ['FREE', 'PAY_AT_ENTRY', 'ONLINE']
+
 
 /** Server-enforced seat cap for one pay-at-entry booking. */
 export const PAY_AT_ENTRY_MAX_SEATS = 4
@@ -161,6 +165,7 @@ export function initialPickerMode(
   paidEnabled: boolean
 ): EventPaymentMode {
   if (isPaymentMode(event.paymentMode)) return event.paymentMode
+  if (event.paymentMode === 'UPI_DIRECT') return 'UPI_DIRECT'
   if (event.isFree !== false) return 'FREE'
   return paidEnabled ? 'ONLINE' : 'PAY_AT_ENTRY'
 }
