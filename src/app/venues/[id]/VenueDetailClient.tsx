@@ -8,6 +8,8 @@ import { FacilityIcon, CapacityIcon, AcousticIcon, DirectionsIcon } from "@/comp
 import { isPlaceholderImageUrl } from "@/lib/placeholder-image"
 import { useLocale } from "@/lib/i18n/translate"
 import { formatVenueAddress } from "@/lib/venue-address"
+import type { RateSummary, VenueRateAccess } from "@/lib/venue-rates"
+import Button from "@/components/ui/Button"
 
 interface SeatSection {
   id: string
@@ -31,6 +33,12 @@ export interface VenueDetailData {
   directionsUrl: string
   photos: string[]
   acousticRating: number | null
+  // GEN-2612-010 - rental rates: `rate` is null unless rateAccess is
+  // 'rates' (decided on the server, venue-rates.ts).
+  rateAccess: VenueRateAccess
+  rate: RateSummary | null
+  signedIn: boolean
+  canRequest: boolean
 }
 
 // GEN-2608-074 - migrated off Theme Phase 0 tokens onto the locked
@@ -267,10 +275,53 @@ export default function VenueDetailClient({ venue }: { venue: VenueDetailData | 
               </div>
             </div>
 
+            <VenueRentalBlock venue={venue} />
+
             <VenueFollowSidebarCta state={follow} />
           </aside>
         </div>
       </div>
     </main>
+  )
+}
+
+// GEN-2612-010 - rental terms for organisers (never an exact quote: that
+// needs a date and hours, in the request flow), a note for everyone else.
+function rateText(rate: RateSummary): string {
+  if (rate.kind === "request") return "Rate on request"
+  const amount = `₹${rate.from.toLocaleString("en-IN")}`
+  return rate.kind === "hourly" ? `From ${amount}/hr` : `From ${amount}/day`
+}
+
+function VenueRentalBlock({ venue }: { venue: VenueDetailData }) {
+  const box: React.CSSProperties = { padding: "var(--afa-space-18px) 0", borderBottom: "1px solid var(--afa-border-resting)" }
+  const label: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--afa-text-primary)", opacity: 0.5, marginBottom: "var(--afa-space-1)" }
+  if (venue.rateAccess === "rates" && venue.rate) {
+    return (
+      <div data-testid="venue-rental-rate" style={box}>
+        <p style={label}>Rental</p>
+        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-heading)", lineHeight: 1.2, color: "var(--afa-text-primary)", marginBottom: venue.canRequest ? "var(--afa-space-4)" : 0 }}>{rateText(venue.rate)}</p>
+        {venue.canRequest && (
+          <Button variant="primary" href={`/dashboard/organiser/events/create/?venueId=${encodeURIComponent(venue.id)}`} data-testid="venue-request-button" fullWidth>
+            Request this venue
+          </Button>
+        )}
+      </div>
+    )
+  }
+  if (venue.rateAccess === "pending") {
+    return (
+      <div data-testid="venue-rental-note" style={box}>
+        <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)" }}>Rates will appear here once your organiser account is approved.</p>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="venue-rental-note" style={box}>
+      <p style={{ fontSize: "var(--afa-text-body)", lineHeight: 1.5, color: "var(--afa-text-secondary)", marginBottom: "var(--afa-space-2)" }}>Planning a show here? Rental rates are shared with organisers on AforAudience.</p>
+      <a href={venue.signedIn ? "/profile/?role=organiser" : "/login/?role=organiser"} data-testid="venue-become-organiser" style={{ fontSize: "var(--afa-text-body)", fontWeight: 600, color: "var(--afa-fill-solid)" }}>
+        Become an organiser
+      </a>
+    </div>
   )
 }
