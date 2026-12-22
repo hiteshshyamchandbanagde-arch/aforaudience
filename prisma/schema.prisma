@@ -57,6 +57,9 @@ enum EventPaymentMode {
   FREE
   PAY_AT_ENTRY
   ONLINE
+  // GEN-2612-022 - audience pays the organiser by UPI, organiser confirms
+  // (src/lib/audience-upi.ts). Behind the AUDIENCE_UPI flag.
+  UPI_DIRECT
 }
 
 // D1 - per-booking attendance, separate from BookingStatus.
@@ -1829,6 +1832,13 @@ model Booking {
   companionTaggingConsent   Boolean   @default(false)
   companionTaggingConsentAt DateTime?
   companionTags             CompanionTag[]
+
+  // GEN-2612-022 - audience "Pay by UPI (you confirm)" (src/lib/audience-upi.ts).
+  // Reuses status PENDING, paymentMethod DIRECT and expiresAt (the 30-min
+  // hold, then the event end once paid-marked).
+  upiPaidMarkedAt DateTime?
+  upiUtr          String?
+  upiConfirmedAt  DateTime?
 
   payment     Payment?
   bookingSeats BookingSeat[]
