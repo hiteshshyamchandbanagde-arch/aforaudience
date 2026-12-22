@@ -748,6 +748,8 @@ const gu: Dictionary = {
     cancelTicketButton: "ટિકિટ રદ કરો",
     refundedNoteTemplate: "₹{amount} તમારી મૂળ ચુકવણી પદ્ધતિમાં રિફંડ કરવામાં આવ્યા.",
     cancelledNoRefund: "રદ કરેલ - કોઈ રકમ રિફંડ કરવામાં આવી નથી.",
+    // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
+    refundPendingTemplate: "₹{amount} નું રિફંડ બાકી છે - આયોજકનું Razorpay ખાતું ચૂકવી શકે કે તરત અમે તે મોકલીશું.",
     eventAlreadyHappenedCancelError: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે - તેને રદ કરી શકાતો નથી.",
     failedToCancelFallback: "રદ કરવામાં નિષ્ફળ",
     refundEventHappened: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે",
@@ -1326,6 +1328,11 @@ const gu: Dictionary = {
   },
 
   organiserDashboard: {
+    // R2 fix (22 Dec) - banner while Razorpay refunds are owed (organiser + venue owner).
+    refundsWaiting: {
+      body: "{count} ખરીદદારોના {amount} ના રિફંડ બાકી છે. તમારા Razorpay બેલેન્સમાં તે ચૂકવવા પૂરતી રકમ નથી. તમારા Razorpay ડેશબોર્ડમાં ફંડ ઉમેરો - અમે દર કલાકે આપમેળે ફરી પ્રયાસ કરીએ છીએ.",
+      cta: "Razorpay ડેશબોર્ડ ખોલો",
+    },
     yourEvents: {
       statusDraft: "ડ્રાફ્ટ",
       statusPublished: "પ્રકાશિત",
@@ -1378,6 +1385,10 @@ const gu: Dictionary = {
       cancelEventReasonLabel: "કારણ (10-300 અક્ષરો, બધાને મોકલાશે)",
       cancelEventReasonError: "કૃપા કરીને 10 થી 300 અક્ષરોમાં કારણ લખો.",
       eventCancelledToast: "ઇવેન્ટ રદ થઈ. બધા સંબંધિતોને જણાવાઈ રહ્યું છે.",
+      // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
+      cancelEventOnlineTicketsLine: "ઓનલાઇન ચૂકવેલી {count} ટિકિટનું પૂરું રિફંડ થશે ({amount}, AforAudience ફી સહિત).",
+      cancelEventOnlineVenueLine: "ઓનલાઇન ચૂકવેલા સ્થળ બુકિંગનું પૂરું રિફંડ થશે ({amount}).",
+      eventCancelledRefundsPendingToast: "ઇવેન્ટ રદ થઈ. {amount} ના {count} રિફંડ બાકી છે - તમારું ડેશબોર્ડ જુઓ.",
       cancelEventFailed: "ઇવેન્ટ રદ થઈ શકી નહીં. ફરી પ્રયાસ કરો.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "વિશેષ નોંધ નકારી · કારણ: {reason}",
@@ -2350,6 +2361,8 @@ const gu: Dictionary = {
     payOnlineFailed: "ઓનલાઇન ચુકવણી થઈ નહીં. ફરી પ્રયાસ કરો, અથવા સ્થળને સીધું ચૂકવો.",
     paidOnlineLine: "ઓનલાઇન ચૂકવ્યું · {amount}",
     paidOnlineRefunded: "ઓનલાઇન ચૂકવ્યું · {amount} · પૂરું રિફંડ",
+    // R2 fix (22 Dec) - owed refund, retried hourly.
+    paidOnlineRefundPending: "ઓનલાઇન ચૂકવેલ · {amount} નું રિફંડ બાકી - સ્થળ માલિકનું Razorpay ખાતું ચૂકવી શકે કે તરત મોકલાશે.",
     rzpVenueConnectBody: "આયોજકો સ્થળનું ભાડું સીધું તમારા પોતાના Razorpay ખાતામાં ઓનલાઇન ચૂકવી શકે છે. AforAudience આ પૈસા ક્યારેય રાખતું નથી અને કોઈ ફી લેતું નથી.",
     rzpVenueDisconnectBody: "તમે ફરી કનેક્ટ ન કરો ત્યાં સુધી આયોજકોને તમારાં સ્થળો માટે ઓનલાઇન ચુકવણી દેખાશે નહીં. સીધું UPI કે રોકડ ચાલુ રહેશે.",
     rzpVenueReconnectBody: "આયોજકો તમારાં સ્થળો માટે ઓનલાઇન ચૂકવી શકે તે પહેલાં Razorpay ઇચ્છે છે કે તમે ફરી સાઇન ઇન કરો.",
