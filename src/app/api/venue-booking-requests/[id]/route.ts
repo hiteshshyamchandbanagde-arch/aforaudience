@@ -7,7 +7,7 @@ import { requirePhoneVerification } from '@/lib/verification'
 import { parseAmount } from '@/lib/money-validation'
 import { isFlexRequestExpired } from '@/lib/flex-requests'
 import { venueDealDirectAcceptPush, venueDealConfirmedPush, counterOfferPush } from '@/lib/direct-pay-honesty'
-import { DIRECT_PAY_PLATFORM_FEE, directPayExpiresAt, hasAmountToPay, shouldUseDirectPay } from '@/lib/venue-direct-pay'
+import { DIRECT_PAY_PLATFORM_FEE, hasAmountToPay, istEventStartAt, paymentExpiresAt, shouldUseDirectPay } from '@/lib/venue-direct-pay'
 
 const MAX_OFFERS = 6 // §4.5 suggestion #7 - 3 rounds per side, 6 total
 
@@ -154,6 +154,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
 
       if (direct) {
+        // GEN-2612-023 - the owner's payment deadline, measured to the event start.
+        const ev = request.eventId
+          ? await prisma.event.findUnique({ where: { id: request.eventId }, select: { date: true, startTime: true } })
+          : null
+        const eventStart = ev ? istEventStartAt(ev.date, ev.startTime) : istEventStartAt(request.requestedDate)
+        const expiresAt = paymentExpiresAt(new Date(), request.venue.paymentDeadline, eventStart)
         const booking = await prisma.$transaction(async (tx) => {
           await tx.venueBookingRequest.update({ where: { id }, data: { status: 'ACCEPTED' } })
           return tx.venueBooking.create({
@@ -170,7 +176,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
               platformFeeAmount: DIRECT_PAY_PLATFORM_FEE,
               paymentMethod: 'DIRECT',
               directPayStatus: 'AWAITING_PAYMENT',
-              expiresAt: directPayExpiresAt(),
+              expiresAt,
             },
           })
         })

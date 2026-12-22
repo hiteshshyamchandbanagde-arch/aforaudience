@@ -103,6 +103,18 @@ export function endOfIstDay(t: Date | string | number): Date {
 }
 
 /**
+ * Event start as a real instant: the IST calendar day of `date` (stored as
+ * UTC or IST midnight, both land on the same IST day) at `startTime`
+ * ("HH:MM") IST. A missing/bad time means 00:00 IST.
+ */
+export function istEventStartAt(date: Date | string | number, startTime?: string | null): Date {
+  const istDay = Math.floor((new Date(date).getTime() + IST_OFFSET_MS) / DAY_MS)
+  const [h, m] = String(startTime || '00:00').split(':').map(Number)
+  const mins = (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0)
+  return new Date(istDay * DAY_MS - IST_OFFSET_MS + mins * 60 * 1000)
+}
+
+/**
  * When the organiser's payment window ends, for a booking accepted at
  * `acceptedAt` on a venue whose owner chose `deadline`.
  *   HOURS_24 / HOURS_48 / DAYS_7  accept + window, but never after the

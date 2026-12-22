@@ -68,7 +68,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (isDirectPayExpired(booking)) {
       await expireDirectPayBookings({ id: booking.id })
-      return NextResponse.json({ error: 'This booking expired after 48 hours.', code: 'EXPIRED' }, { status: 400 })
+      return NextResponse.json({ error: 'This booking expired: the payment deadline passed.', code: 'EXPIRED' }, { status: 400 })
     }
 
     if (action === 'refundReceived') {

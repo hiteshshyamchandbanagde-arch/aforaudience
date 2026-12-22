@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import {
   paymentExpiresAt,
   endOfIstDay,
+  istEventStartAt,
   normaliseVenuePaymentDeadline,
   VENUE_PAYMENT_DEADLINES,
 } from '../src/lib/venue-direct-pay'
@@ -80,10 +81,17 @@ test('IST day boundary: 00:10 IST belongs to that IST day, not the UTC one', () 
   assert.equal(endOfIstDay('2027-01-05T18:30:00.000Z').toISOString(), '2027-01-06T18:29:59.999Z')
 })
 
+test('istEventStartAt: event date (UTC or IST midnight) + start time in IST', () => {
+  // 5 Jan 2027 19:30 IST = 14:00 UTC.
+  assert.equal(istEventStartAt('2027-01-05T00:00:00.000Z', '19:30').toISOString(), '2027-01-05T14:00:00.000Z')
+  assert.equal(istEventStartAt('2027-01-04T18:30:00.000Z', '19:30').toISOString(), '2027-01-05T14:00:00.000Z')
+  assert.equal(istEventStartAt('2027-01-05T00:00:00.000Z', null).toISOString(), '2027-01-04T18:30:00.000Z')
+})
+
 test('both accept routes compute expiresAt from the venue setting', () => {
   for (const f of ['src/app/api/venue-booking-requests/[id]/route.ts', 'src/app/api/venue-bookings/[id]/route.ts']) {
     const src = readFileSync(f, 'utf8')
-    assert.match(src, /expiresAt: paymentExpiresAt\(/, f)
+    assert.match(src, /paymentExpiresAt\(new Date\(\), (request|booking)\.venue\.paymentDeadline, eventStart\)/, f)
     assert.match(src, /paymentDeadline/, f)
   }
 })
