@@ -2309,6 +2309,14 @@ const gu: Dictionary = {
     notReceivedBody: "બુકિંગ રદ થશે, સીટો છૂટી થશે અને {name} ને જાણ કરવામાં આવશે.",
     genericError: "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો.",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "ઓનલાઇન ચુકવણી (Razorpay)",
+    modeHelp: "દર્શકો ઓનલાઇન ચૂકવે છે. ટિકિટના પૈસા સીધા તમારા Razorpay એકાઉન્ટમાં જાય છે; Razorpayનો પોતાનો ચાર્જ તેમાંથી જ કપાય છે.",
+    needsConnect: "ઓનલાઇન ચુકવણી લેવા માટે તમારું Razorpay એકાઉન્ટ જોડો.",
+    connectLink: "Payoutsમાં Razorpay જોડો",
+    feeLabel: "AforAudience ફી",
+    feeHint: "દરેક બુકિંગ પર એક વાર, GST સહિત.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · પ્રવેશ સમયે {organiser}ને ચૂકવો (રોકડ/UPI)",
     headline: "₹{price} · પ્રવેશ સમયે ચુકવણી",
