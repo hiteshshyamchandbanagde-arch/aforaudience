@@ -7,6 +7,12 @@
 //   npx tsx scripts/audience-upi.test.ts
 import assert from 'node:assert/strict'
 import {
+  buildUpiConfirmReminderPush,
+  buildUpiPayReminderPush,
+  inReminderWindow,
+  isAwaitingOrganiserConfirm,
+  shouldRemindAudienceToPay,
+  shouldRemindOrganiserToConfirm,
   AUDIENCE_UPI_HOLD_MINUTES,
   audienceUpiCheckInBlock,
   buildUpiOutcomePush,
@@ -166,6 +172,60 @@ test('organiser push: name, seats, amount, UTR last 4, link to Sales', () => {
 test('audience push: confirmed / not received', () => {
   assert.match(buildUpiOutcomePush({ outcome: 'CONFIRMED', organiserName: 'Mic Co', eventTitle: 'Open Mic' }).body, /ticket/i)
   assert.match(buildUpiOutcomePush({ outcome: 'CANCELLED', organiserName: 'Mic Co', eventTitle: 'Open Mic' }).body, /cancelled/i)
+})
+
+// --- reminders (FIX-1): who gets reminded when ---
+const T0 = Date.UTC(2026, 11, 22, 12, 0, 0)
+const held = (minsLeft: number, extra: Record<string, unknown> = {}) => ({
+  status: 'PENDING', paymentMethod: 'DIRECT', expiresAt: new Date(T0 + minsLeft * MIN), ...extra,
+})
+test('window: (lead - 15 min, lead], one cron run only', () => {
+  assert.equal(inReminderWindow(T0 + 15 * MIN, 15 * MIN, T0), true)
+  assert.equal(inReminderWindow(T0 + 1, 15 * MIN, T0), true)
+  assert.equal(inReminderWindow(T0, 15 * MIN, T0), false)
+  assert.equal(inReminderWindow(T0 + 15 * MIN + 1, 15 * MIN, T0), false)
+  // every 15-min run from 30 min left down to past expiry: exactly one hit, whatever the offset
+  for (const offset of [0, 1, 7 * MIN, 14 * MIN + 59_000]) {
+    let hits = 0
+    for (let k = 0; k < 4; k++) if (inReminderWindow(T0 + 30 * MIN, 15 * MIN, T0 + offset + k * 15 * MIN)) hits++
+    assert.equal(hits, 1, `offset ${offset}`)
+  }
+})
+test('audience pay reminder: held, not paid-marked, ~15 min left', () => {
+  assert.equal(shouldRemindAudienceToPay(held(15), T0), true)
+  assert.equal(shouldRemindAudienceToPay(held(10), T0), true)
+  assert.equal(shouldRemindAudienceToPay(held(25), T0), false, 'too early')
+  assert.equal(shouldRemindAudienceToPay(held(-1), T0), false, 'expired')
+})
+test('audience pay reminder: never after I\'ve paid, confirm, cancel, or for non-UPI', () => {
+  assert.equal(shouldRemindAudienceToPay(held(10, { upiPaidMarkedAt: new Date(T0) }), T0), false)
+  assert.equal(shouldRemindAudienceToPay(held(10, { status: 'CONFIRMED' }), T0), false)
+  assert.equal(shouldRemindAudienceToPay(held(10, { status: 'CANCELLED' }), T0), false)
+  assert.equal(shouldRemindAudienceToPay(held(10, { paymentMethod: 'ONLINE' }), T0), false)
+  assert.equal(shouldRemindAudienceToPay(held(10, { expiresAt: null }), T0), false)
+})
+test('awaiting organiser confirm = paid-marked, not confirmed/cancelled', () => {
+  assert.equal(isAwaitingOrganiserConfirm(held(60, { upiPaidMarkedAt: new Date(T0) })), true)
+  assert.equal(isAwaitingOrganiserConfirm(held(60)), false)
+  assert.equal(isAwaitingOrganiserConfirm(held(60, { upiPaidMarkedAt: new Date(T0), upiConfirmedAt: new Date(T0) })), false)
+  assert.equal(isAwaitingOrganiserConfirm(held(60, { upiPaidMarkedAt: new Date(T0), status: 'CANCELLED' })), false)
+})
+test('organiser confirm reminder: 1 h before start, only with unconfirmed payments', () => {
+  assert.equal(shouldRemindOrganiserToConfirm(T0 + 60 * MIN, 2, T0), true)
+  assert.equal(shouldRemindOrganiserToConfirm(T0 + 50 * MIN, 1, T0), true)
+  assert.equal(shouldRemindOrganiserToConfirm(T0 + 45 * MIN, 1, T0), false)
+  assert.equal(shouldRemindOrganiserToConfirm(T0 + 61 * MIN, 1, T0), false)
+  assert.equal(shouldRemindOrganiserToConfirm(T0 + 60 * MIN, 0, T0), false, 'nothing to confirm')
+})
+test('reminder push copy', () => {
+  const a = buildUpiPayReminderPush({ amount: 500, organiserName: 'Mic Co', bookingId: 'b1' })
+  assert.equal(a.body, 'Pay ₹500 to Mic Co within 15 minutes to keep your seats.')
+  assert.equal(a.url, '/tickets/upi/b1')
+  const o = buildUpiConfirmReminderPush({ count: 2, eventTitle: 'Open Mic', eventId: 'ev1' })
+  assert.match(o.body, /2 UPI payments are/)
+  assert.match(o.body, /1 hour/)
+  assert.equal(o.url, '/dashboard/organiser/events/ev1/sales')
+  assert.match(buildUpiConfirmReminderPush({ count: 1, eventTitle: '', eventId: 'e' }).body, /^1 UPI payment is/)
 })
 
 console.log(`\n${passed} audience-upi self-tests passed`)

@@ -223,3 +223,73 @@ export function buildUpiOutcomePush(i: {
     url: '/tickets',
   }
 }
+
+// --- reminders (FIX-1, 22 Dec 2026) ---
+// Run from the existing 15-minute cron (vercel.json, /api/cron/post-show-
+// rating-prompts - the same pass that expires venue direct-pay bookings).
+// No new column for "already reminded": each reminder fires only when the
+// time left falls in a window exactly one cron interval wide, so one run (and
+// only one) sees it. A missed run skips that reminder rather than sending it late.
+
+export const UPI_REMINDER_CRON_MS = 15 * 60 * 1000
+export const UPI_PAY_REMINDER_LEAD_MS = 15 * 60 * 1000
+export const UPI_CONFIRM_REMINDER_LEAD_MS = 60 * 60 * 1000
+
+/** lead - window < (target - now) <= lead: the one cron run that should send it. */
+export function inReminderWindow(
+  target: Date | string | number,
+  leadMs: number,
+  now: number = Date.now(),
+  windowMs: number = UPI_REMINDER_CRON_MS
+): boolean {
+  const left = new Date(target).getTime() - now
+  return left > leadMs - windowMs && left <= leadMs
+}
+
+/** Audience: held seats, "I've paid" not tapped, ~15 min left on the hold. */
+export function shouldRemindAudienceToPay(b: BookingLike, now: number = Date.now()): boolean {
+  if (!isAudienceUpiBooking(b) || !b.expiresAt) return false
+  if (audienceUpiState(b, now) !== 'AWAITING_PAYMENT') return false
+  return inReminderWindow(b.expiresAt, UPI_PAY_REMINDER_LEAD_MS, now)
+}
+
+/** True for a booking the organiser still has to confirm (audience said paid). */
+export function isAwaitingOrganiserConfirm(b: BookingLike): boolean {
+  return isAudienceUpiBooking(b) && audienceUpiState(b) === 'PAID_MARKED'
+}
+
+/** Organiser: payments still unconfirmed 1 h before the event starts. */
+export function shouldRemindOrganiserToConfirm(
+  eventStart: Date | string | number,
+  awaitingCount: number,
+  now: number = Date.now()
+): boolean {
+  return awaitingCount > 0 && inReminderWindow(eventStart, UPI_CONFIRM_REMINDER_LEAD_MS, now)
+}
+
+export function buildUpiPayReminderPush(i: { amount: number; organiserName: string; bookingId: string }): {
+  title: string
+  body: string
+  url: string
+} {
+  const org = i.organiserName.trim() || 'the organiser'
+  return {
+    title: 'Pay to keep your seats',
+    body: `Pay ₹${i.amount.toLocaleString('en-IN')} to ${org} within 15 minutes to keep your seats.`,
+    url: `/tickets/upi/${i.bookingId}`,
+  }
+}
+
+export function buildUpiConfirmReminderPush(i: { count: number; eventTitle: string; eventId: string }): {
+  title: string
+  body: string
+  url: string
+} {
+  const title = i.eventTitle.trim() || 'your event'
+  const what = i.count === 1 ? '1 UPI payment is' : `${i.count} UPI payments are`
+  return {
+    title: 'Confirm UPI payments before the show',
+    body: `${what} still waiting for your confirmation for ${title}, which starts in 1 hour. Unconfirmed tickets can't be checked in.`,
+    url: `/dashboard/organiser/events/${i.eventId}/sales`,
+  }
+}
