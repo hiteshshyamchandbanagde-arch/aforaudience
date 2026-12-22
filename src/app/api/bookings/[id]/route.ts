@@ -289,7 +289,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         try {
           await refundOAuthBooking({ bookingId: id, organiserId: booking.event.organiserId, amountPaise: refundPaise, reason: 'buyer_cancelled' })
         } catch (refundErr) {
-          console.error('OAuth refund failed, rolling back booking status:', refundErr)
+          // R2 fix (22 Dec) - the cancel stands and the refund stays owed
+          // (Payment refundStatus FAILED, retried hourly by the cron); the
+          // ticket reads "Refund of ₹X pending" until Razorpay pays it.
+          console.error('OAuth refund failed, kept as owed (FAILED):', refundErr)
+          const p = await prisma.payment.findUnique({ where: { bookingId: id }, select: { refundStatus: true } })
+          if (p?.refundStatus === 'FAILED') {
+            await prisma.booking.update({ where: { id }, data: { status: 'CANCELLED', refundAmount: 0 } })
+            notifyOrganiserOfCancel(id) // GEN-2612-021
+            const updated = await prisma.booking.findUnique({ where: { id } })
+            return NextResponse.json({ ...updated, refundPending: { paise: refundPaise } })
+          }
+          // Not recorded as owed (e.g. no payment id) - roll back as before.
           await prisma.booking.update({ where: { id }, data: { status: 'CONFIRMED', cancelledAt: null, refundAmount: null } })
           return NextResponse.json({ error: 'Refund could not be processed right now - please try again or contact support.' }, { status: 502 })
         }
