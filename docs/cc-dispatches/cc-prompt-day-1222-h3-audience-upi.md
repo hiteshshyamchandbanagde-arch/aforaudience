@@ -1,0 +1,17 @@
+# CC dispatch: 22 Dec (day) — H3 audience tickets: Pay by UPI QR + UTR, organiser confirms (GEN-2612-022) — SCHEMA, flag AUDIENCE_UPI
+
+> **Normal rules.** Create branch **`feat/h3-audience-upi-1222`** off current `origin/qa`. Small commits, last no `[wip]`, push after each. **90-min limit**; if not done, push a coherent finished part (schema + organiser setting + booking path first, organiser confirm next, reminders last) and say what's left. **Commit nothing named cc-autopilot-status.md. No workflow edits. No QA data changes. No CI e2e runs.** Locales last, one per commit, all 12. Self-tests + tsc + build green. T1 tests. Design tokens only; confirms via ConfirmActionDialog.
+> **Migration rule:** ONE additive migration `prisma/migrations/20261222100000_audience_upi_direct/migration.sql` + schema. Additive only (enum value + nullable columns), safe for the live QA app. Do NOT apply it — chat applies it to QA after reading. Exact SQL in the status file. If you add a table: `ENABLE ROW LEVEL SECURITY` (RLS rule).
+> **Flag:** whole new flow behind `isFlagOn('AUDIENCE_UPI')` (server env `FLAG_AUDIENCE_UPI`, default OFF): the new mode is not selectable and never shown while OFF.
+
+Decided by Hitesh 22 Dec: **before launch.** Third audience mode next to Free / Pay at entry (Online stays "coming soon"). Reuse the venue direct-pay pattern (I've paid + UTR → receiver confirms; expiry/reminders) — read `src/lib/venue-direct-pay*.ts` first and share helpers rather than duplicating.
+- Schema: `EventPaymentMode` + `UPI_DIRECT`; on Booking the minimum for: payer-marked-paid time, UTR (12 digits, nullable), organiser-confirmed time, payment expiry (or reuse existing Booking fields if they fit — say which). Organiser UPI ID: reuse the existing partner UPI/payee field if there is one (venue owners have one); else add a nullable column on the organiser profile.
+- Organiser event create/edit: mode "Pay by UPI (you confirm)" — selectable only when the organiser has a UPI ID saved (link to add it). Price required.
+- Audience booking: shows amount, organiser UPI ID + UPI QR (`upi://pay?pa=…&pn=…&am=…&tn=<booking ref>` rendered as QR with the existing QR lib) + "Pay in your UPI app" deep link on phones; after paying: UTR field (12 digits) + "I've paid" (confirm dialog). Booking = seat held, status awaiting confirmation; seats count as taken while awaiting. Expiry: unconfirmed+unpaid after 30 min → release seats (pure helper + self-test); paid-awaiting-confirmation never auto-expires before the event.
+- Organiser: event Sales / attendees shows "Awaiting your confirmation" list with UTR + amount + "Confirm payment received" / "Not received" (confirm dialog; Not received → booking cancelled, seats released, audience notified). Push to organiser on "I've paid" (name, seats, ₹, UTR last 4) and to audience on confirm/not-received.
+- Ticket/QR: issued (email + My Tickets) only after organiser confirms; before that My Tickets shows "Waiting for {organiser} to confirm your payment".
+- Check-in: an awaiting-confirmation ticket can't be checked in (shows reason).
+- Copy honest: AforAudience never holds the money.
+Self-tests: mode availability (flag × organiser UPI), expiry helper, state machine (pure `audienceUpiState`). Specs (flag ON can't be set on CI previews → unit coverage + a flag-off spec asserting the mode is absent; no skip).
+
+Status file: head; migration SQL; what's built vs left; files; tests; **What this touches** (booking, seats, check-in, email, push); Human check list.
