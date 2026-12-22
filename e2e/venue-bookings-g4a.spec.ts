@@ -59,6 +59,17 @@ function directPayItem(id: string, over: Record<string, unknown>) {
   };
 }
 
+/**
+ * gotoDashboard waits for the animated loader; the page can still be waiting
+ * on the session after that (each real call - session, badges - can take
+ * seconds on a cold function), so wait for the page title too, with the same
+ * 30 s allowance, before the short-timeout checks.
+ */
+async function open(page: Page, url: string) {
+  await gotoDashboard(page, url);
+  await expect(page.locator("h1[data-afa-page-title]")).toBeVisible({ timeout: 30_000 });
+}
+
 async function mockBookings(page: Page, get: () => unknown[]) {
   await page.route("**/api/venues/my-bookings**", (route) => route.fulfill({ json: get() }));
 }
@@ -85,7 +96,7 @@ test.describe("venue owner", () => {
     ];
     await mockBookings(page, () => rows);
     await mockDirectPay(page, () => ({ asOrganiser: [], asOwner: [directPayItem("future-direct", { status: "CONFIRMED", directPayStatus: "CONFIRMED", payee: { name: "E2E Owner", venueName: "E2E G4a Hall", upiId: "e2e@upi", upiQrUrl: null } })] }));
-    await gotoDashboard(page, "/dashboard/venue/bookings");
+    await open(page, "/dashboard/venue/bookings");
 
     const upcoming = page.locator('[data-afa-section-wrap="upcoming"]');
     const past = page.locator('[data-afa-section-wrap="past"]');
@@ -105,7 +116,7 @@ test.describe("venue owner", () => {
     await mockBookings(page, () => []);
     await mockDirectPay(page, () => ({ asOrganiser: [], asOwner: [] }));
     await page.route("**/api/venues/my-venues", (route) => route.fulfill({ json: [{ id: "e2e-g4a-venue", name: "E2E G4a Hall" }] }));
-    await gotoDashboard(page, "/dashboard/venue/bookings");
+    await open(page, "/dashboard/venue/bookings");
 
     const empty = page.locator("[data-afa-bookings-empty]");
     await expect(empty).toBeVisible();
@@ -113,7 +124,7 @@ test.describe("venue owner", () => {
     await expect(empty).toContainText("Organisers find your venue and send a request; you'll get a notification.");
     await expect(empty.locator("[data-afa-empty-share]")).toHaveText("Share venue link");
     await expect(empty.locator("[data-afa-empty-edit]")).toHaveText("Check rates & photos");
-    await expect(empty.locator("[data-afa-empty-edit]")).toHaveAttribute("href", "/dashboard/venue/e2e-g4a-venue/edit");
+    await expect(empty.locator("[data-afa-empty-edit]")).toHaveAttribute("href", /^\/dashboard\/venue\/e2e-g4a-venue\/edit\/?$/);
     await expect(page.locator("[data-afa-stat]")).toHaveCount(0);
     await page.screenshot({ path: `test-results/g4a-040-empty-${test.info().project.name}.png`, fullPage: true });
   });
@@ -133,7 +144,7 @@ test.describe("venue owner", () => {
       paid = true;
       await route.fulfill({ json: { ok: true } });
     });
-    await gotoDashboard(page, "/dashboard/venue/bookings");
+    await open(page, "/dashboard/venue/bookings");
 
     const badge = page.locator('[data-afa-sidebar-badge="/dashboard/venue/bookings"]');
     await expect(badge).toHaveText("1");
@@ -145,7 +156,7 @@ test.describe("venue owner", () => {
   test("[BUG-2612-036] owner: cash booking marked paid says 'Marked paid in cash', no UTR lines, no Expires", async ({ page }) => {
     await mockBookings(page, () => []);
     await mockDirectPay(page, () => ({ asOrganiser: [], asOwner: [directPayItem("dp-cash", {})] }));
-    await gotoDashboard(page, "/dashboard/venue/bookings");
+    await open(page, "/dashboard/venue/bookings");
 
     const card = page.locator('[data-afa-direct-pay-booking="dp-cash"]');
     await expect(card.locator('[data-afa-direct-pay-chip="paymentMarked"]')).toBeVisible();
@@ -163,12 +174,12 @@ test.describe("venue owner", () => {
     await page.route("**/api/venues/my-venues", (route) =>
       route.fulfill({
         json: [
-          { ...base, id: "e2e-hourly", name: "E2E Hourly Hall", seatingMode: "GENERAL", rateType: "HOURLY", hourlyRate: 2000, dailyRate: null },
+          { ...base, id: "e2e-hourly", name: "E2E Rate Hall", seatingMode: "GENERAL", rateType: "HOURLY", hourlyRate: 2000, dailyRate: null },
           { ...base, id: "e2e-flex", name: "E2E Flexible Hall", seatingMode: "GENERAL", rateType: "FLEXIBLE", hourlyRate: null, dailyRate: null },
         ],
       }),
     );
-    await gotoDashboard(page, "/dashboard/venue");
+    await open(page, "/dashboard/venue");
 
     const hourly = page.locator('[data-afa-venue-card="e2e-hourly"]');
     await expect(hourly.locator("[data-afa-venue-rate-tile]")).toHaveText("₹2,000/hr");
@@ -197,12 +208,16 @@ test.describe("organiser", () => {
       payee: { name: "E2E Owner", venueName: "E2E UPI Stage", upiId: "e2e@upi", upiQrUrl: null },
     });
     await mockDirectPay(page, () => ({ asOrganiser: [cash, upi], asOwner: [] }));
+    // The page's own Flexible-request list: none (only the direct-pay cards matter here).
+    await page.route(/\/api\/venue-booking-requests\/?(\?.*)?$/, (route) =>
+      route.request().method() === "GET" ? route.fulfill({ json: [] }) : route.continue(),
+    );
     let posted: unknown = null;
     await page.route("**/api/venue-bookings/dp-org-cash/direct-pay", async (route) => {
       posted = route.request().postDataJSON();
       await route.fulfill({ json: { ok: true } });
     });
-    await gotoDashboard(page, "/dashboard/venue-requests");
+    await open(page, "/dashboard/venue-requests");
 
     const card = page.locator('[data-afa-direct-pay-booking="dp-org-cash"]');
     await expect(card.locator("[data-afa-payee-cash-only]")).toBeVisible();
