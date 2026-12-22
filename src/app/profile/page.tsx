@@ -9,6 +9,8 @@ import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell, { getShellDashboardLink, useBadgeCounts } from '@/components/DashboardShell'
 import { useHeldRoles } from '@/components/HeldRolesContext'
+import { profileQuickLinksFor } from '@/components/mobile/tabBarRoutes'
+import { SavedTabIcon } from '@/components/icons/MobileTabIcons'
 import GenrePicker from '@/components/GenrePicker'
 import { ErrorBanner, SuccessBanner } from '@/components/ErrorBanner'
 import { FeeSheet } from '@/components/FeeSheet'
@@ -253,6 +255,7 @@ function ProfileContent() {
   // inventing new role-state.
   const held = useHeldRoles()
   const activeRole = (session?.user as { role?: string } | undefined)?.role
+  const quickLinks = profileQuickLinksFor(activeRole)
 
   const [orgStatus, setOrgStatus] = useState<RoleStatus | null>(null)
   const [venueStatus, setVenueStatus] = useState<RoleStatus | null>(null)
@@ -700,18 +703,24 @@ function ProfileContent() {
               trailing chevron), plus a badge pill matching
               DashboardShell.tsx's SidebarLink badge treatment exactly
               rather than inventing a new one. */}
-          <div className="lg:hidden" style={{ marginBottom: 'var(--afa-space-18px)' }}>
+          {/* BUG-2612-033 FIX-1 - rows come from profileQuickLinksFor(role);
+              a partner's Saved row also shows at lg+ (their only Saved link). */}
+          <div className={quickLinks.some((r) => r.desktop) ? undefined : 'lg:hidden'} data-afa-quick-links style={{ marginBottom: 'var(--afa-space-18px)' }}>
             <p style={{ margin: '0 0 var(--afa-space-2)', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-micro)', textTransform: 'uppercase', letterSpacing: '0.14em', color: 'var(--afa-amber)' }}>
               {tr.profilePage.quickLinksLabel}
             </p>
             <div style={{ borderRadius: 'var(--afa-radius-lg)', overflow: 'hidden', background: 'var(--afa-surface-raised)', border: '1px solid var(--afa-tint-08)' }}>
-              {[
-                { icon: <DashboardIcon style={{ width: 18, height: 18 }} />, title: tr.nav.dashboard, badge: pendingCount, href: dashboardHref },
-                { icon: <MessageIcon style={{ width: 18, height: 18 }} />, title: tr.nav.messages, badge: unreadCount, href: '/dashboard/messages' },
-              ].map((row, i) => (
+              {quickLinks.map((q) => ({
+                dashboard: { icon: <DashboardIcon style={{ width: 18, height: 18 }} />, title: tr.nav.dashboard, badge: pendingCount, href: dashboardHref },
+                messages: { icon: <MessageIcon style={{ width: 18, height: 18 }} />, title: tr.nav.messages, badge: unreadCount, href: '/dashboard/messages' },
+                saved: { icon: <SavedTabIcon style={{ width: 18, height: 18 }} />, title: tr.nav.tabSaved, badge: 0, href: '/saved' },
+              })[q.id]).map((row, i) => (
                 <Link
                   key={row.href}
                   href={row.href}
+                  // Phone-only rows hide at lg+; the desktop row then sits
+                  // first, so it drops its divider there.
+                  className={quickLinks[i].desktop ? (i > 0 ? 'lg:border-t-0!' : undefined) : 'lg:hidden!'}
                   style={{
                     display: 'flex', alignItems: 'center', width: '100%', gap: 'var(--afa-space-3)', padding: 'var(--afa-space-14px) var(--afa-space-4)',
                     textDecoration: 'none',

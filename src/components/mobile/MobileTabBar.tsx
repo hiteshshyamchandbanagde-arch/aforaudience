@@ -19,7 +19,7 @@ import { PinIcon, TrophyIcon } from '@/components/icons/EventIcons'
 import { useBadgeCounts, getShellDashboardLink, Icon as DashboardIcon, type IconName } from '@/components/DashboardShell'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
-import { deriveBarState, type RoleBarKind } from './tabBarRoutes'
+import { deriveBarState, primaryTabsFor, type RoleBarKind } from './tabBarRoutes'
 
 // Mobile Nav v3, Phase B (GEN-2609-019) - this is Phase 1's
 // (GEN-2609-003) static 4-item MobileTabBar evolved in place into a
@@ -186,13 +186,17 @@ export default function MobileTabBar() {
   // use their own short nav.tab* keys rather than t.nav.myTickets /
   // t.nav.wallOfFame / t.nav.dashboard: this bar's 5 equal-width slots wrapped those full
   // words to two lines at 10px/0.08em tracking.
-  const primaryItems: ItemDef[] = [
-    { id: 'discover', href: '/events', label: t.nav.tabDiscover, Icon: DiscoverTabIcon, nav: 'push' },
-    { id: 'messages', href: '/dashboard/messages', label: t.nav.messages, Icon: MessagesTabIcon, badge: unreadCount, nav: 'replace' },
-    { id: 'tickets', href: '/tickets', label: t.nav.tabTickets, Icon: TicketsTabIcon, nav: 'replace' },
-    { id: 'saved', href: '/saved', label: t.nav.tabSaved, Icon: SavedTabIcon, badge: savedCount, nav: 'replace' },
-    { id: 'profile', href: '/profile', label: t.nav.profile, Icon: ProfileTabIcon, nav: 'replace' },
-  ]
+  const primaryItemById: Record<string, ItemDef> = {
+    discover: { id: 'discover', href: '/events', label: t.nav.tabDiscover, Icon: DiscoverTabIcon, nav: 'push' },
+    messages: { id: 'messages', href: '/dashboard/messages', label: t.nav.messages, Icon: MessagesTabIcon, badge: unreadCount, nav: 'replace' },
+    tickets: { id: 'tickets', href: '/tickets', label: t.nav.tabTickets, Icon: TicketsTabIcon, nav: 'replace' },
+    saved: { id: 'saved', href: '/saved', label: t.nav.tabSaved, Icon: SavedTabIcon, badge: savedCount, nav: 'replace' },
+    // BUG-2612-033 - partners get Dashboard in Saved's slot (Saved moves
+    // into Profile's quick links). Push: entering the role bar is a descent.
+    dashboard: { id: 'dashboard', href: dashboardHref, label: t.nav.tabDashboard, Icon: DashboardMorphTabIcon, nav: 'push' },
+    profile: { id: 'profile', href: '/profile', label: t.nav.profile, Icon: ProfileTabIcon, nav: 'replace' },
+  }
+  const primaryItems: ItemDef[] = primaryTabsFor(role).map((id) => primaryItemById[id])
 
   const discoverItems: ItemDef[] = [
     { id: 'events', href: '/events', label: t.nav.tabEvents, Icon: EventsTabIcon, nav: 'push' },

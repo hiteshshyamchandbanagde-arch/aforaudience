@@ -74,6 +74,8 @@ const gu: Dictionary = {
   search: {
     placeholder: "ઇવેન્ટ્સ, કલાકારો, સ્થળો શોધો...",
     mobileTopBarPlaceholder: "શોધો...",
+    topBarPlaceholderVenues: "સ્થળ શોધો",
+    topBarPlaceholderArtists: "કલાકાર શોધો",
     searching: "શોધી રહ્યું છે...",
     noResultsFor: '"{query}" માટે કોઈ પરિણામ નથી',
   },
@@ -584,7 +586,7 @@ const gu: Dictionary = {
     no: "ના",
     eventTermsHeading: "ઇવેન્ટ શરતો",
     specialNoteLabel: "વિશેષ નોંધ",
-    refundPolicyLinkText: "AFA ની રિફંડ અને રદ કરવાની નીતિ દરેક બુકિંગને લાગુ પડે છે — {link}.",
+    refundPolicyLinkText: "AforAudience ની રિફંડ અને રદ કરવાની નીતિ દરેક બુકિંગને લાગુ પડે છે — {link}.",
     refundPolicyLinkLabel: "અહીં જુઓ",
     competitionShow: "સ્પર્ધા શો",
     firstPrize: "1લું ઇનામ",
@@ -1642,6 +1644,7 @@ const gu: Dictionary = {
       confirmedBookings: "પુષ્ટિ થયેલ બુકિંગ",
       revenueOverTime: "સમય સાથે આવક",
       noSalesInRange: "આ સમયગાળામાં કોઈ પુષ્ટિ થયેલ વેચાણ નથી.",
+      noOnlineRevenueYet: "હજી કોઈ ઑનલાઇન આવક નથી — પ્રવેશ સમયે {due} બાકી",
       byEvent: "ઇવેન્ટ મુજબ",
       noEvents: "હજી કોઈ ઇવેન્ટ નથી.",
       colEvent: "ઇવેન્ટ",
@@ -2236,6 +2239,8 @@ const gu: Dictionary = {
   // D1 (Hitesh, 8 Nov) - Pay at entry + attendance.
   payAtEntry: {
     priceLine: "₹{price} · પ્રવેશ સમયે {organiser}ને ચૂકવો (રોકડ/UPI)",
+    headline: "₹{price} · પ્રવેશ સમયે ચુકવણી",
+    payOrganiserLine: "સ્થળ પર {organiser}ને ચૂકવો (રોકડ/UPI)",
     noCollect: "AforAudience આ ચુકવણી લેતું નથી.",
     payAtVenueLine: "આયોજકને સ્થળ પર ચૂકવો. AFA આ પૈસા લેતું નથી.",
     reserveCta: "રિઝર્વ કરો",

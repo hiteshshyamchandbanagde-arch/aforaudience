@@ -74,6 +74,8 @@ const te: Dictionary = {
   search: {
     placeholder: "ఈవెంట్‌లు, కళాకారులు, వేదికలు వెతకండి...",
     mobileTopBarPlaceholder: "వెతకండి...",
+    topBarPlaceholderVenues: "వేదికలను వెతకండి",
+    topBarPlaceholderArtists: "కళాకారులను వెతకండి",
     searching: "వెతుకుతోంది...",
     noResultsFor: '"{query}" కి ఫలితాలు లేవు',
   },
@@ -584,7 +586,7 @@ const te: Dictionary = {
     no: "కాదు",
     eventTermsHeading: "ఈవెంట్ నిబంధనలు",
     specialNoteLabel: "ప్రత్యేక గమనిక",
-    refundPolicyLinkText: "AFA యొక్క రీఫండ్ మరియు రద్దు విధానం ప్రతి బుకింగ్‌కు వర్తిస్తుంది — {link}.",
+    refundPolicyLinkText: "AforAudience యొక్క రీఫండ్ మరియు రద్దు విధానం ప్రతి బుకింగ్‌కు వర్తిస్తుంది — {link}.",
     refundPolicyLinkLabel: "ఇక్కడ చూడండి",
     competitionShow: "పోటీ షో",
     firstPrize: "1వ బహుమతి",
@@ -1642,6 +1644,7 @@ const te: Dictionary = {
       confirmedBookings: "నిర్ధారిత బుకింగ్‌లు",
       revenueOverTime: "కాలక్రమంలో ఆదాయం",
       noSalesInRange: "ఈ వ్యవధిలో నిర్ధారిత అమ్మకాలు లేవు.",
+      noOnlineRevenueYet: "ఇంకా ఆన్‌లైన్ ఆదాయం లేదు — ప్రవేశం వద్ద {due} రావాలి",
       byEvent: "ఈవెంట్ వారీగా",
       noEvents: "ఇంకా ఈవెంట్లు లేవు.",
       colEvent: "ఈవెంట్",
@@ -2236,6 +2239,8 @@ const te: Dictionary = {
   // D1 (Hitesh, 8 Nov) - Pay at entry + attendance.
   payAtEntry: {
     priceLine: "₹{price} · ప్రవేశం వద్ద {organiser}కి చెల్లించండి (నగదు/UPI)",
+    headline: "₹{price} · ప్రవేశం వద్ద చెల్లింపు",
+    payOrganiserLine: "వేదిక వద్ద {organiser}కి చెల్లించండి (నగదు/UPI)",
     noCollect: "AforAudience ఈ చెల్లింపును వసూలు చేయదు.",
     payAtVenueLine: "నిర్వాహకుడికి వేదిక వద్దే చెల్లించండి. AFA ఈ డబ్బును వసూలు చేయదు.",
     reserveCta: "రిజర్వ్ చేయండి",

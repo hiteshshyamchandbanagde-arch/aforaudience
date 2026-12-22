@@ -1,6 +1,8 @@
 "use client"
 import { useState, useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { headerSearchScope, headerSearchHref, isScopeListRoute } from "@/lib/header-search-scope"
+import { MOBILE_SEARCH_EVENT } from "@/lib/app-events"
 import { useLocale } from "@/lib/i18n/translate"
 import Button from "@/components/ui/Button"
 import { formatDate } from "@/lib/format-date"
@@ -21,6 +23,24 @@ export default function SearchBox() {
   const [results, setResults] = useState<SearchResults>(EMPTY)
   const [loading, setLoading] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  // BUG-2612-034 - placeholder and Enter follow the page (venues on
+  // /venues and venue pages, artists on /artists, events elsewhere). On a
+  // list page Enter filters that list in place through the same event the
+  // phone top bar uses, so the page's own box and this one share one query.
+  const pathname = usePathname()
+  const scope = headerSearchScope(pathname)
+  const placeholder = scope === "venues" ? t.search.topBarPlaceholderVenues : scope === "artists" ? t.search.topBarPlaceholderArtists : t.search.placeholder
+  const submit = () => {
+    const trimmed = query.trim()
+    if (!trimmed) return
+    setOpen(false)
+    if (isScopeListRoute(pathname) && scope !== "events") {
+      window.dispatchEvent(new CustomEvent(MOBILE_SEARCH_EVENT, { detail: { query: trimmed } }))
+      setQuery("")
+      return
+    }
+    go(headerSearchHref(scope, trimmed))
+  }
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -62,7 +82,8 @@ export default function SearchBox() {
         value={query}
         onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
-        placeholder={t.search.placeholder}
+        onKeyDown={(e) => { if (e.key === "Enter") submit() }}
+        placeholder={placeholder}
         className="afa-search-input"
         style={{
           width: "100%", maxWidth: "220px", padding: "var(--afa-space-2) var(--afa-space-14px)", borderRadius: "var(--afa-radius-pill)",

@@ -11,7 +11,7 @@ import { useLocale } from "@/lib/i18n/translate"
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/components/icons/VenueIcons"
 import SearchInputBox from "@/components/SearchInputBox"
 import SpinnerOverlay from "@/components/SpinnerOverlay"
-import { LOCATION_CHANGED_EVENT, type LocationChangedDetail } from "@/lib/app-events"
+import { LOCATION_CHANGED_EVENT, MOBILE_SEARCH_EVENT, MOBILE_SEARCH_SYNC_EVENT, type LocationChangedDetail } from "@/lib/app-events"
 
 interface VenueItem {
   id: string
@@ -37,7 +37,29 @@ export default function VenuesGridClient({ venues, defaultCity }: { venues: Venu
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [navigatingId, setNavigatingId] = useState<string | null>(null)
-  const [search, setSearch] = useState("")
+  const [search, setSearchState] = useState("")
+  // BUG-2612-034 - the page's own box and the header search share one
+  // query, kept in ?q= (so /venues?q=Delhi from the header lands
+  // filtered). Typing in either updates the list and the other box.
+  const setSearch = (value: string) => {
+    setSearchState(value)
+    syncQuery(value)
+  }
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('q') ?? ""
+    if (initial) {
+      setSearchState(initial)
+      window.dispatchEvent(new CustomEvent(MOBILE_SEARCH_SYNC_EVENT, { detail: { query: initial } }))
+    }
+    const onHeaderSearch = (e: Event) => {
+      const detail = (e as CustomEvent<{ query: string }>).detail
+      if (!detail) return
+      setSearchState(detail.query)
+      replaceQueryParam(detail.query)
+    }
+    window.addEventListener(MOBILE_SEARCH_EVENT, onHeaderSearch)
+    return () => window.removeEventListener(MOBILE_SEARCH_EVENT, onHeaderSearch)
+  }, [])
   // BUG-2608-079 - a dead venue.photos[0] URL previously left Photo
   // rendering a broken card image. Cards are rendered inline in this
   // .map() rather than as their own component, so failures are tracked
@@ -284,4 +306,16 @@ export default function VenuesGridClient({ venues, defaultCity }: { venues: Venu
       </div>
     </div>
   )
+}
+
+function replaceQueryParam(value: string) {
+  const url = new URL(window.location.href)
+  if (value.trim()) url.searchParams.set("q", value)
+  else url.searchParams.delete("q")
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+}
+
+function syncQuery(value: string) {
+  replaceQueryParam(value)
+  window.dispatchEvent(new CustomEvent(MOBILE_SEARCH_SYNC_EVENT, { detail: { query: value } }))
 }
