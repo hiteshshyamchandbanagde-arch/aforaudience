@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { verifyPaymentSignature } from '@/lib/razorpay'
+import { verifyOAuthPaymentSignature } from '@/lib/razorpay-oauth-payments'
+import { checkOAuthCapture } from '@/lib/razorpay-oauth-payments.server'
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 
@@ -91,7 +93,7 @@ export async function POST(
     // when there's nothing to confirm.
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { payment: true },
+      include: { payment: true, event: { select: { organiserId: true } } },
     })
     if (!booking) {
       return NextResponse.json(
@@ -151,7 +153,37 @@ export async function POST(
     }
 
     // Now the actual security check.
-    const verified = verifyPaymentSignature({
+    // R2 / GEN-2612-014 - order on the organiser's connected account: the
+    // signature is keyed with the OAuth client secret, and the booking is
+    // CONFIRMED only once Razorpay (via the organiser's token) says the
+    // payment is captured for this exact order + amount. 'authorized' waits
+    // for the payment.captured webhook (/api/razorpay/oauth/webhook).
+    if (booking.payment.razorpayAccountId) {
+      if (!verifyOAuthPaymentSignature({ orderId, paymentId, signature })) {
+        return NextResponse.json({ error: 'Payment verification failed' }, { status: 400 })
+      }
+      const capture = await checkOAuthCapture({
+        organiserId: booking.event.organiserId,
+        paymentId,
+        orderId,
+        amount: booking.payment.amount,
+      })
+      if (capture === 'mismatch' || capture === 'other') {
+        await prisma.payment.update({
+          where: { bookingId: booking.id },
+          data: { status: capture === 'mismatch' ? 'MISMATCH' : 'FAILED', razorpayPaymentId: paymentId },
+        })
+        return NextResponse.json({ error: 'Payment verification failed' }, { status: 400 })
+      }
+      if (capture === 'authorized') {
+        await prisma.payment.update({ where: { bookingId: booking.id }, data: { razorpayPaymentId: paymentId } })
+        return NextResponse.json({ ok: true, processing: true, booking: { id: booking.id, status: booking.status } }, { status: 202 })
+      }
+    }
+
+    const verified = booking.payment.razorpayAccountId
+      ? true // checked above (signature + captured on the organiser account)
+      : verifyPaymentSignature({
       orderId,
       paymentId,
       signature,

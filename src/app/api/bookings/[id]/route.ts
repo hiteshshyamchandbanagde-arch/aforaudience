@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
+import { oauthCheckoutKey } from '@/lib/razorpay-oauth-payments.server'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
@@ -182,7 +183,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             amount: booking.payment.amount,
             currency: booking.payment.currency,
             status: booking.payment.status,
-            keyId: getPublicKeyId(),
+            // R2 - an order on the organiser's connected account opens
+            // Checkout with their OAuth public_token, not the platform key.
+            keyId: booking.payment.razorpayAccountId
+              ? await oauthCheckoutKey(booking.event.organiserId)
+              : getPublicKeyId(),
+            feePaise: booking.payment.platformFeePaise,
           }
         : null,
     })
