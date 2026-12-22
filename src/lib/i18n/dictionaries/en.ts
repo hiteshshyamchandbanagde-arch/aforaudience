@@ -2080,6 +2080,12 @@ const en = {
       hourlyRate: "Hourly · {amount}/hr",
       dailyRate: "Daily · {amount}/day",
       flexibleRate: "Flexible rate",
+      // BUG-2612-046 - the card's rate tile shows the rate once. {amount}: e.g. ₹2,000.
+      rateCaption: "Rate",
+      hourlyAmount: "{amount}/hr",
+      dailyAmount: "{amount}/day",
+      // Under a Flexible venue's tile.
+      rateOnRequest: "Rate on request",
       view: "View",
       edit: "Edit",
       // The seat-map link is an icon; this is its accessible name.
@@ -2281,6 +2287,15 @@ const en = {
       confirm: "Confirm",
       reject: "Reject",
       pastRequests: "Past Requests",
+      // BUG-2612-043 - headings that split bookings by event date: event today or later (not cancelled), and the rest.
+      upcoming: "Upcoming",
+      past: "Past",
+      // BUG-2612-040 - empty state for an owner with no bookings yet; two buttons under it.
+      emptyTitle: "No booking requests yet",
+      emptyBody: "Organisers find your venue and send a request; you'll get a notification.",
+      shareVenueLink: "Share venue link",
+      checkRatesPhotos: "Check rates & photos",
+      linkCopied: "Link copied",
       messageOrganiser: "Message Organiser",
       // BUG-2612-019 - heading of the pending list, now first on the page; followed by the count, e.g. "Needs your action (2)".
       needsAction: "Needs your action",
@@ -2463,6 +2478,14 @@ const en = {
     // {payee}: venue owner / venue name.
     payNote: "Pay {payee} directly. AforAudience does not collect or hold this payment.",
     payDirectLine: "Pay {name} directly by UPI or cash. AFA doesn't collect this money.",
+    // BUG-2612-036 - cash-only venue (no UPI ID on file): replaces the line above, and the UTR field + "I've paid" become one button with a confirm.
+    payDirectCashLine: "Pay {name} in cash, in person. AFA doesn't collect this money.",
+    iPaidCash: "I've paid in cash",
+    paidCashConfirmTitle: "Mark as paid in cash?",
+    // {amount}: e.g. ₹7,500; {name}: the venue.
+    paidCashConfirmBody: "Only if you've handed {amount} to {name}. The owner confirms once they have it.",
+    // Owner side, after the organiser marks a cash booking paid (no UTR to check).
+    markedPaidCash: "Marked paid in cash — confirm once you have the money in hand.",
     // 12 Nov - the direct-pay standard term; {days} = DIRECT_PAY_FULL_REFUND_MIN_DAYS.
     refundTermLine: "Cancel {days}+ days before the date: full refund of any advance. Inside {days} days: as you both agree.",
     amount: "Amount",
