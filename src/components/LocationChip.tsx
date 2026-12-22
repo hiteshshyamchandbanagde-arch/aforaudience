@@ -110,6 +110,11 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
   // answer can wait for the saved city first.
   const locationRef = useRef<LocationState | null>(null)
   const locationRead = useRef<Promise<unknown> | null>(null)
+  // BUG-2612-056 - two quick picks: the first pick's save can answer after
+  // the second's, and its late "changed" event (or revert) put the chip
+  // back to the first city. Only the latest pick may touch the chip, and a
+  // saved-city read that answers after a pick does not undo it.
+  const selectSeq = useRef(0)
   const setLocation = (next: LocationState | null) => {
     locationRef.current = next
     setLocationState(next)
@@ -158,10 +163,11 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
 
   useEffect(() => {
     let cancelled = false
+    const seqAtRead = selectSeq.current
     locationRead.current = fetch('/api/user/location')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (cancelled || !data) return
+        if (cancelled || !data || selectSeq.current !== seqAtRead) return
         const next: LocationState = { city: data.city, lat: data.lat, lng: data.lng, country: data.country ?? null, saved: data.saved === true }
         locationRef.current = next
         setLocationState(next)
@@ -213,6 +219,8 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
     setOpen(false)
     setQuery('')
     setSaving(true)
+    const seq = ++selectSeq.current
+    const isLatest = () => seq === selectSeq.current
     const previous = locationRef.current
     setLocation({ city: option.city, lat: null, lng: null, country: option.country, saved: true })
     try {
@@ -221,6 +229,7 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ city: option.city, lat: null, lng: null, country: option.country }),
       })
+      if (!isLatest()) return
       if (!res.ok) {
         setLocation(previous)
         return
@@ -229,9 +238,9 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
       // is saved, so /venues and /events switch city without a reload.
       window.dispatchEvent(new CustomEvent<LocationChangedDetail>(LOCATION_CHANGED_EVENT, { detail: { city: option.city, country: option.country } }))
     } catch {
-      setLocation(previous)
+      if (isLatest()) setLocation(previous)
     } finally {
-      setSaving(false)
+      if (isLatest()) setSaving(false)
     }
   }
 
