@@ -85,7 +85,8 @@
         "e2e/saved-events.spec.ts",
         "e2e/competition-show.spec.ts",
         "e2e/filter-sheet-focus.mobile.spec.ts", "e2e/event-cancel.spec.ts",
-        "e2e/companion-tagging-reach.spec.ts"
+        "e2e/companion-tagging-reach.spec.ts",
+        "e2e/event-price-pay-at-entry.spec.ts"
       ]
     },
     {
@@ -96,7 +97,9 @@
       ],
       "specs": [
         "e2e/venues-hindi-seats.spec.ts",
-        "e2e/venue-rates.spec.ts"
+        "e2e/venue-rates.spec.ts",
+        "e2e/header-search-scope.spec.ts",
+        "e2e/header-search-scope.mobile.spec.ts"
       ]
     },
     {
@@ -111,7 +114,8 @@
       ],
       "specs": [
         "e2e/artist-tour.mobile.spec.ts",
-        "e2e/journey-chapters.spec.ts"
+        "e2e/journey-chapters.spec.ts",
+        "e2e/header-search-scope.spec.ts"
       ]
     },
     {
@@ -162,7 +166,7 @@
         "e2e/event-edit-validation.spec.ts",
         "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts",
         "e2e/venue-turn-status.spec.ts",
-        "e2e/venue-rates.spec.ts"
+        "e2e/venue-rates.spec.ts", "e2e/sales-by-event-phone.spec.ts"
       ]
     },
     {
@@ -249,7 +253,8 @@
         "e2e/register-polish.spec.ts",
         "e2e/push-account-switch.mobile.spec.ts",
         "e2e/signout-pwa-session.mobile.spec.ts",
-        "e2e/help-faq.spec.ts"
+        "e2e/help-faq.spec.ts",
+        "e2e/partner-dashboard-tab.spec.ts"
       ]
     },
     {
