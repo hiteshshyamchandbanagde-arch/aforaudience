@@ -2318,6 +2318,14 @@ const de: Dictionary = {
     notReceivedBody: "Die Buchung wird storniert, die Plätze werden freigegeben und {name} wird informiert.",
     genericError: "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   },
+  razorpayPay: {
+    modeOnlineRazorpay: "Online-Zahlung (Razorpay)",
+    modeHelp: "Das Publikum zahlt online. Das Ticketgeld geht direkt auf dein Razorpay-Konto; die Gebühren von Razorpay werden dort abgezogen.",
+    needsConnect: "Verbinde dein Razorpay-Konto, um Online-Zahlungen anzunehmen.",
+    connectLink: "Razorpay unter Auszahlungen verbinden",
+    feeLabel: "AforAudience-Gebühr",
+    feeHint: "Einmal pro Buchung, inkl. GST.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · am Einlass an {organiser} zahlen (bar/UPI)",
     headline: "₹{price} · Zahlung am Einlass",
