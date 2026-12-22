@@ -242,7 +242,7 @@ export default function DirectPayBookings({
             )}
             {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
             {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
-            <div data-afa-direct-pay-disclosure style={muted}>{s[mode.payLine].replace('{name}', b.payee.venueName)}</div>
+            <div data-afa-direct-pay-disclosure style={muted}>{mode.payLine === 'payDirectCashLine' ? s.payDirectCashLine.replace('{name}', b.payee.venueName) : s.payDirectLine.replace('{name}', b.payee.venueName)}</div>
             {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
             <div data-afa-direct-pay-refund-term style={muted}>{s.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
             {b.payerReference && <div style={muted}>{s.reference.replace('{ref}', b.payerReference)}</div>}
