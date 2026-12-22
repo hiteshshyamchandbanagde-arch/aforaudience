@@ -2343,6 +2343,16 @@ const kn: Dictionary = {
   // D2 - venue bookings paid directly to the owner.
   venueDirectPay: {
     title: "ಸ್ಥಳ ಬುಕಿಂಗ್ · ನೇರ ಪಾವತಿ",
+    // R3 / GEN-2612-024 - venue Pay online + venue Connect Razorpay.
+    payOnline: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ {amount}",
+    payOnlineDone: "ಪಾವತಿಯಾಗಿದೆ. ನಿಮ್ಮ ಸ್ಥಳ ಬುಕಿಂಗ್ ಖಚಿತವಾಗಿದೆ.",
+    payOnlinePending: "ಪಾವತಿ ಸಿಕ್ಕಿದೆ. ಬುಕಿಂಗ್ ಕೆಲವೇ ಕ್ಷಣಗಳಲ್ಲಿ ಖಚಿತವಾಗುತ್ತದೆ.",
+    payOnlineFailed: "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಸ್ಥಳಕ್ಕೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ.",
+    paidOnlineLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ · {amount}",
+    paidOnlineRefunded: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ · {amount} · ಪೂರ್ಣ ಮರುಪಾವತಿ",
+    rzpVenueConnectBody: "ಆಯೋಜಕರು ಸ್ಥಳದ ಬಾಡಿಗೆಯನ್ನು ನೇರವಾಗಿ ನಿಮ್ಮ ಸ್ವಂತ Razorpay ಖಾತೆಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಬಹುದು. AforAudience ಈ ಹಣವನ್ನು ಎಂದಿಗೂ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ ಮತ್ತು ಯಾವುದೇ ಶುಲ್ಕ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+    rzpVenueDisconnectBody: "ನೀವು ಮತ್ತೆ ಸಂಪರ್ಕಿಸುವವರೆಗೆ ಆಯೋಜಕರಿಗೆ ನಿಮ್ಮ ಸ್ಥಳಗಳಿಗೆ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಕಾಣುವುದಿಲ್ಲ. ನೇರ UPI ಅಥವಾ ನಗದು ಮುಂದುವರಿಯುತ್ತದೆ.",
+    rzpVenueReconnectBody: "ಆಯೋಜಕರು ನಿಮ್ಮ ಸ್ಥಳಗಳಿಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸುವ ಮೊದಲು ನೀವು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬೇಕೆಂದು Razorpay ಕೇಳುತ್ತದೆ.",
     chipRequested: "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ",
     chipAwaitingPayment: "ಸ್ವೀಕರಿಸಲಾಗಿದೆ – ಪಾವತಿ ಬಾಕಿ",
     chipPaymentMarked: "ಪಾವತಿ ಗುರುತಿಸಲಾಗಿದೆ",
