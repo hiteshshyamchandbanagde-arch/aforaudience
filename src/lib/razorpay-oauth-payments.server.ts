@@ -6,6 +6,7 @@ import { oauthMode } from '@/lib/razorpay-oauth'
 import { getOrganiserRazorpayToken } from '@/lib/razorpay-oauth.server'
 import {
   buildOAuthOrderBody,
+  onlineFeePaise,
   createOAuthOrder,
   feeSplitDecision,
   fetchOAuthPayment,
@@ -132,4 +133,16 @@ export async function oauthOnlineModeAllowed(organiserId: string): Promise<boole
   if (!isFlagOn('RAZORPAY_CONNECT')) return false
   const conn = await getOrganiserConnection(organiserId)
   return conn?.status === 'CONNECTED' && Boolean(conn.publicToken)
+}
+
+/**
+ * Event page / seat sheet: the flat buyer fee (rupees) when this event takes
+ * the OAuth path (flag ON, mode ONLINE, organiser CONNECTED), else null -
+ * null means every page renders exactly as before.
+ */
+export async function oauthCheckoutFeeRupees(event: { paymentMode: string | null; organiserId: string }): Promise<number | null> {
+  if (event.paymentMode !== 'ONLINE') return null
+  if (!(await oauthOnlineModeAllowed(event.organiserId))) return null
+  const { getPlatformSettings } = await import('@/lib/platform-settings')
+  return onlineFeePaise(await getPlatformSettings()) / 100
 }

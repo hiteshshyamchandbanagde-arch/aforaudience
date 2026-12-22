@@ -16,7 +16,6 @@ import { computeRefund, type RefundPreview } from '@/lib/refund-policy'
 type Env = Record<string, string | undefined>
 
 export const RAZORPAY_API_BASE = 'https://api.razorpay.com/v1'
-export const DEFAULT_ONLINE_FEE_PAISE = 1000
 export const PARTNER_WEBHOOK_PATH = '/api/razorpay/oauth/webhook'
 export const PARTNER_WEBHOOK_EVENTS = [
   'payment.captured',
@@ -34,36 +33,17 @@ export type Fetcher = (
 // Mode availability + fee
 // ---------------------------------------------------------------------------
 
-export type OnlineModeAvailability = { available: true } | { available: false; reason: 'flag_off' | 'not_connected' }
-
-/** "Online payment (Razorpay)" is selectable only with the flag ON and a CONNECTED organiser. */
-export function onlineModeAvailability(flagOn: boolean, connectionStatus: string | null | undefined): OnlineModeAvailability {
-  if (!flagOn) return { available: false, reason: 'flag_off' }
-  if (connectionStatus !== 'CONNECTED') return { available: false, reason: 'not_connected' }
-  return { available: true }
-}
-
-/** Does this booking take the new OAuth path? Everything else keeps today's behaviour. */
-export function usesOAuthCheckout(p: { flagOn: boolean; paymentMode: string | null | undefined; connectionStatus: string | null | undefined; ticketPaise: number }): boolean {
-  return p.paymentMode === 'ONLINE' && p.ticketPaise > 0 && onlineModeAvailability(p.flagOn, p.connectionStatus).available
-}
-
-/** The per-booking fee in paise: the admin setting, or ₹10 when unset. */
-export function onlineFeePaise(settings: { audienceBookingFee?: number | null } | null | undefined): number {
-  const v = Math.round(Number(settings?.audienceBookingFee ?? 0))
-  return Number.isFinite(v) && v > 0 ? v : DEFAULT_ONLINE_FEE_PAISE
-}
-
-export type CheckoutTotal = { ticketsPaise: number; feePaise: number; totalPaise: number }
-
-/** Ticket × seats + one fee per booking. Free (0) tickets never carry a fee. */
-export function onlineCheckoutTotal(ticketPaise: number, seats: number, feePaise: number): CheckoutTotal {
-  const t = Math.max(0, Math.round(ticketPaise))
-  const n = Math.max(0, Math.floor(seats))
-  const ticketsPaise = t * n
-  const fee = ticketsPaise > 0 ? Math.max(0, Math.round(feePaise)) : 0
-  return { ticketsPaise, feePaise: fee, totalPaise: ticketsPaise + fee }
-}
+// Client-safe parts (no node:crypto) live in razorpay-online-mode.ts.
+export {
+  DEFAULT_ONLINE_FEE_PAISE,
+  onlineCheckoutTotal,
+  onlineFeePaise,
+  onlineModeAvailability,
+  usesOAuthCheckout,
+  type CheckoutTotal,
+  type OnlineModeAvailability,
+} from '@/lib/razorpay-online-mode'
+import type { CheckoutTotal } from '@/lib/razorpay-online-mode'
 
 // ---------------------------------------------------------------------------
 // Order body (with or without the platform-fee transfer)

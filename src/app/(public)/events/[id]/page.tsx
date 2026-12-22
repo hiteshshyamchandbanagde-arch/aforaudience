@@ -9,6 +9,7 @@ import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
 import { bookingSoonState } from '@/lib/launch-waves-ui'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
+import { oauthCheckoutFeeRupees } from '@/lib/razorpay-oauth-payments.server'
 import { getGaAvailable } from '@/lib/event-occupancy'
 
 // GEN-2608-027 - same eventStartInstant convention used in
@@ -192,7 +193,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
       ? !isFlagOn('AUDIENCE_UPI')
       : event.paymentMode !== 'PAY_AT_ENTRY' &&
         requestsPaidTickets({ isFree: event.isFree, ticketPrice: event.ticketPrice, ticketTiers: event.ticketTiers }) &&
-        !(await getPaidBookingsEnabled())
+        !(await getPaidBookingsEnabled()) &&
+        // R2 / GEN-2612-014 - not paused when paid into the organiser's connected account.
+        (await oauthCheckoutFeeRupees(event)) === null
 
   // S1b-b2 - launch wave W3 (tickets) closed: "Tickets open soon" for every
   // event (free and pay-at-entry too), and it wins over the paid switch.

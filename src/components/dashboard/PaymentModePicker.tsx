@@ -14,6 +14,25 @@ import { useLocale } from '@/lib/i18n/translate'
 import { type EventPaymentMode, onlineOptionState } from '@/lib/pay-at-entry'
 import { useFlag } from '@/lib/use-flags'
 import { audienceUpiModeAvailability } from '@/lib/audience-upi'
+import { pickerOnlineState, type RazorpayConnectView } from '@/lib/razorpay-online-mode'
+
+/**
+ * R2 / GEN-2612-014 - the organiser's Razorpay connection. The status route
+ * answers { enabled: false } while FLAG_RAZORPAY_CONNECT is OFF, so the
+ * picker then behaves exactly as before. null = loading / failed.
+ */
+function useRazorpayConnectView(): RazorpayConnectView {
+  const [view, setView] = useState<RazorpayConnectView>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/razorpay/oauth/status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled && data) setView({ enabled: data.enabled === true, status: typeof data.status === 'string' ? data.status : null }) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+  return view
+}
 
 /**
  * GEN-2612-022 - the organiser's saved UPI ID, read only while the
@@ -62,7 +81,11 @@ export default function PaymentModePicker({
 }) {
   const { t } = useLocale()
   const p = t.payAtEntry
-  const online = onlineOptionState(paidEnabled, value)
+  const rzp = useRazorpayConnectView()
+  const onlineState = pickerOnlineState(paidEnabled, value, rzp)
+  // 'needsConnect' renders as disabled, with a Connect Razorpay link below.
+  const online = onlineState === 'needsConnect' ? 'needsConnect' : onlineOptionState(onlineState === 'selectable', value)
+  const r = t.razorpayPay
   // GEN-2612-022 - "Pay by UPI (you confirm)": never rendered while the
   // AUDIENCE_UPI flag is OFF; disabled with an "Add UPI ID" link until the
   // organiser has saved one. An event already UPI_DIRECT stays checked.
@@ -112,7 +135,7 @@ export default function PaymentModePicker({
             disabled={online !== 'selectable'}
             onChange={() => onChange('ONLINE')}
           />{' '}
-          {p.modeOnline}
+          {rzp?.enabled ? r.modeOnlineRazorpay : p.modeOnline}
           {online === 'disabled' && (
             <span
               data-testid="payment-mode-online-coming-soon"
@@ -137,6 +160,17 @@ export default function PaymentModePicker({
           </label>
         )}
       </div>
+      {online === 'needsConnect' && (
+        <p data-testid="payment-mode-online-needs-connect" style={hintStyle}>
+          {r.needsConnect}{' '}
+          <Link href="/dashboard/organiser/payouts" style={{ color: 'var(--afa-text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+            {r.connectLink}
+          </Link>
+        </p>
+      )}
+      {value === 'ONLINE' && rzp?.enabled && rzp.status === 'CONNECTED' && (
+        <p data-testid="payment-mode-online-razorpay-help" style={hintStyle}>{r.modeHelp}</p>
+      )}
       {upi === 'needsUpiId' && (
         <p data-testid="payment-mode-upi-needs-id" style={hintStyle}>
           {u.needsUpiId}{' '}

@@ -2532,6 +2532,16 @@ const en = {
     notReceivedBody: "The booking is cancelled, the seats are released and {name} is told.",
     genericError: "Something went wrong. Please try again.",
   },
+  // R2 / GEN-2612-014 - tickets paid into the organiser's connected
+  // Razorpay account + the AforAudience buyer fee (flag RAZORPAY_CONNECT).
+  razorpayPay: {
+    modeOnlineRazorpay: "Online payment (Razorpay)",
+    modeHelp: "Buyers pay online. Ticket money goes straight to your Razorpay account; Razorpay's own charges are taken from it.",
+    needsConnect: "Connect your Razorpay account to take online payments.",
+    connectLink: "Connect Razorpay in Payouts",
+    feeLabel: "AforAudience fee",
+    feeHint: "Once per booking, GST included.",
+  },
   payAtEntry: {
     priceLine: "₹{price} · pay {organiser} at entry (cash/UPI)",
     headline: "₹{price} · Pay at entry",
