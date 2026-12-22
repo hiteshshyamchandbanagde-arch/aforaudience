@@ -13,6 +13,7 @@ import GenrePicker from '@/components/GenrePicker'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import DirectPayUpiSetting from '@/components/dashboard/DirectPayUpiSetting'
 import SettingsSectionHeading from '@/components/dashboard/SettingsSectionHeading'
+import ArtistRazorpayConnect from '@/components/dashboard/ArtistRazorpayConnect'
 import JourneyChaptersEditor, { type JourneyEditorHandle, type JourneyEditorInitial } from '@/components/dashboard/JourneyChaptersEditor'
 import { journeyChaptersEn } from '@/lib/i18n/dictionaries/en'
 import { JOURNEY_MAX_WORDS } from '@/lib/journey-chapters'
@@ -240,6 +241,9 @@ export default function EditArtistProfilePage() {
               S1 (22 Dec 2026) - private, so under "Payments", not "Public profile". */}
           <SettingsSectionHeading section="payments">{chrome.paymentsHeading}</SettingsSectionHeading>
           <DirectPayUpiSetting role="ARTIST" />
+
+          {/* R4 / GEN-2612-025 - Payments: Connect Razorpay (renders nothing while the flag is OFF). */}
+          <ArtistRazorpayConnect />
 
           <SettingsSectionHeading section="public-profile">{chrome.publicProfileHeading}</SettingsSectionHeading>
           <p data-afa-public-profile-note style={{ fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)', opacity: 0.6, marginBottom: 'var(--afa-space-5)' }}>

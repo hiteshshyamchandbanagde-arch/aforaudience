@@ -16,14 +16,18 @@ export type RazorpayConnection = { status: 'NOT_CONNECTED' | 'CONNECTED' | 'NEED
 
 // R3 / GEN-2612-024 - role 'venue' = the venue owner's card (venue settings):
 // same states, `?as=venue` on start / disconnect, venue-hire wording.
-export default function RazorpayConnectCard({ connection, onChange, role = 'organiser' }: { connection: RazorpayConnection; onChange: (c: RazorpayConnection) => void; role?: 'organiser' | 'venue' }) {
+export default function RazorpayConnectCard({ connection, onChange, role = 'organiser' }: { connection: RazorpayConnection; onChange: (c: RazorpayConnection) => void; role?: 'organiser' | 'venue' | 'artist' }) {
   const { t } = useLocale()
   const base = t.organiserDashboard.payouts
   const v = t.venueDirectPay
+  const pd = t.performanceDirectPay
+  // R4 / GEN-2612-025 - role 'artist' = the artist's card (artist settings), `?as=artist`.
   const o = role === 'venue'
     ? { ...base, rzpConnectBody: v.rzpVenueConnectBody, rzpDisconnectBody: v.rzpVenueDisconnectBody, rzpReconnectBody: v.rzpVenueReconnectBody }
-    : base
-  const q = role === 'venue' ? '?as=venue' : ''
+    : role === 'artist'
+      ? { ...base, rzpConnectBody: pd.rzpArtistConnectBody, rzpDisconnectBody: pd.rzpArtistDisconnectBody, rzpReconnectBody: pd.rzpArtistReconnectBody }
+      : base
+  const q = role === 'organiser' ? '' : `?as=${role}`
   const START = `/api/razorpay/oauth/start${q}`
   const confirm = useConfirm()
   const { showToast } = useToast()
