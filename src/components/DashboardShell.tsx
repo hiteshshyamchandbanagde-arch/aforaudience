@@ -1,5 +1,6 @@
 'use client'
 
+import { ownerActionCount } from '@/lib/venue-owner-action'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -194,11 +195,24 @@ export function useBadgeCounts(): { pendingCount: number; unreadCount: number; p
   useEffect(() => {
     if (user?.role !== 'VENUE_OWNER') return
     let cancelled = false
-    fetch('/api/venues/my-bookings')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (!cancelled && Array.isArray(data)) setVenueBookingsPending(data.filter((b: { status: string }) => b.status === 'PENDING').length) })
-      .catch(() => {})
-    return () => { cancelled = true }
+    // BUG-2612-038 - only items needing the owner's action (not ones waiting
+    // on the organiser), refetched after any action on any page
+    // (refreshBadgeCounts) and when the tab comes back into view.
+    const load = () => {
+      fetch('/api/venues/my-bookings')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (!cancelled && Array.isArray(data)) setVenueBookingsPending(ownerActionCount(data)) })
+        .catch(() => {})
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') load() }
+    load()
+    window.addEventListener(BADGE_REFRESH_EVENT, load)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      window.removeEventListener(BADGE_REFRESH_EVENT, load)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [user?.role])
 
   // BUG-2609-073 - one count per held role (a user can be both an

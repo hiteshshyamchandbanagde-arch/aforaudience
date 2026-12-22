@@ -23,6 +23,7 @@ import { pendingCardLine, bookingDays, capacityWarning, primaryAction } from '@/
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
+import { refreshBadgeCounts } from '@/lib/badge-refresh'
 
 interface BookingRequest {
   id: string
@@ -173,6 +174,8 @@ export default function VenueBookingsPage() {
       const booking = bookings.find((b) => b.id === bookingId)
       setCashOnlyFor(null)
       await fetchBookings()
+      // BUG-2612-038 - the sidebar / tab badge recounts without a reload.
+      refreshBadgeCounts()
       setDirectPayTick((n) => n + 1)
       const key = venueAcceptToastKey(newStatus, cashOnly, saved)
       showToast(
