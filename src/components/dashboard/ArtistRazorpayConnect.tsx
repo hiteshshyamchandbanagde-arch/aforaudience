@@ -1,7 +1,7 @@
 'use client'
 
 // R4 / GEN-2612-025 (Hitesh, 22 Dec 2026) - artist "Connect Razorpay" on
-// the artist's settings page, under a "Payments" sub-heading. Reads
+// the artist's settings page, under the page's "Payments" sub-heading (S1). Reads
 // /api/razorpay/oauth/status?as=artist; renders nothing while
 // FLAG_RAZORPAY_CONNECT is OFF ({ enabled: false }), so the page is
 // unchanged. Connected -> organisers see "Pay artist online ₹X" on approved
@@ -45,11 +45,10 @@ export default function ArtistRazorpayConnect() {
   }, [])
 
   if (!connection) return null
+  // Rebase on S1 (23 Dec 2026): the page's own "Payments" SettingsSectionHeading
+  // already sits above this card, so no second "Payments" heading here.
   return (
     <section data-afa-artist-rzp-connect aria-label={s.paymentsHeading}>
-      <h2 style={{ fontSize: 'var(--afa-text-subheading)', fontWeight: 600, marginBottom: 'var(--afa-space-3)', color: 'var(--afa-text-primary)' }}>
-        {s.paymentsHeading}
-      </h2>
       <RazorpayConnectCard role="artist" connection={connection} onChange={setConnection} />
     </section>
   )

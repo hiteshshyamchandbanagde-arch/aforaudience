@@ -150,7 +150,15 @@ test.describe("artist", () => {
     );
     await gotoDashboard(page, "/dashboard/artist/edit");
     const section = page.locator("[data-afa-artist-rzp-connect]");
-    await expect(section.getByRole("heading", { name: "Payments" })).toBeVisible();
+    await expect(section).toBeVisible();
+    // Rebased on S1: the card sits under the page's one "Payments" sub-heading
+    // (no second heading of its own), above "Public profile".
+    await expect(page.getByRole("heading", { name: "Payments", exact: true })).toHaveCount(1);
+    const payments = page.locator('[data-afa-settings-section="payments"]');
+    const publicProfile = page.locator('[data-afa-settings-section="public-profile"]');
+    const top = async (l: typeof section) => (await l.boundingBox())!.y;
+    expect(await top(payments), "Connect card under Payments").toBeLessThan(await top(section));
+    expect(await top(section), "Connect card above Public profile").toBeLessThan(await top(publicProfile));
     const card = page.getByTestId("rzp-connect-card");
     await expect(card).toHaveAttribute("data-role", "artist");
     await expect(card).toHaveAttribute("data-state", "not-connected");
