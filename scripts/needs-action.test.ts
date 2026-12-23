@@ -111,17 +111,17 @@ test('fillNeedsActionText fills every placeholder', () => {
   assert.equal(fillNeedsActionText('Pay {amount} for {event} by {deadline} ({count})', { amount: '₹500', event: 'Open Mic', deadline: '24 Dec', count: 2 }), 'Pay ₹500 for Open Mic by 24 Dec (2)')
 })
 
-const src = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+const file = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 
 test('pushes for these items open the matching page', () => {
-  assert.match(src('src/app/api/applications/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_REVIEW_APPLICATIONS', id: eventId, eventId \}\)/)
-  assert.match(src('src/app/api/venue-bookings/[id]/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_PAY_VENUE', id: booking\.id \}\)/)
+  assert.match(file('src/app/api/applications/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_REVIEW_APPLICATIONS', id: eventId, eventId \}\)/)
+  assert.match(file('src/app/api/venue-bookings/[id]/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_PAY_VENUE', id: booking\.id \}\)/)
   // The approval push for a buy-in (lineupPush, 23 Dec B2-C1) goes to the same payment card.
-  assert.match(src('src/lib/approval-push.ts'), /url: ARTIST_PAYMENTS_URL/)
+  assert.match(file('src/lib/approval-push.ts'), /url: ARTIST_PAYMENTS_URL/)
 })
 
-test('the panel is outside <main> so the dashboards keep their own landmark, and shows on every Overview', () => {
-  const shell = src('src/components/DashboardShell.tsx')
+test('the panel shows on every Overview and the Overview menu items carry its badge', () => {
+  const shell = file('src/components/DashboardShell.tsx')
   assert.match(shell, /OVERVIEW_PATHS = new Set\(\['\/dashboard\/organiser', '\/dashboard\/artist', '\/dashboard\/venue', '\/dashboard\/audience', '\/dashboard\/admin'\]\)/)
   assert.match(shell, /badgeKey: 'needsAction'/)
 })
