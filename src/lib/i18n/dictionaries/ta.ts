@@ -2557,6 +2557,29 @@ const ta: Dictionary = {
     install: "நிறுவு",
     allowNotifications: "அறிவிப்புகளை அனுமதி",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "உங்கள் நடவடிக்கை தேவை",
+    waitingTitle: "மற்றவர்களுக்காகக் காத்திருக்கிறது",
+    allCaughtUp: "எல்லாம் முடிந்தது.",
+    by: "{deadline} க்குள்",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "கலைஞர்களின் {count} விண்ணப்பங்களைப் பார்க்க வேண்டும்", button: "பாருங்கள்" },
+      ORG_PAY_VENUE: { text: "இடம் ஏற்றுக்கொண்டது: {amount} செலுத்துங்கள்", button: "இப்போது செலுத்துங்கள்" },
+      ORG_VENUE_LOST: { text: "இடம் போய்விட்டது: வேறொன்றைத் தேர்ந்தெடுங்கள் அல்லது ரத்து செய்யுங்கள்", button: "இடத்தைத் தேர்ந்தெடுங்கள்" },
+      ORG_REFUND_BALANCE: { text: "திருப்பிச் செலுத்துதல் இருப்புக்காகக் காத்திருக்கிறது: {amount} சேர்க்கவும்", button: "விவரம் பாருங்கள்" },
+      ORG_WAITING_VENUE: { text: "இட கோரிக்கை அனுப்பப்பட்டது, உரிமையாளருக்காகக் காத்திருக்கிறது", button: "பாருங்கள்" },
+      ARTIST_PAY_BUYIN: { text: "பை-இன் {amount} செலுத்துங்கள்", button: "பை-இன் செலுத்துங்கள்" },
+      ARTIST_PAY_AT_VENUE: { text: "இடத்தில் ஏற்பாட்டாளருக்கு {amount} செலுத்துங்கள்", button: "பாருங்கள்" },
+      ARTIST_APPLICATION_REVIEW: { text: "விண்ணப்பம் பரிசீலனையில் உள்ளது", button: "பாருங்கள்" },
+      VENUE_ACCEPT_REQUEST: { text: "முன்பதிவு கோரிக்கையை ஏற்கவும் அல்லது நிராகரிக்கவும்", button: "பதிலளியுங்கள்" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} கட்டணத்தை உறுதிப்படுத்துங்கள்", button: "உறுதிப்படுத்துங்கள்" },
+      VENUE_REFUND_BALANCE: { text: "திருப்பிச் செலுத்துதல் இருப்புக்காகக் காத்திருக்கிறது: {amount} சேர்க்கவும்", button: "விவரம் பாருங்கள்" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} கட்டணத்தை முடியுங்கள்", button: "இப்போது செலுத்துங்கள்" },
+      AUDIENCE_GUEST_REQUEST: { text: "விருந்தினர் கோரிக்கையை ஏற்கவும் அல்லது நிராகரிக்கவும்", button: "பதிலளியுங்கள்" },
+      ADMIN_APPROVALS: { text: "{count} ஒப்புதல்கள் காத்திருக்கின்றன", button: "பாருங்கள்" },
+    },
+  },
 }
 
 export default ta
