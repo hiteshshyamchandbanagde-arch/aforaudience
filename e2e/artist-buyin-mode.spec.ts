@@ -9,7 +9,7 @@ import { useRuleViewport } from "./helpers/viewports";
  * Organiser (Omkar), Create Event: the question shows only for Buy-in;
  * Online is the default with Razorpay connected; without a connection
  * Online is disabled with a link to connect. Artist (Hrithik), Overview:
- * ONLINE shows only the online payment, EITHER puts cash/UPI under "Other
+ * ONLINE shows only the online payment, EITHER keeps cash/UPI under "Other
  * ways to pay", AT_VENUE shows "Pay ₹X to the organiser at the venue."
  * Every response is mocked with page.route (the spec owns its data, T8);
  * nothing is saved. Runs at 390 and 1440.
@@ -107,13 +107,12 @@ test.describe("[B5] Artist: paying the buy-in follows the event's choice", () =>
     await expect(online.locator("[data-afa-other-ways-to-pay]")).toHaveCount(0);
     await expect(online.getByRole("button", { name: /paid/i })).toHaveCount(0);
 
+    // EITHER: online first, then cash/UPI under "Other ways to pay" (the 23 Dec B2-B layout).
     const either = page.locator('[data-afa-direct-pay-performance="specperf-either"]');
     await expect(either.locator("[data-afa-pay-online-btn]")).toBeVisible();
-    const other = either.locator("[data-afa-other-ways-to-pay]");
-    await expect(other.locator("summary")).toHaveText("Other ways to pay");
-    await expect(other.locator("[data-afa-payee-block]")).toBeHidden();
-    await other.locator("summary").click();
-    await expect(other.locator("[data-afa-payee-block]")).toBeVisible();
+    await expect(either.locator("[data-afa-other-ways-to-pay]")).toHaveText("Other ways to pay");
+    await expect(either.locator("[data-afa-payee-block]")).toBeVisible();
+    await expect(either.getByRole("button", { name: /paid/i })).toHaveCount(1);
 
     const venue = page.locator('[data-afa-buyin-at-venue="specperf-venue"]');
     await expect(venue.locator("[data-afa-pay-at-venue-line]")).toHaveText("Pay ₹300 to the organiser at the venue.");
