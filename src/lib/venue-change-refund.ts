@@ -66,6 +66,8 @@ export function venueChangeRefundAmount(b: { totalAmount: number; paymentMethod?
 // ---------------------------------------------------------------------------
 
 export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed'
+/** 409 code: the organiser must confirm a change that opens the refund offer. */
+export const SCHEDULE_REFUND_CONFIRM = 'SCHEDULE_REFUND_CONFIRM'
 /** A start move of 30 minutes or more (either way, date included) opens the offer; less is push only. */
 export const SCHEDULE_MOVE_MIN_MS = 30 * 60 * 1000
 

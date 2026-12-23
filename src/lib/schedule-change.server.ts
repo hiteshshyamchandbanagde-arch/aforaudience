@@ -1,0 +1,96 @@
+// B4 part 2 (23 Dec 2026, Hitesh) - the organiser changes an event's date,
+// time or city. Rule and copy: src/lib/venue-change-refund.ts.
+//   - plan: who would be offered a full refund (count + up to ₹X) so the
+//     organiser confirms before saving;
+//   - backfill: older bookings (agreedStartAt null) get the OLD values, in
+//     the same transaction as the change, before it is saved;
+//   - notify: one push per holder and per guest, after the save.
+import prisma from '@/lib/prisma'
+import { sendPushToUser } from '@/lib/push'
+import { eventStartInstant } from '@/lib/refund-policy'
+import {
+  type AgreedSchedule,
+  scheduleChangeKind,
+  scheduleChangePush,
+  scheduleChangeRefundOffer,
+  venueChangeRefundAmount,
+} from '@/lib/venue-change-refund'
+
+const ACTIVE_HOLDER = { status: 'CONFIRMED', checkedInAt: null } as const
+
+export async function eventSchedule(ev: { date: Date; startTime: string; venueId: string | null }): Promise<AgreedSchedule> {
+  const venue = ev.venueId ? await prisma.venue.findUnique({ where: { id: ev.venueId }, select: { city: true } }) : null
+  return { startAt: eventStartInstant(ev.date, ev.startTime), city: venue?.city ?? null }
+}
+
+export type ScheduleChangePlan = { kind: 'offer' | 'push_only' | 'none'; old: AgreedSchedule; next: AgreedSchedule; count: number; maxAmount: number }
+
+/** What saving `next` would do: offer count and the most that could be refunded (all of it, fee incl.). */
+export async function planScheduleChange(eventId: string, old: AgreedSchedule, next: AgreedSchedule, now: Date): Promise<ScheduleChangePlan> {
+  const kind = scheduleChangeKind(old, next)
+  if (kind === 'none') return { kind, old, next, count: 0, maxAmount: 0 }
+  const rows = await prisma.booking.findMany({
+    where: { eventId, ...ACTIVE_HOLDER },
+    select: { status: true, checkedInAt: true, agreedStartAt: true, agreedCity: true, totalAmount: true, paymentMethod: true },
+  })
+  let count = 0
+  let maxAmount = 0
+  for (const b of rows) {
+    const offer = scheduleChangeRefundOffer({
+      bookingStatus: b.status,
+      checkedInAt: b.checkedInAt,
+      agreedStartAt: b.agreedStartAt ?? old.startAt,
+      agreedCity: b.agreedStartAt ? b.agreedCity : old.city,
+      eventStart: next.startAt,
+      eventCity: next.city,
+      lastChangeAt: now,
+      now,
+    })
+    if (!offer.open) continue
+    count++
+    maxAmount += venueChangeRefundAmount(b)
+  }
+  return { kind, old, next, count, maxAmount }
+}
+
+/** Older bookings: store the OLD values as agreed. Call inside the change's transaction, before saving it. */
+export async function backfillAgreedSchedule(tx: { booking: { updateMany: (a: unknown) => Promise<unknown> } }, eventId: string, old: AgreedSchedule): Promise<void> {
+  await tx.booking.updateMany({
+    where: { eventId, agreedStartAt: null, status: { in: ['PENDING', 'CONFIRMED'] } },
+    data: { agreedStartAt: old.startAt, agreedCity: old.city },
+  })
+}
+
+/** One push per holder (CONFIRMED, not checked in) and per guest. */
+export async function notifyScheduleChange(p: { eventId: string; eventTitle: string; plan: ScheduleChangePlan; changedAt: Date }): Promise<number> {
+  if (p.plan.kind === 'none') return 0
+  const rows = await prisma.booking.findMany({
+    where: { eventId: p.eventId, ...ACTIVE_HOLDER },
+    select: {
+      userId: true, status: true, checkedInAt: true, agreedStartAt: true, agreedCity: true,
+      companionTags: { where: { status: 'ACCEPTED' }, select: { taggedUserId: true } },
+    },
+  })
+  let sent = 0
+  for (const b of rows) {
+    const offer = scheduleChangeRefundOffer({
+      bookingStatus: b.status, checkedInAt: b.checkedInAt, agreedStartAt: b.agreedStartAt, agreedCity: b.agreedCity,
+      eventStart: p.plan.next.startAt, eventCity: p.plan.next.city, lastChangeAt: p.changedAt, now: p.changedAt,
+    })
+    const from = b.agreedStartAt ?? p.plan.old.startAt
+    const fromCity = b.agreedStartAt ? b.agreedCity : p.plan.old.city
+    // Already agreed to these values (kept earlier, or changed back): nothing to tell.
+    if (scheduleChangeKind({ startAt: from, city: fromCity }, p.plan.next) === 'none' && p.plan.kind !== 'push_only') continue
+    const base = { eventTitle: p.eventTitle, from: p.plan.old.startAt, to: p.plan.next.startAt, fromCity: p.plan.old.city, toCity: p.plan.next.city, until: offer.open ? offer.until : null }
+    try {
+      await sendPushToUser(b.userId, scheduleChangePush(base))
+      sent++
+    } catch (err) {
+      console.error('[schedule-change] push failed', { eventId: p.eventId }, err)
+    }
+    for (const t of b.companionTags) {
+      await sendPushToUser(t.taggedUserId, scheduleChangePush({ ...base, guest: true })).catch(() => {})
+    }
+  }
+  return sent
+}
