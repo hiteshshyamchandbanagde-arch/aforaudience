@@ -10,6 +10,14 @@ import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/e
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { CHECKED_IN_CANCEL_ERROR, computeRefund, eventStartInstant, isCheckedIn, type RefundTier } from '@/lib/refund-policy'
 import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
+import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
+import { VENUE_CHANGE_OFFER_CLOSED, VENUE_CHANGE_REFUND_REASON, venueChangeRefundAmount, venueChangeRefundOffer } from '@/lib/venue-change-refund'
+
+// B4 (23 Dec 2026) - the venue-change full-refund offer for one booking.
+async function loadVenueChangeOffer(b: { status: string; createdAt: Date; eventId: string; event: { date: Date; startTime: string } }, now: Date) {
+  const venueBookings = await prisma.venueBooking.findMany({ where: { eventId: b.eventId }, select: { status: true, confirmedAt: true, venueId: true } })
+  return venueChangeRefundOffer({ bookingStatus: b.status, bookingCreatedAt: b.createdAt, venueBookings, eventStart: eventStartInstant(b.event.date, b.event.startTime), now })
+}
 
 // GET /api/bookings/[id]
 //
@@ -159,6 +167,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         // BUG-2609-086 - the My Tickets cancel sheet shows these exact
         // numbers (paid / refund / booking fee), computed here by the
         // same helper PATCH refunds with.
+        // B4 - "Keep my ticket" / "Get a full refund (₹X)" (fee included).
+        venueChangeRefund: await loadVenueChangeOffer(booking, now).then((o) => (o.open ? { kind: o.kind, amount: venueChangeRefundAmount(booking) } : null)),
         refundPreview: booking.payment?.razorpayAccountId
           ? oauthBuyerRefundPreview(booking, eventStartInstant(booking.event.date, booking.event.startTime), now) // R2: fee kept
           : computeRefund(booking, eventStartInstant(booking.event.date, booking.event.startTime), now),
@@ -244,6 +254,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (isCheckedIn(booking)) {
       return NextResponse.json({ error: CHECKED_IN_CANCEL_ERROR }, { status: 409 })
     }
+    // B4 - { reason: 'venue_changed' }: the holder leaves after a venue
+    // change; full refund incl. the fee (not a buyer-cancel tier).
+    const body = await req.json().catch(() => ({}))
+    const venueChange = body?.reason === VENUE_CHANGE_REFUND_REASON
+    if (venueChange && !(await loadVenueChangeOffer(booking, new Date())).open) {
+      return NextResponse.json({ error: VENUE_CHANGE_OFFER_CLOSED }, { status: 400 })
+    }
 
     // PENDING (unpaid reservation) - unchanged from the original
     // behavior, nothing to refund since nothing was ever charged.
@@ -284,7 +301,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // double-refund guard as below (booking CONFIRMED -> REFUNDED/CANCELLED).
     if (booking.payment.razorpayAccountId) {
       const ticketsPaise = Math.round(booking.subtotalAmount * 100)
-      const { refundPaise } = buyerCancelRefundPaise(ticketsPaise, eventStart, now)
+      const { refundPaise } = venueChange
+        ? { refundPaise: organiserCancelRefundPaise(booking.payment.amount) }
+        : buyerCancelRefundPaise(ticketsPaise, eventStart, now)
       if (refundPaise > 0 && (!booking.payment.razorpayPaymentId || (booking.payment.status !== 'VERIFIED' && booking.payment.status !== 'WEBHOOK_CONFIRMED'))) {
         return NextResponse.json({ error: 'This booking has no confirmed payment to refund - contact support.' }, { status: 400 })
       }
@@ -298,7 +317,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       let refundPendingPaise = 0
       if (refundPaise > 0) {
         try {
-          await refundOAuthBooking({ bookingId: id, organiserId: booking.event.organiserId, amountPaise: refundPaise, reason: 'buyer_cancelled' })
+          await refundOAuthBooking({ bookingId: id, organiserId: booking.event.organiserId, amountPaise: refundPaise, reason: venueChange ? VENUE_CHANGE_REFUND_REASON : 'buyer_cancelled' })
         } catch (refundErr) {
           // R2 fix (22 Dec) - the cancel stands and the refund stays owed
           // (Payment refundStatus FAILED, retried hourly by the cron); the
@@ -319,7 +338,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(refundPendingPaise > 0 ? { ...updatedBooking, refundPending: { paise: refundPendingPaise } } : updatedBooking)
     }
 
-    const { refund: refundAmount, tier } = computeRefund(booking, eventStart, now)
+    const computed = computeRefund(booking, eventStart, now)
+    const refundAmount = venueChange ? venueChangeRefundAmount(booking) : computed.refund
+    const tier = computed.tier
 
     if (refundAmount <= 0) {
       // <7-day tier - real cancellation, genuinely no refund. No
@@ -360,7 +381,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         razorpayPaymentId: booking.payment.razorpayPaymentId,
         amount: Math.round(refundAmount * 100), // paise, same unit as order creation
         bookingId: booking.id,
-        notes: { tier: TIER_NOTE[tier], bookingId: booking.id },
+        notes: { tier: venueChange ? VENUE_CHANGE_REFUND_REASON : TIER_NOTE[tier], bookingId: booking.id },
       })
       const updated = await prisma.booking.update({
         where: { id },
