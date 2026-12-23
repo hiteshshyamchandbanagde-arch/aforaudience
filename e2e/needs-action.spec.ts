@@ -13,8 +13,10 @@ import { useRuleViewport } from "./helpers/viewports";
  * shape only. Runs at 390 and 1440 (useRuleViewport).
  */
 
-const SOON = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
-const LATER = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+// Fixed dates (the panel shows what the API sends; the API drops passed
+// deadlines): the deadline text, and so the screenshot, never changes.
+const SOON = "2099-01-10T08:30:00.000Z";
+const LATER = "2099-01-12T08:30:00.000Z";
 
 const FULL = {
   action: [
@@ -79,11 +81,7 @@ test.describe("[B5] Needs your action", () => {
     }
 
     await hideFloatingOverlays(page);
-    await expect(panel).toHaveScreenshot(`needs-action-list-${isMobile ? 390 : 1440}.png`, {
-      animations: "disabled",
-      // Deadlines are relative to now: mask them so the baseline is stable.
-      mask: [panel.locator("[data-afa-needs-action-deadline]")],
-    });
+    await expect(panel).toHaveScreenshot(`needs-action-list-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
   test("empty state reads You're all caught up.", async ({ page, isMobile }) => {
