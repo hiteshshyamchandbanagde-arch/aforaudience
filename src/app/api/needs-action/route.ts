@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { buildNeedsAction, type NeedsActionSource } from '@/lib/needs-action'
+import { isFlexRequestWaitingOn } from '@/lib/flex-requests'
 
 // B5 (23 Dec 2026) - "Needs your action": the signed-in user's open items
 // across every role they hold (organiser, artist, venue owner, audience,
@@ -139,7 +140,8 @@ async function venueOwnerSources(venueOwnerId: string, now: Date): Promise<Needs
     }),
     prisma.venueBookingRequest.findMany({
       where: { venue: { ownerId: venueOwnerId }, status: 'PENDING' },
-      select: { id: true },
+      // Same rule as the Flexible Requests badge: only those waiting on the owner.
+      select: { id: true, status: true, offers: { select: { proposedBy: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } } },
       take: LIMIT,
     }),
     prisma.venueBooking.findMany({
@@ -157,7 +159,7 @@ async function venueOwnerSources(venueOwnerId: string, now: Date): Promise<Needs
     if (b.directPayStatus === 'PAID_MARKED') out.push({ kind: 'VENUE_CONFIRM_PAYMENT', id: b.id, ...fromEvent(e), amount: b.amount, deadline: b.expiresAt })
     else out.push({ kind: 'VENUE_ACCEPT_REQUEST', id: b.id, ...fromEvent(e), amount: b.amount })
   }
-  for (const r of flex) out.push({ kind: 'VENUE_ACCEPT_REQUEST', id: r.id })
+  for (const r of flex) if (isFlexRequestWaitingOn(r, 'VENUE_OWNER', now.getTime())) out.push({ kind: 'VENUE_ACCEPT_REQUEST', id: r.id })
   for (const r of refunds) {
     const e = r.eventId ? byId.get(r.eventId) : null
     const paise = (r.onlineRefundOwedPaise ?? 0) - (r.onlineRefundedPaise ?? 0)
