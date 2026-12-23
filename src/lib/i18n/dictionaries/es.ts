@@ -763,6 +763,8 @@ const es: Dictionary = {
     cancelledNoRefund: "Cancelado - no se reembolsó ningún importe.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "Reembolso de ₹{amount} pendiente: lo enviaremos en cuanto la cuenta de Razorpay del organizador pueda pagarlo.",
+    refundInProgressTemplate: "Reembolso de ₹{amount} en curso.",
+    freeTicketCancelled: "Entrada gratuita cancelada, no hay nada que reembolsar.",
     eventAlreadyHappenedCancelError: "Este evento ya ha ocurrido - no se puede cancelar.",
     failedToCancelFallback: "Error al cancelar",
     refundEventHappened: "Este evento ya ha ocurrido",

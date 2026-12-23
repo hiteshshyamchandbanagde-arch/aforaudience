@@ -759,6 +759,8 @@ const te: Dictionary = {
     cancelledNoRefund: "రద్దు చేయబడింది - ఏ మొత్తం రీఫండ్ చేయబడలేదు.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} రీఫండ్ పెండింగ్‌లో ఉంది - నిర్వాహకుడి Razorpay ఖాతా చెల్లించగలిగిన వెంటనే పంపుతాము.",
+    refundInProgressTemplate: "₹{amount} రీఫండ్ ప్రాసెస్‌లో ఉంది.",
+    freeTicketCancelled: "ఉచిత టికెట్ రద్దయింది, తిరిగి ఇవ్వాల్సింది ఏమీ లేదు.",
     eventAlreadyHappenedCancelError: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది - దీన్ని రద్దు చేయలేము.",
     failedToCancelFallback: "రద్దు చేయడంలో విఫలమైంది",
     refundEventHappened: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది",

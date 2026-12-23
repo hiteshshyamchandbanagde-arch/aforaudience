@@ -759,6 +759,8 @@ const bn: Dictionary = {
     cancelledNoRefund: "বাতিল করা হয়েছে - কোনো পরিমাণ ফেরত দেওয়া হয়নি।",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} ফেরত বাকি আছে - আয়োজকের Razorpay অ্যাকাউন্ট টাকা দিতে পারলেই আমরা তা পাঠিয়ে দেব।",
+    refundInProgressTemplate: "₹{amount} ফেরত প্রক্রিয়াধীন।",
+    freeTicketCancelled: "বিনামূল্যের টিকিট বাতিল হয়েছে, ফেরত দেওয়ার কিছু নেই।",
     eventAlreadyHappenedCancelError: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে - এটি বাতিল করা যাবে না।",
     failedToCancelFallback: "বাতিল করতে ব্যর্থ",
     refundEventHappened: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে",

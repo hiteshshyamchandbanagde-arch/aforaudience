@@ -759,6 +759,8 @@ const ml: Dictionary = {
     cancelledNoRefund: "റദ്ദാക്കി - ഒരു തുകയും റീഫണ്ട് ചെയ്തിട്ടില്ല.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} റീഫണ്ട് ബാക്കിയുണ്ട് - സംഘാടകന്റെ Razorpay അക്കൗണ്ടിന് നൽകാൻ കഴിയുമ്പോൾ തന്നെ ഞങ്ങൾ അയയ്ക്കും.",
+    refundInProgressTemplate: "₹{amount} റീഫണ്ട് പ്രോസസ്സ് ചെയ്യുന്നു.",
+    freeTicketCancelled: "സൗജന്യ ടിക്കറ്റ് റദ്ദാക്കി, തിരികെ നൽകാൻ ഒന്നുമില്ല.",
     eventAlreadyHappenedCancelError: "ഈ ഇവന്റ് ഇതിനകം നടന്നു - ഇത് റദ്ദാക്കാൻ കഴിയില്ല.",
     failedToCancelFallback: "റദ്ദാക്കാൻ കഴിഞ്ഞില്ല",
     refundEventHappened: "ഈ ഇവന്റ് ഇതിനകം നടന്നു",

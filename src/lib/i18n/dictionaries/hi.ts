@@ -758,6 +758,8 @@ const hi: Dictionary = {
     cancelledNoRefund: "रद्द किया गया - कोई राशि रिफंड नहीं हुई।",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} का रिफ़ंड बाकी है - आयोजक का Razorpay खाता भुगतान कर सकते ही हम इसे भेज देंगे।",
+    refundInProgressTemplate: "₹{amount} का रिफ़ंड प्रक्रिया में है।",
+    freeTicketCancelled: "मुफ़्त टिकट रद्द हुआ, कुछ भी लौटाना नहीं है।",
     eventAlreadyHappenedCancelError: "यह इवेंट पहले ही हो चुका है - इसे रद्द नहीं किया जा सकता।",
     failedToCancelFallback: "रद्द करने में विफल",
     refundEventHappened: "यह इवेंट पहले ही हो चुका है",
