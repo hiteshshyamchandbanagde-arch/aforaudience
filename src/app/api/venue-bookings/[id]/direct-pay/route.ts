@@ -18,6 +18,8 @@ import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush } from '@/lib/direct-pay-honesty'
 import { isPaidOnline } from '@/lib/venue-online-pay'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { refundBlocksPaySteps, SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -102,6 +104,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const t = directPayTransition(booking.directPayStatus, action, side, { fromDate: booking.fromDate, now: now.getTime() })
     if (!t.ok) return NextResponse.json({ error: t.error }, { status: t.status })
 
+    // B1 (23 Dec) - no "I've paid" / "Confirm payment received" on a booking
+    // whose online payment is being refunded, or whose slot is now taken.
+    if (action === 'markPaid' || action === 'confirmReceived') {
+      if (refundBlocksPaySteps(booking)) {
+        return NextResponse.json({ error: 'This booking\'s online payment is being refunded.', code: 'REFUNDING' }, { status: 409 })
+      }
+      if (action === 'markPaid' && (await findVenueSlotConflict(booking))) {
+        return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
+      }
+    }
+
     let refundOutcome: 'DUE' | 'AS_AGREED' | null = null
     let data: Parameters<typeof prisma.venueBooking.updateMany>[0]['data']
     if (t.next === 'PAID_MARKED') {
@@ -114,18 +127,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     } else if (t.next === 'CONFIRMED') {
       // The slot is only really taken now: same overlap rule as every confirm.
-      const conflicting = await prisma.venueBooking.findFirst({
-        where: {
-          venueId: booking.venueId,
-          status: 'CONFIRMED',
-          id: { not: booking.id },
-          fromDate: { lte: booking.toDate },
-          toDate: { gte: booking.fromDate },
-        },
-      })
+      const conflicting = await findVenueSlotConflict(booking)
       if (conflicting) {
         return NextResponse.json(
-          { error: 'This venue already has a confirmed booking that overlaps these dates.' },
+          { error: 'This venue already has a confirmed booking that overlaps this slot.', code: 'SLOT_TAKEN' },
           { status: 409 }
         )
       }

@@ -181,7 +181,7 @@ export function artistCaptureOutcome(
   return 'refund'
 }
 
-export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organiser_cancelled' | 'captured_after_cancel'
+export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organiser_cancelled' | 'captured_after_cancel' | 'slot_conflict'
 
 export type ArtistRefundDecision =
   | { refund: true; amountPaise: number }
@@ -209,7 +209,7 @@ export function artistRefundDecision(p: {
   if (!r.onlinePaymentId || !r.onlineAmountPaise || r.onlineAmountPaise <= 0) return { refund: false, reason: 'not_paid_online' }
   if (r.onlineRefundStatus) return { refund: false, reason: 'already_refunding' }
   const full = { refund: true as const, amountPaise: r.onlineAmountPaise }
-  if (p.trigger === 'captured_after_cancel') return full
+  if (p.trigger === 'captured_after_cancel' || p.trigger === 'slot_conflict') return full
   const kind = artistPayDirection(r)?.kind
   if (kind !== 'BUY_IN') return { refund: false, reason: 'agree_with_artist' }
   if (p.trigger === 'event_cancelled' || p.trigger === 'organiser_cancelled') return full

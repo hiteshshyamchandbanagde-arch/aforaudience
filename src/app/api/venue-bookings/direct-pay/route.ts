@@ -7,6 +7,8 @@ import { publicName } from '@/lib/public-name'
 import { isFlagOn } from '@/lib/feature-flags'
 import { isPaidOnline, payOnlineDecision } from '@/lib/venue-online-pay'
 import { getOwnerConnections } from '@/lib/venue-online-pay.server'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { onlineRefundCardLine, refundBlocksPaySteps } from '@/lib/venue-slot'
 
 /**
  * D2 - the caller's direct-payment venue bookings, both sides:
@@ -56,7 +58,10 @@ export async function GET() {
       onlineRefundStatus: true,
       onlineRefundOwedPaise: true,
       onlineRefundedPaise: true,
+      onlineRefundReason: true,
+      venueId: true,
       platformFeeAmount: true,
+      event: { select: { title: true, date: true, startTime: true, endTime: true } },
       createdAt: true,
       venue: {
         select: {
@@ -94,12 +99,24 @@ export async function GET() {
     // item has payOnline null and paidOnline false: cards render as before.
     const flagOn = isFlagOn('RAZORPAY_CONNECT')
     const conns = flagOn ? await getOwnerConnections(asOrganiser.map((b) => b.venue.ownerId)) : new Map()
+    // B1 (23 Dec) - a waiting booking whose slot another CONFIRMED booking now
+    // holds offers no pay step (slotTaken), and neither does one whose online
+    // payment is being refunded (refundLine replaces "awaiting payment").
+    const waiting = [...asOrganiser, ...asOwner].filter((b) => b.directPayStatus === 'AWAITING_PAYMENT' || b.directPayStatus === 'PAID_MARKED')
+    const taken = new Set<string>()
+    for (const b of waiting) {
+      if (taken.has(b.id)) continue
+      if (await findVenueSlotConflict({ id: b.id, venueId: b.venueId, fromDate: b.fromDate, toDate: b.toDate, event: b.event })) taken.add(b.id)
+    }
     const shape = (b: (typeof asOwner)[number], forOrganiser: boolean) => ({
       ...b,
       onlinePaymentId: undefined,
       paidOnline: isPaidOnline(b),
+      slotTaken: taken.has(b.id),
+      refundLine: onlineRefundCardLine(b),
       payOnline: (() => {
         if (!forOrganiser || !flagOn) return null
+        if (taken.has(b.id) || refundBlocksPaySteps(b)) return null
         const d = payOnlineDecision({ flagOn, connection: conns.get(b.venue.ownerId) ?? null, booking: b })
         return d.ok ? { amountPaise: d.amountPaise } : null
       })(),
