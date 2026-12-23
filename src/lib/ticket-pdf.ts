@@ -117,6 +117,9 @@ export type TicketData = {
   // B3 C2 (23 Dec) - guest ticket: same PDF, "GUEST TICKET - ADMIT 1",
   // the QR and ref are the guest code, "Guest of <host>", no price.
   guest?: { hostName: string; guestCode: string }
+  // B7 FIX-1 (23 Dec) - pay at the door: "₹1,000 for 2 seats is due at the
+  // door. Whoever enters first pays for everyone." (guest and buyer PDF).
+  doorNote?: string | null
 }
 
 // `colors` is for callers that already hold a resolved palette; left
@@ -343,6 +346,16 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
 
   if (t.guest) drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "GUEST REF", t.guest.guestCode, 13)
   else drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "TICKET REF", t.ticketCode ?? t.bookingId, t.ticketCode ? 13 : 9)
+
+  if (t.doorNote) {
+    cursorY -= 34
+    let ny = cursorY
+    for (const line of wrap(t.doorNote, sansBold, 10, PAGE_W - marginX * 2, 2)) {
+      sansBold.draw(page, line, { x: col1X, y: ny, size: 10, ...COLOR.ink })
+      ny -= 14
+    }
+    cursorY -= 14
+  }
 
   // ── Going with (companion tags), if any ─────────────────────────────
   // Only PENDING/ACCEPTED shown - a DECLINED tag means that person isn't

@@ -4,6 +4,10 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { generateTicketPdf, type TicketData } from '@/lib/ticket-pdf'
 import { ensureGuestCode } from '@/lib/guest-seat.server'
+import { dueAtDoorNote } from '@/lib/door-entry-payment'
+import { bookingPeople } from '@/lib/checkin-counts'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { ticketVenueFields } from '@/lib/venue-lost'
 
 // GET /api/companions/[tagId]/ticket - B3 C2 (23 Dec). The accepted
 // guest's own "GUEST TICKET - ADMIT 1" PDF: same PDF code as the buyer's
@@ -41,8 +45,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tagId: 
     eventDate: b.event.date,
     eventStartTime: b.event.startTime,
     eventEndTime: b.event.endTime,
-    venueName: b.event.venue?.name ?? null,
-    venueCity: b.event.venue?.city ?? null,
+    // B7 item 4 - no cancelled venue on the guest PDF.
+    ...ticketVenueFields(b.event.venue, await isEventVenueLost(b.event.id)),
     seats: {},
     totalAmount: 0,
     subtotalAmount: 0,
@@ -50,6 +54,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tagId: 
     attendeeName: tag.taggedUser.displayName || tag.taggedUser.name || 'Guest',
     purchasedAt: tag.respondedAt ?? tag.createdAt,
     guest: { hostName: tag.taggedBy.displayName || tag.taggedBy.name || 'Host', guestCode },
+    // B7 FIX-1 - the whole booking is due from whoever enters first.
+    doorNote: b.entryPaidAt ? null : dueAtDoorNote(b, bookingPeople(b.seats)),
   }
   const pdf = await generateTicketPdf(data)
   return new NextResponse(pdf as any, {

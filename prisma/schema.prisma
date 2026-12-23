@@ -1893,6 +1893,12 @@ model Booking {
   checkedInAt       DateTime?
   checkedInByUserId String?
 
+  // B7 FIX-1 (Hitesh, 23 Dec) - pay at entry: whoever enters first (buyer
+  // or guest) pays for the whole booking. Set once, under the booking row
+  // lock, with the door staff user who took the money.
+  entryPaidAt       DateTime?
+  entryPaidByUserId String?
+
   // D1 (Hitesh, 8 Nov) - Reserved -> Attended (check-in) / No-show
   // (organiser action, or automatic 24 h after the event ends).
   attendance    AttendanceStatus     @default(RESERVED)

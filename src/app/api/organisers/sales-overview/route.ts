@@ -64,7 +64,7 @@ export async function GET(req: Request) {
             status: 'CONFIRMED',
             ...(rangeStart ? { createdAt: { gte: rangeStart } } : {}),
           },
-          select: { eventId: true, status: true, paymentMethod: true, attendance: true, seats: true, subtotalAmount: true, bookingFeeAmount: true, totalAmount: true, createdAt: true },
+          select: { eventId: true, status: true, paymentMethod: true, attendance: true, entryPaidAt: true, seats: true, subtotalAmount: true, bookingFeeAmount: true, totalAmount: true, createdAt: true },
         })
       : []
 

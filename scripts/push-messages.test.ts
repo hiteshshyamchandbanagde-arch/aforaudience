@@ -93,7 +93,8 @@ test('GEN-2612-020 audit: no vague push wording left in the senders', () => {
     const src = readFileSync(file, 'utf8')
     for (const re of banned) assert.doesNotMatch(src, re, `${file} still has ${re}`)
   }
-  assert.match(readFileSync('src/lib/ticket-delivery.ts', 'utf8'), /buildSalesMilestonePush\(kind, facts, eventId\)/)
+  // B6 item 8 (23 Dec) - delivery now sends buildTicketSalePush on every sale (milestones set its title).
+  assert.match(readFileSync('src/lib/ticket-delivery.ts', 'utf8'), /buildTicketSalePush\(kind, facts, eventId\)/)
 })
 
 console.log(`\n${passed} passed`)

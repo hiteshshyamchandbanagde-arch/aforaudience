@@ -1,3 +1,4 @@
+import { cityAliases } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
     async function fetchPerformances(withCity: string | null) {
       const rows = await prisma.performance.findMany({
         where: withCity
-          ? { ...baseWhere, event: { ...baseWhere.event, venue: { city: withCity } } }
+          ? { ...baseWhere, event: { ...baseWhere.event, venue: { city: { in: cityAliases(withCity) } } } }
           : baseWhere,
         select: {
           artist: {

@@ -1,3 +1,4 @@
+import { isAlreadyDraft } from '@/lib/edit-save-publish'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -304,7 +305,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           }
         }
       }
-      if (!publish) {
+      if (!publish && isAlreadyDraft(event.status)) {
+        // B6 item 1 - "Save as Draft" on a draft is a plain save, not an
+        // unpublish: no blocker check, status stays DRAFT.
+        resolvedStatus = undefined
+      } else if (!publish) {
         // BUG-2612-054 A - Unpublish used to hide a sold event silently.
         // With live tickets, an active venue booking or approved artists,
         // refuse and say what is attached (the UI offers Cancel event or

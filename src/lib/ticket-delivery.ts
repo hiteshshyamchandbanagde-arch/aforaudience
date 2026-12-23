@@ -4,7 +4,7 @@ import { generateTicketPdf, TicketData } from "@/lib/ticket-pdf"
 import { formatSeatLabels } from "@/lib/seat-labels"
 import { sendTicketEmail } from "@/lib/email"
 import { sendPushToUser } from "@/lib/push"
-import { buildSalesMilestonePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
+import { buildTicketSalePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
 import { ensureTicketCode } from "@/lib/assign-ticket-code"
 import { onBookingConfirmedGuests } from "@/lib/guest-seat.server"
 import { formatDate } from "@/lib/format-date"
@@ -112,9 +112,8 @@ export async function deliverTicket(bookingId: string): Promise<void> {
     // after(), which only guarantees completion of what this function's
     // promise actually waits for - an un-awaited call in here would
     // silently reintroduce the exact bug this was built to fix, just one
-    // level deeper. Never a push per ticket sold (would spam a popular
-    // event); only first sale / 50% / sold-out, and only the single
-    // highest threshold this booking just crossed.
+    // level deeper. B6 item 8 (23 Dec, Hitesh): one push per ticket sale;
+    // first sale / 50% / sold-out only change its title.
     await notifySalesMilestone(
       booking.eventId,
       booking.event.organiser.userId,
@@ -129,6 +128,8 @@ export async function deliverTicket(bookingId: string): Promise<void> {
         eventTitle: booking.event.title,
         totalAmount: Number(booking.totalAmount) || 0,
         paymentMethod: booking.paymentMethod,
+        // B6 item 8 - ticket sales without the AforAudience fee.
+        ticketSales: Number(booking.subtotalAmount) || 0,
       }
     ).catch((err) => console.error('[push] sales-milestone notify failed', err))
 
@@ -266,8 +267,6 @@ async function notifySalesMilestone(
   thisBookingSeats: Record<string, number>,
   facts: BookingFacts
 ): Promise<void> {
-  if (!totalSeats || totalSeats <= 0) return
-
   const confirmedBookings = await prisma.booking.findMany({
     where: { eventId, status: "CONFIRMED" },
     select: { seats: true },
@@ -281,9 +280,10 @@ async function notifySalesMilestone(
 
   const half = totalSeats / 2
 
+  // B6 item 8 - a push for every sale; a crossed milestone only sets its title.
   let kind: SalesMilestone | null = null
-  if (previousSold < totalSeats && newSold >= totalSeats) kind = "soldOut"
-  else if (previousSold < half && newSold >= half) kind = "half"
+  if (totalSeats > 0 && previousSold < totalSeats && newSold >= totalSeats) kind = "soldOut"
+  else if (totalSeats > 0 && previousSold < half && newSold >= half) kind = "half"
   else if (previousSold === 0 && newSold > 0) kind = "first"
-  if (kind) await sendPushToUser(organiserUserId, buildSalesMilestonePush(kind, facts, eventId))
+  await sendPushToUser(organiserUserId, buildTicketSalePush(kind, facts, eventId))
 }

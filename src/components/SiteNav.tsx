@@ -1,5 +1,6 @@
 "use client"
 
+import { SITENAV_HEIGHT_VAR } from "@/lib/sticky-sidebar"
 import { useState, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -180,6 +181,22 @@ export default function SiteNav({ active, variant = "page", backHref, backLabel 
   // since dashboardLink is role-specific (e.g. /dashboard/artist) and
   // never collides with the sibling /dashboard/messages route.
   const pathname = usePathname()
+  // B6 item 10 - publish the header's height so the dashboard sidebar can
+  // stick right under it (src/lib/sticky-sidebar.ts).
+  const navRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const el = navRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const root = document.documentElement
+    const publish = () => {
+      const h = variant === "home" ? 0 : el.getBoundingClientRect().height
+      root.style.setProperty(SITENAV_HEIGHT_VAR, `${Math.round(h)}px`)
+    }
+    publish()
+    const ro = new ResizeObserver(publish)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [variant])
   const isHome = variant === "home"
   const { data: session, status } = useSession()
   const user = session?.user as { name?: string | null; displayName?: string | null; email?: string | null; role?: string } | undefined
@@ -310,6 +327,7 @@ export default function SiteNav({ active, variant = "page", backHref, backLabel 
 
   return (
     <nav
+      ref={navRef}
       className="sitenav-root"
       style={{
         position: isHome ? "fixed" : "sticky",

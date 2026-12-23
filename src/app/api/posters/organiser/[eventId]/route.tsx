@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
+import { loadPosterText } from '@/lib/poster-shaped-text'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
 import { loadPosterLogoSrc, PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
 import { getSceneStatusBatch } from '@/lib/scene-status'
@@ -90,6 +91,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
   const envLabel = process.env.NEXT_PUBLIC_ENV_LABEL
   const isQA = envLabel?.toLowerCase().includes('qa') ?? false
   const fonts = await loadPosterFonts()
+  // B6 item 4 - Devanagari shaped by fontkit (Satori can't reorder matras).
+  const posterText = await loadPosterText()
   // BUG-2612-051 - the current (arch-A) logo, as in the app header.
   const logoSrc = await loadPosterLogoSrc()
   // GEN-2609-119 - resolved once per request; see lib/poster-colors.ts.
@@ -129,12 +132,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
         </div>
 
         <div style={{ display: 'flex', fontSize: '84px', fontWeight: 900, color: c.text, lineHeight: 1.05, marginBottom: '40px', maxWidth: '900px' }}>
-          {event.title}
+          {posterText(event.title, { size: 84, weight: 900, color: c.text })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: '30px', fontWeight: 400, color: c.textSoft, marginBottom: '56px' }}>
           <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {event.startTime}</div>
-          {event.venue && <div style={{ display: 'flex' }}>{event.venue.name}, {event.venue.city}</div>}
+          {event.venue && <div style={{ display: 'flex' }}>{posterText(`${event.venue.name}, ${event.venue.city}`, { size: 30, weight: 400, color: c.textSoft })}</div>}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -156,7 +159,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
                       marginBottom: '20px',
                     }}
                   >
-                    {entry.name}
+                    {posterText(entry.name, { size: isBig ? 54 : 42, weight: 700, color: entry.sceneStatus === 'HEADLINER' ? c.amber : c.text })}
                   </div>
                 )
               })}

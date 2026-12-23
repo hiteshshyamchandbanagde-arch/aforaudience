@@ -30,6 +30,8 @@ export interface BookingFacts {
   eventTitle: string
   totalAmount: number
   paymentMethod: string | null | undefined
+  /** B6 item 8 - ticket revenue without the AforAudience fee (Booking.subtotalAmount). */
+  ticketSales?: number
 }
 
 /** "Atul booked 2 seats for Radhe Open Mic Jan (₹198 at entry)". */
@@ -52,6 +54,27 @@ export function buildSalesMilestonePush(kind: SalesMilestone, booking: BookingFa
 }
 
 /**
+ * B6 item 8 (23 Dec phone test) - one organiser push for EVERY ticket sale,
+ * with ticket sales shown without the AforAudience fee:
+ *   "Atul booked 2 seats for Radhe Open Mic Jan. Ticket sales: ₹400."
+ * A milestone (first / half / sold out) keeps its title and tail line.
+ */
+export function buildTicketSalePush(kind: SalesMilestone | null, booking: BookingFacts, eventId: string): PushPayload {
+  const title = kind === 'soldOut' ? 'Sold out! 🎉' : kind === 'half' ? 'Halfway there' : kind === 'first' ? 'First ticket sold!' : 'Ticket sold'
+  const tail = kind === 'soldOut' ? ' Every seat is now taken.' : kind === 'half' ? ' Half your seats are sold.' : ''
+  const eventTitle = booking.eventTitle.trim() || 'your event'
+  const sales = booking.ticketSales ?? booking.totalAmount
+  const money = sales > 0
+    ? ` Ticket sales: ${inr(sales)}${booking.paymentMethod === 'AT_ENTRY' ? ' at entry' : ''}.`
+    : ' Free booking.'
+  return {
+    title,
+    body: `${booking.name} booked ${seatsLabel(booking.seats)} for ${eventTitle}.${money}${tail}`,
+    url: `/dashboard/organiser/events/${eventId}/sales`,
+  }
+}
+
+/**
  * GEN-2612-021 - organiser push when an audience member cancels:
  * "Atul cancelled 2 seats for Radhe Open Mic Jan (Sat, 10 Jan). 38 seats left."
  * seatsLeft null = the event has no capacity set, so no count is given.
@@ -63,13 +86,16 @@ export function buildBookingCancelledPush(input: {
   dateLabel: string
   seatsLeft: number | null
   eventId: string
+  /** B6 item 8 - refunded to the buyer (₹); null/undefined = not a paid booking, no line. */
+  refundAmount?: number | null
 }): PushPayload {
   const title = input.eventTitle.trim() || 'your event'
   const when = input.dateLabel.trim() ? ` (${input.dateLabel.trim()})` : ''
   const left = input.seatsLeft === null ? '' : ` ${seatsLabel(input.seatsLeft)} left.`
+  const refund = input.refundAmount == null ? '' : input.refundAmount > 0 ? ` Refund: ${inr(input.refundAmount)}.` : ' No refund.'
   return {
     title: 'Booking cancelled',
-    body: `${input.name} cancelled ${seatsLabel(input.seats)} for ${title}${when}.${left}`,
+    body: `${input.name} cancelled ${seatsLabel(input.seats)} for ${title}${when}.${refund}${left}`,
     url: `/dashboard/organiser/events/${input.eventId}/sales`,
   }
 }

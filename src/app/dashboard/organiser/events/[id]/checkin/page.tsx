@@ -1,5 +1,8 @@
 'use client'
 
+import { CHECKIN_NOT_OPEN, checkinPeopleLine } from '@/lib/checkin-window'
+import { admitLine, collectForAllLine, doorBannerStyle, doorPaymentLine, type DoorPayment } from '@/lib/door-banner'
+import { formatDate } from '@/lib/format-date'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, use, useCallback } from 'react'
@@ -20,7 +23,17 @@ type ScanResult = {
   checkedInAt?: string
   // B3 FIX-1 - buyer QR: the booking's accepted guests and their state.
   guests?: { id: string; name: string; checkedInAt: string | null }[]
+  // B7 - "Admit N" and what to collect at the door (src/lib/door-banner.ts).
+  admit?: number
+  payment?: DoorPayment
+  // B7 FIX-1 - reason PAYMENT_DUE: the full booking amount and its seats.
+  amount?: number
+  seatCount?: number
 }
+
+// B7 FIX-1 (Hitesh, 23 Dec) - pay at the door: the first person in pays for
+// all seats. Which check-in to repeat with entryPaid: true on "Paid, let in".
+type PaymentDue = { amount: number; seats: number; name?: string; target: { kind: 'code'; code: string } | { kind: 'row'; code: string } | { kind: 'guest'; id: string } }
 
 /** "18:05" in IST, like the server's door messages. */
 function doorClock(at: string) {
@@ -70,6 +83,8 @@ function resultMessage(r: ScanResult, c: Dictionary['organiserDashboard']['check
     // B3 C3 - "Already checked in at 18:05." (the server adds the time).
     case 'ALREADY_CHECKED_IN': return r.message
     case 'ERROR': return c.reasonError
+    // B7 item 6 - the plain "opens on the day" line is the banner title; no second line.
+    case CHECKIN_NOT_OPEN: return undefined
     default: return r.message
   }
 }
@@ -78,14 +93,14 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const { id: eventId } = use(params)
   const { data: session, status } = useSession()
   const router = useRouter()
-  const { t: tr } = useLocale()
+  const { t: tr, locale } = useLocale()
   const c = tr.organiserDashboard.checkin
 
   const [eventTitle, setEventTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   // BUG-2612-011 - total/checkedIn are tickets; people/checkedInPeople what the header shows.
-  const [counts, setCounts] = useState<{ total: number; checkedIn: number; people?: number; checkedInPeople?: number } | null>(null)
+  const [counts, setCounts] = useState<{ total: number; checkedIn: number; people?: number; checkedInPeople?: number; checkInOpen?: boolean; eventDate?: string } | null>(null)
 
   const [manualCode, setManualCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -104,6 +119,11 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const [listFilter, setListFilter] = useState<'all' | 'checked_in' | 'pending'>('all')
   const [checkingInCompanion, setCheckingInCompanion] = useState<string | null>(null)
+  const [paymentDue, setPaymentDue] = useState<PaymentDue | null>(null)
+  // B7 FIX-1 - while "Collect for all seats" is open, the camera (still
+  // seeing the same QR) must not fire new scans behind it.
+  const paymentDueRef = useRef(false)
+  useEffect(() => { paymentDueRef.current = !!paymentDue }, [paymentDue])
 
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login')
@@ -141,14 +161,18 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   }, [eventId])
 
   // D1 - guest-list row actions: Check in (= Attended) and Mark no-show.
-  const rowAction = useCallback(async (bookingId: string, action: 'checkin' | 'no-show') => {
+  const rowAction = useCallback(async (bookingId: string, action: 'checkin' | 'no-show', entryPaid = false) => {
     setRowBusy(bookingId)
     try {
-      await fetch(`/api/events/${eventId}/${action === 'checkin' ? 'checkin' : 'no-show'}`, {
+      const res = await fetch(`/api/events/${eventId}/${action === 'checkin' ? 'checkin' : 'no-show'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action === 'checkin' ? { code: bookingId } : { bookingId }),
+        body: JSON.stringify(action === 'checkin' ? { code: bookingId, ...(entryPaid ? { entryPaid: true } : {}) } : { bookingId }),
       })
+      const data = await res.json().catch(() => null)
+      if (data?.reason === 'PAYMENT_DUE') {
+        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, target: { kind: 'row', code: bookingId } })
+      }
     } catch {
       // the refreshed list below shows the real state either way
     } finally {
@@ -158,17 +182,28 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
     }
   }, [eventId, refreshAttendees, refreshCounts])
 
-  const checkInCompanion = useCallback(async (companionTagId: string) => {
+  const checkInCompanion = useCallback(async (companionTagId: string, entryPaid = false) => {
     setCheckingInCompanion(companionTagId)
     try {
       const res = await fetch(`/api/events/${eventId}/checkin/companion`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companionTagId }),
+        body: JSON.stringify({ companionTagId, ...(entryPaid ? { entryPaid: true } : {}) }),
       })
       if (res.ok && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(120)
       // B3 FIX-1 - a guest checked in from the buyer scan result: show it there.
       const data = await res.json().catch(() => null)
+      // B7 item 6 - before the show day the button says so instead of doing nothing.
+      if (data?.reason === CHECKIN_NOT_OPEN) {
+        if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
+        setLastResult({ ok: false, reason: CHECKIN_NOT_OPEN, message: data.message })
+        dismissTimerRef.current = setTimeout(() => setLastResult(null), 4000)
+        return
+      }
+      if (data?.reason === 'PAYMENT_DUE') {
+        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, target: { kind: 'guest', id: companionTagId } })
+        return
+      }
       const at: string | null = data?.checkedInAt ?? null
       if (at) {
         setLastResult((r) => (r?.guests ? { ...r, guests: r.guests.map((g) => (g.id === companionTagId ? { ...g, checkedInAt: at } : g)) } : r))
@@ -199,17 +234,24 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
     if (session?.user) load()
   }, [session, eventId, refreshCounts, c])
 
-  const submitCode = useCallback(async (code: string) => {
-    if (!code.trim() || scanningRef.current) return
+  const submitCode = useCallback(async (code: string, entryPaid = false) => {
+    if (!code.trim() || (!entryPaid && (scanningRef.current || paymentDueRef.current))) return
     scanningRef.current = true
     setSubmitting(true)
     try {
       const res = await fetch(`/api/events/${eventId}/checkin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code.trim() }),
+        body: JSON.stringify({ code: code.trim(), ...(entryPaid ? { entryPaid: true } : {}) }),
       })
       const data: ScanResult = await res.json()
+      if (data.reason === 'PAYMENT_DUE') {
+        // Nobody is in yet: ask the door to collect for all seats first.
+        if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
+        setLastResult(null)
+        setPaymentDue({ amount: data.amount ?? 0, seats: data.seatCount ?? 1, name: data.attendeeName, target: { kind: 'code', code: code.trim() } })
+        return
+      }
       setLastResult(data)
       // Haptic feedback so a scan register is felt without having to look
       // away from lining the QR up with the camera.
@@ -285,6 +327,45 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       {/* Fixed overlay, not inline in page flow - guarantees visibility
           regardless of scroll position while the camera view fills the
           screen. This replaced an inline card that was easy to miss. */}
+      {paymentDue && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          data-afa-door-payment-due
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1001,
+            padding: 'var(--afa-space-18px) var(--afa-space-5)', paddingTop: 'calc(var(--afa-space-18px) + env(safe-area-inset-top, 0px))',
+            background: 'var(--afa-amber-wash)', color: 'var(--afa-ink)', borderBottom: '2px solid var(--afa-amber-border)', boxShadow: '0 4px 16px var(--afa-shadow)',
+          }}
+        >
+          <p data-afa-door-collect style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>
+            {collectForAllLine(paymentDue.amount, paymentDue.seats, c)}
+          </p>
+          {paymentDue.name && <p style={{ fontSize: 'var(--afa-text-body-lg)', marginBottom: 'var(--afa-space-1)' }}>{paymentDue.name}</p>}
+          <p style={{ fontSize: 'var(--afa-text-ui)', marginBottom: 'var(--afa-space-3)' }}>{c.firstInPaysAll}</p>
+          <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
+            <Button
+              variant="solid"
+              size="md"
+              data-afa-door-paid
+              onClick={() => {
+                const t = paymentDue.target
+                setPaymentDue(null)
+                if (t.kind === 'code') submitCode(t.code, true)
+                else if (t.kind === 'row') rowAction(t.code, 'checkin', true)
+                else checkInCompanion(t.id, true)
+              }}
+              style={{ minHeight: 44, fontWeight: 700 }}
+            >
+              {c.paidLetIn}
+            </Button>
+            <Button variant="outline-neutral" size="md" data-afa-door-not-paid onClick={() => setPaymentDue(null)} style={{ minHeight: 44 }}>
+              {c.notPaid}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {lastResult && (
         <div
           role="status"
@@ -293,16 +374,24 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           style={{
             position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
             padding: 'var(--afa-space-18px) var(--afa-space-5)', paddingTop: 'calc(var(--afa-space-18px) + env(safe-area-inset-top, 0px))',
-            background: lastResult.ok ? 'var(--afa-forest)' : 'var(--afa-error)',
-            // B3 C3 - "Do not admit" (cancelled/refunded): white text on the red banner.
-            color: lastResult.reason === 'CANCELLED' ? 'var(--afa-white)' : 'var(--afa-on-fill-solid)', boxShadow: '0 4px 16px var(--afa-shadow)',
+            // B7 item 1 - white text on every coloured banner (AA, scripts/door-banner.test.ts).
+            ...doorBannerStyle(lastResult.ok), boxShadow: '0 4px 16px var(--afa-shadow)',
             cursor: 'pointer',
           }}
         >
-          <p style={{ fontSize: 'var(--afa-text-lead)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>
-            {lastResult.ok ? c.checkedIn : lastResult.reason === 'ALREADY_CHECKED_IN' ? <><Icon name="alert" size={14} style={INLINE_ICON_STYLE} /> {c.alreadyCheckedIn}</> : c.notValid}
+          {lastResult.ok && admitLine(lastResult.admit, c) && (
+            <p data-afa-checkin-admit style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-page-title-lg)', fontWeight: 700, lineHeight: 1.1, marginBottom: 'var(--afa-space-1)' }}>{admitLine(lastResult.admit, c)}</p>
+          )}
+          {lastResult.ok && lastResult.attendeeName && (
+            <p data-afa-checkin-name style={{ fontSize: 'var(--afa-text-title)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>{lastResult.attendeeName}</p>
+          )}
+          {lastResult.ok && doorPaymentLine(lastResult.payment ?? null, c) && (
+            <p data-afa-checkin-payment={lastResult.payment?.kind} style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>{doorPaymentLine(lastResult.payment ?? null, c)}</p>
+          )}
+          <p style={{ fontSize: lastResult.ok ? 'var(--afa-text-body)' : 'var(--afa-text-lead)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>
+            {lastResult.ok ? c.checkedIn : lastResult.reason === CHECKIN_NOT_OPEN ? <span data-afa-checkin-not-open-result>{c.reasonCheckinNotOpen}</span> : lastResult.reason === 'ALREADY_CHECKED_IN' ? <><Icon name="alert" size={14} style={INLINE_ICON_STYLE} /> {c.alreadyCheckedIn}</> : c.notValid}
           </p>
-          {lastResult.attendeeName && (
+          {!lastResult.ok && lastResult.attendeeName && (
             <p style={{ fontSize: 'var(--afa-text-body-lg)', marginBottom: 'var(--afa-space-2px)' }}>{lastResult.attendeeName}</p>
           )}
           {lastResult.seats && seatsSummary(lastResult.seats) && (
@@ -322,12 +411,14 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                   </span>
                   {!g.checkedInAt && (
                     <Button
-                      variant="secondary"
-                      size="sm"
+                      variant="solid"
+                      size="md"
                       fullWidth={false}
+                      data-afa-checkin-guest-button
                       onClick={(e) => { e.stopPropagation(); checkInCompanion(g.id) }}
                       disabled={checkingInCompanion === g.id}
-                      style={{ opacity: checkingInCompanion === g.id ? 0.6 : 1 }}
+                      // B7 item 1 - a real button on the coloured banner: white fill, dark text.
+                      style={{ background: 'var(--afa-white)', color: 'var(--afa-forest)', fontWeight: 700, minHeight: 44, opacity: checkingInCompanion === g.id ? 0.6 : 1 }}
                     >
                       {checkingInCompanion === g.id ? c.checkingIn : c.checkInCompanion}
                     </Button>
@@ -351,11 +442,18 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           {counts && (
             <p data-afa-checkin-count style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-sage-bright)', marginBottom: 'var(--afa-space-6)' }}>
               {counts.people !== undefined
-                ? c.countPeopleCheckedIn.replace('{n}', String(counts.checkedInPeople ?? 0)).replace('{total}', String(counts.people)).replace('{tickets}', String(counts.total))
+                ? checkinPeopleLine(c, { checkedInPeople: counts.checkedInPeople ?? 0, people: counts.people, tickets: counts.total })
                 : c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
             </p>
           )}
 
+          {/* B6 item 9 - before the show day: say when the door opens, no scanner. */}
+          {counts?.checkInOpen === false ? (
+            <p role="status" data-afa-checkin-not-open style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)', fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
+              {c.checkinOpensOn.replace('{date}', counts.eventDate ? formatDate(counts.eventDate, 'withWeekday', locale) : '')}
+            </p>
+          ) : (
+          <>
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
             {!cameraOn ? (
               <Button variant="primary" size="lg" fullWidth={true} onClick={() => { setCameraError(''); setCameraOn(true) }}>
@@ -406,6 +504,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
               </Button>
             </div>
           </div>
+          </>
+          )}
 
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
             <Button

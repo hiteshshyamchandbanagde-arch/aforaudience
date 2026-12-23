@@ -1,5 +1,6 @@
 'use client'
 
+import { STICKY_SIDEBAR_STYLE } from '@/lib/sticky-sidebar'
 import { ownerActionCount } from '@/lib/venue-owner-action'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -511,7 +512,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     <div className="lg:flex" style={{ background: 'var(--afa-surface-page)' }}>
       <aside
         className="hidden lg:flex flex-col flex-shrink-0"
-        style={{ width: 220, borderRight: SIDEBAR_BORDER, background: 'var(--afa-surface-inverse)' }}
+        data-afa-dashboard-sidebar
+        // B6 item 10 - stays in place under the header; scrolls on its own.
+        style={{ width: 220, borderRight: SIDEBAR_BORDER, background: 'var(--afa-surface-inverse)', ...STICKY_SIDEBAR_STYLE }}
       >
         <div className="flex-1 p-3">
           <div className="mb-4 space-y-1">

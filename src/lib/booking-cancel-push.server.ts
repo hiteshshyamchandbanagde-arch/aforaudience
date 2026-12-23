@@ -19,6 +19,8 @@ export function notifyOrganiserOfCancel(bookingId: string): void {
       select: {
         status: true,
         seats: true,
+        totalAmount: true,
+        refundAmount: true,
         user: { select: { displayName: true, name: true } },
         event: { select: { id: true, title: true, date: true, totalSeats: true, organiser: { select: { userId: true } } } },
         _count: { select: { bookingSeats: true, plusOnes: true } },
@@ -47,6 +49,8 @@ export function notifyOrganiserOfCancel(bookingId: string): void {
         dateLabel: formatDate(booking.event.date, 'withWeekday'),
         seatsLeft,
         eventId: booking.event.id,
+        // B6 item 8 - say what went back to the buyer (paid bookings only).
+        refundAmount: booking.totalAmount > 0 ? (booking.refundAmount ?? 0) : null,
       })
     )
   }, 'booking-cancelled')

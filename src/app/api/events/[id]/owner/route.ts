@@ -1,3 +1,5 @@
+import { refundSummary } from '@/lib/organiser-event-view'
+import { eventPendingRefunds } from '@/lib/refund-owed.server'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -109,7 +111,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const sum = sums.get(a.artistId)
       return { ...a, artistRating: sum ? { average: Math.round((sum.total / sum.n) * 10) / 10, count: sum.n } : null }
     })
-    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // B6 item 5 - a cancelled event's page shows what happened to the money.
+    const cancellationSummary = event.status === 'CANCELLED'
+      ? refundSummary(
+          await prisma.booking.findMany({ where: { eventId: id, status: { in: ['CANCELLED', 'REFUNDED'] } }, select: { status: true, totalAmount: true, refundAmount: true } }),
+          await eventPendingRefunds(id),
+        )
+      : null
+
+    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancellationSummary, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

@@ -80,3 +80,13 @@ export function bookingSeatCount(numberedSeats: number, sections: Record<string,
   if (numberedSeats > 0) return numberedSeats
   return Object.values(sections).reduce((s, n) => s + (Number(n) || 0), 0)
 }
+
+// B6 item 7 (23 Dec phone test) - "{n} seats booked so far" counts paid
+// seats only: CONFIRMED bookings, no unpaid holds and no artists' +1 comp
+// seats (pass the sections without +1s). Capacity ("seats left") still
+// counts every held seat.
+export function paidSeatsBooked(rows: { status: string; numberedSeats: number; sections: Record<string, number> }[]): number {
+  return rows
+    .filter((r) => r.status === 'CONFIRMED')
+    .reduce((sum, r) => sum + bookingSeatCount(r.numberedSeats, r.sections), 0)
+}

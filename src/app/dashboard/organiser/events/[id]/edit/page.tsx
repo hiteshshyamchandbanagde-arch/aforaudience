@@ -2,6 +2,7 @@
 
 import ArtistBuyInModePicker from '@/components/dashboard/ArtistBuyInModePicker'
 import { parseArtistPaymentMode, type ArtistPaymentMode } from '@/lib/artist-payment-mode'
+import { publishFlagForEditSave } from '@/lib/edit-save-publish'
 import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -377,6 +378,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     }
   }, [status, router])
 
+  const sessionUserId = (session?.user as { id?: string } | undefined)?.id ?? (session?.user ? 'signed-in' : null)
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -444,11 +446,15 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       }
     }
 
-    if (session?.user) {
+    // B6 item 2 - keyed on the user id, not the session object: next-auth
+    // hands back a new session object on every window refocus, and reloading
+    // here put every unsaved edit (e.g. +1s per artist 1 -> 0) back to the
+    // saved value after a save error sent the organiser away and back.
+    if (sessionUserId) {
       fetchData()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, id])
+  }, [sessionUserId, id])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
@@ -1330,7 +1336,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 fullWidth={false}
                 type="button"
                 disabled={saving}
-                onClick={() => { setSavingAction('publish'); save(event.status === 'APPROVED' ? true : undefined) }}
+                onClick={() => { setSavingAction('publish'); save(publishFlagForEditSave(event.status, 'publish')) }}
                 style={{ opacity: saving ? 0.6 : 1 }}
               >
                 {saveButtonLabel('publish', saving ? savingAction : null, event.status === 'APPROVED' ? ed.saveChanges : ed.saveAndPublish, ed.saving)}
@@ -1342,7 +1348,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                   fullWidth={false}
                   type="button"
                   disabled={saving}
-                  onClick={() => { setSavingAction('draft'); save(false) }}
+                  onClick={() => { setSavingAction('draft'); save(publishFlagForEditSave(event.status, 'draft')) }}
                 >
                   {saveButtonLabel('draft', saving ? savingAction : null, f.saveDraft, tr.common.savingDraft)}
                 </Button>

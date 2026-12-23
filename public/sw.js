@@ -338,7 +338,9 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icon-192x192.png',
-      badge: '/icon-192x192.png',
+      // B6 item 11 - Android draws the badge from alpha only: a white
+      // silhouette on transparent, not the full-colour app icon (white square).
+      badge: '/push-badge-96.png',
       data: { url: data.url || '/' },
     })
   );

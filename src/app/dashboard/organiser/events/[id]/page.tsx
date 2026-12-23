@@ -35,6 +35,7 @@ import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
 import { venueTurnState, venuePendingForPublish, TURN_TONE_TO_STATUS } from '@/lib/venue-turn-state'
 import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
 import { rateMaths } from '@/lib/venue-pending-card'
+import { organiserEventView, type RefundSummary } from '@/lib/organiser-event-view'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
 
 /** B5 - the applicant's photo, or their initial when there is none. */
@@ -114,6 +115,7 @@ interface EventDetail {
   /** B4 (23 Dec) - the confirmed venue was cancelled; ticket sales paused. */
   venueLost?: boolean
   ticketsSold?: number
+  cancellationSummary?: RefundSummary | null
 }
 
 // GEN-2610-007 - the badge's label in the UI language (the Your Events
@@ -503,6 +505,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
   if (!event) return (<><SiteNav /><DashboardShell><div style={{ padding: 'var(--afa-space-32px)' }}>{d.notFound}</div></DashboardShell></>)
 
   const statusStyle = STATUS_STYLE[event.status] || STATUS_STYLE.DRAFT
+  // B6 item 5 - Edit / Share poster / Choose another venue per status.
+  const view = organiserEventView(event.status)
 
   return (
     <>
@@ -566,7 +570,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               booking={event.venueBooking}
               viewer="ORGANISER"
               ownerName={event.venue.name}
-              chooseVenueHref={`/dashboard/organiser/events/${event.id}/edit`}
+              chooseVenueHref={view.showChooseAnotherVenue ? `/dashboard/organiser/events/${event.id}/edit` : undefined}
               timesChanged={timesChangedAfterAcceptance(event.venueBooking, event.venue, event.startTime, event.endTime)}
             />
           )}
@@ -612,6 +616,29 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             </div>
           )}
 
+          {/* B6 item 5 - a cancelled event says what happened to the money. */}
+          {view.showRefundSummary && event.cancellationSummary && (
+            <div data-afa-refund-summary role="status" style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-5)' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
+                {d.refundSummaryTitle}
+              </h3>
+              <p data-afa-refund-summary-tickets style={{ margin: 0, fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                {d.refundSummaryTickets.replace('{count}', String(event.cancellationSummary.ticketsCancelled))}
+              </p>
+              {event.cancellationSummary.refunded.count > 0 && (
+                <p data-afa-refund-summary-refunded style={{ margin: 'var(--afa-space-2) 0 0', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                  {d.refundSummaryRefunded.replace('{count}', String(event.cancellationSummary.refunded.count)).replace('{amount}', formatINR(event.cancellationSummary.refunded.amount))}
+                </p>
+              )}
+              {event.cancellationSummary.pending.count > 0 && (
+                <p data-afa-refund-summary-pending style={{ margin: 'var(--afa-space-2) 0 0', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                  {d.refundSummaryPending.replace('{count}', String(event.cancellationSummary.pending.count)).replace('{amount}', formatINR(event.cancellationSummary.pending.paise / 100))}
+                </p>
+              )}
+            </div>
+          )}
+
+          {view.showSharePoster && (
           <div style={{ marginBottom: 'var(--afa-space-5)' }}>
             {event.venueBooking?.status === 'CONFIRMED' ? (
               <PosterShareCard
@@ -636,6 +663,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               </div>
             )}
           </div>
+          )}
 
           {/* Overview */}
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
@@ -759,7 +787,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               </div>
             ) : (
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
-                {d.noVenueYet} <Link href={`/dashboard/organiser/events/${event.id}/edit`} style={{ color: 'var(--afa-fill-solid)', fontWeight: 600 }}>{d.addVenueLink}</Link>
+                {d.noVenueYet} {view.showChooseAnotherVenue && <Link href={`/dashboard/organiser/events/${event.id}/edit`} style={{ color: 'var(--afa-fill-solid)', fontWeight: 600 }}>{d.addVenueLink}</Link>}
               </p>
             )}
           </div>
@@ -896,6 +924,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
           </div>
 
           <div data-afa-action-row style={{ display: 'flex', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
+            {view.showEdit && (
             <Link
               data-afa-edit-event
               href={`/dashboard/organiser/events/${event.id}/edit`}
@@ -903,6 +932,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             >
               {d.editEvent}
             </Link>
+            )}
             <Link
               href={`/dashboard/organiser/events/${event.id}/lineup`}
               style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}

@@ -1,3 +1,4 @@
+import { cityAliases, englishCityName } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
 
     let events = city
       ? await prisma.event.findMany({
-          where: { ...baseWhere, venue: { city } },
+          where: { ...baseWhere, venue: { city: { in: cityAliases(city) } } },
           select: {
             id: true,
             title: true,
@@ -66,7 +67,7 @@ export async function GET(req: Request) {
       })
     }
 
-    return NextResponse.json({ events, matchedCity: city && events.some((e: { venue: { city: string } | null }) => e.venue?.city === city) ? city : null })
+    return NextResponse.json({ events, matchedCity: city && events.some((e: { venue: { city: string } | null }) => englishCityName(e.venue?.city) === englishCityName(city)) ? city : null })
   } catch (err) {
     console.error('GET /api/events/upcoming error', err)
     return NextResponse.json({ events: [], matchedCity: null }, { status: 200 })

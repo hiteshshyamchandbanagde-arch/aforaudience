@@ -1,3 +1,4 @@
+import { englishCityName } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { chipCityLabel } from '@/lib/country-codes'
@@ -34,8 +35,10 @@ export async function GET() {
   const byCity = new Map<string, { city: string; country: string | null; coords: { lat: number | null; lng: number | null }[] }>()
   for (const r of rows as { city: string; country: string | null; lat: number | null; lng: number | null }[]) {
     if (!r.city) continue
-    const key = `${r.city}\u0000${r.country ?? ''}`
-    const entry = byCity.get(key) ?? { city: r.city, country: r.country, coords: [] }
+    // B6 item 3 - one English entry per city whatever language the row holds.
+    const city = englishCityName(r.city)
+    const key = `${city}\u0000${r.country ?? ''}`
+    const entry = byCity.get(key) ?? { city, country: r.country, coords: [] }
     entry.coords.push({ lat: r.lat, lng: r.lng })
     byCity.set(key, entry)
   }
