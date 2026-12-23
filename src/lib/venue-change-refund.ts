@@ -14,7 +14,10 @@
 // offer, reason `schedule_changed`, from Booking.agreedStartAt / agreedCity
 // (what the holder agreed to; set at booking, back-filled with the OLD
 // values when the organiser changes an older booking's event). See
-// scheduleChangeRefundOffer below.
+// scheduleChangeRefundOffer below. Wiring: event edit (confirm + back-fill
+// + push) in api/events/[id] and schedule-change.server.ts; venue rebooking
+// back-fill in api/venue-bookings; ticket card offer from holderRefundOffer
+// in api/bookings/my and api/bookings/[id]; Keep in .../keep-schedule.
 import { isVenueLost } from '@/lib/venue-lost'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { formatDate } from '@/lib/format-date'
