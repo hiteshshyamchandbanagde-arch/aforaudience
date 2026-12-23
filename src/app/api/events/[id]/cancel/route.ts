@@ -58,6 +58,7 @@ async function onlineRefundPreview(eventId: string, oauthPaid: { bookingId: stri
   return { tickets, venue }
 }
 import { notifyAfterResponse, sendPushToUser } from '@/lib/push'
+import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 import { sendEventCancelledEmail } from '@/lib/email'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
@@ -216,6 +217,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const ev = { id, title: g.event.title, dateLabel: formatDate(g.event.date, 'medium', 'en'), reason: reason.value }
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
     const notices = outcome.notices
+    // B3 B2 (23 Dec) - guests on the cancelled bookings are told their seat is gone.
+    const cancelledBookingIds: string[] = outcome.bookingIds
+    notifyAfterResponse(async () => {
+      for (const bid of cancelledBookingIds) await notifyGuestsOfCancel(bid)
+    }, 'event-cancel-guests')
     notifyAfterResponse(async () => {
       const emailIds = notices.filter((n) => n.kind !== 'artist').map((n) => n.userId)
       const users = emailIds.length > 0

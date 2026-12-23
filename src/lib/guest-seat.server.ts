@@ -98,12 +98,14 @@ export async function notifyGuestsOfCancel(bookingId: string): Promise<void> {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
+        ticketCode: true,
         user: { select: { name: true, displayName: true } },
         event: { select: { title: true, date: true } },
         companionTags: { where: { status: { in: ['PENDING', 'ACCEPTED'] } }, select: { taggedUserId: true } },
       },
     })
-    if (!booking) return
+    // Never confirmed (no ticket code was ever issued): the guest never saw a request.
+    if (!booking || !booking.ticketCode) return
     const body = seatCancelledPush(personName(booking.user), booking.event.title, formatDate(booking.event.date, 'withWeekday'))
     await Promise.all(
       booking.companionTags.map((t: { taggedUserId: string }) =>
