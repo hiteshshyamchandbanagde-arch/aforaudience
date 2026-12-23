@@ -94,4 +94,16 @@ test('approval uses the At the venue data before the 48 h direct-pay step', () =
   assert.match(route, /atVenueApprovalData\(application\.event\.artistPaymentMode, validCompType\) \?\? performanceDirectPayCreateData\(/)
 })
 
+test('Edit Event no longer promises a different amount per artist, in any language', () => {
+  // Approve has no amount step, so the hint keeps only its first sentence.
+  for (const loc of ['en', 'hi', 'mr', 'te', 'ta', 'kn', 'ml', 'gu', 'bn', 'de', 'fr', 'es']) {
+    const file = src(`src/lib/i18n/dictionaries/${loc}.ts`)
+    const block = file.slice(file.indexOf('    editEvent: {'))
+    const hint = block.match(/paymentTermsHint: "([^"]*)"/)![1]
+    assert.equal((hint.match(/[.।]/g) ?? []).length, 1, `${loc}: one sentence, got "${hint}"`)
+  }
+  const en = src('src/lib/i18n/dictionaries/en.ts')
+  assert.match(en.slice(en.indexOf('    editEvent: {')), /paymentTermsHint: "Shown to Artists before they apply\."/)
+})
+
 console.log(`\n${passed} passed`)
