@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { serverFlags } from "./helpers/flags";
 import type { Page } from "@playwright/test";
 
 /**
@@ -9,9 +10,11 @@ import type { Page } from "@playwright/test";
  * OFF). The flag can't be set ON for a CI preview and the OAuth round trip
  * only completes on QA, so the server side is covered by
  * scripts/razorpay-oauth.test.ts + scripts/token-crypto.test.ts. This spec:
- *   - flag OFF (the real preview): /api/razorpay/oauth/start, /callback and
- *     /disconnect are 404, /status says { enabled: false }, and Payouts still
- *     shows the old Route "Razorpay account ID" form with no Connect card;
+ *   - the target's real flag (helpers/flags.ts; previews OFF, QA ON since
+ *     22 Dec): OFF = /api/razorpay/oauth/start, /callback and /disconnect are
+ *     404, /status says { enabled: false }, and Payouts still shows the old
+ *     Route "Razorpay account ID" form with no Connect card; ON = start and a
+ *     forged callback redirect, status reports a state, the card shows;
  *   - the card's client states with /api/razorpay/oauth/status answered in
  *     the browser (page.route; nothing on QA is changed): not connected,
  *     connected (+ Disconnect through the confirm dialog), needs reconnect,
@@ -39,27 +42,54 @@ async function mockStatus(page: Page, body: Record<string, unknown>) {
   );
 }
 
-test("[R1] flag OFF: OAuth start / callback / disconnect are 404 and status reports disabled", async ({ request }) => {
-  expect((await request.get("/api/razorpay/oauth/start/", { maxRedirects: 0 })).status()).toBe(404);
-  expect((await request.get("/api/razorpay/oauth/callback/?code=x&state=y", { maxRedirects: 0 })).status()).toBe(404);
-  expect((await request.post("/api/razorpay/oauth/disconnect/")).status()).toBe(404);
+// The target's real flag decides which state is asserted (previews: OFF; QA
+// since 22 Dec: ON). Each branch is a real assertion; never a skip.
+test("[R1] real flag: OAuth start / callback / status follow RAZORPAY_CONNECT (404 + disabled when OFF)", async ({ request }) => {
+  const { razorpayConnect } = await serverFlags(request);
+  const start = await request.get("/api/razorpay/oauth/start/", { maxRedirects: 0 });
+  const callback = await request.get("/api/razorpay/oauth/callback/?code=x&state=y", { maxRedirects: 0 });
   const status = await request.get("/api/razorpay/oauth/status/");
   expect(status.ok()).toBe(true);
-  expect(await status.json()).toEqual({ enabled: false });
+  if (!razorpayConnect) {
+    expect(start.status()).toBe(404);
+    expect(callback.status()).toBe(404);
+    expect((await request.post("/api/razorpay/oauth/disconnect/")).status()).toBe(404);
+    expect(await status.json()).toEqual({ enabled: false });
+    return;
+  }
+  // ON: start redirects (to Razorpay, or back to Payouts when the OAuth
+  // client isn't configured); a forged state is rejected back to Payouts
+  // with ?razorpay=failed; status reports a real connection state.
+  // Disconnect is NOT called: on QA it would drop Omkar's real connection.
+  expect(start.status()).toBe(307);
+  expect(callback.status()).toBe(307);
+  expect(callback.headers()["location"]).toContain("razorpay=failed");
+  const body = await status.json();
+  expect(body.enabled).toBe(true);
+  expect(["NOT_CONNECTED", "CONNECTED", "NEEDS_RECONNECT"]).toContain(body.status);
 });
 
-test("[R1] flag OFF: Payouts page unchanged (old Route form, no Connect card)", async ({ page, isMobile }) => {
+test("[R1] real flag: Payouts shows the old Route form when OFF and the Connect card when ON", async ({ page, request, isMobile }) => {
   const vp = isMobile ? 390 : 1440;
+  const { razorpayConnect } = await serverFlags(request);
   await useRuleViewport(page, isMobile);
   await mockOldPayout(page);
   await gotoDashboard(page, "/dashboard/organiser/payouts/");
   const main = page.getByRole("main");
   await expect(main.locator("h1[data-afa-page-title]")).toHaveText("Direct Payouts");
-  await expect(main.getByPlaceholder("acc_XXXXXXXXXXXXXX")).toBeVisible();
-  await expect(main.getByRole("button", { name: "Link account" })).toBeVisible();
-  await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
-  await expect(main.getByText("Connect your Razorpay account")).toHaveCount(0);
-  await page.screenshot({ path: `test-results/r1-payouts-flag-off-${vp}.png`, fullPage: true });
+  if (!razorpayConnect) {
+    await expect(main.getByPlaceholder("acc_XXXXXXXXXXXXXX")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Link account" })).toBeVisible();
+    await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
+    await expect(main.getByText("Connect your Razorpay account")).toHaveCount(0);
+  } else {
+    // ON: the card replaces the old form (its state is Omkar's real QA
+    // connection, never changed here; each state is covered with mocks below).
+    await expect(page.getByTestId("rzp-connect-card")).toBeVisible();
+    await expect(page.getByTestId("rzp-connect-card")).toHaveAttribute("data-state", /^(not-connected|connected|needs-reconnect)$/);
+    await expect(main.getByPlaceholder("acc_XXXXXXXXXXXXXX")).toHaveCount(0);
+  }
+  await page.screenshot({ path: `test-results/r1-payouts-real-${razorpayConnect ? "on" : "off"}-${vp}.png`, fullPage: true });
 });
 
 test("[R1] flag ON (mocked), not connected: Connect card explains, hides the old form, and Connect goes to /start", async ({ page, isMobile }) => {
