@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { serverFlags } from "./helpers/flags";
 import type { Page } from "@playwright/test";
 
 /**
@@ -9,7 +10,8 @@ import type { Page } from "@playwright/test";
  * FLAG_RAZORPAY_CONNECT (OFF on previews). Order / signature / capture /
  * refund / webhook logic is covered by scripts/razorpay-oauth-payments.test.ts
  * (injected fetcher; no Razorpay call from CI). This spec:
- *   - flag OFF (the real preview): the partner webhook is 404 and the event
+ *   - the target's real flag (helpers/flags.ts): OFF = partner webhook 404,
+ *     ON = it rejects a bad signature (400); flag OFF + paid switch off: the event
  *     form picker is unchanged (plain "Online payment", no Razorpay hint);
  *   - the picker's flag-ON states with /api/razorpay/oauth/status answered in
  *     the browser (page.route): not connected = Online disabled + "Connect
@@ -35,12 +37,21 @@ async function mockStatus(page: Page, body: Record<string, unknown>) {
   );
 }
 
-test("[R2] flag OFF: partner webhook is 404", async ({ request }) => {
+// The target's real flag decides which state is asserted (previews: OFF; QA
+// since 22 Dec: ON). Each branch is a real assertion; never a skip.
+test("[R2] real flag: partner webhook is 404 when OFF and rejects a bad signature when ON", async ({ request }) => {
+  const { razorpayConnect } = await serverFlags(request);
   const res = await request.post("/api/razorpay/oauth/webhook/", {
     data: { event: "payment.captured" },
     headers: { "x-razorpay-signature": "0".repeat(64) },
   });
-  expect(res.status()).toBe(404);
+  if (!razorpayConnect) {
+    expect(res.status()).toBe(404);
+  } else {
+    // ON: the route runs and the zero signature fails closed - nothing written.
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error).toBe("Invalid signature");
+  }
 });
 
 test("[R2] flag OFF: event form picker unchanged (plain Online payment, Coming soon, no Razorpay hint)", async ({ page, isMobile }) => {
