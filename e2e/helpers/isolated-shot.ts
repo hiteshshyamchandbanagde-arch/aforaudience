@@ -51,11 +51,17 @@ export async function expectIsolatedShot(el: Locator, name: string, options: Iso
     if (parent) {
       const inherited = [
         "color", "font-family", "font-size", "font-weight", "font-style", "font-stretch",
-        "font-feature-settings", "font-variation-settings", "font-kerning", "line-height",
+        "font-feature-settings", "font-variation-settings", "font-kerning",
         "letter-spacing", "word-spacing", "text-align", "text-transform", "text-rendering",
         "-webkit-font-smoothing", "white-space", "direction", "writing-mode", "color-scheme",
       ];
       for (const p of inherited) layer.style.setProperty(p, parent.getPropertyValue(p));
+      // line-height: getComputedStyle gives px, but a unitless line-height
+      // inherits as a ratio (children with their own font-size scale it).
+      // Pass the ratio on, not the px (a px copy made every line too tall).
+      const lh = parseFloat(parent.lineHeight);
+      const fs = parseFloat(parent.fontSize);
+      layer.style.lineHeight = Number.isFinite(lh) && fs > 0 ? String(lh / fs) : "normal";
       for (let i = 0; i < parent.length; i++) {
         const p = parent[i];
         if (p.startsWith("--")) layer.style.setProperty(p, parent.getPropertyValue(p));
@@ -101,7 +107,7 @@ export async function expectIsolatedShot(el: Locator, name: string, options: Iso
   try {
     if (process.env.AFA_SHOT_PROOF_DIR) {
       const dir = process.env.AFA_SHOT_PROOF_DIR;
-      await shot.screenshot({ path: `${dir}/${name.replace(/\.png$/, "")}-rows${PROOF_ROWS}.png`, animations: "disabled", mask: mask?.(shot) });
+      await shot.screenshot({ path: `${dir}/${name.replace(/\.png$/, "")}-rows${PROOF_ROWS}.png`, animations: "disabled", scale: "css", caret: "hide", mask: mask?.(shot) });
     }
     await expect(shot).toHaveScreenshot(name, { ...rest, ...(mask ? { mask: mask(shot) } : {}) });
   } finally {
