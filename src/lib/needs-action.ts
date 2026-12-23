@@ -12,6 +12,7 @@
 //   - nearest deadline first; a second quieter list "Waiting on others".
 import { isPastEvent } from './application-status'
 import { payNowHref } from './direct-pay-honesty'
+import { ARTIST_PAYMENTS_URL } from './approval-push'
 
 export type NeedsActionKind =
   // Organiser
@@ -101,6 +102,8 @@ export function needsActionHref(s: Pick<NeedsActionSource, 'kind' | 'id' | 'even
       return ev ? `/dashboard/organiser/events/${ev}` : '/dashboard/organiser'
     case 'ARTIST_PAY_BUYIN':
     case 'ARTIST_PAY_AT_VENUE':
+      // Same page as the approval push (lineupPush): the artist's payment card.
+      return ARTIST_PAYMENTS_URL
     case 'ARTIST_APPLICATION_REVIEW':
       return '/dashboard/artist'
     case 'VENUE_ACCEPT_REQUEST':

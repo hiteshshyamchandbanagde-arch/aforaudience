@@ -3,6 +3,7 @@
 //
 //   npx tsx scripts/needs-action.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { buildNeedsAction, needsActionHref, isOpenSource, fillNeedsActionText, type NeedsActionSource, type NeedsActionKind } from '../src/lib/needs-action'
 
 let passed = 0
@@ -93,7 +94,7 @@ test('hrefs open the matching page', () => {
   assert.equal(needsActionHref({ kind: 'ORG_PAY_VENUE', id: 'vb1', eventId: 'ev1' }), '/dashboard/venue-requests/#booking-vb1')
   assert.equal(needsActionHref({ kind: 'ORG_VENUE_LOST', id: 'vb1', eventId: 'ev1' }), '/dashboard/organiser/events/ev1/edit')
   assert.equal(needsActionHref({ kind: 'ORG_REVIEW_APPLICATIONS', id: 'x', eventId: 'ev1' }), '/dashboard/organiser/events/ev1#applications')
-  assert.equal(needsActionHref({ kind: 'ARTIST_PAY_BUYIN', id: 'p1' }), '/dashboard/artist')
+  assert.equal(needsActionHref({ kind: 'ARTIST_PAY_BUYIN', id: 'p1' }), '/dashboard/artist#artist-payments')
   assert.equal(needsActionHref({ kind: 'VENUE_CONFIRM_PAYMENT', id: 'vb1' }), '/dashboard/venue/bookings')
   assert.equal(needsActionHref({ kind: 'AUDIENCE_GUEST_REQUEST', id: 't1' }), '/tickets')
   assert.equal(needsActionHref({ kind: 'ADMIN_APPROVALS', id: 'a' }), '/dashboard/admin')
@@ -108,6 +109,21 @@ test('deadline is returned as ISO; amount and event carried through', () => {
 
 test('fillNeedsActionText fills every placeholder', () => {
   assert.equal(fillNeedsActionText('Pay {amount} for {event} by {deadline} ({count})', { amount: '₹500', event: 'Open Mic', deadline: '24 Dec', count: 2 }), 'Pay ₹500 for Open Mic by 24 Dec (2)')
+})
+
+const src = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+
+test('pushes for these items open the matching page', () => {
+  assert.match(src('src/app/api/applications/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_REVIEW_APPLICATIONS', id: eventId, eventId \}\)/)
+  assert.match(src('src/app/api/venue-bookings/[id]/route.ts'), /url: needsActionHref\(\{ kind: 'ORG_PAY_VENUE', id: booking\.id \}\)/)
+  // The approval push for a buy-in (lineupPush, 23 Dec B2-C1) goes to the same payment card.
+  assert.match(src('src/lib/approval-push.ts'), /url: ARTIST_PAYMENTS_URL/)
+})
+
+test('the panel is outside <main> so the dashboards keep their own landmark, and shows on every Overview', () => {
+  const shell = src('src/components/DashboardShell.tsx')
+  assert.match(shell, /OVERVIEW_PATHS = new Set\(\['\/dashboard\/organiser', '\/dashboard\/artist', '\/dashboard\/venue', '\/dashboard\/audience', '\/dashboard\/admin'\]\)/)
+  assert.match(shell, /badgeKey: 'needsAction'/)
 })
 
 console.log(`\n${passed} passed`)
