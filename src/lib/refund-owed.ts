@@ -12,7 +12,7 @@
 //   - keep it FAILED, retry hourly from the 15-min cron, stop after 72 tries
 //     (about 3 days) and alert an admin.
 
-export type RefundReason = 'event_cancelled' | 'buyer_cancelled' | 'owner_cancelled' | 'venue_lost' | 'venue_changed' // B4: holder leaves after a venue change
+export type RefundReason = 'event_cancelled' | 'buyer_cancelled' | 'owner_cancelled' | 'venue_lost' | 'venue_changed' | 'schedule_changed' // B4: holder leaves after a venue / date, time or city change
 
 /** Retry no sooner than this after the last try. */
 export const REFUND_RETRY_GAP_MS = 60 * 60 * 1000

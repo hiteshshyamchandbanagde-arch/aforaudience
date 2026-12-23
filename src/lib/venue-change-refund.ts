@@ -19,7 +19,7 @@ import { isVenueLost } from '@/lib/venue-lost'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { formatDate } from '@/lib/format-date'
 
-export const VENUE_CHANGE_REFUND_REASON = 'venue_changed'
+export const VENUE_CHANGE_REFUND_REASON = 'venue_changed' as const
 export const VENUE_MOVED_OFFER_CUTOFF_MS = 24 * 60 * 60 * 1000
 export const VENUE_CHANGE_OFFER_CLOSED = "The full refund offer isn't open for this ticket."
 
@@ -65,7 +65,7 @@ export function venueChangeRefundAmount(b: { totalAmount: number; paymentMethod?
 // B4 part 2 - date, time or city changed
 // ---------------------------------------------------------------------------
 
-export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed'
+export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed' as const
 /** 409 code: the organiser must confirm a change that opens the refund offer. */
 export const SCHEDULE_REFUND_CONFIRM = 'SCHEDULE_REFUND_CONFIRM'
 /** A start move of 30 minutes or more (either way, date included) opens the offer; less is push only. */
@@ -190,6 +190,6 @@ export function holderRefundOffer(p: {
 }
 
 /** The refund reason a full-refund tap records. */
-export function holderRefundReason(o: HolderOffer): string {
+export function holderRefundReason(o: HolderOffer): 'venue_changed' | 'schedule_changed' {
   return o.kind === 'schedule_changed' ? SCHEDULE_CHANGE_REFUND_REASON : VENUE_CHANGE_REFUND_REASON
 }
