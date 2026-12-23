@@ -66,3 +66,16 @@ export function artistVenueLostPush(p: { eventTitle: string; url: string }): Pus
 export function publicVenueOrNull<V>(venue: V | null | undefined, lost: boolean): V | null {
   return lost ? null : venue ?? null
 }
+
+// B1 FIX-1 (23 Dec 2026) - what a captured payment does once the venue is
+// lost. A ticket CONFIRMED before the venue went stays valid: a late or
+// retried payment.captured webhook must not cancel or refund it. Only a
+// still-PENDING booking is cancelled; an already CANCELLED/REFUNDED one is
+// refunded (the refund claim keeps that to once).
+export type VenueLostCaptureAction = 'cancel_and_refund' | 'refund_only' | 'none'
+export function venueLostCaptureAction(status: string | null | undefined, venueLost: boolean): VenueLostCaptureAction {
+  if (!venueLost) return 'none'
+  if (status === 'PENDING') return 'cancel_and_refund'
+  if (status === 'CANCELLED' || status === 'REFUNDED') return 'refund_only'
+  return 'none'
+}
