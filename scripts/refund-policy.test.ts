@@ -4,7 +4,7 @@
 //
 //   npx tsx scripts/refund-policy.test.ts
 import assert from 'node:assert/strict'
-import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant } from '../src/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, CHECKED_IN_CANCEL_ERROR, computeRefund, eventStartInstant, isCheckedIn } from '../src/lib/refund-policy'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -124,6 +124,15 @@ test('FIX-1: FREE keeps its Paid line (reads Free), no Refund line; pay at entry
   const paid = cancelSheetLines(computeRefund(PAID, daysOut(10), NOW))
   assert.deepEqual(paid, ['paid', 'refund', 'fee']) // B4 - the 50% tier names the kept fee
   assert.deepEqual(cancelSheetLines(computeRefund(PAID, daysOut(2), NOW)), ['paid', 'refund'])
+})
+
+test('[B4] a checked-in ticket (scan or organiser mark) blocks the buyer cancel', () => {
+  assert.equal(isCheckedIn({ checkedInAt: new Date(), attendance: 'RESERVED' }), true)
+  assert.equal(isCheckedIn({ checkedInAt: '2026-12-23T18:00:00Z' }), true)
+  assert.equal(isCheckedIn({ checkedInAt: null, attendance: 'ATTENDED' }), true)
+  assert.equal(isCheckedIn({ checkedInAt: null, attendance: 'RESERVED' }), false)
+  assert.equal(isCheckedIn({ checkedInAt: null, attendance: 'NO_SHOW' }), false)
+  assert.equal(CHECKED_IN_CANCEL_ERROR, 'This ticket has already been checked in.')
 })
 
 console.log(`\n${passed} passed.`)

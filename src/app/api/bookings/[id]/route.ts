@@ -8,7 +8,7 @@ import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { buyerCancelRefundPaise, oauthBuyerRefundPreview } from '@/lib/razorpay-oauth-payments'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
-import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
+import { CHECKED_IN_CANCEL_ERROR, computeRefund, eventStartInstant, isCheckedIn, type RefundTier } from '@/lib/refund-policy'
 import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
 
 // GET /api/bookings/[id]
@@ -239,6 +239,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     if (booking.userId !== user.id && user.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    // B4 (23 Dec 2026) - a ticket already used at the door can't be cancelled.
+    if (isCheckedIn(booking)) {
+      return NextResponse.json({ error: CHECKED_IN_CANCEL_ERROR }, { status: 409 })
     }
 
     // PENDING (unpaid reservation) - unchanged from the original

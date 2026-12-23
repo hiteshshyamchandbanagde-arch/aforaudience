@@ -106,3 +106,13 @@ export function cancelSheetLines(p: Pick<RefundPreview, 'tier' | 'paid' | 'feeWi
   if (copy === 'free') return ['paid', 'nothing-paid']
   return p.feeWithheld ? ['paid', 'refund', 'fee'] : ['paid', 'refund']
 }
+
+// B4 (23 Dec 2026) - a ticket already checked in at the door can't be
+// cancelled by the buyer: PATCH /api/bookings/[id] answers 409 with this
+// message and My Tickets shows no Cancel button. Attendance ATTENDED counts
+// too (the organiser's manual "attended" mark).
+export const CHECKED_IN_CANCEL_ERROR = 'This ticket has already been checked in.'
+
+export function isCheckedIn(b: { checkedInAt?: Date | string | null; attendance?: string | null }): boolean {
+  return !!b.checkedInAt || b.attendance === 'ATTENDED'
+}

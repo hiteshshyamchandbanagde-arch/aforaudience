@@ -21,7 +21,7 @@ import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
-import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, isCheckedIn, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
@@ -1060,7 +1060,7 @@ export default function MyTicketsPage() {
                             variant="outline-neutral"
                             style={ACTION_STYLE}
                           />
-                          {!isPastEvent(b) && (
+                          {!isPastEvent(b) && !isCheckedIn(b) && (
                             <Button
                               variant="outline-neutral"
                               size="sm"
