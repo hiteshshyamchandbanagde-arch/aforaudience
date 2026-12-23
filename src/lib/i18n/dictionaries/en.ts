@@ -179,6 +179,7 @@ const en = {
     loadErrorSub: "Check your connection and try again.",
     retry: "Retry",
     venueTBD: "Venue TBD",
+    venueChangeInProgress: "Venue change in progress",
     competitionBadge: "Competition",
     ended: "Ended",
     viewEvent: "View Event",
@@ -687,6 +688,7 @@ const en = {
     reviewFailed: "Failed to submit review",
     selectTicketsCta: "Select tickets",
     bookingOpensSoon: "Booking opens soon",
+    venueChangePaused: "Venue change in progress. Ticket sales are paused.",
   },
   checkoutPage: {
     loadingCheckout: "Loading your checkout…",
@@ -1493,6 +1495,7 @@ const en = {
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
+      venueLostBanner: "The venue owner cancelled. {count} tickets are sold. Choose another venue or cancel the event.",
       editNote: "Edit note",
       noAccess: "You do not have access to this event",
       // After an overnight event's time range: "23:00 – 02:00 (next day)".
@@ -2657,6 +2660,12 @@ const en = {
     cancelOutcomeDue: "You are cancelling {days}+ days before the date, so the {amount} advance is due back in full under the {days}-day term.",
     cancelOutcomeAsAgreed: "You are cancelling inside {days} days of the date, so any refund of the {amount} advance is as you both agree.",
     cancelOutcomeNone: "No advance was paid, so there is nothing to refund.",
+    refundSlotConflict: "Refund of {amount} in progress — slot already booked",
+    slotTakenLine: "This slot is already booked. Payment is closed.",
+    cancelOnlineOwnerLine: "{amount} will be refunded to {organiser} from your Razorpay account.",
+    cancelOnlineOrganiserLine: "{amount} will be refunded to you in full from {venue}'s Razorpay account.",
+    cancelTicketsSoldLine: "{count} tickets are already sold for this event.",
+    ownerCancelledConfirmedLine: "The venue owner cancelled this confirmed booking.",
     cancelOutcomeNote: "AforAudience does not hold this money. The venue owner refunds the organiser directly.",
     keepBooking: "Keep booking",
     chipRefundDue: "Refund due",
@@ -2737,6 +2746,7 @@ const en = {
     messageOwner: "Message owner",
     payNow: "Pay now",
     chooseVenue: "Choose another venue",
+    orgOwnerCancelledConfirmed: "The venue owner cancelled this confirmed booking",
     // BUG-2612-047 - accepted hourly booking, event times edited afterwards.
     timesChanged: "Event times changed after acceptance",
     draftNotVisible: "not visible to audience yet",
