@@ -1652,7 +1652,8 @@ const mr: Dictionary = {
       usePlatformDefault: "प्लॅटफॉर्म डिफॉल्ट वापरा",
       plusOnesHint: "लाइनअपमधील प्रत्येक कलाकाराला पाठिंबा देण्यासाठी इतक्या प्रेक्षकांनी सीट राखून ठेवायला हवी. गरज नसेल तर 0 ठेवा.",
       plusOneAudienceOnlyHint: "कलाकार तरीही तिकिटे खरेदी करू शकतात. नंतर हे चालू केल्यास आधीचे +1 कायम राहतील; हे फक्त नवीन +1 ना लागू होईल.",
-      paymentTermsHint: "अर्ज करण्यापूर्वी कलाकारांना दाखवल्या जातात. अर्ज मंजूर करताना एखाद्या कलाकाराशी वेगळ्या रकमेवर बोलणी करता येते.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "अर्ज करण्यापूर्वी कलाकारांना दाखवल्या जातात.",
       changeVenueHint: "ठिकाण बदलल्यास नवीन बुकिंग विनंती पाठवली जाते.",
       saveChanges: "बदल सेव्ह करा",
       saveAndPublish: "सेव्ह करून प्रकाशित करा",
@@ -2554,6 +2555,17 @@ const mr: Dictionary = {
     notNow: "आत्ता नको",
     install: "इन्स्टॉल करा",
     allowNotifications: "नोटिफिकेशनला परवानगी द्या",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "कलाकार बाय-इन कसे भरतील?",
+    online: "ऑनलाइन (शिफारस केलेले)",
+    atVenue: "स्थळावर",
+    either: "दोन्हीपैकी कोणतेही",
+    needsConnect: "ऑनलाइनसाठी तुमचे Razorpay खाते जोडलेले हवे.",
+    connectLink: "Razorpay जोडा",
+    payAtVenue: "स्थळावर आयोजकाला {amount} द्या.",
+    otherWays: "पेमेंटचे इतर मार्ग",
   },
   // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
   needsAction: {
