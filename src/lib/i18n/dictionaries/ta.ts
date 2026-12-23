@@ -1654,7 +1654,8 @@ const ta: Dictionary = {
       usePlatformDefault: "தள இயல்புநிலையைப் பயன்படுத்து",
       plusOnesHint: "வரிசையில் உள்ள ஒவ்வொரு கலைஞருக்கும் ஆதரவாக இத்தனை பார்வையாளர்கள் இருக்கையை முன்பதிவு செய்ய வேண்டும். தேவையில்லை என்றால் 0 வைக்கவும்.",
       plusOneAudienceOnlyHint: "கலைஞர்கள் இன்னும் டிக்கெட் வாங்கலாம். இதைப் பின்னர் இயக்கினால் ஏற்கனவே உள்ள +1-கள் அப்படியே இருக்கும்; இது புதியவர்களுக்கு மட்டுமே பொருந்தும்.",
-      paymentTermsHint: "விண்ணப்பிக்கும் முன்பே கலைஞர்களுக்குக் காட்டப்படும். விண்ணப்பத்தை ஒப்புதல் அளிக்கும்போது ஒரு கலைஞருடன் வேறு தொகை பேசலாம்.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "விண்ணப்பிக்கும் முன்பே கலைஞர்களுக்குக் காட்டப்படும்.",
       changeVenueHint: "அரங்கை மாற்றினால் புதிய முன்பதிவுக் கோரிக்கை அனுப்பப்படும்.",
       saveChanges: "மாற்றங்களைச் சேமி",
       saveAndPublish: "சேமித்து வெளியிடு",
@@ -2556,6 +2557,17 @@ const ta: Dictionary = {
     notNow: "இப்போது வேண்டாம்",
     install: "நிறுவு",
     allowNotifications: "அறிவிப்புகளை அனுமதி",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "கலைஞர்கள் பை-இன் தொகையை எப்படிச் செலுத்துவார்கள்?",
+    online: "ஆன்லைன் (பரிந்துரைக்கப்படுகிறது)",
+    atVenue: "இடத்தில்",
+    either: "இரண்டில் எதுவும்",
+    needsConnect: "ஆன்லைனுக்கு உங்கள் Razorpay கணக்கு இணைக்கப்பட வேண்டும்.",
+    connectLink: "Razorpay இணைக்கவும்",
+    payAtVenue: "இடத்தில் ஏற்பாட்டாளருக்கு {amount} செலுத்துங்கள்.",
+    otherWays: "செலுத்த வேறு வழிகள்",
   },
   // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
   needsAction: {
