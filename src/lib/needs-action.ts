@@ -41,6 +41,16 @@ export const WAITING_KINDS: ReadonlySet<NeedsActionKind> = new Set<NeedsActionKi
   'ARTIST_PAY_AT_VENUE',
 ])
 
+/**
+ * Refunds owed to someone else. These usually come FROM a cancelled event
+ * (that is why the refund is owed), so the cancelled/past-event rule does
+ * not hide them: the money is still owed until the refund goes through.
+ */
+export const MONEY_OWED_KINDS: ReadonlySet<NeedsActionKind> = new Set<NeedsActionKind>([
+  'ORG_REFUND_BALANCE',
+  'VENUE_REFUND_BALANCE',
+])
+
 export interface NeedsActionSource {
   kind: NeedsActionKind
   /** Row id (booking, performance, application...). */
@@ -113,6 +123,7 @@ const toIso = (d: string | Date | null | undefined): string | null => {
 
 /** Is this row still something to show at `now`? */
 export function isOpenSource(s: NeedsActionSource, now: Date): boolean {
+  if (MONEY_OWED_KINDS.has(s.kind)) return (s.amount ?? 0) > 0
   if (s.eventStatus === 'CANCELLED' || s.eventStatus === 'COMPLETED') return false
   if (s.eventDate && isPastEvent({ date: s.eventDate, startTime: s.eventStartTime }, now)) return false
   const dl = toIso(s.deadline)

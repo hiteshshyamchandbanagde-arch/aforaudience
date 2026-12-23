@@ -28,11 +28,12 @@ const ALL: NeedsActionKind[] = [
   'VENUE_ACCEPT_REQUEST', 'VENUE_CONFIRM_PAYMENT', 'VENUE_REFUND_BALANCE',
   'AUDIENCE_FINISH_PAYMENT', 'AUDIENCE_GUEST_REQUEST', 'ADMIN_APPROVALS',
 ]
+const OWED: NeedsActionKind[] = ['ORG_REFUND_BALANCE', 'VENUE_REFUND_BALANCE']
 const WAITING: NeedsActionKind[] = ['ORG_WAITING_VENUE', 'ARTIST_APPLICATION_REVIEW', 'ARTIST_PAY_AT_VENUE']
 
-for (const kind of ALL) {
+for (const kind of ALL.filter((k) => !OWED.includes(k))) {
   test(`${kind}: open upcoming item is listed in the right list with one href`, () => {
-    const r = buildNeedsAction([src(kind)], NOW)
+    const r = buildNeedsAction([src(kind, { amount: 100 })], NOW)
     const list = WAITING.includes(kind) ? r.waiting : r.action
     assert.equal(list.length, 1)
     assert.equal(list[0].kind, kind)
@@ -44,6 +45,17 @@ for (const kind of ALL) {
   })
   test(`${kind}: never listed for a past event`, () => {
     assert.equal(isOpenSource(src(kind, { eventDate: PAST_DAY }), NOW), false)
+  })
+}
+
+for (const kind of OWED) {
+  test(`${kind}: listed while money is owed, even for a cancelled or past event`, () => {
+    assert.equal(buildNeedsAction([src(kind, { amount: 250 })], NOW).count, 1)
+    assert.equal(buildNeedsAction([src(kind, { amount: 250, eventStatus: 'CANCELLED' })], NOW).count, 1)
+    assert.equal(buildNeedsAction([src(kind, { amount: 250, eventDate: PAST_DAY })], NOW).count, 1)
+  })
+  test(`${kind}: gone once nothing is owed`, () => {
+    assert.equal(buildNeedsAction([src(kind, { amount: 0 })], NOW).count, 0)
   })
 }
 
