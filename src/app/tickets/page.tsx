@@ -686,7 +686,7 @@ export default function MyTicketsPage() {
               so this shows only what's actually true: they're confirmed
               to attend as someone else's guest. */}
           {acceptedTags.length > 0 && (
-            <div style={{ marginBottom: 'var(--afa-space-6)' }}>
+            <div data-afa-guest-seats style={{ marginBottom: 'var(--afa-space-6)' }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-10px)' }}>
                 {tr.ticketsPage.youreGoingAsGuest}
               </h2>
