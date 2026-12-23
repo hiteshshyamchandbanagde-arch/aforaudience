@@ -14,6 +14,7 @@ import {
   carryRefundQualifies,
   carryRefundTargets,
   heldOnlinePaise,
+  buyInSpendRupees,
   carryApplyNotice,
   carryApprovedPush,
   carryCardLine,
@@ -180,6 +181,16 @@ ok('held online money counts each payment once', () => {
   const B2 = { ...B, onlinePaymentId: 'pay_B', onlineAmountPaise: 5000 }
   assert.equal(heldOnlinePaise([A, B2]), 14900)
   assert.equal(heldOnlinePaise([{ ...A, onlineRefundStatus: 'PROCESSED' }, B2]), 5000)
+})
+ok('artist spend total counts a carried payment once', () => {
+  const rows = [
+    { id: 'A', compensationType: 'BUY_IN', buyInAmount: 99, buyInCarriedFromId: null },
+    { id: 'B', compensationType: 'BUY_IN', buyInAmount: 99, buyInCarriedFromId: 'A' },
+    { id: 'F', compensationType: 'PAID', buyInAmount: null, buyInCarriedFromId: null },
+  ]
+  assert.equal(buyInSpendRupees(rows), 99)
+  assert.equal(buyInSpendRupees(rows.slice(0, 1)), 99)
+  assert.equal(buyInSpendRupees([rows[0], { ...rows[1], buyInCarriedFromId: null }]), 198)
 })
 
 // ---- Rule 7: texts ---------------------------------------------------------

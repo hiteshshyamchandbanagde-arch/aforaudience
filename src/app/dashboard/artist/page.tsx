@@ -22,6 +22,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import PerformanceDirectPay from '@/components/dashboard/PerformanceDirectPay'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { buyInSpendRupees } from '@/lib/buyin-carry'
 
 interface Application {
   id: string
@@ -351,9 +352,8 @@ export default function ArtistDashboard() {
   const totalCompensation = profile.performances
     .filter((p) => p.compensationType === 'PAID')
     .reduce((sum, p) => sum + (p.feeAmount || 0), 0)
-  const totalSpend = profile.performances
-    .filter((p) => p.compensationType === 'BUY_IN')
-    .reduce((sum, p) => sum + (p.buyInAmount || 0), 0)
+  // B8 - a buy-in carried to a later slot of the same show counts once.
+  const totalSpend = buyInSpendRupees(profile.performances)
   const netFigure = totalCompensation - totalSpend
 
   return (

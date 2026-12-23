@@ -193,3 +193,13 @@ export function carryCardLine(creditPaise: number, paidAt: Date | string | null)
 export function carryOrganiserLine(creditPaise: number, paidAt: Date | string | null): string {
   return `Already paid ${rupees(creditPaise)}${paidAt ? ` on ${carryDayLabel(paidAt)}` : ''}`
 }
+
+/**
+ * Rule 8 - the artist's recorded buy-in spend (rupees), each payment once:
+ * a row whose payment another row carries is not counted again (the later
+ * row's agreed buy-in already stands for it).
+ */
+export function buyInSpendRupees(rows: { id: string; compensationType?: string | null; buyInAmount?: number | null; buyInCarriedFromId?: string | null }[]): number {
+  const carried = new Set(rows.map((r) => r.buyInCarriedFromId).filter(Boolean) as string[])
+  return rows.filter((r) => r.compensationType === 'BUY_IN' && !carried.has(r.id)).reduce((n, r) => n + (r.buyInAmount || 0), 0)
+}
