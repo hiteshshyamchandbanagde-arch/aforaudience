@@ -151,7 +151,7 @@ export function performanceRefundTransition(
  * Never sets buyInRefundStatus: AFA holds no direct money to refund.
  */
 export function performanceCancelConfirmedData(
-  p: { confirmedAt: Date | string | null | undefined; onlinePaymentId?: string | null },
+  p: { confirmedAt: Date | string | null | undefined; onlinePaymentId?: string | null; buyInCarriedFromId?: string | null; paidMarkedAt?: Date | string | null },
   eventDate: Date | string | number,
   actor: PerformanceParty,
   now: Date
@@ -168,7 +168,9 @@ export function performanceCancelConfirmedData(
     // 23 Dec B2-B - paid online: the online rule decides (refunded
     // automatically or not at all), so never store the cash/UPI 15-day
     // DUE / AS_AGREED outcome on it.
-    directRefundStatus: p.onlinePaymentId ? null : cancelConfirmedOutcome(eventDate, now, p.confirmedAt != null),
+    // B8 - a slot confirmed by a carried online buy-in (nothing marked paid
+    // in cash/UPI on it) follows the online rule too.
+    directRefundStatus: p.onlinePaymentId || (p.buyInCarriedFromId && !p.paidMarkedAt) ? null : cancelConfirmedOutcome(eventDate, now, p.confirmedAt != null),
   }
 }
 
