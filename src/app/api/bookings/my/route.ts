@@ -65,7 +65,7 @@ export async function GET() {
   // B5 (23 Dec) - the event lost its confirmed venue: the ticket card says
   // "Venue change in progress" instead of the cancelled venue's address.
   const lost = await venueLostEventIds(shaped.map((b: Record<string, unknown>) => String(b.eventId)))
-  const out = shaped.map((b: Record<string, any>) => (lost.has(String(b.eventId)) ? { ...b, event: { ...b.event, venue: null, venueLost: true } } : b))
+  const out = shaped.map((b: Record<string, unknown>) => (lost.has(String(b.eventId)) ? { ...b, event: { ...(b.event as Record<string, unknown>), venue: null, venueLost: true } } : b))
 
   return NextResponse.json(out)
 }
