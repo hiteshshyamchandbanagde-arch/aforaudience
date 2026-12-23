@@ -2324,7 +2324,7 @@ const gu: Dictionary = {
     modeOnlineRazorpay: "ઓનલાઇન ચુકવણી (Razorpay)",
     modeHelp: "દર્શકો ઓનલાઇન ચૂકવે છે. ટિકિટના પૈસા સીધા તમારા Razorpay એકાઉન્ટમાં જાય છે; Razorpayનો પોતાનો ચાર્જ તેમાંથી જ કપાય છે.",
     needsConnect: "ઓનલાઇન ચુકવણી લેવા માટે તમારું Razorpay એકાઉન્ટ જોડો.",
-    connectLink: "Payoutsમાં Razorpay જોડો",
+    connectLink: "ચુકવણીઓમાં Razorpay જોડો",
     feeLabel: "AforAudience ફી",
     feeHint: "દરેક બુકિંગ પર એક વાર, GST સહિત.",
   },

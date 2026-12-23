@@ -2324,7 +2324,7 @@ const te: Dictionary = {
     modeOnlineRazorpay: "ఆన్‌లైన్ చెల్లింపు (Razorpay)",
     modeHelp: "ప్రేక్షకులు ఆన్‌లైన్‌లో చెల్లిస్తారు. టికెట్ డబ్బు నేరుగా మీ Razorpay ఖాతాకు వెళ్తుంది; Razorpay సొంత ఛార్జీలు దాని నుంచే తీసుకుంటారు.",
     needsConnect: "ఆన్‌లైన్ చెల్లింపులు తీసుకోవడానికి మీ Razorpay ఖాతాను కనెక్ట్ చేయండి.",
-    connectLink: "Payoutsలో Razorpay కనెక్ట్ చేయండి",
+    connectLink: "చెల్లింపులలో Razorpay కనెక్ట్ చేయండి",
     feeLabel: "AforAudience రుసుము",
     feeHint: "ప్రతి బుకింగ్‌కు ఒకసారి, GSTతో కలిపి.",
   },

@@ -2324,7 +2324,7 @@ const ta: Dictionary = {
     modeOnlineRazorpay: "ஆன்லைன் கட்டணம் (Razorpay)",
     modeHelp: "பார்வையாளர்கள் ஆன்லைனில் செலுத்துவார்கள். டிக்கெட் பணம் நேரடியாக உங்கள் Razorpay கணக்கிற்குச் செல்லும்; Razorpay-இன் சொந்தக் கட்டணம் அதிலிருந்தே கழிக்கப்படும்.",
     needsConnect: "ஆன்லைன் கட்டணங்களைப் பெற உங்கள் Razorpay கணக்கை இணைக்கவும்.",
-    connectLink: "Payouts-இல் Razorpay-ஐ இணைக்கவும்",
+    connectLink: "பேஅவுட்டில் Razorpay-ஐ இணைக்கவும்",
     feeLabel: "AforAudience கட்டணம்",
     feeHint: "ஒவ்வொரு முன்பதிவுக்கும் ஒருமுறை, GST உட்பட.",
   },
