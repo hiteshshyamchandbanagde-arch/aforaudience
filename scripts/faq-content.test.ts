@@ -32,7 +32,8 @@ test('every question text appears verbatim in docs/copy/faq-v1.md', () => {
 })
 
 test('section counts match the doc', () => {
-  assert.deepEqual(FAQ_SECTIONS.map((s) => s.items.length), [3, 5, 4, 3, 3, 0])
+  // B4 part 2 (23 Dec): booking +1 (date, time, city or venue changed).
+  assert.deepEqual(FAQ_SECTIONS.map((s) => s.items.length), [3, 6, 4, 3, 3, 0])
   assert.ok(FAQ_SECTIONS.find((s) => s.id === 'contact')?.body?.length)
 })
 
