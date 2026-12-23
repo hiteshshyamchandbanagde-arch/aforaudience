@@ -775,6 +775,8 @@ const kn: Dictionary = {
     cancelSheetRuleUnder7: "ಶೋಗೆ 7 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮುಂಚೆ",
     cancelSheetNoUndo: "ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗುವುದಿಲ್ಲ.",
     cancelSheetKeep: "ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+    venueChangeKeep: "ನನ್ನ ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+    venueChangeRefundTemplate: "ಪೂರ್ಣ ಮರುಪಾವತಿ ಪಡೆಯಿರಿ (₹{amount})",
     cancelSheetLoadFailed: "ನಿಮ್ಮ ಮರುಪಾವತಿ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     refundNothingPaidAtEntry: "ಪ್ರವೇಶದಲ್ಲಿ ಪಾವತಿ - AforAudience ನಲ್ಲಿ ಏನೂ ಪಾವತಿಸಿಲ್ಲ",
     cancelSheetNothingPaidAtEntry: "ನೀವು ಏನನ್ನೂ ಪಾವತಿಸಿಲ್ಲ — ಪಾವತಿ ಸ್ಥಳದಲ್ಲಿ ಪ್ರವೇಶದ ವೇಳೆ ಮಾಡಬೇಕಿತ್ತು. ನಿಮ್ಮ {seats} ಬಿಡುಗಡೆಯಾಗುತ್ತವೆ.",

@@ -775,6 +775,8 @@ const mr: Dictionary = {
     cancelSheetRuleUnder7: "शोच्या 7 दिवसांपेक्षा कमी आधी",
     cancelSheetNoUndo: "हे परत करता येणार नाही.",
     cancelSheetKeep: "तिकीट ठेवा",
+    venueChangeKeep: "माझे तिकीट ठेवा",
+    venueChangeRefundTemplate: "पूर्ण परतावा घ्या (₹{amount})",
     cancelSheetLoadFailed: "तुमचा रिफंड तपासता आला नाही. पुन्हा प्रयत्न करा.",
     refundNothingPaidAtEntry: "प्रवेशावेळी पैसे - AforAudience वर काहीही भरले नाही",
     cancelSheetNothingPaidAtEntry: "तुम्ही काहीही भरलेले नाही — पैसे वेन्यूवर प्रवेशावेळी द्यायचे होते. तुमच्या {seats} मोकळ्या केल्या जातील.",

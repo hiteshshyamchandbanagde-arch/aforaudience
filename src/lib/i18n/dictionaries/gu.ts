@@ -775,6 +775,8 @@ const gu: Dictionary = {
     cancelSheetRuleUnder7: "શોના 7 દિવસથી ઓછા પહેલાં",
     cancelSheetNoUndo: "આ પાછું ફેરવી શકાશે નહીં.",
     cancelSheetKeep: "ટિકિટ રાખો",
+    venueChangeKeep: "મારી ટિકિટ રાખો",
+    venueChangeRefundTemplate: "પૂરું રિફંડ મેળવો (₹{amount})",
     cancelSheetLoadFailed: "તમારું રિફંડ તપાસી શકાયું નહીં. ફરી પ્રયાસ કરો.",
     refundNothingPaidAtEntry: "પ્રવેશ સમયે ચુકવણી - AforAudience પર કંઈ ચૂકવ્યું નથી",
     cancelSheetNothingPaidAtEntry: "તમે કંઈ ચૂકવ્યું નથી — ચુકવણી વેન્યુ પર પ્રવેશ સમયે કરવાની હતી. તમારી {seats} છોડી દેવાશે.",

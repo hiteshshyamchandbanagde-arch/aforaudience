@@ -784,6 +784,8 @@ const de: Dictionary = {
     cancelSheetRuleUnder7: "Weniger als 7 Tage vor der Show",
     cancelSheetNoUndo: "Das kann nicht rückgängig gemacht werden.",
     cancelSheetKeep: "Ticket behalten",
+    venueChangeKeep: "Mein Ticket behalten",
+    venueChangeRefundTemplate: "Volle Erstattung erhalten (₹{amount})",
     cancelSheetLoadFailed: "Deine Erstattung konnte nicht geprüft werden. Bitte versuch es erneut.",
     refundNothingPaidAtEntry: "Zahlung am Einlass - auf AforAudience nichts bezahlt",
     cancelSheetNothingPaidAtEntry: "Du hast nichts bezahlt — die Zahlung war am Einlass vor Ort fällig. Deine {seats} werden freigegeben.",

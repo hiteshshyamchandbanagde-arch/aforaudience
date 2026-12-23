@@ -779,6 +779,8 @@ const es: Dictionary = {
     cancelSheetRuleUnder7: "Menos de 7 días antes del show",
     cancelSheetNoUndo: "No se puede deshacer.",
     cancelSheetKeep: "Conservar entrada",
+    venueChangeKeep: "Conservar mi entrada",
+    venueChangeRefundTemplate: "Obtener un reembolso completo (₹{amount})",
     cancelSheetLoadFailed: "No pudimos comprobar tu reembolso. Inténtalo de nuevo.",
     refundNothingPaidAtEntry: "Pago en la entrada - nada pagado en AforAudience",
     cancelSheetNothingPaidAtEntry: "No has pagado nada — el pago era en la entrada, en el local. Tus {seats} quedarán libres.",

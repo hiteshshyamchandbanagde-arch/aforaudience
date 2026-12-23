@@ -775,6 +775,8 @@ const ml: Dictionary = {
     cancelSheetRuleUnder7: "ഷോയ്ക്ക് 7 ദിവസത്തിൽ താഴെ മുമ്പ്",
     cancelSheetNoUndo: "ഇത് പഴയപടിയാക്കാനാവില്ല.",
     cancelSheetKeep: "ടിക്കറ്റ് സൂക്ഷിക്കുക",
+    venueChangeKeep: "എന്റെ ടിക്കറ്റ് സൂക്ഷിക്കുക",
+    venueChangeRefundTemplate: "മുഴുവൻ റീഫണ്ട് നേടുക (₹{amount})",
     cancelSheetLoadFailed: "നിങ്ങളുടെ റീഫണ്ട് പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
     refundNothingPaidAtEntry: "പ്രവേശനത്തിൽ പണം - AforAudience-ൽ ഒന്നും അടച്ചിട്ടില്ല",
     cancelSheetNothingPaidAtEntry: "നിങ്ങൾ ഒന്നും അടച്ചിട്ടില്ല — പണം വേദിയിൽ പ്രവേശന സമയത്ത് നൽകേണ്ടതായിരുന്നു. നിങ്ങളുടെ {seats} ഒഴിവാക്കും.",

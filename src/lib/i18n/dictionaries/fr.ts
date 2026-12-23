@@ -780,6 +780,8 @@ const fr: Dictionary = {
     cancelSheetRuleUnder7: "Moins de 7 jours avant le spectacle",
     cancelSheetNoUndo: "Cette action est définitive.",
     cancelSheetKeep: "Garder le billet",
+    venueChangeKeep: "Garder mon billet",
+    venueChangeRefundTemplate: "Obtenir un remboursement complet (₹{amount})",
     cancelSheetLoadFailed: "Impossible de vérifier votre remboursement. Réessayez.",
     refundNothingPaidAtEntry: "Paiement à l'entrée - rien payé sur AforAudience",
     cancelSheetNothingPaidAtEntry: "Vous n'avez rien payé — le paiement était dû à l'entrée, sur place. Vos {seats} seront libérées.",

@@ -775,6 +775,8 @@ const te: Dictionary = {
     cancelSheetRuleUnder7: "షోకి 7 రోజుల కంటే తక్కువ ముందు",
     cancelSheetNoUndo: "దీన్ని రద్దు చేయలేరు.",
     cancelSheetKeep: "టికెట్ ఉంచండి",
+    venueChangeKeep: "నా టికెట్ ఉంచండి",
+    venueChangeRefundTemplate: "పూర్తి రీఫండ్ పొందండి (₹{amount})",
     cancelSheetLoadFailed: "మీ రీఫండ్‌ను తనిఖీ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
     refundNothingPaidAtEntry: "ప్రవేశంలో చెల్లింపు - AforAudienceలో ఏమీ చెల్లించలేదు",
     cancelSheetNothingPaidAtEntry: "మీరు ఏమీ చెల్లించలేదు — చెల్లింపు వేదిక వద్ద ప్రవేశ సమయంలో చేయాల్సింది. మీ {seats} విడుదల చేయబడతాయి.",

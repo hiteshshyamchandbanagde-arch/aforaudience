@@ -775,6 +775,8 @@ const bn: Dictionary = {
     cancelSheetRuleUnder7: "শো-এর 7 দিনের কম আগে",
     cancelSheetNoUndo: "এটি আর ফেরানো যাবে না।",
     cancelSheetKeep: "টিকিট রাখুন",
+    venueChangeKeep: "আমার টিকিট রাখুন",
+    venueChangeRefundTemplate: "পুরো রিফান্ড নিন (₹{amount})",
     cancelSheetLoadFailed: "আপনার রিফান্ড যাচাই করা যায়নি। আবার চেষ্টা করুন।",
     refundNothingPaidAtEntry: "প্রবেশে পেমেন্ট - AforAudience-এ কিছু দেওয়া হয়নি",
     cancelSheetNothingPaidAtEntry: "আপনি কিছুই দেননি — পেমেন্ট ভেন্যুতে প্রবেশের সময় দেওয়ার কথা ছিল। আপনার {seats} ছেড়ে দেওয়া হবে।",

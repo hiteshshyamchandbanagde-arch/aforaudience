@@ -775,6 +775,8 @@ const ta: Dictionary = {
     cancelSheetRuleUnder7: "நிகழ்ச்சிக்கு 7 நாட்களுக்குள்",
     cancelSheetNoUndo: "இதைத் திரும்பப் பெற முடியாது.",
     cancelSheetKeep: "டிக்கெட்டை வைத்திரு",
+    venueChangeKeep: "என் டிக்கெட்டை வைத்திரு",
+    venueChangeRefundTemplate: "முழு பணத்தையும் திரும்பப் பெறு (₹{amount})",
     cancelSheetLoadFailed: "உங்கள் திருப்பித் தொகையைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.",
     refundNothingPaidAtEntry: "நுழைவில் கட்டணம் - AforAudience-இல் எதுவும் செலுத்தவில்லை",
     cancelSheetNothingPaidAtEntry: "நீங்கள் எதுவும் செலுத்தவில்லை — கட்டணம் இடத்தில் நுழைவின்போது செலுத்த வேண்டியது. உங்கள் {seats} விடுவிக்கப்படும்.",
