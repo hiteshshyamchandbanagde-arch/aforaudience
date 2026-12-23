@@ -558,8 +558,8 @@ export default function MyTicketsPage() {
         throw new Error(data.error || tr.ticketsPage.failedToCancelFallback)
       }
       await load()
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tr.ticketsPage.failedToCancelFallback)
     } finally {
       setCancelling(null)
     }

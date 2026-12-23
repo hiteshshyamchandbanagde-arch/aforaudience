@@ -76,6 +76,7 @@ export async function GET() {
   const vbRows: (VenueChangeRow & { eventId: string | null })[] = confirmedEventIds.length > 0
     ? await prisma.venueBooking.findMany({ where: { eventId: { in: confirmedEventIds } }, select: { eventId: true, status: true, confirmedAt: true, venueId: true } })
     : []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- shaped Prisma row
   const out = lostOut.map((b: Record<string, any>) => {
     if (b.status !== 'CONFIRMED') return b
     const offer = venueChangeRefundOffer({
