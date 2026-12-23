@@ -11,6 +11,8 @@ import { call, createOAuthOrder, fetchOAuthPayment, type Fetcher } from '@/lib/r
 import { realFetcher } from '@/lib/razorpay-oauth-payments.server'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { publicName } from '@/lib/public-name'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { slotConflictRefundPush } from '@/lib/venue-slot'
 import {
   buildVenueOrderBody,
   captureOutcome,
@@ -182,13 +184,17 @@ export async function applyVenueCapture(venueBookingId: string, capture: { payme
     return 'refunded'
   }
   // The slot is only really taken now: same overlap rule as the owner's confirm.
-  const conflicting = await prisma.venueBooking.findFirst({
-    where: { venueId: b.venueId, status: 'CONFIRMED', id: { not: b.id }, fromDate: { lte: b.toDate }, toDate: { gte: b.fromDate } },
-    select: { id: true },
-  })
+  // B1 (23 Dec) - real slot (event start/end, past midnight), not dates only.
+  const conflicting = await findVenueSlotConflict(b)
   if (conflicting) {
-    await prisma.venueBooking.updateMany({ where: { id: b.id, onlinePaymentId: null }, data: { onlinePaymentId: capture.paymentId, onlinePaidAt: now } })
-    await refundVenueBooking(b.id, 'captured_after_cancel')
+    // The slot is gone: record the payment, close the booking (no pay step
+    // can be offered on it again), refund in full with reason slot_conflict.
+    await prisma.venueBooking.updateMany({
+      where: { id: b.id, onlinePaymentId: null },
+      data: { onlinePaymentId: capture.paymentId, onlinePaidAt: now, status: 'CANCELLED', directPayStatus: 'CANCELLED', cancelledAt: now, directRefundStatus: 'DUE' },
+    })
+    if (b.eventId) await prisma.event.updateMany({ where: { id: b.eventId, status: 'PENDING_APPROVAL' }, data: { status: 'DRAFT' } })
+    await refundVenueBooking(b.id, 'slot_conflict')
     return 'conflict'
   }
   const flip = await prisma.venueBooking.updateMany({
@@ -258,7 +264,7 @@ async function attemptVenueRefund(venueBookingId: string, paymentId: string, amo
   })
   const refundId = String(r?.id ?? '')
   await prisma.venueBooking.update({ where: { id: b.id }, data: { onlineRefundId: refundId || null, onlineRefundLastError: null } })
-  const push = { ...venueRefundPush(b.venue.name, amountPaise) }
+  const push = trigger === 'slot_conflict' ? slotConflictRefundPush(b.venue.name, amountPaise) : { ...venueRefundPush(b.venue.name, amountPaise) }
   notifyAfterResponse(async () => {
     await sendPushToUser(b.organiser.userId, { ...push, url: '/dashboard/venue-requests' })
     if (b.venue.owner.userId !== b.organiser.userId) await sendPushToUser(b.venue.owner.userId, { ...push, url: '/dashboard/venue/bookings' })

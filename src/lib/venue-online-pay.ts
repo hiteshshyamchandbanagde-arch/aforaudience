@@ -125,7 +125,7 @@ export function captureOutcome(
   return 'refund'
 }
 
-export type RefundTrigger = 'event_cancelled' | 'organiser_cancelled' | 'owner_cancelled' | 'captured_after_cancel'
+export type RefundTrigger = 'event_cancelled' | 'organiser_cancelled' | 'owner_cancelled' | 'captured_after_cancel' | 'slot_conflict'
 
 export type RefundDecision =
   | { refund: true; amountPaise: number }

@@ -79,7 +79,7 @@ test('a booking never conflicts with itself', () => {
 })
 
 test('missing end time takes the rest of the day', () => {
-  const w = bookingWindow({ id: 'x', fromDate: day, toDate: day, event: { date: day, startTime: '18:00', endTime: '' } })
+  const w = bookingWindow({ fromDate: day, toDate: day, event: { date: day, startTime: '18:00', endTime: '' } })
   assert.equal(w.end - w.start, 6 * 3600_000)
 })
 
