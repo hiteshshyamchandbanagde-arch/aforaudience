@@ -2563,6 +2563,29 @@ const fr: Dictionary = {
     install: "Installer",
     allowNotifications: "Autoriser les notifications",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "Action requise",
+    waitingTitle: "En attente des autres",
+    allCaughtUp: "Tout est à jour.",
+    by: "avant le {deadline}",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "{count} candidatures d'artistes à examiner", button: "Examiner" },
+      ORG_PAY_VENUE: { text: "Le lieu a accepté : payez {amount}", button: "Payer" },
+      ORG_VENUE_LOST: { text: "Lieu perdu : choisissez-en un autre ou annulez", button: "Choisir un lieu" },
+      ORG_REFUND_BALANCE: { text: "Remboursement en attente de solde : ajoutez {amount}", button: "Voir le remboursement" },
+      ORG_WAITING_VENUE: { text: "Demande de lieu envoyée, en attente du propriétaire", button: "Voir" },
+      ARTIST_PAY_BUYIN: { text: "Payez le buy-in de {amount}", button: "Payer le buy-in" },
+      ARTIST_PAY_AT_VENUE: { text: "Payez {amount} à l'organisateur sur place", button: "Voir" },
+      ARTIST_APPLICATION_REVIEW: { text: "Candidature en cours d'examen", button: "Voir" },
+      VENUE_ACCEPT_REQUEST: { text: "Demande de réservation à accepter ou refuser", button: "Répondre" },
+      VENUE_CONFIRM_PAYMENT: { text: "Paiement de {amount} à confirmer", button: "Confirmer" },
+      VENUE_REFUND_BALANCE: { text: "Remboursement en attente de solde : ajoutez {amount}", button: "Voir le remboursement" },
+      AUDIENCE_FINISH_PAYMENT: { text: "Terminez le paiement de {amount}", button: "Payer" },
+      AUDIENCE_GUEST_REQUEST: { text: "Demande d'invité à accepter ou refuser", button: "Répondre" },
+      ADMIN_APPROVALS: { text: "{count} validations en attente", button: "Examiner" },
+    },
+  },
 }
 
 export default fr
