@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
+import { guestDoorDecision } from '@/lib/guest-seat'
+import { bookingPeople } from '@/lib/checkin-counts'
 
 // POST /api/events/[id]/checkin/companion
 // body: { companionTagId }
@@ -64,20 +66,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         message: `This companion hasn't confirmed the tag yet (status: ${tag.status}).`,
       }, { status: 409 })
     }
-    if (tag.checkedInAt) {
+    // B3 C3 (23 Dec) - same door rule as the guest QR: each named guest
+    // once, never more people than seats, decided under the booking row lock.
+    const attendeeName = tag.taggedUser.displayName || tag.taggedUser.name
+    const res = await prisma.$transaction(async (tx: any) => {
+      await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${tag.bookingId} FOR UPDATE`
+      const b = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { status: true, seats: true, checkedInAt: true } })
+      const t = await tx.companionTag.findUnique({ where: { id: companionTagId }, select: { checkedInAt: true } })
+      const guestsIn = await tx.companionTag.count({ where: { bookingId: tag.bookingId, status: 'ACCEPTED', checkedInAt: { not: null } } })
+      const d = guestDoorDecision({ bookingStatus: b.status, seats: bookingPeople(b.seats), bookingCheckedInAt: b.checkedInAt, guestsIn, guestCheckedInAt: t.checkedInAt })
+      if (!d.ok) return { d, updated: null }
+      const updated = await tx.companionTag.update({
+        where: { id: companionTagId },
+        data: { checkedInAt: new Date(), checkedInByUserId: user.id },
+      })
+      return { d, updated }
+    })
+    if (!res.d.ok) {
       return NextResponse.json({
         ok: false,
-        reason: 'ALREADY_CHECKED_IN',
-        message: 'Already checked in.',
-        attendeeName: tag.taggedUser.displayName || tag.taggedUser.name,
-        checkedInAt: tag.checkedInAt,
+        reason: res.d.reason,
+        message: res.d.message,
+        attendeeName,
+        checkedInAt: res.d.at ?? null,
       }, { status: 409 })
     }
-
-    const updated = await prisma.companionTag.update({
-      where: { id: companionTagId },
-      data: { checkedInAt: new Date(), checkedInByUserId: user.id },
-    })
+    const updated = res.updated!
 
     // s60-auto-follow-organiser-on-attendance: a checked-in companion is a
     // genuine attendee too, not just the booker - same silent nudge.
