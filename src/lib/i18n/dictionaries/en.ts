@@ -802,6 +802,9 @@ const en = {
     cancelledNoRefund: "Cancelled - no amount was refunded.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "Refund of ₹{amount} pending - we'll send it as soon as the organiser's Razorpay account can pay it.",
+    // B4 D (23 Dec) - sent to Razorpay, not yet processed; a free ticket.
+    refundInProgressTemplate: "Refund of ₹{amount} in progress.",
+    freeTicketCancelled: "Free ticket cancelled, nothing to refund.",
     eventAlreadyHappenedCancelError: "This event has already happened - it can't be cancelled.",
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",

@@ -1161,14 +1161,19 @@ export default function MyTicketsPage() {
                         refundStatus: b.refundInfo?.refundStatus ?? null,
                         refundOwedPaise: b.refundInfo?.refundOwedPaise ?? null,
                         refundedPaise: b.refundInfo?.refundedPaise ?? null,
+                        totalAmount: b.totalAmount,
                       })
                       return (
-                        <p data-afa-refund-note={note.kind} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: note.kind === 'pending' ? 0.85 : 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
+                        <p data-afa-refund-note={note.kind} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: note.kind === 'pending' || note.kind === 'in_progress' ? 0.85 : 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
                           {note.kind === 'refunded'
                             ? tr.ticketsPage.refundedNoteTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
                             : note.kind === 'pending'
                               ? tr.ticketsPage.refundPendingTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
-                              : tr.ticketsPage.cancelledNoRefund}
+                              : note.kind === 'in_progress'
+                                ? tr.ticketsPage.refundInProgressTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
+                                : note.kind === 'free'
+                                  ? tr.ticketsPage.freeTicketCancelled
+                                  : tr.ticketsPage.cancelledNoRefund}
                         </p>
                       )
                     })()}

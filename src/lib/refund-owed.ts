@@ -112,13 +112,23 @@ export function applyRefundFailedWebhook(state: { refundStatus: string | null })
 // What the buyer / organiser sees
 // ---------------------------------------------------------------------------
 
-export type RefundNote = { kind: 'refunded'; amountRupees: number } | { kind: 'pending'; amountRupees: number } | { kind: 'none' }
+export type RefundNote =
+  | { kind: 'refunded'; amountRupees: number }
+  | { kind: 'in_progress'; amountRupees: number }
+  | { kind: 'pending'; amountRupees: number }
+  | { kind: 'free' }
+  | { kind: 'none' }
 
 /**
- * Cancelled ticket / venue booking line:
- *  - refunded (booking REFUNDED, or Razorpay reported it processed) -> "Refunded ₹X";
- *  - a refund is owed and not yet processed -> "Refund of ₹X pending";
- *  - nothing owed (policy ₹0, pay at entry, free) -> "no amount was refunded".
+ * Cancelled ticket / venue booking line (B4 D, 23 Dec):
+ *  - Razorpay reported it processed -> "₹X refunded" (only then);
+ *  - sent, not yet processed (PENDING) -> "Refund of ₹X in progress";
+ *  - owed, waiting for the organiser's balance (FAILED) -> "Refund of ₹X
+ *    pending, it will be sent as soon as the organiser's account can pay it";
+ *  - a free ticket -> "Free ticket cancelled, nothing to refund.";
+ *  - nothing owed (policy ₹0, pay at entry) -> "no amount was refunded".
+ * A REFUNDED booking with no Payment refund status (old platform refunds,
+ * before refund tracking) stays "refunded".
  */
 export function refundNote(p: {
   bookingStatus: string
@@ -126,15 +136,21 @@ export function refundNote(p: {
   refundStatus: string | null
   refundOwedPaise: number | null
   refundedPaise: number | null
+  totalAmount?: number | null
 }): RefundNote {
   if (p.refundStatus === 'PROCESSED') {
     const paise = p.refundedPaise ?? Math.round((p.refundAmountRupees ?? 0) * 100)
     return { kind: 'refunded', amountRupees: paise / 100 }
   }
-  if ((p.refundStatus === 'FAILED' || (p.refundStatus === 'PENDING' && p.bookingStatus !== 'REFUNDED')) && (p.refundOwedPaise ?? 0) > 0) {
+  if (p.refundStatus === 'FAILED' && (p.refundOwedPaise ?? 0) > 0) {
     return { kind: 'pending', amountRupees: refundRemainingPaise(p.refundOwedPaise, p.refundedPaise) / 100 }
   }
+  if (p.refundStatus === 'PENDING') {
+    const paise = (p.refundOwedPaise ?? 0) > 0 ? refundRemainingPaise(p.refundOwedPaise, p.refundedPaise) : Math.round((p.refundAmountRupees ?? 0) * 100)
+    if (paise > 0) return { kind: 'in_progress', amountRupees: paise / 100 }
+  }
   if (p.bookingStatus === 'REFUNDED') return { kind: 'refunded', amountRupees: p.refundAmountRupees ?? 0 }
+  if (p.totalAmount === 0) return { kind: 'free' }
   return { kind: 'none' }
 }
 
