@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { venueLostEventIds } from '@/lib/venue-lost.server'
+import { ALL_CITIES, publicVenueShape } from '@/lib/event-city'
 
 // GET /api/events/upcoming?city=X&limit=5
 //
@@ -21,7 +23,9 @@ import prisma from '@/lib/prisma'
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
-    const city = searchParams.get('city')?.trim() || null
+    // B9-4 - "All Cities" (a saved header choice) means no city filter.
+    const rawCity = searchParams.get('city')?.trim() || null
+    const city = rawCity === ALL_CITIES ? null : rawCity
     const limitParam = parseInt(searchParams.get('limit') || '5', 10)
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 10) : 5
 
@@ -66,7 +70,10 @@ export async function GET(req: Request) {
       })
     }
 
-    return NextResponse.json({ events, matchedCity: city && events.some((e: { venue: { city: string } | null }) => e.venue?.city === city) ? city : null })
+    // B9-2 - a venue-lost event keeps its city but never the cancelled venue's name.
+    const lost = await venueLostEventIds(events.map((e: { id: string }) => e.id))
+    const shaped = events.map((e: (typeof events)[number]) => publicVenueShape(e, lost.has(e.id)))
+    return NextResponse.json({ events: shaped, matchedCity: city && shaped.some((e: { city: string | null }) => e.city === city) ? city : null })
   } catch (err) {
     console.error('GET /api/events/upcoming error', err)
     return NextResponse.json({ events: [], matchedCity: null }, { status: 200 })

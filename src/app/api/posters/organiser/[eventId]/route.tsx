@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
@@ -52,7 +53,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
       venue: { select: { name: true, city: true } },
       organiser: { select: { orgName: true } },
       lineup: {
-        where: { cancelledAt: null },
+        where: PUBLIC_LINEUP_WHERE,
+        orderBy: { slot: 'asc' },
         include: { artist: { select: { id: true, user: { select: { displayName: true, name: true } } } } },
       },
     },
@@ -70,15 +72,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
     return new Response('Poster not available until the venue booking is confirmed', { status: 404 })
   }
 
-  const isFull = event.maxPerformers !== null && event.lineup.length >= event.maxPerformers
+  // B9 - one row per confirmed artist (cancelled and unpaid buy-ins never on a poster).
+  const lineup = publicLineup(event.lineup)
+  const isFull = event.maxPerformers !== null && lineup.length >= event.maxPerformers
 
   // Scene Status (reputation epic §1, amended session 55) - Featured and
   // Headliner performers render larger on the poster, reflecting their
   // live/current tier everywhere (not a per-event vouch state - an artist
   // Featured from past shows shows large here even if this organiser
   // personally never vouched for them on this event).
-  const sceneStatusByArtistId = await getSceneStatusBatch(event.lineup.map((p: { artist: { id: string } }) => p.artist.id))
-  const names = event.lineup.map((p: { artist: { id: string; user: { displayName: string | null; name: string } } }) => ({
+  const sceneStatusByArtistId = await getSceneStatusBatch(lineup.map((p: { artist: { id: string } }) => p.artist.id))
+  const names = lineup.map((p: { artist: { id: string; user: { displayName: string | null; name: string } } }) => ({
     name: p.artist.user.displayName || p.artist.user.name,
     sceneStatus: sceneStatusByArtistId.get(p.artist.id) || 'NEW_EMERGING',
   }))

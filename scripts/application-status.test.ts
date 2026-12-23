@@ -9,6 +9,7 @@ import {
   displayApplicationStatus,
   eventStartsAt,
   isPastEvent,
+  organiserApplicationStatus,
   splitApplicationsByEventDate,
 } from '../src/lib/application-status'
 import { starParts } from '../src/lib/rating-stars'
@@ -102,6 +103,24 @@ test('stars: 4.5 is four and a half, not five', () => {
   assert.deepEqual(starParts(4.75), { full: 5, half: false })
   assert.deepEqual(starParts(0), { full: 0, half: false })
   assert.deepEqual(starParts(7), { full: 5, half: false })
+})
+
+// B9-12 (23 Dec) - Hrithik withdrew: the card showed a green APPROVED beside
+// "Withdrew", and after the event was cancelled "Cancelled - event cancelled".
+test('B9-12: a withdrawn artist shows only Withdrew, before and after the event is cancelled', () => {
+  const ev = { date: '2027-01-30T00:00:00Z', startTime: '19:00', status: 'APPROVED' }
+  const now = new Date('2026-12-23T12:00:00Z')
+  const gone = [{ cancelledAt: '2026-12-22T10:00:00Z', cancelledBy: 'ARTIST', createdAt: '2026-12-20T10:00:00Z' }]
+  assert.equal(organiserApplicationStatus('APPROVED', ev, gone, now), 'WITHDREW')
+  assert.equal(organiserApplicationStatus('REJECTED', { ...ev, status: 'CANCELLED' }, gone, now), 'WITHDREW')
+  // Cancelled by the organiser (event cancel): not a withdrawal.
+  const byOrg = [{ cancelledAt: '2026-12-23T10:00:00Z', cancelledBy: 'ORGANISER', createdAt: '2026-12-20T10:00:00Z' }]
+  assert.equal(organiserApplicationStatus('REJECTED', { ...ev, status: 'CANCELLED' }, byOrg, now), 'EVENT_CANCELLED')
+  // Withdrew, then came back (a newer active row): APPROVED.
+  const back = [...gone, { cancelledAt: null, createdAt: '2026-12-22T12:00:00Z' }]
+  assert.equal(organiserApplicationStatus('APPROVED', ev, back, now), 'APPROVED')
+  // An unpaid buy-in that expired is not a withdrawal.
+  assert.equal(organiserApplicationStatus('APPROVED', ev, [{ ...gone[0], directPayStatus: 'EXPIRED' }], now), 'APPROVED')
 })
 
 console.log(`\n${passed} passed`)

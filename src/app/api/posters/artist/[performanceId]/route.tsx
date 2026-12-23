@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
+import { isPublicLineupRow } from '@/lib/public-lineup'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
@@ -32,8 +34,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ performa
     },
   })
 
-  if (!performance || performance.cancelledAt) {
+  // B9 - same confirmed rule as every public lineup (no poster while a buy-in is unpaid).
+  if (!performance || !isPublicLineupRow(performance)) {
     return new Response('Not found', { status: 404 })
+  }
+  // B9-15 - no poster while the venue is lost (it would advertise the cancelled venue).
+  if (await isEventVenueLost(performance.eventId)) {
+    return new Response('Available once there is a new venue', { status: 404 })
   }
 
   const artistName = performance.artist.user.displayName || performance.artist.user.name

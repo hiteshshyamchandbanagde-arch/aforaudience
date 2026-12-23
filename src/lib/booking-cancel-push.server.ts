@@ -12,7 +12,7 @@ import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 
 export function notifyOrganiserOfCancel(bookingId: string): void {
   // B3 B2 (23 Dec) - the booking's guests lose their seat with it.
-  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId), 'guest-seat-cancelled')
+  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId, 'HOST'), 'guest-seat-cancelled')
   notifyAfterResponse(async () => {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },

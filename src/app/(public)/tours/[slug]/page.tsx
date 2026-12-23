@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
 import { formatDate } from '@/lib/format-date'
@@ -22,7 +23,7 @@ export default async function TourLandingPage({ params }: { params: Promise<{ sl
         include: {
           venue: { select: { name: true, city: true } },
           lineup: {
-            where: { cancelledAt: null },
+            where: PUBLIC_LINEUP_WHERE,
             include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
             orderBy: { slot: 'asc' },
           },

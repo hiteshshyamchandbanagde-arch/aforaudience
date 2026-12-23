@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma'
 import { sendPushToUser } from '@/lib/push'
 import { personName } from '@/lib/push-messages'
 import { formatDate } from '@/lib/format-date'
-import { hasSeatForEvent, generateGuestCode, seatCancelledPush } from '@/lib/guest-seat'
+import { hasSeatForEvent, generateGuestCode, seatCancelledPush, type SeatCancelCause } from '@/lib/guest-seat'
 
 /** Does this user hold a seat for the event (own CONFIRMED booking or ACCEPTED tag on a CONFIRMED booking)? */
 export async function userHasSeat(userId: string, eventId: string, opts: { excludeTagId?: string } = {}): Promise<boolean> {
@@ -92,8 +92,12 @@ export async function onBookingConfirmedGuests(bookingId: string): Promise<void>
   }
 }
 
-/** B2: booking cancelled/refunded - every live guest is told their seat is gone. Never throws. */
-export async function notifyGuestsOfCancel(bookingId: string): Promise<void> {
+/**
+ * B2: booking cancelled/refunded - every live guest is told their seat is gone,
+ * with who cancelled it (B9-9: never names the host unless the host did it).
+ * Never throws.
+ */
+export async function notifyGuestsOfCancel(bookingId: string, cause: SeatCancelCause): Promise<void> {
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -106,7 +110,7 @@ export async function notifyGuestsOfCancel(bookingId: string): Promise<void> {
     })
     // Never confirmed (no ticket code was ever issued): the guest never saw a request.
     if (!booking || !booking.ticketCode) return
-    const body = seatCancelledPush(personName(booking.user), booking.event.title, formatDate(booking.event.date, 'withWeekday'))
+    const body = seatCancelledPush(cause, personName(booking.user), booking.event.title, formatDate(booking.event.date, 'withWeekday'))
     await Promise.all(
       booking.companionTags.map((t: { taggedUserId: string }) =>
         sendPushToUser(t.taggedUserId, { title: 'Guest seat cancelled', body, url: '/tickets' }).catch(() => {})

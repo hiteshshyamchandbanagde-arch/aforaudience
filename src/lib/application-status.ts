@@ -47,6 +47,27 @@ export function displayApplicationStatus(status: string, event: ApplicationEvent
   return isUndecided(status) && isPastEvent(event, now) ? 'CLOSED' : status
 }
 
+/** B9-12 (23 Dec) - derived label: the artist withdrew from the lineup. */
+export const WITHDREW_STATUS = 'WITHDREW'
+
+type LineupRowLike = { cancelledAt?: Date | string | null; cancelledBy?: string | null; directPayStatus?: string | null; createdAt?: Date | string | null }
+
+/**
+ * B9-12 - the organiser's application pill. An artist who withdrew shows
+ * only "Withdrew" (never a green APPROVED beside a "Withdrew" line), and it
+ * stays "Withdrew" after the event is cancelled (not "Cancelled - event
+ * cancelled"): they had already left. `rows` = this artist's lineup rows.
+ */
+export function organiserApplicationStatus(status: string, event: ApplicationEventLike, rows: LineupRowLike[], now: Date = new Date()): string {
+  const t = (v: Date | string | null | undefined) => (v ? new Date(v).getTime() : 0)
+  const sorted = [...rows].sort((a, b) => t(b.createdAt) - t(a.createdAt))
+  const active = sorted.some((p) => !p.cancelledAt)
+  const latest = sorted[0]
+  const withdrew = !active && !!latest && !!latest.cancelledAt && latest.cancelledBy !== 'ORGANISER' && latest.directPayStatus !== 'EXPIRED'
+  if (withdrew && (status === 'APPROVED' || event.status === 'CANCELLED')) return WITHDREW_STATUS
+  return displayApplicationStatus(status, event, now)
+}
+
 /** PENDING applications whose event is still ahead: the ones an organiser can act on. */
 export function countOpenPendingApplications(apps: { status: string; event: ApplicationEventLike }[], now: Date = new Date()): number {
   return apps.filter((a) => a.status === 'PENDING' && !isPastEvent(a.event, now)).length

@@ -14,6 +14,7 @@ import { useLocale } from "@/lib/i18n/translate"
 import { countText } from "@/lib/i18n/plural"
 import { formatDate } from "@/lib/format-date"
 import HeroEmphasis from "@/components/HeroEmphasis"
+import { matchesCity } from "@/lib/event-city"
 
 // Mirrors OrganiserItem in OrganisersGridEmbed.tsx - duplicated locally
 // so the hero search (lifted up here, session 65) can type its dropdown
@@ -316,7 +317,7 @@ function EventsPageContent() {
       e.title.toLowerCase().includes(search.toLowerCase()) ||
       (e.venue?.name || "").toLowerCase().includes(search.toLowerCase())
     const matchType = selectedType === null || e.type === selectedType
-    const matchCity = selectedCity === "All Cities" || e.venue?.city === selectedCity
+    const matchCity = matchesCity(e, selectedCity)
     const matchPrice =
       priceFilter === "All" || (priceFilter === "Free" && e.isFree) || (priceFilter === "Paid" && !e.isFree)
     const matchTab = tab === "upcoming" ? !isPastEvent(e) : isPastEvent(e)

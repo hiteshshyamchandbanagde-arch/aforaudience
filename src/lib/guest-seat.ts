@@ -28,8 +28,20 @@ export const alreadyGoingMessage = (name: string) => `${name} is already going.`
 export const ACCEPT_HAS_SEAT_MESSAGE = 'You already have a ticket for this show.'
 export const buyWhileGuestMessage = (host: string) =>
   `${host} already has a seat for you. Buying your own ticket gives that seat back to ${host}.`
-export const seatCancelledPush = (host: string, event: string, date: string) =>
-  `${host} cancelled your seat for ${event}, ${date}.`
+/**
+ * B9-9 (23 Dec) - who cancelled the guest's seat. The host is named only
+ * when the host did it: an organiser cancel once told Atul's guest "Atul
+ * cancelled your seat" though Atul did nothing.
+ *   HOST       the host cancelled their own booking
+ *   ORGANISER  the organiser (or an admin for them) cancelled the event
+ *   SYSTEM     the platform cancelled the event because it has no venue
+ */
+export type SeatCancelCause = 'HOST' | 'ORGANISER' | 'SYSTEM'
+export function seatCancelledPush(cause: SeatCancelCause, host: string, event: string, date: string): string {
+  if (cause === 'ORGANISER') return `${event} (${date}) was cancelled by the organiser.`
+  if (cause === 'SYSTEM') return `${event} (${date}) was cancelled: no venue.`
+  return `${host} cancelled their booking for ${event}, ${date}, so your guest seat is cancelled too.`
+}
 export const CANCELLED_DO_NOT_ADMIT = 'Do not admit. This ticket was cancelled and refunded.'
 
 /** Accept popup: "going" before the show starts, "went" only after it. */

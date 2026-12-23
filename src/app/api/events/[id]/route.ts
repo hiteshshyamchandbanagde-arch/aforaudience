@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import { checkEventLimits } from '@/lib/event-limits'
 import { loadVenueSeatCapacity } from '@/lib/event-limits.server'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
@@ -37,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         // Hitesh's explicit call, not a bare/anonymous event listing.
         tour: { select: { id: true, title: true, subject: true, slug: true } },
         lineup: {
-          where: { cancelledAt: null },
+          where: PUBLIC_LINEUP_WHERE,
           include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
           orderBy: { slot: 'asc' },
         },
@@ -50,7 +51,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    return NextResponse.json(event)
+    return NextResponse.json({ ...event, lineup: publicLineup(event.lineup) })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })
