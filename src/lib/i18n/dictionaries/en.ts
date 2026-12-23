@@ -30,6 +30,8 @@ const en = {
     confirmDeclineTag: "Decline {name}'s tag for {target}?",
     dialogOk: "OK",
     applicationClosed: "Closed",
+    // 23 Dec B2-A4 - application whose event the organiser cancelled.
+    applicationEventCancelled: "Cancelled - event cancelled",
     pastDivider: "Past",
     // BUG-2610-001 follow-up - OfflineBanner.tsx, every page.
     offlineBanner: "You're offline",
@@ -179,6 +181,7 @@ const en = {
     loadErrorSub: "Check your connection and try again.",
     retry: "Retry",
     venueTBD: "Venue TBD",
+    venueChangeInProgress: "Venue change in progress",
     competitionBadge: "Competition",
     ended: "Ended",
     viewEvent: "View Event",
@@ -687,6 +690,7 @@ const en = {
     reviewFailed: "Failed to submit review",
     selectTicketsCta: "Select tickets",
     bookingOpensSoon: "Booking opens soon",
+    venueChangePaused: "Venue change in progress. Ticket sales are paused.",
   },
   checkoutPage: {
     loadingCheckout: "Loading your checkout…",
@@ -772,6 +776,12 @@ const en = {
     // anywhere before this.
     youreGoingAsGuest: "You're going as a guest",
     guestOfTemplate: "Guest of {name}",
+    // B3 (23 Dec) - one person, one seat + guest tickets.
+    acceptGoingTemplate: "Are you going to {target} with {name}?",
+    alreadyHaveTicket: "You already have a ticket for this show.",
+    guestRefLabel: "Guest ref",
+    buyWhileGuestTemplate: "{host} already has a seat for you. Buying your own ticket gives that seat back to {host}.",
+    buyOwnTicketButton: "Buy my own ticket",
     companionConfirmedPill: "Confirmed",
     confirmButton: "Confirm",
     confirmingEllipsis: "Confirming…",
@@ -1340,6 +1350,13 @@ const en = {
     allCities: "All Cities",
     compPaid: "You earn {amount}",
     compBuyIn: "You pay {amount} to perform",
+    // 23 Dec B2-C2/C3 - Find gigs card states + empty home city.
+    gigApprovedPayBy: "Approved. Pay {amount} by {date}",
+    gigApprovedPay: "Approved. Pay {amount} to confirm your spot",
+    gigGoToPayment: "Go to payment",
+    gigWithdrewOn: "You withdrew on {date}",
+    applyAgain: "Apply again",
+    noGigsInHomeCity: "No gigs in {city} right now, so here are gigs in all cities.",
     compFree: "No fee · Unpaid slot",
     audiencePays: "Audience pays: {price}",
     free: "Free",
@@ -1489,10 +1506,17 @@ const en = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "{count} ticket(s) paid online will be refunded in full ({amount}, including the AforAudience fee).",
       cancelEventOnlineVenueLine: "The venue booking paid online will be refunded in full ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "{count} artist buy-in(s) paid online will be refunded in full ({amount}).",
+      appWaitingForDue: "Approved, waiting for {amount} (due {date})",
+      appWaitingFor: "Approved, waiting for {amount}",
+      appConfirmedPaid: "Confirmed, {amount} paid",
+      appWithdrew: "Withdrew",
       eventCancelledRefundsPendingToast: "Event cancelled. {count} refund(s) of {amount} are pending - see your dashboard.",
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
+      venueLostBanner: "The venue owner cancelled. {count} tickets are sold. Choose another venue or cancel the event.",
       editNote: "Edit note",
       noAccess: "You do not have access to this event",
       // After an overnight event's time range: "23:00 – 02:00 (next day)".
@@ -1880,6 +1904,8 @@ const en = {
       pending: "Pending",
       checkingIn: "Checking in…",
       checkInCompanion: "Check in",
+      guestNotIn: "{name}: not in yet",
+      guestInAt: "{name}: in at {time}",
     },
     // Tours (/dashboard/organiser/tours, /tours/create, /tours/[id]).
     // Stop status badges reuse yourEvents.status*; stop types use eventTypes.
@@ -2657,6 +2683,12 @@ const en = {
     cancelOutcomeDue: "You are cancelling {days}+ days before the date, so the {amount} advance is due back in full under the {days}-day term.",
     cancelOutcomeAsAgreed: "You are cancelling inside {days} days of the date, so any refund of the {amount} advance is as you both agree.",
     cancelOutcomeNone: "No advance was paid, so there is nothing to refund.",
+    refundSlotConflict: "Refund of {amount} in progress — slot already booked",
+    slotTakenLine: "This slot is already booked. Payment is closed.",
+    cancelOnlineOwnerLine: "{amount} will be refunded to {organiser} from your Razorpay account.",
+    cancelOnlineOrganiserLine: "{amount} will be refunded to you in full from {venue}'s Razorpay account.",
+    cancelTicketsSoldLine: "{count} tickets are already sold for this event.",
+    ownerCancelledConfirmedLine: "The venue owner cancelled this confirmed booking.",
     cancelOutcomeNote: "AforAudience does not hold this money. The venue owner refunds the organiser directly.",
     keepBooking: "Keep booking",
     chipRefundDue: "Refund due",
@@ -2692,6 +2724,15 @@ const en = {
     referenceHelp: "Find it in your UPI app's payment details. They check it in their bank app.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "Pay buy-in online {amount}",
+    // 23 Dec B2 - event cancelled + the online buy-in refund rule (7 days), from artistWithdrawRefundTerms.
+    eventCancelled: "Event cancelled",
+    eventCancelledRefunding: "{amount} is being refunded to you in full.",
+    onlineWithdrawBy: "Withdraw by {date} for a full refund. No refund after that.",
+    onlineWithdrawNone: "No refund if you withdraw: the show is less than {days} days away.",
+    cancelOnlineFull: "{amount} will be refunded in full.",
+    cancelOnlineNone: "Your {amount} will not be refunded.",
+    cancelledNoRefundOnline: "No refund: withdrew less than {days} days before the show",
+    otherWaysToPay: "Other ways to pay",
     payArtistOnline: "Pay artist online {amount}",
     payOnlineDone: "Paid. The slot is confirmed.",
     payOnlinePending: "Payment received. The slot confirms in a moment.",
@@ -2737,6 +2778,7 @@ const en = {
     messageOwner: "Message owner",
     payNow: "Pay now",
     chooseVenue: "Choose another venue",
+    orgOwnerCancelledConfirmed: "The venue owner cancelled this confirmed booking",
     // BUG-2612-047 - accepted hourly booking, event times edited afterwards.
     timesChanged: "Event times changed after acceptance",
     draftNotVisible: "not visible to audience yet",

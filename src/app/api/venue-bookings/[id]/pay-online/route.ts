@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { isFlagOn } from '@/lib/feature-flags'
 import { createVenueOrder } from '@/lib/venue-online-pay.server'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { refundBlocksPaySteps, SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 
 // R3 / GEN-2612-024 - organiser "Pay online ₹X" for an accepted venue
 // booking: creates (or re-uses) a Razorpay order on the VENUE OWNER's
@@ -31,6 +33,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       where: { id },
       select: {
         id: true, eventId: true, status: true, directPayStatus: true, expiresAt: true, amount: true, onlinePaidAt: true,
+        venueId: true, fromDate: true, toDate: true, onlineRefundStatus: true,
         venue: { select: { ownerId: true } },
         organiser: { select: { userId: true, isApproved: true } },
       },
@@ -38,6 +41,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     if (!b) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     if (b.organiser.userId !== userId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     if (!b.organiser.isApproved) return NextResponse.json({ error: 'Your Organiser account is still pending approval' }, { status: 403 })
+    // B1 (23 Dec) - the slot must still be free (and no refund running) before an order opens.
+    if (refundBlocksPaySteps(b)) return NextResponse.json({ error: 'This booking\'s online payment is being refunded.', code: 'REFUNDING' }, { status: 409 })
+    if (await findVenueSlotConflict(b)) return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
     try {
       const order = await createVenueOrder(b)
       return NextResponse.json(order, { headers: { 'Cache-Control': 'no-store' } })

@@ -15,9 +15,15 @@ import {
 } from '@/lib/venue-direct-pay'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
-import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush } from '@/lib/direct-pay-honesty'
+import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush, directPayCancelledOnlinePush, onlineCancelRefundLine } from '@/lib/direct-pay-honesty'
+import { publicName } from '@/lib/public-name'
+import { bookingPeople } from '@/lib/checkin-counts'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { notifyVenueLost } from '@/lib/venue-lost-notify.server'
 import { isPaidOnline } from '@/lib/venue-online-pay'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { refundBlocksPaySteps, SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -46,7 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       where: { id },
       include: {
         venue: { include: { owner: { select: { userId: true, isApproved: true } } } },
-        organiser: { select: { userId: true, isApproved: true } },
+        organiser: { select: { userId: true, isApproved: true, orgName: true, user: { select: { name: true, displayName: true } } } },
       },
     })
     if (!booking || !booking.directPayStatus) {
@@ -102,6 +108,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const t = directPayTransition(booking.directPayStatus, action, side, { fromDate: booking.fromDate, now: now.getTime() })
     if (!t.ok) return NextResponse.json({ error: t.error }, { status: t.status })
 
+    // B1 (23 Dec) - no "I've paid" / "Confirm payment received" on a booking
+    // whose online payment is being refunded, or whose slot is now taken.
+    if (action === 'markPaid' || action === 'confirmReceived') {
+      if (refundBlocksPaySteps(booking)) {
+        return NextResponse.json({ error: 'This booking\'s online payment is being refunded.', code: 'REFUNDING' }, { status: 409 })
+      }
+      if (action === 'markPaid' && (await findVenueSlotConflict(booking))) {
+        return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
+      }
+    }
+
     let refundOutcome: 'DUE' | 'AS_AGREED' | null = null
     let data: Parameters<typeof prisma.venueBooking.updateMany>[0]['data']
     if (t.next === 'PAID_MARKED') {
@@ -114,18 +131,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     } else if (t.next === 'CONFIRMED') {
       // The slot is only really taken now: same overlap rule as every confirm.
-      const conflicting = await prisma.venueBooking.findFirst({
-        where: {
-          venueId: booking.venueId,
-          status: 'CONFIRMED',
-          id: { not: booking.id },
-          fromDate: { lte: booking.toDate },
-          toDate: { gte: booking.fromDate },
-        },
-      })
+      const conflicting = await findVenueSlotConflict(booking)
       if (conflicting) {
         return NextResponse.json(
-          { error: 'This venue already has a confirmed booking that overlaps these dates.' },
+          { error: 'This venue already has a confirmed booking that overlaps this slot.', code: 'SLOT_TAKEN' },
           { status: 409 }
         )
       }
@@ -183,7 +192,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const otherUserId = side === 'ORGANISER' ? booking.venue.owner.userId : booking.organiser.userId
     const venueName = booking.venue.name
-    const push =
+    const paidOnlineCancel = action === 'cancelConfirmed' && isPaidOnline(booking)
+    const organiserName = booking.organiser.orgName || publicName(booking.organiser.user, 'the organiser')
+    const ticketsSold = action === 'cancelConfirmed' && booking.eventId
+      ? (await prisma.booking.findMany({ where: { eventId: booking.eventId, status: 'CONFIRMED' }, select: { seats: true } })).reduce((n, x) => n + bookingPeople(x.seats), 0)
+      : 0
+    // B4 (23 Dec) - the owner cancelled a CONFIRMED booking and the event lost
+    // its venue: the organiser push names the event, date and tickets sold
+    // (and the online refund), and ticket holders / artists get one push each.
+    const venueLostNow = action === 'cancelConfirmed' && side === 'VENUE_OWNER' && booking.eventId ? await isEventVenueLost(booking.eventId) : false
+    if (venueLostNow) {
+      const refundLine = paidOnlineCancel ? onlineCancelRefundLine({ to: 'ORGANISER', amount: booking.amount, organiserName, venueName }) : null
+      notifyAfterResponse(() => notifyVenueLost(booking.eventId as string, { refundLine }), 'venue-lost')
+    }
+    const push = paidOnlineCancel
+      ? {
+          // Part C - online-paid: refunded from the owner's Razorpay account; never the 15-day term.
+          ...directPayCancelledOnlinePush({ to: side === 'ORGANISER' ? 'VENUE_OWNER' : 'ORGANISER', venueName, amount: booking.amount, organiserName, eventTitle: booking.eventId ? (await prisma.event.findUnique({ where: { id: booking.eventId }, select: { title: true } }))?.title : null, ticketsSold }),
+          url: side === 'ORGANISER' ? '/dashboard/venue/bookings' : '/dashboard/venue-requests',
+        }
+      :
       t.next === 'PAID_MARKED'
         ? { ...directPayPaidMarkedPush(venueName, booking.amount), url: '/dashboard/venue/bookings' }
         : t.next === 'CONFIRMED'
@@ -193,7 +221,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
               ...directPayCancelledPush(venueName, booking.amount, refundOutcome, DIRECT_PAY_FULL_REFUND_MIN_DAYS),
               url: side === 'ORGANISER' ? '/dashboard/venue/bookings' : '/dashboard/venue-requests',
             }
-    if (otherUserId !== userId) {
+    if (otherUserId !== userId && !venueLostNow) {
       notifyAfterResponse(() => sendPushToUser(otherUserId, push), `venue-direct-${action}`)
     }
 

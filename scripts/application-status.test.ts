@@ -50,6 +50,12 @@ test('Hrithik on One-Act Play Festival (20 Sep, PENDING) shows Closed; decided o
   assert.equal(displayApplicationStatus('REJECTED', past, NOW), 'REJECTED')
   assert.equal(displayApplicationStatus('PENDING', ahead, NOW), 'PENDING')
   assert.equal(displayApplicationStatus('WAITLISTED', ahead, NOW), 'WAITLISTED')
+  // 23 Dec B2-A4 - event cancelled by the organiser: never shown as REJECTED.
+  for (const st of ['REJECTED', 'APPROVED', 'PENDING']) {
+    assert.equal(displayApplicationStatus(st, { ...ahead, status: 'CANCELLED' }, NOW), 'EVENT_CANCELLED')
+    assert.equal(displayApplicationStatus(st, { ...past, status: 'CANCELLED' }, NOW), 'EVENT_CANCELLED')
+  }
+  assert.equal(displayApplicationStatus('REJECTED', { ...ahead, status: 'PUBLISHED' }, NOW), 'REJECTED')
 })
 
 test("Omkar's badge: a past-event PENDING application is not counted", () => {

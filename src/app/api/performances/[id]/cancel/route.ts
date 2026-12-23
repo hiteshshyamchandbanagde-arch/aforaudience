@@ -8,6 +8,8 @@ import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
 import { performanceCancelConfirmedData, performanceCancelledPushBody, performanceDirection } from '@/lib/performance-direct-pay'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { refundArtistPayment } from '@/lib/artist-online-pay.server'
+import { artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
+import { publicName } from '@/lib/public-name'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 
@@ -43,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const performance = await prisma.performance.findUnique({
     where: { id },
-    include: { artist: true, event: { include: { organiser: true } } },
+    include: { artist: { include: { user: { select: { name: true, displayName: true } } } }, event: { include: { organiser: true } } },
   })
   if (!performance) {
     return NextResponse.json({ error: 'Performance not found' }, { status: 404 })
@@ -81,17 +83,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         console.error('[performance-cancel] artist online refund failed (kept owed)', { performanceId: performance.id }, err))
     }
     const amount = performanceDirection(performance)?.amount ?? 0
+    // 23 Dec B2-B - a buy-in paid online: the push says the online outcome
+    // (same rule as the refund), never the cash/UPI 15-day term.
+    const onlineBuyIn = !!performance.onlinePaymentId && performance.compensationType === 'BUY_IN'
+    const artistName = publicName(performance.artist.user, 'The artist')
+    const push = onlineBuyIn
+      ? artistWithdrewOrganiserPush(artistName, performance.event.title, amount, artistWithdrawRefundTerms(performance.event.date, data.cancelledAt).full, !!promoted)
+      : {
+          title: 'Artist cancelled',
+          body: `${promoted ? 'A spot was filled from the waitlist. ' : ''}${performanceCancelledPushBody(
+            performance.event.title,
+            amount,
+            data.directRefundStatus,
+            DIRECT_PAY_FULL_REFUND_MIN_DAYS
+          )}`,
+        }
     notifyAfterResponse(async () => {
-      await sendPushToUser(performance.event.organiser.userId, {
-        title: 'Artist cancelled',
-        body: `${promoted ? 'A spot was filled from the waitlist. ' : ''}${performanceCancelledPushBody(
-          performance.event.title,
-          amount,
-          data.directRefundStatus,
-          DIRECT_PAY_FULL_REFUND_MIN_DAYS
-        )}`,
-        url: `/dashboard/organiser/events/${performance.eventId}`,
-      })
+      await sendPushToUser(performance.event.organiser.userId, { ...push, url: `/dashboard/organiser/events/${performance.eventId}` })
     }, 'performance-cancelled-organiser')
     return NextResponse.json(await prisma.performance.findUnique({ where: { id } }))
   }
@@ -105,6 +113,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     where: { id },
     data: {
       cancelledAt: new Date(),
+      // 23 Dec B2-C2 - recorded so "You withdrew on <date>" / Apply again can tell.
+      cancelledBy: 'ARTIST',
       ...(isBuyIn && { buyInRefundStatus: 'REFUNDED' }),
       ...(directWaiting && { directPayStatus: 'CANCELLED' }),
     },

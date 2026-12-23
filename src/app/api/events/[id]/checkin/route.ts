@@ -5,7 +5,29 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
-import { checkinCounts } from '@/lib/checkin-counts'
+import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
+import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, buyerAdmitMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
+
+// B3 C3 (23 Dec) - lock the booking row so two scans at the same moment
+// (buyer QR + guest QR, or the same QR twice) are decided one after the
+// other: people let in never exceed the seats bought.
+async function lockBooking(tx: any, bookingId: string) {
+  await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`
+}
+// B3 FIX-1 - a seat with an ACCEPTED guest belongs to that guest.
+async function guestSeats(tx: any, bookingId: string): Promise<{ guestsIn: number; acceptedGuests: number }> {
+  const tags = await tx.companionTag.findMany({ where: { bookingId, status: 'ACCEPTED' }, select: { checkedInAt: true } })
+  return { acceptedGuests: tags.length, guestsIn: tags.filter((t: { checkedInAt: Date | null }) => !!t.checkedInAt).length }
+}
+/** The booking's accepted guests and their state, for the buyer scan result. */
+async function guestList(bookingId: string) {
+  const tags = await prisma.companionTag.findMany({
+    where: { bookingId, status: 'ACCEPTED' },
+    select: { id: true, checkedInAt: true, taggedUser: { select: { name: true, displayName: true } } },
+    orderBy: { taggedUserId: 'asc' },
+  })
+  return tags.map((t: any) => ({ id: t.id, name: t.taggedUser.displayName || t.taggedUser.name || 'Guest', checkedInAt: t.checkedInAt }))
+}
 
 // Check-in/scan flow (EPIC N). The QR on the ticket PDF encodes booking.id
 // as-is - see src/lib/ticket-pdf.ts. Manual entry takes the printed TICKET
@@ -45,6 +67,56 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ ok: false, reason: 'EMPTY', message: 'Scan a ticket or enter a booking code.' }, { status: 400 })
     }
 
+    // B3 C3 - guest QR / guest ref (AFG-XXXX-XXXX): admits one named guest.
+    const guestCode = normalizeGuestCode(code)
+    if (guestCode) {
+      const tag = await prisma.companionTag.findUnique({
+        where: { guestCode },
+        include: {
+          booking: { select: { id: true, eventId: true } },
+          taggedUser: { select: { name: true, displayName: true } },
+          taggedBy: { select: { name: true, displayName: true } },
+        },
+      })
+      if (!tag) {
+        return NextResponse.json({ ok: false, reason: 'NOT_FOUND', message: 'No booking matches this code.' }, { status: 404 })
+      }
+      if (tag.booking.eventId !== eventId) {
+        return NextResponse.json({ ok: false, reason: 'WRONG_EVENT', message: 'This ticket is for a different event.' }, { status: 409 })
+      }
+      const guestName = tag.taggedUser.displayName || tag.taggedUser.name || 'Guest'
+      const hostName = tag.taggedBy.displayName || tag.taggedBy.name || 'host'
+      if (tag.status !== 'ACCEPTED') {
+        return NextResponse.json({ ok: false, reason: 'NOT_ACCEPTED', message: 'This guest ticket is no longer valid.' }, { status: 409 })
+      }
+      const result = await prisma.$transaction(async (tx: any) => {
+        await lockBooking(tx, tag.bookingId)
+        const b = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { status: true, seats: true, checkedInAt: true } })
+        const t = await tx.companionTag.findUnique({ where: { id: tag.id }, select: { checkedInAt: true } })
+        const seats = bookingPeople(b.seats)
+        const d = guestDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, tag.bookingId)), guestCheckedInAt: t.checkedInAt })
+        if (!d.ok) return { d, seats }
+        await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: new Date(), checkedInByUserId: user.id } })
+        return { d, seats }
+      })
+      const d = result.d
+      if (!d.ok) {
+        return NextResponse.json({ ok: false, reason: d.reason, message: d.message, attendeeName: guestName, checkedInAt: d.at ?? null }, { status: 409 })
+      }
+      ensureFollowing(tag.taggedUserId, 'ORGANISER', event.organiserId).catch((err) =>
+        console.error('[checkin] ensureFollowing nudge failed', err)
+      )
+      return NextResponse.json({
+        ok: true,
+        guest: true,
+        attendeeName: guestName,
+        hostName,
+        admit: 1,
+        message: guestInMessage(guestName, hostName, d.inAfter, result.seats),
+        checkedInAt: new Date(),
+      })
+    }
+
     const ticketCode = normalizeTicketCode(code)
     const booking = await prisma.booking.findUnique({
       where: ticketCode ? { ticketCode } : { id: code },
@@ -66,6 +138,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ ok: false, reason: 'UPI_NOT_CONFIRMED', message: upiBlock }, { status: 409 })
     }
 
+    if (booking.status === 'CANCELLED' || booking.status === 'REFUNDED') {
+      return NextResponse.json({ ok: false, reason: 'CANCELLED', message: CANCELLED_DO_NOT_ADMIT }, { status: 409 })
+    }
+
     if (booking.status !== 'CONFIRMED') {
       return NextResponse.json({
         ok: false,
@@ -74,22 +150,36 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }, { status: 409 })
     }
 
-    if (booking.checkedInAt) {
+    // B3 FIX-1 - the buyer QR admits the buyer plus the seats without an
+    // accepted guest; accepted guests stay expected. Under the row lock.
+    const seats = bookingPeople(booking.seats)
+    const door = await prisma.$transaction(async (tx: any) => {
+      await lockBooking(tx, booking.id)
+      const b = await tx.booking.findUnique({ where: { id: booking.id }, select: { status: true, checkedInAt: true } })
+      const d = buyerDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, booking.id)) })
+      if (!d.ok) return { d, updated: null }
+      // D1 - checking in marks the booking Attended.
+      const updated = await tx.booking.update({
+        where: { id: booking.id },
+        data: { checkedInAt: new Date(), checkedInByUserId: user.id, attendance: 'ATTENDED' },
+      })
+      return { d, updated }
+    })
+
+    const guests = await guestList(booking.id)
+    if (!door.d.ok) {
       return NextResponse.json({
+        guests,
         ok: false,
-        reason: 'ALREADY_CHECKED_IN',
-        message: 'Already checked in.',
+        reason: door.d.reason,
+        message: door.d.message,
         attendeeName: booking.user.displayName || booking.user.name,
         seats: booking.seats,
-        checkedInAt: booking.checkedInAt,
+        checkedInAt: door.d.at ?? null,
       }, { status: 409 })
     }
-
-    const updated = await prisma.booking.update({
-      where: { id: booking.id },
-      // D1 - checking in marks the booking Attended.
-      data: { checkedInAt: new Date(), checkedInByUserId: user.id, attendance: 'ATTENDED' },
-    })
+    const updated = door.updated!
+    const admit = door.d.admit
 
     // s60-auto-follow-organiser-on-attendance: attending a show earns
     // automatic early-notification access to that organiser's future
@@ -103,6 +193,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       ok: true,
       attendeeName: booking.user.displayName || booking.user.name,
       seats: booking.seats,
+      admit,
+      guests,
+      ...(admit < seats ? { message: buyerAdmitMessage(admit, seats) } : {}),
       checkedInAt: updated.checkedInAt,
     })
   } catch (err) {

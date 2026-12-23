@@ -38,21 +38,25 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         id: true, eventId: true, artistId: true, compensationType: true, feeAmount: true, buyInAmount: true,
         directPayStatus: true, expiresAt: true, cancelledAt: true, onlinePaidAt: true,
         artist: { select: { userId: true } },
-        event: { select: { organiserId: true, organiser: { select: { userId: true } } } },
+        event: { select: { organiserId: true, status: true, organiser: { select: { userId: true } } } },
       },
     })
     if (!p) return NextResponse.json({ error: 'Performance not found' }, { status: 404 })
+    // 23 Dec B2-A2 - no payment for a cancelled event or slot (409).
+    if (p.event.status === 'CANCELLED' || p.cancelledAt) {
+      return NextResponse.json({ error: p.event.status === 'CANCELLED' ? 'This event was cancelled. Nothing to pay.' : REASON_TEXT.cancelled, code: 'cancelled' }, { status: 409 })
+    }
     const dir = artistPayDirection(p)
     if (!dir) return NextResponse.json({ error: REASON_TEXT.no_terms, code: 'no_terms' }, { status: 400 })
     const actor = callerSide(dir.payer, p.artist.userId === userId, p.event.organiser.userId === userId)
     if (!actor) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     if (actor !== dir.payer) return NextResponse.json({ error: `Only the ${dir.payer === 'ARTIST' ? 'artist' : 'organiser'} pays this.`, code: 'not_payer' }, { status: 403 })
     try {
-      const order = await createArtistOrder({ ...p, event: { organiserId: p.event.organiserId } }, actor)
+      const order = await createArtistOrder({ ...p, event: { organiserId: p.event.organiserId, status: p.event.status } }, actor)
       return NextResponse.json(order, { headers: { 'Cache-Control': 'no-store' } })
     } catch (err) {
       const code = (err as { code?: string }).code
-      if (code && REASON_TEXT[code]) return NextResponse.json({ error: REASON_TEXT[code], code }, { status: 400 })
+      if (code && REASON_TEXT[code]) return NextResponse.json({ error: REASON_TEXT[code], code }, { status: code === 'cancelled' ? 409 : 400 })
       throw err
     }
   } catch (err) {

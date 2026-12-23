@@ -16,7 +16,8 @@ export async function GET() {
   const userId = (session.user as any).id as string
 
   const count = await prisma.companionTag.count({
-    where: { taggedUserId: userId, status: 'PENDING' },
+    // B3 B1/B2 - only requests on CONFIRMED bookings count.
+    where: { taggedUserId: userId, status: 'PENDING', booking: { status: 'CONFIRMED' } },
   })
 
   return NextResponse.json({ count })

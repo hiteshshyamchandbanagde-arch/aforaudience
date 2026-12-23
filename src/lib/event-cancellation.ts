@@ -213,3 +213,58 @@ export function cancellationMessage(
   }
   return { title: `Show cancelled: ${ev.title}`, body: `${head} ${reason} Your slot is released.`, url: '/dashboard/artist' }
 }
+
+// ---- 23 Dec B2-A: the event's lineup rows (Performance) are cancelled too. ----
+// Before this, Cancel event only rejected applications and left Performance
+// rows active, so a cancelled event still showed artists "CONFIRMED" or
+// "Pay buy-in online". Now every still-active row is cancelled by the
+// ORGANISER in the same transaction.
+
+export type PerformanceCancelRow = {
+  id: string
+  cancelledAt?: Date | string | null
+  cancelledBy?: string | null
+  directPayStatus?: string | null
+  compensationType?: string | null
+  buyInAmount?: number | null
+  onlinePaymentId?: string | null
+  onlineAmountPaise?: number | null
+  onlineRefundStatus?: string | null
+}
+
+export type PerformanceCancelUpdate = {
+  id: string
+  /** Set only where the row had a direct-pay step. */
+  directPayStatus: 'CANCELLED' | null
+  /** 'DUE' for a buy-in the artist paid directly (cash/UPI): organiser cancels = full refund. */
+  directRefundStatus: 'DUE' | null
+}
+
+export type PerformanceCancelPlan = {
+  updates: PerformanceCancelUpdate[]
+  /** Rows paid online, not yet refunding: refunded in full after the commit. */
+  onlineRefundIds: string[]
+  /** Popup line: artist buy-ins refunded online (count + paise). */
+  buyInRefunds: { count: number; paise: number }
+}
+
+/**
+ * Which lineup rows a Cancel event changes. Only rows still ACTIVE at cancel
+ * time (cancelledAt null): an artist who withdrew earlier keeps their own
+ * outcome (e.g. withdrew under 7 days = no refund) and is never refunded
+ * later because the event was cancelled.
+ */
+export function planPerformanceCancellations(rows: PerformanceCancelRow[]): PerformanceCancelPlan {
+  const active = rows.filter((p) => !p.cancelledAt)
+  const updates: PerformanceCancelUpdate[] = active.map((p) => {
+    const paidDirect = !p.onlinePaymentId && p.compensationType === 'BUY_IN' && (p.directPayStatus === 'CONFIRMED' || p.directPayStatus === 'PAID_MARKED')
+    return { id: p.id, directPayStatus: p.directPayStatus ? 'CANCELLED' : null, directRefundStatus: paidDirect ? 'DUE' : null }
+  })
+  const online = active.filter((p) => p.onlinePaymentId && !p.onlineRefundStatus && (p.onlineAmountPaise ?? 0) > 0)
+  const buyIns = online.filter((p) => p.compensationType === 'BUY_IN')
+  return {
+    updates,
+    onlineRefundIds: online.map((p) => p.id),
+    buyInRefunds: { count: buyIns.length, paise: buyIns.reduce((n, p) => n + (p.onlineAmountPaise ?? 0), 0) },
+  }
+}

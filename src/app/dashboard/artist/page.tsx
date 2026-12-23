@@ -33,6 +33,7 @@ interface Application {
     title: string
     date: string
     startTime?: string
+    status?: string
     venue: { name: string; city: string } | null
     organiser: { orgName: string }
   }
@@ -69,11 +70,13 @@ interface Performance {
   cancelledAt: string | null
   directPayStatus?: string | null
   confirmedAt?: string | null
+  onlinePaymentId?: string | null
   event: {
     id: string
     title: string
     date: string
     startTime: string
+    status?: string
     venue: { name: string; city: string } | null
     organiser?: { orgName: string } | null
   }
@@ -107,6 +110,8 @@ const APPLICATION_STYLE: Record<string, { bg: string; color: string }> = {
   WAITLISTED: { ...STATUS_TONE.gold },
   // BUG-2610-022 - undecided, but the event has happened: neutral, not gold.
   CLOSED: { ...STATUS_TONE.muted },
+  // 23 Dec B2-A4 - the organiser cancelled the event: neutral, not red.
+  EVENT_CANCELLED: { ...STATUS_TONE.muted },
 }
 
 // GEN-2610-007 - the pill's label in the UI language; the stored status
@@ -148,6 +153,12 @@ export default function ArtistDashboard() {
   const confirm = useConfirm()
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState<string | null>(null)
+  // 23 Dec B2-B - keeps the payment card and Upcoming Performances in step after a cancel.
+  const [paymentsKey, setPaymentsKey] = useState(0)
+  const reloadProfile = async () => {
+    const refreshed = await fetch('/api/artists/me').catch(() => null)
+    if (refreshed?.ok) setProfile(await refreshed.json())
+  }
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
   const [replySubmitting, setReplySubmitting] = useState<string | null>(null)
   const [localReplies, setLocalReplies] = useState<Record<string, { text: string; author: { name: string; displayName: string | null } }>>({})
@@ -263,6 +274,9 @@ export default function ArtistDashboard() {
           payerName: dir.payer === 'ARTIST' ? me : org,
           v: tr.venueDirectPay,
           s: tr.performanceDirectPay,
+          // 23 Dec B2-B - same popup + rule as the payment card's Cancel slot.
+          onlineBuyIn: !!p.onlinePaymentId && p.compensationType === 'BUY_IN',
+          actor: 'ARTIST',
         })
       : a.cancelConfirmBody
     const title = dir ? tr.performanceDirectPay.cancelConfirmedTitle : a.cancelConfirmTitle
@@ -274,6 +288,8 @@ export default function ArtistDashboard() {
       if (!res.ok) throw new Error(data.error || a.cancelFailed)
       const refreshed = await fetch('/api/artists/me')
       if (refreshed.ok) setProfile(await refreshed.json())
+      // 23 Dec B2-B - the payment card reloads too (no manual reload).
+      setPaymentsKey((n) => n + 1)
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -297,7 +313,9 @@ export default function ArtistDashboard() {
   if (!profile) return (<><SiteNav /><DashboardShell><div style={{ padding: 'var(--afa-space-32px)' }}>{chrome.profileNotFound}</div></DashboardShell></>)
 
   const upcoming = profile.performances
-    .filter((p) => !p.cancelledAt && new Date(p.event.date) >= new Date(new Date().toDateString()))
+    // 23 Dec B2-A3 - a cancelled event's slot is never "upcoming" (also older
+    // rows whose performance was not updated when the event was cancelled).
+    .filter((p) => !p.cancelledAt && p.event.status !== 'CANCELLED' && new Date(p.event.date) >= new Date(new Date().toDateString()))
     .sort((a, b) => new Date(a.event.date).getTime() - new Date(b.event.date).getTime())
 
   // Profile completion - from live feedback (18 Jul): "notify user profile
@@ -610,7 +628,7 @@ export default function ArtistDashboard() {
           </div>
 
           {/* D3 - fees owed to me / buy-ins I owe, paid directly (renders nothing when none) */}
-          <PerformanceDirectPay side="ARTIST" />
+          <PerformanceDirectPay side="ARTIST" refreshKey={paymentsKey} onChanged={reloadProfile} />
 
           {/* Upcoming performances */}
           <div style={{ marginBottom: 'var(--afa-space-6)' }}>
@@ -731,7 +749,7 @@ export default function ArtistDashboard() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)', flexWrap: 'wrap', gap: 'var(--afa-space-2)' }}>
                         <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)' }}>{app.event.title}</p>
                         <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
-                          {shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, chrome)}
+                          {shownStatus === 'EVENT_CANCELLED' ? tr.common.applicationEventCancelled : shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, chrome)}
                         </span>
                       </div>
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>

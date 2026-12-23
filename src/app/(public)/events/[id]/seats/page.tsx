@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { isFlagOn } from '@/lib/feature-flags'
 import prisma from '@/lib/prisma'
 import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
@@ -33,6 +34,9 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
   // S1a - "paid bookings" switch off: no booking panel (no Pay/Book) for a
   // paid event. Back to the event page, which shows "Booking opens soon".
   // POST /api/bookings refuses these anyway; this keeps a deep link honest.
+  // B3 (23 Dec) - venue lost: back to the event page ("Venue change in
+  // progress. Ticket sales are paused."); POST /api/bookings refuses anyway.
+  if (await isEventVenueLost(id)) redirect(`/events/${id}`)
   // D1 - PAY_AT_ENTRY is never blocked by the switch.
   // GEN-2612-022 - UPI_DIRECT: only the AUDIENCE_UPI flag pauses it.
   if (event.paymentMode === 'UPI_DIRECT' && !isFlagOn('AUDIENCE_UPI')) redirect(`/events/${id}`)

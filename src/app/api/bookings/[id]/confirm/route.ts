@@ -5,6 +5,9 @@ import prisma from '@/lib/prisma'
 import { verifyPaymentSignature } from '@/lib/razorpay'
 import { verifyOAuthPaymentSignature } from '@/lib/razorpay-oauth-payments'
 import { checkOAuthCapture } from '@/lib/razorpay-oauth-payments.server'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { refundCaptureIfVenueLost } from '@/lib/venue-lost-refund.server'
+import { venueLostBody } from '@/lib/venue-lost'
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 
@@ -194,6 +197,17 @@ export async function POST(
         { error: 'Payment verification failed' },
         { status: 400 }
       )
+    }
+
+    // B2 (23 Dec) - captured after the event lost its venue: record the
+    // payment, then refund it in full (fee included) instead of confirming.
+    if (await isEventVenueLost(booking.eventId)) {
+      await prisma.payment.update({
+        where: { bookingId: booking.id },
+        data: { razorpayPaymentId: paymentId, status: booking.payment.status === 'WEBHOOK_CONFIRMED' ? 'WEBHOOK_CONFIRMED' : 'VERIFIED', verifiedAt: booking.payment.verifiedAt ?? new Date() },
+      })
+      await refundCaptureIfVenueLost(booking.id)
+      return NextResponse.json({ ...venueLostBody(), refunded: true }, { status: 409 })
     }
 
     // Signature good. Transition booking + payment in one transaction.

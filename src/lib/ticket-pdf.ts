@@ -114,6 +114,9 @@ export type TicketData = {
   // alongside them. Optional/omittable - older TicketData construction
   // sites (if any) don't need to change.
   companions?: { name: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED' }[]
+  // B3 C2 (23 Dec) - guest ticket: same PDF, "GUEST TICKET - ADMIT 1",
+  // the QR and ref are the guest code, "Guest of <host>", no price.
+  guest?: { hostName: string; guestCode: string }
 }
 
 // `colors` is for callers that already hold a resolved palette; left
@@ -199,7 +202,7 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
     t.seatLabels && t.seatLabels.length > 0
       ? t.seatLabels.length
       : Object.values(t.seats || {}).reduce((sum, q) => sum + Number(q || 0), 0) || 1
-  const admitText = admitCount <= 1 ? "ADMIT ONE" : `ADMIT ${admitCount}`
+  const admitText = t.guest ? "GUEST TICKET - ADMIT 1" : admitCount <= 1 ? "ADMIT ONE" : `ADMIT ${admitCount}`
   cursorY -= 44
   sansBold.draw(page, admitText, {
     x: marginX,
@@ -259,7 +262,7 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   // Encoded value = booking ID. Scanned at venue check-in (future work);
   // the scanner authenticates the lookup server-side, so we don't need
   // to sign anything client-side.
-  const qrPngBytes = await QRCode.toBuffer(t.bookingId, {
+  const qrPngBytes = await QRCode.toBuffer(t.guest ? t.guest.guestCode : t.bookingId, {
     type: "png",
     width: 320, // rendered at 320 for crisp print; drawn much smaller
     margin: 1,
@@ -302,13 +305,17 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
   // email, src/lib/ticket-amount-label.ts). A booking fee is broken out
   // honestly (TICKET / BOOKING FEE / TOTAL PAID); pay-at-entry says
   // DUE AT ENTRY, never AMOUNT PAID; otherwise AMOUNT PAID / Free entry.
-  const amountRows = ticketAmountRows(t)
+  const amountRows = t.guest ? [] : ticketAmountRows(t)
   const [firstAmount, feeRow, totalRow] = amountRows
-  drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, firstAmount.label, firstAmount.value,
-    firstAmount.label === "DUE AT ENTRY" ? 11 : 13)
+  if (t.guest) {
+    drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, "GUEST OF", t.guest.hostName)
+  } else {
+    drawDetail(page, COLOR, sansBold, sans, col2X, cursorY, firstAmount.label, firstAmount.value,
+      firstAmount.label === "DUE AT ENTRY" ? 11 : 13)
+  }
   cursorY -= 54
 
-  const seatSummary = t.seatLabels && t.seatLabels.length > 0
+  const seatSummary = t.guest ? "1 guest seat" : t.seatLabels && t.seatLabels.length > 0
     ? t.seatLabels.join(", ")
     : Object.entries(t.seats)
         .filter(([, q]) => Number(q) > 0)
@@ -334,14 +341,15 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
     cursorY -= 54
   }
 
-  drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "TICKET REF", t.ticketCode ?? t.bookingId, t.ticketCode ? 13 : 9)
+  if (t.guest) drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "GUEST REF", t.guest.guestCode, 13)
+  else drawDetail(page, COLOR, sansBold, sans, col1X, cursorY, "TICKET REF", t.ticketCode ?? t.bookingId, t.ticketCode ? 13 : 9)
 
   // ── Going with (companion tags), if any ─────────────────────────────
   // Only PENDING/ACCEPTED shown - a DECLINED tag means that person isn't
   // coming, so listing them here would read as a guest list rather than
   // "who's actually expected". attendeeName above already establishes
   // who booked this ticket.
-  const goingWith = (t.companions ?? []).filter((c) => c.status !== "DECLINED")
+  const goingWith = t.guest ? [] : (t.companions ?? []).filter((c) => c.status !== "DECLINED")
   if (goingWith.length > 0) {
     cursorY -= 40
     const goingWithLabel = "GOING WITH"

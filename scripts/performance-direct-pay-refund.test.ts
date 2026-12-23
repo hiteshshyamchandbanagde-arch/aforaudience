@@ -133,4 +133,12 @@ test('push copy states the outcome', () => {
   assert.equal(performanceCancelledPushBody('Open Mic', 200, null, 15), 'The confirmed slot at "Open Mic" was cancelled.')
 })
 
+test('23 Dec B2-B: a slot paid ONLINE never stores the cash/UPI DUE / AS_AGREED outcome', () => {
+  const now = new Date(NOW)
+  for (const date of [IST(2026, 10, 15), IST(2026, 10, 16)]) {
+    const d = performanceCancelConfirmedData({ confirmedAt: new Date(NOW - D), onlinePaymentId: 'pay_1' }, date, 'ARTIST', now)
+    assert.equal(d.directRefundStatus, null)
+  }
+})
+
 console.log(`\n${passed} passed`)

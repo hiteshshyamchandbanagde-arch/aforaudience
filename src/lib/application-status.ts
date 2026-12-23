@@ -10,7 +10,12 @@ import { istDayKey } from './format-date'
 export interface ApplicationEventLike {
   date: string | Date
   startTime?: string | null
+  /** 23 Dec B2-A4 - the event's status; CANCELLED shows "Cancelled - event cancelled". */
+  status?: string | null
 }
+
+/** 23 Dec B2-A4 - derived label (no enum change): the organiser cancelled the event. */
+export const EVENT_CANCELLED_STATUS = 'EVENT_CANCELLED'
 
 /**
  * When the event starts, read in India time: Event.date's India-time day
@@ -32,8 +37,13 @@ export function isUndecided(status: string): boolean {
   return status === 'PENDING' || status === 'WAITLISTED'
 }
 
-/** The status to show: an undecided application for a past event is CLOSED. */
+/**
+ * The status to show: the event was cancelled -> EVENT_CANCELLED (the stored
+ * row says REJECTED, but the artist was not turned down); an undecided
+ * application for a past event is CLOSED.
+ */
 export function displayApplicationStatus(status: string, event: ApplicationEventLike, now: Date = new Date()): string {
+  if (event.status === 'CANCELLED') return EVENT_CANCELLED_STATUS
   return isUndecided(status) && isPastEvent(event, now) ? 'CLOSED' : status
 }
 

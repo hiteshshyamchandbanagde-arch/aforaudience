@@ -20,8 +20,9 @@ import {
   cancellationMessage,
   parseCancelReason,
   planEventCancellation,
+  planPerformanceCancellations,
 } from '@/lib/event-cancellation'
-import { loadCommitmentRows } from '@/lib/event-cancellation.server'
+import { loadCommitmentRows, loadPerformanceRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
@@ -46,7 +47,8 @@ async function loadOAuthPaid(eventId: string): Promise<{ bookingId: string; amou
 // R2 fix (22 Dec) - cancel popup line: what will be refunded in full
 // online (tickets incl. the AforAudience fee; a venue booking paid online).
 // Only when FLAG_RAZORPAY_CONNECT is on; absent otherwise (popup unchanged).
-async function onlineRefundPreview(eventId: string, oauthPaid: { bookingId: string; amount: number }[]): Promise<{ tickets: { count: number; paise: number }; venue: { count: number; paise: number } } | null> {
+type RefundLine = { count: number; paise: number }
+async function onlineRefundPreview(eventId: string, oauthPaid: { bookingId: string; amount: number }[]): Promise<{ tickets: RefundLine; venue: RefundLine; artists: RefundLine } | null> {
   if (!isFlagOn('RAZORPAY_CONNECT')) return null
   const venueRows = await prisma.venueBooking.findMany({
     where: { eventId, onlinePaymentId: { not: null }, onlineRefundStatus: null, status: { in: ['PENDING', 'CONFIRMED'] } },
@@ -54,10 +56,13 @@ async function onlineRefundPreview(eventId: string, oauthPaid: { bookingId: stri
   })
   const tickets = { count: oauthPaid.length, paise: oauthPaid.reduce((a, p) => a + organiserCancelRefundPaise(p.amount), 0) }
   const venue = { count: venueRows.length, paise: venueRows.reduce((a, v) => a + (v.onlineAmountPaise ?? 0), 0) }
-  if (tickets.count === 0 && venue.count === 0) return null
-  return { tickets, venue }
+  // 23 Dec B2-A5 - artist buy-ins paid online, refunded in full on cancel.
+  const artists = planPerformanceCancellations(await loadPerformanceRows(eventId)).buyInRefunds
+  if (tickets.count === 0 && venue.count === 0 && artists.count === 0) return null
+  return { tickets, venue, artists }
 }
 import { notifyAfterResponse, sendPushToUser } from '@/lib/push'
+import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 import { sendEventCancelledEmail } from '@/lib/email'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
@@ -148,7 +153,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (plan.applicationIds.length > 0) {
         await tx.application.updateMany({ where: { id: { in: plan.applicationIds } }, data: { status: 'REJECTED' } })
       }
-      return plan
+      // 23 Dec B2-A1 - the lineup rows go too (cancelled by the ORGANISER),
+      // so no artist sees CONFIRMED / Pay buy-in on a cancelled event.
+      const perf = planPerformanceCancellations(await loadPerformanceRows(id, tx))
+      for (const u of perf.updates) {
+        await tx.performance.updateMany({
+          where: { id: u.id, cancelledAt: null },
+          data: {
+            cancelledAt: now,
+            cancelledBy: 'ORGANISER',
+            ...(u.directPayStatus ? { directPayStatus: u.directPayStatus } : {}),
+            ...(u.directRefundStatus ? { directRefundStatus: u.directRefundStatus } : {}),
+          },
+        })
+      }
+      return { ...plan, artistRefundIds: perf.onlineRefundIds }
     })
 
     if (!outcome.ok) {
@@ -196,16 +215,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // account is refunded in full to the artist (decision table in
     // src/lib/artist-online-pay.ts; organiser-paid fees: no automatic
     // refund). Idempotent; failures stay owed and the cron retries hourly.
-    const artistPaid = await prisma.performance.findMany({
-      where: { eventId: id, onlinePaymentId: { not: null }, onlineRefundStatus: null },
-      select: { id: true },
-    })
-    for (const ap of artistPaid) {
+    // 23 Dec B2-A6 - only rows that were still active at cancel time: an
+    // artist who withdrew earlier (e.g. under 7 days = no refund) keeps it.
+    for (const apId of outcome.artistRefundIds) {
       try {
-        await refundArtistPayment(ap.id, 'event_cancelled')
+        await refundArtistPayment(apId, 'event_cancelled')
       } catch (err) {
         refundsFailed++
-        console.error('[event-cancel] artist online refund failed', { eventId: id, performanceId: ap.id }, err)
+        console.error('[event-cancel] artist online refund failed', { eventId: id, performanceId: apId }, err)
       }
     }
 
@@ -216,6 +233,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const ev = { id, title: g.event.title, dateLabel: formatDate(g.event.date, 'medium', 'en'), reason: reason.value }
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
     const notices = outcome.notices
+    // B3 B2 (23 Dec) - guests on the cancelled bookings are told their seat is gone.
+    const cancelledBookingIds: string[] = outcome.bookingIds
+    notifyAfterResponse(async () => {
+      for (const bid of cancelledBookingIds) await notifyGuestsOfCancel(bid)
+    }, 'event-cancel-guests')
     notifyAfterResponse(async () => {
       const emailIds = notices.filter((n) => n.kind !== 'artist').map((n) => n.userId)
       const users = emailIds.length > 0

@@ -6,6 +6,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
+import { lineupPush } from '@/lib/approval-push'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -64,9 +65,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const updated = await prisma.application.update({ where: { id }, data: { status } })
 
     // Approving an application books the artist a lineup slot for the event.
+    let lineupSlot: { compensationType: string; buyInAmount: number | null; directPayStatus: string | null; expiresAt: Date | null } | null = null
     if (status === 'APPROVED') {
+      // 23 Dec B2-C2 - only an ACTIVE row counts: an artist who withdrew and
+      // applied again gets a new slot when approved again.
       const existingPerformance = await prisma.performance.findFirst({
-        where: { eventId: application.eventId, artistId: application.artistId },
+        where: { eventId: application.eventId, artistId: application.artistId, cancelledAt: null },
       })
       if (!existingPerformance) {
         const lineupCount = await prisma.performance.count({ where: { eventId: application.eventId, cancelledAt: null } })
@@ -92,7 +96,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           await getPaidBookingsEnabled(),
           paymentMethod
         )
-        await prisma.performance.create({
+        lineupSlot = await prisma.performance.create({
           data: {
             ...direct,
             eventId: application.eventId,
@@ -116,18 +120,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // PENDING is an internal reset (e.g. undoing a rejection), not
     // something the artist needs a push for.
     if (status === 'APPROVED' || status === 'REJECTED') {
-      notifyAfterResponse(
-        () =>
-          sendPushToUser(application.artist.userId, {
-            title: status === 'APPROVED' ? "You're in the lineup!" : 'Application update',
-            body:
-              status === 'APPROVED'
-                ? `You've been approved to perform at "${application.event.title}".`
-                : `Your application to "${application.event.title}" wasn't approved this time.`,
-            url: '/dashboard/artist/events',
-          }),
-        'application-decision'
-      )
+      // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
+      const push = status === 'APPROVED'
+        ? lineupPush(application.event.title, lineupSlot, `You've been approved to perform at "${application.event.title}".`)
+        : { title: 'Application update', body: `Your application to "${application.event.title}" wasn't approved this time.`, url: '/dashboard/artist/events' }
+      notifyAfterResponse(() => sendPushToUser(application.artist.userId, push), 'application-decision')
     }
 
     return NextResponse.json(updated)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
 import { storedDurationHours } from '@/lib/venue-billing'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
@@ -117,18 +118,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // negotiation isn't a real commitment yet, so it shouldn't block a
     // different Organiser's confirm.
     if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
-      const conflicting = await prisma.venueBooking.findFirst({
-        where: {
-          venueId: booking.venueId,
-          status: 'CONFIRMED',
-          id: { not: booking.id },
-          fromDate: { lt: booking.toDate },
-          toDate: { gt: booking.fromDate },
-        },
-      })
+      // B1 (23 Dec) - real slot (event date + start/end, past midnight), not dates only.
+      const conflicting = await findVenueSlotConflict(booking)
       if (conflicting) {
         return NextResponse.json(
-          { error: 'This venue already has a confirmed booking that overlaps these dates.' },
+          { error: 'This venue already has a confirmed booking that overlaps this slot.', code: 'SLOT_TAKEN' },
           { status: 409 }
         )
       }
@@ -229,10 +223,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(accepted)
     }
 
+    // B1 (23 Dec) - confirmedAt marks "was CONFIRMED" (isVenueLost); an owner
+    // cancel of a CONFIRMED booking records who and when, like cancelConfirmed.
+    const ownerCancelsConfirmed = status === 'CANCELLED' && booking.status === 'CONFIRMED'
     const updated = await prisma.venueBooking.update({
       where: { id },
-      data: { status, ...snapshotData },
+      data: {
+        status,
+        ...snapshotData,
+        ...(status === 'CONFIRMED' && booking.status !== 'CONFIRMED' ? { confirmedAt: new Date() } : {}),
+        ...(ownerCancelsConfirmed
+          ? { confirmedAt: booking.confirmedAt ?? booking.createdAt, cancelledAt: new Date(), ...(user.role === 'ADMIN' ? {} : { cancelledBy: 'VENUE_OWNER' as const }) }
+          : {}),
+      },
     })
+    if (ownerCancelsConfirmed && booking.eventId) {
+      const { notifyVenueLost } = await import('@/lib/venue-lost-notify.server')
+      notifyAfterResponse(() => notifyVenueLost(booking.eventId as string), 'venue-lost')
+    }
 
     // Closes the other half of §4.5 suggestion #1: an event was held at
     // PENDING_APPROVAL specifically because this booking wasn't confirmed

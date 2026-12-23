@@ -21,6 +21,8 @@ import { eventStartInstant } from '@/lib/refund-policy'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { formatINR } from '@/lib/money-display'
 import { refundArtistPayment } from '@/lib/artist-online-pay.server'
+import { artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
+import { publicName } from '@/lib/public-name'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -52,7 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const perf = await prisma.performance.findUnique({
       where: { id },
       include: {
-        artist: { select: { userId: true, user: { select: { name: true } } } },
+        artist: { select: { userId: true, user: { select: { name: true, displayName: true } } } },
         event: { select: { id: true, title: true, date: true, startTime: true, organiser: { select: { userId: true, isApproved: true, orgName: true } } } },
       },
     })
@@ -150,8 +152,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const dir = performanceDirection(perf)
     const amount = dir ? formatINR(dir.amount) : '' // BUG-2612-025 - ₹7,500
     const title = perf.event.title
+    // 23 Dec B2-B - a buy-in paid online: the online rule's outcome, not the 15-day cash/UPI term.
+    const onlineBuyIn = action === 'cancelConfirmed' && !!perf.onlinePaymentId && perf.compensationType === 'BUY_IN'
     const push =
-      action === 'cancelConfirmed'
+      onlineBuyIn && actor === 'ARTIST'
+        ? { ...artistWithdrewOrganiserPush(publicName(perf.artist.user, 'The artist'), title, dir?.amount ?? 0, artistWithdrawRefundTerms(perf.event.date, now).full), url: otherUrl }
+        : onlineBuyIn
+        ? { title: 'Slot cancelled', body: `The organiser cancelled your confirmed slot at "${title}". The ${amount} you paid online is refunded in full.`, url: otherUrl }
+        : action === 'cancelConfirmed'
         ? {
             title: 'Slot cancelled',
             body: performanceCancelledPushBody(title, dir?.amount ?? 0, refundOutcome, DIRECT_PAY_FULL_REFUND_MIN_DAYS),

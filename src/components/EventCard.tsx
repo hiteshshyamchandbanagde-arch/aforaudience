@@ -25,6 +25,8 @@ export interface EventItem {
   availableSeats: number
   vibe?: string | null
   venue: { name: string; city: string } | null
+  /** B3 (23 Dec) - the confirmed venue was cancelled: "Venue change in progress". */
+  venueLost?: boolean
   posterImage: string | null
   lineup: { id: string; artist: { id: string; user: { name: string; displayName: string | null } } }[]
   isCompetitionShow?: boolean
@@ -340,7 +342,7 @@ export function EventCard({
           <div style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-10px)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
             <PinIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {event.venue ? `${event.venue.name}, ${event.venue.city}` : tr.eventsPage.venueTBD}
+              {event.venueLost ? <span data-afa-card-venue-change>{tr.eventsPage.venueChangeInProgress}</span> : event.venue ? `${event.venue.name}, ${event.venue.city}` : tr.eventsPage.venueTBD}
             </span>
           </div>
 

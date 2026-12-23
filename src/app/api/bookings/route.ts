@@ -24,6 +24,8 @@ import { audienceUpiHoldExpiresAt } from '@/lib/audience-upi'
 import { isFlagOn } from '@/lib/feature-flags'
 import { onlineCheckoutTotal, onlineFeePaise } from '@/lib/razorpay-oauth-payments'
 import { createOAuthBookingOrder, getOrganiserConnection } from '@/lib/razorpay-oauth-payments.server'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { venueLostBody } from '@/lib/venue-lost'
 
 // PENDING bookings expire after this window if payment doesn't complete.
 // Keeps abandoned checkouts from permanently eating capacity. 15 minutes
@@ -86,6 +88,11 @@ export async function POST(req: Request) {
     const { eventId, seats, seatIds, bookingFeeOverride } = await req.json()
     if (!eventId) {
       return NextResponse.json({ error: 'Missing eventId' }, { status: 400 })
+    }
+    // B2 (23 Dec) - the event's confirmed venue was cancelled: no new ticket
+    // booking (online, pay at entry or UPI) until a new venue is CONFIRMED.
+    if (await isEventVenueLost(eventId)) {
+      return NextResponse.json(venueLostBody(), { status: 409 })
     }
 
     // Load platform fee settings before validating the override below —

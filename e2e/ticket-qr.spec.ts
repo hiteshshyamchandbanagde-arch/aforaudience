@@ -111,7 +111,11 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
 
   for (const [status, count] of expected) {
     // A card is the parent of its poster hero, the block holding the status badge and the title.
-    const badges = main.getByText(LABEL[status], { exact: true });
+    // Booking cards only: the "going as a guest" section ([data-afa-guest-seats])
+    // has its own "Confirmed" pill per accepted tag and is not a booking card
+    // (FIX-3, 23 Dec: an accepted tag on Atul made 12 of 11). Every confirmed
+    // booking still needs exactly one card.
+    const badges = main.getByText(LABEL[status], { exact: true }).and(page.locator("xpath=//*[not(ancestor::*[@data-afa-guest-seats])]"));
     await expect(badges, `${status} cards`).toHaveCount(count);
     for (let i = 0; i < count; i++) {
       const card = badges.nth(i).locator("xpath=ancestor::div[.//h3][1]/..");

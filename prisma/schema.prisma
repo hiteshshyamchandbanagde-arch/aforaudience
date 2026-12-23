@@ -1981,6 +1981,10 @@ model CompanionTag {
   checkedInAt       DateTime?
   checkedInByUserId String?
 
+  // Guest ticket (B3, 23 Dec): the accepted guest's own admit-1 code.
+  // The buyer's ticketCode never changes; this is an extra code.
+  guestCode String? @unique
+
   @@unique([bookingId, taggedUserId])
   @@index([taggedUserId, status])
 }
