@@ -68,6 +68,12 @@ ok('already carried -> no second use', () => {
   const B = row({ id: 'B', cancelledAt: '2026-12-25T10:00:00Z', cancelledBy: 'ORGANISER', buyInCarriedFromId: 'A' })
   assert.equal(carryCredit([A, B]), null)
 })
+ok('carried row whose difference expired unpaid -> the credit still counts; organiser-cancelled -> none', () => {
+  const B = row({ id: 'B', cancelledAt: '2026-12-26T10:00:00Z', cancelledBy: null, buyInCarriedFromId: 'A' })
+  assert.equal(carryCredit([A, B])?.sourceId, 'B')
+  assert.equal(carryCredit([A, B])?.creditPaise, 9900)
+  assert.equal(carryCredit([A, { ...B, cancelledBy: 'ORGANISER' }]), null)
+})
 ok('a fee (PAID) row never makes a credit', () => {
   assert.equal(carryCredit([{ ...A, compensationType: 'PAID' }]), null)
 })

@@ -27,6 +27,9 @@ export type CarryRow = {
   buyInCarriedFromId: string | null
 }
 
+/** The fields a chain walk reads (lineup rows of one event). */
+export type ChainRow = Pick<CarryRow, 'id' | 'buyInCarriedFromId' | 'onlinePaymentId' | 'onlineAmountPaise' | 'onlineRefundStatus'> & { onlineRefundOwedPaise?: number | null }
+
 export type CarryCredit = {
   /** The cancelled row the new row points at (buyInCarriedFromId). */
   sourceId: string
@@ -39,7 +42,7 @@ export type CarryCredit = {
 const t = (d: Date | string | null | undefined) => (d ? new Date(d).getTime() : 0)
 
 /** Paid online, money still held (no refund pending, failed, owed or done). */
-function holdsMoney(r: CarryRow): boolean {
+function holdsMoney(r: ChainRow): boolean {
   return !!r.onlinePaymentId && (r.onlineAmountPaise ?? 0) > 0 && !r.onlineRefundStatus && !(r.onlineRefundOwedPaise && r.onlineRefundOwedPaise > 0)
 }
 
@@ -47,9 +50,9 @@ function holdsMoney(r: CarryRow): boolean {
  * The rows of a chain, newest first, starting at `startId` and following
  * buyInCarriedFromId. Stops on a missing link or a loop.
  */
-export function carryChain(rows: CarryRow[], startId: string): CarryRow[] {
+export function carryChain<R extends ChainRow>(rows: R[], startId: string): R[] {
   const byId = new Map(rows.map((r) => [r.id, r]))
-  const out: CarryRow[] = []
+  const out: R[] = []
   const seen = new Set<string>()
   let cur = byId.get(startId)
   while (cur && !seen.has(cur.id)) {
@@ -73,7 +76,10 @@ export function carryCredit(rows: CarryRow[]): CarryCredit | null {
   const cancelled = rows.filter((r) => r.cancelledAt).sort((a, b) => t(b.cancelledAt) - t(a.cancelledAt) || t(b.createdAt) - t(a.createdAt))
   const latest = cancelled[0]
   if (!latest) return null
-  if (latest.cancelledBy !== 'ARTIST') return null
+  // Withdrawn by the artist, or a carried row that ended without the artist
+  // paying anything on it (difference expired): the earlier money still counts.
+  const unpaidCarry = !!latest.buyInCarriedFromId && !latest.onlinePaymentId && latest.cancelledBy !== 'ORGANISER'
+  if (latest.cancelledBy !== 'ARTIST' && !unpaidCarry) return null
   if (latest.compensationType && latest.compensationType !== 'BUY_IN') return null
   if (latest.onlineRefundStatus || (latest.onlineRefundOwedPaise ?? 0) > 0) return null
   if (rows.some((r) => r.buyInCarriedFromId === latest.id)) return null
@@ -143,11 +149,11 @@ export function carryRefundQualifies(p: { trigger: ArtistRefundTrigger; cancelle
  * refunded to its own Razorpay payment, once (the server claims each row's
  * onlineRefundStatus null -> PENDING before calling Razorpay).
  */
-export function carryRefundTargets(rows: CarryRow[], rowId: string): string[] {
+export function carryRefundTargets(rows: ChainRow[], rowId: string): string[] {
   return carryChain(rows, rowId).slice(1).filter(holdsMoney).map((r) => r.id)
 }
 
 /** Rule 8 - online money counted once: each payment sits on exactly one row; carried credit adds nothing. */
-export function heldOnlinePaise(rows: CarryRow[]): number {
+export function heldOnlinePaise(rows: ChainRow[]): number {
   return rows.reduce((s, r) => s + (r.onlinePaymentId && !r.onlineRefundStatus ? r.onlineAmountPaise ?? 0 : 0), 0)
 }
