@@ -141,6 +141,8 @@ interface BookingItem {
     /** B5 (23 Dec) - venue cancelled, organiser finding a new one. */
     venueLost?: boolean
   }
+  /** B4 (23 Dec) - venue lost or moved: full refund (fee included) on offer. */
+  venueChangeRefund?: { kind: 'venue_lost' | 'venue_moved'; amount: number } | null
 }
 
 // BUG-2609-086 - the Cancel button's tooltip. Same helper as the refund
@@ -374,6 +376,7 @@ export default function MyTicketsPage() {
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [checkingRefund, setCheckingRefund] = useState<string | null>(null)
+  const [keptAfterVenueChange, setKeptAfterVenueChange] = useState<Set<string>>(new Set())
   const confirm = useConfirm()
   const [pendingTags, setPendingTags] = useState<PendingCompanionTag[]>([])
   const [acceptedTags, setAcceptedTags] = useState<AcceptedCompanionTag[]>([])
@@ -539,6 +542,26 @@ export default function MyTicketsPage() {
       }
     } finally {
       setRespondingTag(null)
+    }
+  }
+
+  // B4 (23 Dec) - venue lost or moved: the holder leaves with a full refund
+  // (fee included), reason venue_changed. Not the buyer-cancel tiers.
+  const venueChangeRefund = async (b: BookingItem) => {
+    if (!b.venueChangeRefund) return
+    setCancelling(b.id)
+    setError('')
+    try {
+      const res = await fetch(`/api/bookings/${b.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'venue_changed' }) })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || tr.ticketsPage.failedToCancelFallback)
+      }
+      await load()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setCancelling(null)
     }
   }
 
@@ -1034,6 +1057,22 @@ export default function MyTicketsPage() {
                             )}
                           </div>
                         </div>
+                        )}
+                        {!offlineView && b.venueChangeRefund && !keptAfterVenueChange.has(b.id) && (
+                          <div data-afa-venue-change-offer style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)', padding: '0 var(--afa-space-14px) var(--afa-space-3)' }}>
+                            <Button variant="primary" size="sm" onClick={() => setKeptAfterVenueChange((s) => new Set(s).add(b.id))} style={ACTION_STYLE}>
+                              {tr.ticketsPage.venueChangeKeep}
+                            </Button>
+                            <Button
+                              variant="outline-neutral"
+                              size="sm"
+                              onClick={() => venueChangeRefund(b)}
+                              disabled={cancelling === b.id}
+                              style={{ ...ACTION_STYLE, opacity: cancelling === b.id ? 0.6 : 1 }}
+                            >
+                              {cancelling === b.id ? tr.ticketsPage.cancellingEllipsis : tr.ticketsPage.venueChangeRefundTemplate.replace('{amount}', b.venueChangeRefund.amount.toLocaleString('en-IN'))}
+                            </Button>
+                          </div>
                         )}
                         {!offlineView && (
                         <div data-afa-ticket-actions style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)', padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>

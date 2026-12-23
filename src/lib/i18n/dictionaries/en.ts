@@ -819,6 +819,9 @@ const en = {
     cancelSheetRuleUnder7: "Less than 7 days before the show",
     cancelSheetNoUndo: "This can't be undone.",
     cancelSheetKeep: "Keep ticket",
+    // B4 (23 Dec 2026) - venue lost or moved: the holder may leave with a full refund (fee included).
+    venueChangeKeep: "Keep my ticket",
+    venueChangeRefundTemplate: "Get a full refund (₹{amount})",
     cancelSheetLoadFailed: "Couldn't check your refund. Please try again.",
     refundNothingPaidAtEntry: "Pay at entry - nothing paid on AforAudience",
     cancelSheetNothingPaidAtEntry: "You haven't paid anything — pay at entry was due at the venue. Your {seats} will be released.",
