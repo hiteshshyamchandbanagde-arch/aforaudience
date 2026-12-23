@@ -805,6 +805,7 @@ const en = {
     // B4 D (23 Dec) - sent to Razorpay, not yet processed; a free ticket.
     refundInProgressTemplate: "Refund of ₹{amount} in progress.",
     freeTicketCancelled: "Free ticket cancelled, nothing to refund.",
+    payByTemplate: "Pay by {time}",
     eventAlreadyHappenedCancelError: "This event has already happened - it can't be cancelled.",
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",

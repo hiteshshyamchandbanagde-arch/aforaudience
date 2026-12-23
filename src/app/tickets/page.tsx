@@ -1126,6 +1126,12 @@ export default function MyTicketsPage() {
                         {tr.audienceUpi.waiting.replace('{organiser}', b.event.organiser?.orgName || '')}
                       </p>
                     )}
+                    {/* B4 D (23 Dec) - an unpaid reserved ticket says by when to pay. */}
+                    {isLivePending && b.totalAmount > 0 && b.expiresAt && !(b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt) && (
+                      <p data-afa-pay-by style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.85, margin: 0, padding: 'var(--afa-space-3) var(--afa-space-14px) 0' }}>
+                        {tr.ticketsPage.payByTemplate.replace('{time}', formatDate(b.expiresAt, 'dateTime', locale))}
+                      </p>
+                    )}
                     {isLivePending && !(b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt) && (
                       <div style={{ display: 'flex', gap: 'var(--afa-space-2)', padding: 'var(--afa-space-3) var(--afa-space-14px) var(--afa-space-14px)' }}>
                         {b.totalAmount > 0 && b.paymentMethod === 'DIRECT' && (
