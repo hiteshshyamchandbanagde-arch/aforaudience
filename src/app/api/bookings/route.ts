@@ -1,3 +1,4 @@
+import { agreedScheduleOf } from '@/lib/venue-change-refund'
 import { NextResponse, after } from 'next/server'
 import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
@@ -345,6 +346,7 @@ export async function POST(req: Request) {
           data: {
             userId: user.id,
             eventId,
+            ...agreedScheduleOf(event),
             seats: {},
             subtotalAmount,
             bookingFeeAmount: bookingFeeRupees,
@@ -444,6 +446,7 @@ export async function POST(req: Request) {
         data: {
           userId: user.id,
           eventId,
+          ...agreedScheduleOf(event),
           seats,
           subtotalAmount,
           bookingFeeAmount: bookingFeeRupees,

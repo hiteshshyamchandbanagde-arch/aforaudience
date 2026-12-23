@@ -16,6 +16,7 @@
 // values when the organiser changes an older booking's event). See
 // scheduleChangeRefundOffer below.
 import { isVenueLost } from '@/lib/venue-lost'
+import { eventStartInstant } from '@/lib/refund-policy'
 
 export const VENUE_CHANGE_REFUND_REASON = 'venue_changed'
 export const VENUE_MOVED_OFFER_CUTOFF_MS = 24 * 60 * 60 * 1000
@@ -116,4 +117,9 @@ export function agreedScheduleBackfill(
 ): { agreedStartAt: Date; agreedCity: string | null } | null {
   if (b.agreedStartAt) return null
   return { agreedStartAt: old.startAt, agreedCity: old.city }
+}
+
+/** The event's current start and city, as stored on a new booking (and back-filled on change). */
+export function agreedScheduleOf(ev: { date: Date | string; startTime: string; venue?: { city?: string | null } | null }): { agreedStartAt: Date; agreedCity: string | null } {
+  return { agreedStartAt: eventStartInstant(ev.date, ev.startTime), agreedCity: ev.venue?.city ?? null }
 }
