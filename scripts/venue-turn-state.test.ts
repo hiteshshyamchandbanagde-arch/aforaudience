@@ -73,4 +73,23 @@ test('publish label: venue still pending', () => {
   assert.equal(venuePendingForPublish(null), false)
 })
 
+// Part C (23 Dec 2026) - an owner cancel AFTER confirm is not a "decline".
+test('owner cancels a confirmed booking: organiser sees "venue owner cancelled", not declined', () => {
+  const b = { status: 'CANCELLED', directPayStatus: 'CANCELLED', cancelledBy: 'VENUE_OWNER', confirmedAt: '2026-12-20T10:00:00Z' }
+  assert.equal(venueTurnStage(b), 'OWNER_CANCELLED')
+  assert.equal(venueTurnState(b, 'ORGANISER')?.messageKey, 'orgOwnerCancelledConfirmed')
+  assert.equal(venueTurnState(b, 'ORGANISER')?.action, 'CHOOSE_VENUE')
+  assert.equal(venueTurnState(b, 'VENUE_OWNER')?.messageKey, 'cancelled')
+  // Never confirmed -> still a decline.
+  assert.equal(venueTurnStage({ ...b, confirmedAt: null }), 'DECLINED')
+})
+
+// B1 (23 Dec 2026) - a refund running on a waiting booking is never "pay now".
+test('refund in progress on an awaiting booking reads as cancelled, never pay now', () => {
+  const b = { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT', onlineRefundStatus: 'PENDING' }
+  assert.equal(venueTurnStage(b), 'CANCELLED')
+  assert.notEqual(venueTurnState(b, 'ORGANISER')?.messageKey, 'orgPayNow')
+  assert.notEqual(venueTurnState({ ...b, directPayStatus: 'PAID_MARKED' }, 'VENUE_OWNER')?.messageKey, 'ownerConfirmPaid')
+})
+
 console.log(`\n${passed} passed.`)

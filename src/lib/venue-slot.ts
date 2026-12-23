@@ -96,3 +96,17 @@ export function onlineRefundCardLine(b: { onlineRefundStatus: string | null; onl
 export function refundBlocksPaySteps(b: { onlineRefundStatus: string | null; onlineRefundReason?: string | null }): boolean {
   return Boolean(b.onlineRefundStatus)
 }
+
+/**
+ * After checkout success the card polls the booking until it reaches its
+ * real state: settled once it left the waiting steps, or a refund started.
+ */
+export function cardSettled(b: { directPayStatus: string | null; onlineRefundStatus?: string | null } | null | undefined): boolean {
+  if (!b) return false
+  if (b.onlineRefundStatus) return true
+  return b.directPayStatus !== 'AWAITING_PAYMENT' && b.directPayStatus !== 'PAID_MARKED'
+}
+
+/** Poll every 2 s, up to 30 s (15 tries). */
+export const CARD_POLL_MS = 2000
+export const CARD_POLL_TRIES = 15
