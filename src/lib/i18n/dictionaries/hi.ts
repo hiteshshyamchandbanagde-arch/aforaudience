@@ -2556,6 +2556,29 @@ const hi: Dictionary = {
     install: "इंस्टॉल करें",
     allowNotifications: "नोटिफिकेशन की अनुमति दें",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "आपकी कार्रवाई ज़रूरी है",
+    waitingTitle: "दूसरों का इंतज़ार",
+    allCaughtUp: "सब काम पूरे हैं।",
+    by: "{deadline} तक",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "कलाकारों के {count} आवेदन देखने हैं", button: "देखें" },
+      ORG_PAY_VENUE: { text: "स्थल ने स्वीकार किया: {amount} चुकाएँ", button: "अभी चुकाएँ" },
+      ORG_VENUE_LOST: { text: "स्थल छूट गया: दूसरा चुनें या रद्द करें", button: "स्थल चुनें" },
+      ORG_REFUND_BALANCE: { text: "रिफ़ंड बैलेंस के इंतज़ार में: {amount} जोड़ें", button: "रिफ़ंड देखें" },
+      ORG_WAITING_VENUE: { text: "स्थल अनुरोध भेजा, मालिक का इंतज़ार", button: "देखें" },
+      ARTIST_PAY_BUYIN: { text: "बाय-इन {amount} चुकाएँ", button: "बाय-इन चुकाएँ" },
+      ARTIST_PAY_AT_VENUE: { text: "स्थल पर आयोजक को {amount} चुकाएँ", button: "देखें" },
+      ARTIST_APPLICATION_REVIEW: { text: "आवेदन की समीक्षा चल रही है", button: "देखें" },
+      VENUE_ACCEPT_REQUEST: { text: "बुकिंग अनुरोध स्वीकार या अस्वीकार करें", button: "जवाब दें" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} के भुगतान की पुष्टि करें", button: "पुष्टि करें" },
+      VENUE_REFUND_BALANCE: { text: "रिफ़ंड बैलेंस के इंतज़ार में: {amount} जोड़ें", button: "रिफ़ंड देखें" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} का भुगतान पूरा करें", button: "अभी चुकाएँ" },
+      AUDIENCE_GUEST_REQUEST: { text: "मेहमान अनुरोध स्वीकार या अस्वीकार करें", button: "जवाब दें" },
+      ADMIN_APPROVALS: { text: "{count} मंज़ूरियाँ बाकी", button: "देखें" },
+    },
+  },
 }
 
 export default hi
