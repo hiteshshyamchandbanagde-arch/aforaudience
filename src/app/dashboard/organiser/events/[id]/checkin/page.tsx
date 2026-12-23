@@ -60,8 +60,8 @@ function resultMessage(r: ScanResult, c: Dictionary['organiserDashboard']['check
     // GEN-2612-022 - a UPI ticket the organiser hasn't confirmed yet: the
     // server's reason ("Confirm the UPI payment in Sales...") is shown as is.
     case 'UPI_NOT_CONFIRMED': return r.message
-    // The heading already says it.
-    case 'ALREADY_CHECKED_IN': return undefined
+    // B3 C3 - "Already checked in at 18:05." (the server adds the time).
+    case 'ALREADY_CHECKED_IN': return r.message
     case 'ERROR': return c.reasonError
     default: return r.message
   }
@@ -272,12 +272,14 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       {lastResult && (
         <div
           role="status"
+          data-afa-checkin-result={lastResult.ok ? 'ok' : lastResult.reason}
           onClick={() => setLastResult(null)}
           style={{
             position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
             padding: 'var(--afa-space-18px) var(--afa-space-5)', paddingTop: 'calc(var(--afa-space-18px) + env(safe-area-inset-top, 0px))',
             background: lastResult.ok ? 'var(--afa-forest)' : 'var(--afa-error)',
-            color: 'var(--afa-on-fill-solid)', boxShadow: '0 4px 16px var(--afa-shadow)',
+            // B3 C3 - "Do not admit" (cancelled/refunded): white text on the red banner.
+            color: lastResult.reason === 'CANCELLED' ? 'var(--afa-white)' : 'var(--afa-on-fill-solid)', boxShadow: '0 4px 16px var(--afa-shadow)',
             cursor: 'pointer',
           }}
         >
