@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { serverFlags } from "./helpers/flags";
 import type { Page } from "@playwright/test";
 
 /**
@@ -9,7 +10,9 @@ import type { Page } from "@playwright/test";
  * (OFF on previews). Who-can-pay, amount, webhook mapping and the refund
  * table are covered by scripts/venue-online-pay.test.ts (no Razorpay call
  * from CI). This spec:
- *   - flag OFF (the real preview): pay-online + confirm are 404, the venue
+ *   - flag OFF (the real preview; the venue-owner status/settings test
+ *     follows the target's real flag via helpers/flags.ts and asserts the
+ *     Connect card when ON): pay-online + confirm are 404, the venue
  *     owner status reads { enabled: false }, the real direct-pay list offers
  *     no payOnline, the venue settings page shows no Connect card, and an
  *     accepted venue booking card is unchanged (I've paid, no Pay online);
@@ -122,16 +125,29 @@ test.describe("organiser", () => {
 test.describe("venue owner", () => {
   test.use({ storageState: authFile("vinayak") });
 
-  test("[R3] flag OFF: venue-owner status is { enabled: false } and settings show no Connect card", async ({ page, request, isMobile }) => {
+  // The target's real flag decides which state is asserted (previews: OFF;
+  // QA since 22 Dec: ON). Each branch is a real assertion; never a skip.
+  test("[R3] real flag: venue-owner status and settings Connect card follow RAZORPAY_CONNECT", async ({ page, request, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
+    const { razorpayConnect } = await serverFlags(request);
     const status = await request.get("/api/razorpay/oauth/status/?as=venue");
     expect(status.status()).toBe(200);
-    expect(await status.json()).toEqual({ enabled: false });
     await gotoDashboard(page, "/dashboard/venue/edit");
     await expect(page.locator("[data-afa-upi-setting]")).toBeVisible();
-    await expect(page.locator("[data-afa-venue-rzp-connect]")).toHaveCount(0);
-    await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
-    await page.screenshot({ path: `test-results/r3-venue-settings-flag-off-${vp}.png` });
+    if (!razorpayConnect) {
+      expect(await status.json()).toEqual({ enabled: false });
+      await expect(page.locator("[data-afa-venue-rzp-connect]")).toHaveCount(0);
+      await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
+    } else {
+      // ON: Vinayak's real venue-owner connection state (never changed here).
+      const body = await status.json();
+      expect(body.enabled).toBe(true);
+      expect(["NOT_CONNECTED", "CONNECTED", "NEEDS_RECONNECT"]).toContain(body.status);
+      const card = page.getByTestId("rzp-connect-card");
+      await expect(card).toHaveAttribute("data-role", "venue");
+      await expect(card).toHaveAttribute("data-state", /^(not-connected|connected|needs-reconnect)$/);
+    }
+    await page.screenshot({ path: `test-results/r3-venue-settings-real-${razorpayConnect ? "on" : "off"}-${vp}.png` });
   });
 
   test("[R3] status enabled (mocked), not connected: venue Connect Razorpay card with venue wording", async ({ page, isMobile }) => {
