@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
+import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
@@ -150,7 +152,7 @@ export async function POST(req: Request) {
       isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct,
       venueId, bookingAmount, publish, ticketTiers,
       maxPerformers, applicationApprovalMode, maxSeatsPerBooking, plusOnesRequired, plusOneAudienceOnly,
-      defaultCompensationType, defaultFeeAmount, defaultBuyInAmount,
+      defaultCompensationType, defaultFeeAmount, defaultBuyInAmount, artistPaymentMode,
       isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
       termsChecklist, specialNotes, ageLimit, paymentMode,
       tourId, openSlotCount, slotDuration, applicationDeadline,
@@ -308,6 +310,14 @@ export async function POST(req: Request) {
     // (venue owner names a price first) and defeating the payment-
     // transparency feature. Required only at Publish, same pattern as
     // requirePhoneVerification above - a Draft is still a work in progress.
+    // B5 - how artists pay the buy-in (Buy-in only; Online needs Razorpay).
+    const artistModeCheck = resolveArtistPaymentMode({
+      compensationType: defaultCompensationType,
+      requested: artistPaymentMode,
+      organiserConnected: artistPaymentMode === 'ONLINE' && (await getConnectionView(organiser.id)).status === 'CONNECTED',
+    })
+    if (!artistModeCheck.ok) return NextResponse.json({ error: artistModeCheck.error }, { status: 400 })
+
     const bookingAmountCheck = parseAmount(bookingAmount, {
       label: 'Offer Amount',
       required: publish === true && !!venueId,
@@ -424,6 +434,7 @@ export async function POST(req: Request) {
           : 'FREE',
         defaultFeeAmount: defaultCompensationType === 'PAID' ? feeAmountCheck.value : null,
         defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? buyInAmountCheck.value : null,
+        artistPaymentMode: artistModeCheck.value,
         // §4.5 suggestion #1, previously unenforced: an event with a venue
         // attached can't go fully live (APPROVED) until that venue's
         // booking is actually confirmed by the Venue Owner - the booking

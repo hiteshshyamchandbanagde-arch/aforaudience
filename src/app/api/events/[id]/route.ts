@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
+import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
 import { checkEventLimits } from '@/lib/event-limits'
 import { loadVenueSeatCapacity } from '@/lib/event-limits.server'
@@ -99,7 +101,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const {
       title, description, type, date, startTime, endTime,
       isFree, ticketPrice, totalSeats, dresscode, vibe, surpriseAct, publish, plusOnesRequired, plusOneAudienceOnly,
-      defaultCompensationType, defaultFeeAmount, defaultBuyInAmount, ticketTiers,
+      defaultCompensationType, defaultFeeAmount, defaultBuyInAmount, ticketTiers, artistPaymentMode,
       isCompetitionShow, competitionPrizeFirst, competitionPrizeSecond, competitionPrizeThird,
       audienceVoteWeight, panelistVoteWeight, celebrityVoteWeight,
       termsChecklist, specialNotes, ageLimit, paymentMode,
@@ -354,6 +356,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // publishing, same rule as POST.
     let feeAmountValue: number | null = null
     let buyInAmountValue: number | null = null
+    // B5 - how artists pay the buy-in. Sent only when the terms are sent;
+    // not sent = unchanged; a non-Buy-in clears it.
+    let artistModeValue: string | null | undefined = undefined
+    if (artistPaymentMode !== undefined || (defaultCompensationType !== undefined && defaultCompensationType !== 'BUY_IN')) {
+      const check = resolveArtistPaymentMode({
+        compensationType: defaultCompensationType ?? event.defaultCompensationType,
+        requested: artistPaymentMode,
+        organiserConnected: artistPaymentMode === 'ONLINE' && (await getConnectionView(event.organiserId)).status === 'CONNECTED',
+      })
+      if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 })
+      artistModeValue = check.value
+    }
     if (defaultCompensationType !== undefined && ['PAID', 'FREE', 'BUY_IN'].includes(defaultCompensationType)) {
       const feeCheck = parseAmount(defaultFeeAmount, {
         label: 'Fee per artist',
@@ -406,6 +420,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? feeAmountValue : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? buyInAmountValue : null,
+        }),
+        ...(artistModeValue !== undefined && {
+          artistPaymentMode: artistModeValue,
         }),
         ...(resolvedStatus && { status: resolvedStatus }),
         // Full-replace, same semantics as the seat-map builder's PUT and

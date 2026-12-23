@@ -1,5 +1,7 @@
 'use client'
 
+import ArtistBuyInModePicker from '@/components/dashboard/ArtistBuyInModePicker'
+import { parseArtistPaymentMode, type ArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -89,6 +91,7 @@ interface EventDetail {
   defaultCompensationType: 'FREE' | 'PAID' | 'BUY_IN'
   defaultFeeAmount: number | null
   defaultBuyInAmount: number | null
+  artistPaymentMode?: string | null
   venue: { id: string } | null
   venueBooking: { amount: number; fromDate: string; toDate: string } | null
   ticketTiers?: { sectionName: string; level?: string; price: number; totalSeats: number }[]
@@ -246,6 +249,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const directOpen = useLaunchWaves().W2 // paid direct bookings follow W2 (W4 retired 30 Nov)
   const [defaultFeeAmount, setDefaultFeeAmount] = useState('')
   const [defaultBuyInAmount, setDefaultBuyInAmount] = useState('')
+  // B5 - how artists pay the buy-in. An older Buy-in event keeps null (as
+  // today) until the organiser picks; switching to Buy-in here picks the default.
+  const [artistPaymentMode, setArtistPaymentMode] = useState<ArtistPaymentMode | null>(null)
+  const [loadedCompType, setLoadedCompType] = useState<string | null>(null)
   const [venueId, setVenueId] = useState('')
   const [bookingAmount, setBookingAmount] = useState('')
 
@@ -417,6 +424,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         setDefaultCompensationType(data.defaultCompensationType || 'FREE')
         setDefaultFeeAmount(data.defaultFeeAmount != null ? String(data.defaultFeeAmount) : '')
         setDefaultBuyInAmount(data.defaultBuyInAmount != null ? String(data.defaultBuyInAmount) : '')
+        setArtistPaymentMode(parseArtistPaymentMode(data.artistPaymentMode))
+        setLoadedCompType(data.defaultCompensationType || 'FREE')
         setVenueId(data.venue?.id || '')
         setBookingAmount(data.venueBooking?.amount != null ? String(data.venueBooking.amount) : '')
         const existingMap: Record<string, string> = {}
@@ -536,6 +545,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? defaultFeeAmount : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? defaultBuyInAmount : null,
+          ...(defaultCompensationType !== 'BUY_IN' ? { artistPaymentMode: null } : artistPaymentMode ? { artistPaymentMode } : {}),
           isCompetitionShow,
           competitionPrizeFirst: isCompetitionShow ? competitionPrizeFirst : null,
           competitionPrizeSecond: isCompetitionShow ? competitionPrizeSecond : null,
@@ -1263,6 +1273,9 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 <input type="number" value={defaultBuyInAmount} onChange={(e) => setDefaultBuyInAmount(e.target.value)} min="0" placeholder={f.buyInPlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} data-afa-edit-field="defaultBuyInAmount" aria-invalid={!!fieldError('defaultBuyInAmount')} />
               )}
               <EventLimitFieldError testId="event-edit-error-buyin" message={fieldError('defaultBuyInAmount')} />
+              {defaultCompensationType === 'BUY_IN' && loadedCompType !== null && (
+                <ArtistBuyInModePicker value={artistPaymentMode} onChange={setArtistPaymentMode} applyDefault={loadedCompType !== 'BUY_IN'} />
+              )}
             </section>
 
             <section style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>

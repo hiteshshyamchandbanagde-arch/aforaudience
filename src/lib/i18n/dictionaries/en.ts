@@ -1781,7 +1781,8 @@ const en = {
       // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
       plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
       plusOneAudienceOnlyHint: "Artists can still buy tickets. Turning this on later keeps existing +1s; it only applies to new ones.",
-      paymentTermsHint: "Shown to Artists before they apply. You can still negotiate a different amount with a specific artist when approving their application.",
+      // B5 (23 Dec 2026) - no "different amount per artist" promise: Approve has no amount step.
+      paymentTermsHint: "Shown to Artists before they apply.",
       changeVenueHint: "Changing the venue sends a new booking request.",
       saveChanges: "Save Changes",
       saveAndPublish: "Save & Publish",
@@ -2803,6 +2804,18 @@ const en = {
     notNow: "Not now",
     install: "Install",
     allowNotifications: "Allow notifications",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?" (ArtistBuyInModePicker,
+  // PerformanceDirectPay). {amount}.
+  artistPayMode: {
+    question: "How will artists pay the buy-in?",
+    online: "Online (recommended)",
+    atVenue: "At the venue",
+    either: "Either",
+    needsConnect: "Online needs your Razorpay account connected.",
+    connectLink: "Connect Razorpay",
+    payAtVenue: "Pay {amount} to the organiser at the venue.",
+    otherWays: "Other ways to pay",
   },
   // B5 (23 Dec 2026) - "Needs your action" at the top of every Overview
   // (components/dashboard/NeedsActionPanel.tsx). {amount} {event} {count}.
