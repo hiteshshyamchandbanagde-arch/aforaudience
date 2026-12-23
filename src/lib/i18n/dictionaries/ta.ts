@@ -1271,6 +1271,9 @@ const ta: Dictionary = {
     free: "இலவசம்",
     lineupFull: "லைன்அப் நிரம்பியது - காத்திருப்புப் பட்டியல் மட்டும்",
     buyInNote: "நிர்வாகிக்கு நேரடியாகச் செலுத்துங்கள் - தளத்தால் இன்னும் செயலாக்கப்படவோ உறுதிப்படுத்தப்படவோ இல்லை.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "அனுமதி கிடைத்ததும் ஆன்லைனில் செலுத்துங்கள்.",
+    carryApplyNotice: "இந்த நிகழ்ச்சிக்கு நீங்கள் ஏற்கனவே {amount} செலுத்தியுள்ளீர்கள். அனுமதி கிடைத்தால் அதுவே கணக்கில் கொள்ளப்படும், மீண்டும் செலுத்த வேண்டாம்.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "ஏற்பாட்டாளர் உங்களுக்கு நேரடியாகச் செலுத்துவார் (UPI/பணம்) — AFA மூலம் அல்ல.",
     bringSupporters: "உங்களுக்காக இருக்கை முன்பதிவு செய்யும் {n} ஆதரவாளர்களை அழைத்து வாருங்கள் (+1 தேவை)",
@@ -1412,6 +1415,8 @@ const ta: Dictionary = {
       appWaitingFor: "ஏற்கப்பட்டது, {amount}க்காகக் காத்திருக்கிறது",
       appConfirmedPaid: "உறுதி, {amount} செலுத்தப்பட்டது",
       appWithdrew: "விலகினார்",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} அன்று ஏற்கனவே {amount} செலுத்தப்பட்டது",
       eventCancelledRefundsPendingToast: "நிகழ்வு ரத்து செய்யப்பட்டது. {amount} மதிப்புள்ள {count} பணத்திருப்பங்கள் நிலுவையில் உள்ளன - உங்கள் டாஷ்போர்டைப் பாருங்கள்.",
       cancelEventFailed: "நிகழ்வை ரத்து செய்ய முடியவில்லை. மீண்டும் முயலவும்.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2462,7 +2467,10 @@ const ta: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "நிகழ்ச்சி கட்டணம் · நேரடி பணம்",
+    title: "நிகழ்ச்சி கட்டணம்",
+    // B8 (23 Dec)
+    payBy: "{date}க்குள் செலுத்துங்கள்",
+    carriedLine: "பை-இன் {amount}, {date} அன்று செலுத்தப்பட்டது",
     fee: "நிகழ்ச்சி கட்டணம்",
     buyIn: "பை-இன்",
     cashOnly: "ரொக்கம் மட்டும் — UPI ID இல்லை. நேரில் செலுத்துங்கள்.",
