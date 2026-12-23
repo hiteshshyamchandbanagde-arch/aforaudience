@@ -1815,6 +1815,11 @@ model Performance {
   onlineRefundReason      String?
   onlineRefundProcessedId String?
 
+  // B8 (23 Dec) - the cancelled Performance row (same artist, same event)
+  // whose online buy-in this row uses. Unique: a payment is used once. A
+  // chain on repeat returns; the money sits on the first paid row.
+  buyInCarriedFromId String? @unique
+
   @@index([directPayStatus, expiresAt])
   @@index([onlineRefundStatus, onlineRefundLastTriedAt])
 }
