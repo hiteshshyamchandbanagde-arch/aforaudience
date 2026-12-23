@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
 import { oauthCheckoutKey, refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { buyerCancelRefundPaise, oauthBuyerRefundPreview } from '@/lib/razorpay-oauth-payments'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
@@ -108,6 +109,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Contribution-moment screen (post-confirm) needs a live "N people
     // supporting this show" count - never the Figma mockup's hardcoded 43.
     const supporterCount = await getSupporterCount(booking.event)
+    const holdVenueLost = await isEventVenueLost(booking.eventId)
     // Null when neither a +1 artist nor a headliner exists - the screen then
     // names the organiser, else "the show at {event}" (contribution-line.ts).
     const artistName = resolveSupportedArtistName(
@@ -166,7 +168,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           date: booking.event.date,
           startTime: booking.event.startTime,
           endTime: booking.event.endTime,
-          venue: booking.event.venue
+          // B5 - never the cancelled venue's name/address while the venue is lost.
+          venueLost: holdVenueLost,
+          venue: booking.event.venue && !holdVenueLost
             ? {
                 name: booking.event.venue.name,
                 city: booking.event.venue.city,
@@ -180,7 +184,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           organiserName,
         },
       },
-      payment: booking.payment
+      // B2 (23 Dec) - no checkout for an existing hold while the venue is lost.
+      venueLost: holdVenueLost,
+      payment: booking.payment && !(holdVenueLost && booking.status === 'PENDING')
         ? {
             razorpayOrderId: booking.payment.razorpayOrderId,
             amount: booking.payment.amount,

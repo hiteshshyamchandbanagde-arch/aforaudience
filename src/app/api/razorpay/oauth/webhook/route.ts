@@ -9,6 +9,7 @@ import { applyVenueCapture, markVenueRefundFailed, markVenueRefundProcessed } fr
 import { artistWebhookMatches, performanceIdFromWebhook } from '@/lib/artist-online-pay'
 import { applyArtistCapture, markArtistRefundFailed, markArtistRefundProcessed } from '@/lib/artist-online-pay.server'
 import { applyTicketRefundFailed, applyTicketRefundProcessed } from '@/lib/refund-owed.server'
+import { refundCaptureIfVenueLost } from '@/lib/venue-lost-refund.server'
 
 // R2 / GEN-2612-014 part 2 - Razorpay PARTNER webhook for payments taken on
 // organisers' connected accounts. Set in the Razorpay Partner dashboard (not
@@ -132,6 +133,8 @@ export async function POST(req: Request) {
         where: { id: payment.id },
         data: { status: 'WEBHOOK_CONFIRMED', razorpayPaymentId: action.paymentId, webhookReceivedAt: new Date() },
       })
+      // B2 (23 Dec) - captured after the event lost its venue: full refund, no ticket.
+      if (await refundCaptureIfVenueLost(payment.bookingId)) return NextResponse.json({ ok: true, venueLost: true })
       // Only a still-PENDING booking is confirmed; a booking already
       // cancelled (hold expired) is left for a human to refund.
       const flip = await prisma.booking.updateMany({
