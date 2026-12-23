@@ -2557,6 +2557,29 @@ const te: Dictionary = {
     install: "ఇన్‌స్టాల్ చేయండి",
     allowNotifications: "నోటిఫికేషన్లను అనుమతించండి",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "మీ చర్య అవసరం",
+    waitingTitle: "ఇతరుల కోసం వేచి ఉంది",
+    allCaughtUp: "అన్నీ పూర్తయ్యాయి.",
+    by: "{deadline} లోగా",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "కళాకారుల {count} దరఖాస్తులు చూడాలి", button: "చూడండి" },
+      ORG_PAY_VENUE: { text: "వేదిక అంగీకరించింది: {amount} చెల్లించండి", button: "ఇప్పుడే చెల్లించండి" },
+      ORG_VENUE_LOST: { text: "వేదిక పోయింది: మరొకటి ఎంచుకోండి లేదా రద్దు చేయండి", button: "వేదిక ఎంచుకోండి" },
+      ORG_REFUND_BALANCE: { text: "రీఫండ్ బ్యాలెన్స్ కోసం వేచి ఉంది: {amount} జోడించండి", button: "రీఫండ్ చూడండి" },
+      ORG_WAITING_VENUE: { text: "వేదిక అభ్యర్థన పంపారు, యజమాని కోసం వేచి ఉంది", button: "చూడండి" },
+      ARTIST_PAY_BUYIN: { text: "బై-ఇన్ {amount} చెల్లించండి", button: "బై-ఇన్ చెల్లించండి" },
+      ARTIST_PAY_AT_VENUE: { text: "వేదిక వద్ద నిర్వాహకుడికి {amount} చెల్లించండి", button: "చూడండి" },
+      ARTIST_APPLICATION_REVIEW: { text: "దరఖాస్తు సమీక్షలో ఉంది", button: "చూడండి" },
+      VENUE_ACCEPT_REQUEST: { text: "బుకింగ్ అభ్యర్థనను అంగీకరించండి లేదా తిరస్కరించండి", button: "స్పందించండి" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} చెల్లింపును నిర్ధారించండి", button: "నిర్ధారించండి" },
+      VENUE_REFUND_BALANCE: { text: "రీఫండ్ బ్యాలెన్స్ కోసం వేచి ఉంది: {amount} జోడించండి", button: "రీఫండ్ చూడండి" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} చెల్లింపు పూర్తి చేయండి", button: "ఇప్పుడే చెల్లించండి" },
+      AUDIENCE_GUEST_REQUEST: { text: "అతిథి అభ్యర్థనను అంగీకరించండి లేదా తిరస్కరించండి", button: "స్పందించండి" },
+      ADMIN_APPROVALS: { text: "{count} ఆమోదాలు వేచి ఉన్నాయి", button: "చూడండి" },
+    },
+  },
 }
 
 export default te
