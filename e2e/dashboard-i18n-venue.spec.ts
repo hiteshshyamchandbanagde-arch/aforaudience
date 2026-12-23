@@ -96,7 +96,9 @@ const DAILY_SEGMENT: Record<Locale, string> = { hi: "प्रति दिन",
 // "UPI"/"QR" (and "UPI ID") are read in Latin script in hi/mr, as on every UPI
 // app (same allowance as LATIN_ALLOWED in marathi-locale.spec.ts); "name@bank"
 // is the UPI ID format example, like the Maps URL.
-const PROPER_NOUNS = ["AforAudience", "AFA", "Google", "Google Maps", "Instagram", "YouTube", "https://maps.app.goo.gl/...", "VIP", "UPI ID", "UPI", "QR", "name@bank"];
+// "Razorpay" (nightly fix 23 Dec): the R3 venue Connect card names the
+// payment company, kept in Latin script like in dashboard-i18n-organiser.spec.ts.
+const PROPER_NOUNS = ["AforAudience", "AFA", "Razorpay", "Google", "Google Maps", "Instagram", "YouTube", "https://maps.app.goo.gl/...", "VIP", "UPI ID", "UPI", "QR", "name@bank"];
 
 // FacilitiesPicker's preset chips are the stored facility values (saved on
 // the venue and shown as is on its public page), not dictionary strings.
