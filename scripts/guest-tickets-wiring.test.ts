@@ -52,8 +52,11 @@ async function main() {
   })
 
   await test('B2: buyer cancel and organiser cancel push the guests', () => {
-    assert.match(read('src/lib/booking-cancel-push.server.ts'), /notifyGuestsOfCancel\(bookingId\)/)
-    assert.match(read('src/app/api/events/[id]/cancel/route.ts'), /notifyGuestsOfCancel\(bid\)/)
+    // B4 part 2 (23 Dec): + the reason, so guests are told why after a venue / schedule change.
+    assert.match(read('src/lib/booking-cancel-push.server.ts'), /notifyGuestsOfCancel\(bookingId, reason\)/)
+    // B4 C (23 Dec): Cancel event's work moved, unchanged, to the shared cancelEvent.
+    assert.match(read('src/lib/event-cancel.server.ts'), /notifyGuestsOfCancel\(bid\)/)
+    assert.match(read('src/app/api/events/[id]/cancel/route.ts'), /cancelEvent\(/)
   })
 
   await test('C3: check-in takes guest codes, decides under a row lock', () => {

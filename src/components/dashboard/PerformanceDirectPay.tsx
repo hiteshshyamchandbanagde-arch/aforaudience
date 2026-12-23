@@ -342,7 +342,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   )}
                   {/* B4 D (23 Dec) - owed, waiting for the organiser's Razorpay balance. */}
                   {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus === 'FAILED' && (
-                    <> · <span data-afa-event-cancelled-refund-waiting>{t.ticketsPage.refundPendingTemplate.replace('₹{amount}', formatINR(p.amount))}</span></>
+                    <> · <span data-afa-event-cancelled-refund-waiting>{t.ticketsPage.refundPendingTemplate.replace('{amount}', p.amount.toLocaleString('en-IN'))}</span></>
                   )}
                 </div>
               )}
