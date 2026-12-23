@@ -80,13 +80,16 @@ interface EventDetail {
   // GEN-2612-018 / BUG-2612-047 - createdAt/expiresAt/cancelledBy feed the turn line; the snapshot feeds the hours line.
   venueBooking: {
     id: string; status: string; amount: number; fromDate: string; toDate: string; platformFeeAmount: number | null; directPayStatus?: string | null
-    createdAt?: string | null; expiresAt?: string | null; cancelledBy?: string | null
+    createdAt?: string | null; expiresAt?: string | null; cancelledBy?: string | null; confirmedAt?: string | null
     agreedRateType?: string | null; durationHours?: number | null; snapshotHourlyRate?: number | null
   } | null
   specialNotesStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED'
   specialNotesRejectionReason?: string | null
   // BUG-2612-054 - FLAG_CANCEL_EVENT, read on the server (GET .../owner).
   cancelEventEnabled?: boolean
+  /** B4 (23 Dec) - the confirmed venue was cancelled; ticket sales paused. */
+  venueLost?: boolean
+  ticketsSold?: number
 }
 
 // GEN-2610-007 - the badge's label in the UI language (the Your Events
@@ -498,8 +501,35 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             </span>
           </div>
 
+          {/* B4 (23 Dec) - the venue owner cancelled the confirmed booking. */}
+          {event.venueLost && (
+            <div
+              role="alert"
+              data-afa-venue-lost-banner
+              style={{
+                display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--afa-space-3)',
+                background: STATUS_TONE.error.bg, color: STATUS_TONE.error.color, borderLeft: '4px solid currentColor',
+                borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-14px) var(--afa-space-4)', marginBottom: 'var(--afa-space-5)',
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 220px' }}>
+                {d.venueLostBanner.replace('{count}', String(event.ticketsSold ?? 0))}
+              </p>
+              <span style={{ display: 'inline-flex', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
+                <Link href={`/dashboard/organiser/events/${event.id}/edit`} data-afa-venue-lost-choose style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                  {tr.venueTurn.chooseVenue}
+                </Link>
+                {event.cancelEventEnabled && (
+                  <button type="button" data-afa-venue-lost-cancel onClick={() => void cancelEvent()} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                    {d.cancelEvent}
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
+
           {/* GEN-2612-018 - venue booking status, coloured by whose turn it is. */}
-          {event.venue && event.venueBooking && (
+          {event.venue && event.venueBooking && !event.venueLost && (
             <VenueTurnLine
               booking={event.venueBooking}
               viewer="ORGANISER"
