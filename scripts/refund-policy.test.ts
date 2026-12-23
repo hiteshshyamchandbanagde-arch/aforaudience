@@ -27,11 +27,27 @@ test('exactly 14 days out is still the 14+ tier', () => {
   assert.equal(computeRefund(PAID, daysOut(14), NOW).tier, '14plus')
 })
 
-test('just under 14 days out is the 50% tier, on the full amount paid', () => {
+// B4 (23 Dec 2026) - changed expectation: the 50% tier used to be half of
+// totalAmount (510, half the fee refunded). Hitesh decided a holder's cancel
+// never refunds the fee, so it is half of (paid - fee) = 500, fee withheld.
+test('[B4] just under 14 days out is the 50% tier, on the amount paid minus the booking fee', () => {
   const r = computeRefund(PAID, daysOut(13.99), NOW)
   assert.equal(r.tier, '50pct')
-  assert.equal(r.refund, 510)
-  assert.equal(r.feeWithheld, false)
+  assert.equal(r.refund, 500)
+  assert.equal(r.feeWithheld, true)
+})
+
+test('[B4] 50% tier: no fee -> half of paid, nothing withheld; odd paise round to the paisa', () => {
+  assert.deepEqual(computeRefund({ totalAmount: 250, bookingFeeAmount: 0 }, daysOut(10), NOW), { tier: '50pct', paid: 250, refund: 125, bookingFee: 0, feeWithheld: false })
+  assert.equal(computeRefund({ totalAmount: 100.01, bookingFeeAmount: 0 }, daysOut(10), NOW).refund, 50.01)
+  assert.equal(computeRefund({ totalAmount: 10, bookingFeeAmount: 20 }, daysOut(10), NOW).refund, 0)
+})
+
+test('[B4] 50% tier on the platform path equals the OAuth (connected account) refund for the same booking', () => {
+  // OAuth refunds half of subtotal (= paid - fee); both paths must agree.
+  const r = computeRefund({ totalAmount: 410, bookingFeeAmount: 10 }, daysOut(10), NOW)
+  assert.equal(r.refund, 200)
+  assert.equal(r.feeWithheld, true)
 })
 
 test('exactly 7 days out is the 50% tier; just under is no refund', () => {
@@ -106,7 +122,7 @@ test('FIX-1: FREE keeps its Paid line (reads Free), no Refund line; pay at entry
   assert.deepEqual(cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)), ['nothing-paid'])
   assert.ok(!cancelSheetLines(computeRefund(AT_ENTRY, daysOut(10), NOW)).includes('paid'))
   const paid = cancelSheetLines(computeRefund(PAID, daysOut(10), NOW))
-  assert.deepEqual(paid.slice(0, 2), ['paid', 'refund'])
+  assert.deepEqual(paid, ['paid', 'refund', 'fee']) // B4 - the 50% tier names the kept fee
   assert.deepEqual(cancelSheetLines(computeRefund(PAID, daysOut(2), NOW)), ['paid', 'refund'])
 })
 

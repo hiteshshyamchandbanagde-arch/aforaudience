@@ -4,14 +4,14 @@
 // build, not touched here).
 //
 //   >=14 days before show: full amount minus booking fee and taxes
-//   7-14 days before show: 50%
+//   7-14 days before show: 50% of (amount paid minus booking fee)
 //   <7 days before show:   no refund
 //
-// ASSUMPTION (not explicit in design.md, flagged for Hitesh to
-// confirm): the 50% mid-tier is calculated on totalAmount (the full
-// amount the audience member paid), matching the plainest reading of
-// "50%" with no fee carve-out mentioned for that tier - only the
-// >=14-day tier explicitly says "minus platform fee and taxes".
+// DECIDED (Hitesh, 23 Dec 2026, B4): when the TICKET HOLDER cancels, the
+// platform (booking) fee is never refunded, in any tier - so the 50% tier
+// is half of the ticket part, not half of totalAmount. In every other case
+// (organiser, venue or the system cancels) the refund is full, fee included
+// - that path does not use this module (organiserCancelRefundPaise etc.).
 //
 // Tax deduction is a placeholder (0) behind the same §9.0 CA-consultation
 // gate as everywhere else this pattern appears - the mechanism is real,
@@ -43,7 +43,7 @@ export type RefundPreview = {
   refund: number
   /** The booking fee inside `paid`. */
   bookingFee: number
-  /** True when the tier keeps the booking fee back (only the 14+ day tier names it). */
+  /** True when the tier keeps the booking fee back (any refunding tier with a fee - B4). */
   feeWithheld: boolean
 }
 
@@ -74,7 +74,11 @@ export function computeRefund(
     const refund = Math.max(0, paid - bookingFee - TAX_DEDUCTION_PLACEHOLDER)
     return { ...base, tier: '14plus', refund, feeWithheld: bookingFee > 0 }
   }
-  if (daysBefore >= REFUND_HALF_MIN_DAYS) return { ...base, tier: '50pct', refund: paid * 0.5 }
+  if (daysBefore >= REFUND_HALF_MIN_DAYS) {
+    // B4 (23 Dec 2026) - half of the ticket part; the fee is kept.
+    const refund = Math.round(Math.max(0, paid - bookingFee - TAX_DEDUCTION_PLACEHOLDER) * 50) / 100
+    return { ...base, tier: '50pct', refund, feeWithheld: bookingFee > 0 }
+  }
   return { ...base, tier: 'under7', refund: 0 }
 }
 
