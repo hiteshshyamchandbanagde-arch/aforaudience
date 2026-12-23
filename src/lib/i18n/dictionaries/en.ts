@@ -1886,6 +1886,8 @@ const en = {
       pending: "Pending",
       checkingIn: "Checking in…",
       checkInCompanion: "Check in",
+      guestNotIn: "{name}: not in yet",
+      guestInAt: "{name}: in at {time}",
     },
     // Tours (/dashboard/organiser/tours, /tours/create, /tours/[id]).
     // Stop status badges reuse yourEvents.status*; stop types use eventTypes.

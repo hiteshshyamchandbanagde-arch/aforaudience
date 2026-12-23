@@ -18,6 +18,13 @@ type ScanResult = {
   attendeeName?: string
   seats?: Record<string, number>
   checkedInAt?: string
+  // B3 FIX-1 - buyer QR: the booking's accepted guests and their state.
+  guests?: { id: string; name: string; checkedInAt: string | null }[]
+}
+
+/** "18:05" in IST, like the server's door messages. */
+function doorClock(at: string) {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date(at))
 }
 
 type Attendee = {
@@ -160,11 +167,18 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
         body: JSON.stringify({ companionTagId }),
       })
       if (res.ok && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(120)
+      // B3 FIX-1 - a guest checked in from the buyer scan result: show it there.
+      const data = await res.json().catch(() => null)
+      const at: string | null = data?.checkedInAt ?? null
+      if (at) {
+        setLastResult((r) => (r?.guests ? { ...r, guests: r.guests.map((g) => (g.id === companionTagId ? { ...g, checkedInAt: at } : g)) } : r))
+      }
+      refreshCounts()
       await refreshAttendees()
     } finally {
       setCheckingInCompanion(null)
     }
-  }, [eventId, refreshAttendees])
+  }, [eventId, refreshAttendees, refreshCounts])
 
   useEffect(() => {
     const load = async () => {
@@ -208,7 +222,9 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       // the screen. Auto-dismiss after a few seconds so it doesn't sit
       // there blocking the next scan.
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
-      dismissTimerRef.current = setTimeout(() => setLastResult(null), 4000)
+      // B3 FIX-1 - with guests listed the banner stays until tapped, so door
+      // staff can check in a group arriving together.
+      if (!data.guests?.length) dismissTimerRef.current = setTimeout(() => setLastResult(null), 4000)
       if (data.ok) {
         setManualCode('')
         refreshCounts()
@@ -294,6 +310,31 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           )}
           {resultMessage(lastResult, c) && (
             <p style={{ fontSize: 'var(--afa-text-ui)', opacity: 0.85 }}>{resultMessage(lastResult, c)}</p>
+          )}
+          {lastResult.guests && lastResult.guests.length > 0 && lastResult.reason !== 'CANCELLED' && (
+            <div data-afa-checkin-guests style={{ marginTop: 'var(--afa-space-2)', display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)' }}>
+              {lastResult.guests.map((g) => (
+                <div key={g.id} data-afa-checkin-guest={g.checkedInAt ? 'in' : 'expected'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-ui)' }}>
+                  <span>
+                    {g.checkedInAt
+                      ? c.guestInAt.replace('{name}', g.name).replace('{time}', doorClock(g.checkedInAt))
+                      : c.guestNotIn.replace('{name}', g.name)}
+                  </span>
+                  {!g.checkedInAt && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      fullWidth={false}
+                      onClick={(e) => { e.stopPropagation(); checkInCompanion(g.id) }}
+                      disabled={checkingInCompanion === g.id}
+                      style={{ opacity: checkingInCompanion === g.id ? 0.6 : 1 }}
+                    >
+                      {checkingInCompanion === g.id ? c.checkingIn : c.checkInCompanion}
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
           <p style={{ fontSize: 'var(--afa-text-micro)', opacity: 0.7, marginTop: 'var(--afa-space-6px)' }}>{c.tapToDismiss}</p>
         </div>
