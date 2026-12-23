@@ -31,6 +31,7 @@ test.describe("[B5] Create Event: how artists pay the buy-in", () => {
   test("only for Buy-in; Online is the default when Razorpay is connected", async ({ page }) => {
     await mockConnection(page, true);
     await gotoDashboard(page, "/dashboard/organiser/events/create/");
+    await expect(page.locator('[data-afa-comp-option="BUY_IN"]')).toBeVisible();
     await expect(page.locator("[data-afa-artist-pay-mode]")).toHaveCount(0);
     await page.locator('[data-afa-comp-option="BUY_IN"]').click();
     const picker = page.locator("[data-afa-artist-pay-mode]");
@@ -47,6 +48,7 @@ test.describe("[B5] Create Event: how artists pay the buy-in", () => {
   test("without a connection Online is disabled with a link to connect; At the venue is the default", async ({ page }) => {
     await mockConnection(page, false);
     await gotoDashboard(page, "/dashboard/organiser/events/create/");
+    await expect(page.locator('[data-afa-comp-option="BUY_IN"]')).toBeVisible();
     await page.locator('[data-afa-comp-option="BUY_IN"]').click();
     await expect(page.getByTestId("artist-pay-mode-online")).toBeDisabled();
     await expect(page.getByTestId("artist-pay-mode-at-venue")).toBeChecked();
