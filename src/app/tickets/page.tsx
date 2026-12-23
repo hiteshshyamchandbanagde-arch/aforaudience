@@ -135,6 +135,8 @@ interface BookingItem {
     type: string
     posterImage: string | null
     venue: { name: string; city: string } | null
+    /** B5 (23 Dec) - venue cancelled, organiser finding a new one. */
+    venueLost?: boolean
   }
 }
 
@@ -929,6 +931,12 @@ export default function MyTicketsPage() {
                       <CalendarIcon style={{ width: 12, height: 12, color: 'var(--afa-text-muted)', flexShrink: 0 }} />
                       {formatDate(b.event.date, 'short', locale)} · {b.event.startTime}
                     </span>
+                    {b.event.venueLost && (
+                      <span data-afa-ticket-venue-change style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', fontWeight: 600 }}>
+                        <PinIcon style={{ width: 12, height: 12, color: 'var(--afa-text-muted)', flexShrink: 0 }} />
+                        {tr.eventsPage.venueChangeInProgress}
+                      </span>
+                    )}
                     {b.event.venue && (
                       <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         <PinIcon style={{ width: 12, height: 12, color: 'var(--afa-text-muted)', flexShrink: 0 }} />
