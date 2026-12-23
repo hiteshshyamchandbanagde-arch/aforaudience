@@ -21,12 +21,19 @@ export function bookingPeople(seats: unknown): number {
   return Math.max(1, n)
 }
 
-/** People checked in on one booking (never more than its seats). */
+/**
+ * People checked in on one booking (never more than its seats).
+ * B3 FIX-1 (23 Dec eve): `companions` are the booking's ACCEPTED guests. A
+ * seat with an accepted guest belongs to that guest, so a checked-in buyer
+ * counts 1 + the seats without an accepted guest, and each guest counts
+ * once they are in themselves. Same rule as peopleIn in guest-seat.ts.
+ */
 export function bookingPeopleCheckedIn(b: CheckinBooking): number {
   const seats = bookingPeople(b.seats)
-  if (b.checkedInAt) return seats
-  const companionsIn = (b.companions ?? []).filter((c) => !!c.checkedInAt).length
-  return Math.min(seats, companionsIn)
+  const companions = b.companions ?? []
+  const companionsIn = companions.filter((c) => !!c.checkedInAt).length
+  const buyer = b.checkedInAt ? Math.min(seats, Math.max(1, seats - companions.length)) : 0
+  return Math.min(seats, buyer + companionsIn)
 }
 
 export type CheckinCounts = {
