@@ -24,6 +24,7 @@ import { formatDate } from '@/lib/format-date'
 import { storedDurationHours } from '@/lib/venue-billing'
 import { venueHireSnapshot } from '@/lib/venue-hire-snapshot'
 import { pendingCardLine } from '@/lib/venue-pending-card'
+import { venueLostEventIds } from '@/lib/venue-lost.server'
 
 export async function GET(req: Request) {
   try {
@@ -112,7 +113,10 @@ export async function GET(req: Request) {
 
     // BUG-2610-003 - a tiered event (e.g. a numbered-seat one) leaves
     // ticketPrice null; the cards and the price sort read the cheapest tier.
-    const listed = events.map((e: any) => withListingPrice(e))
+    // B3 (23 Dec) - venue lost: the card shows "Venue change in progress",
+    // never the cancelled venue's name.
+    const lost = await venueLostEventIds(events.map((e: any) => e.id as string))
+    const listed = events.map((e: any) => withListingPrice(lost.has(e.id) ? { ...e, venue: null, venueLost: true } : e))
 
     return NextResponse.json(listed)
   } catch (err) {

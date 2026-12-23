@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import EventDetailClientPage from './EventDetailClientPage'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { publicVenueOrNull } from '@/lib/venue-lost'
 import { computeHypeScore } from '@/lib/hype-score'
 import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
 import { bookingSoonState } from '@/lib/launch-waves-ui'
@@ -145,8 +147,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // now lives in src/lib/hype-score.ts (session 56) - also reused by the
   // admin artist roster.
   const lineupWithHype = event.lineup.map((p: { reviews: { rating: number | null }[] }) => ({ ...p, hypeScore: computeHypeScore(event, p.reviews) }))
+  // B3 (23 Dec) - the confirmed venue was cancelled: no Select tickets, and
+  // never the cancelled venue's name or address.
+  const venueLost = await isEventVenueLost(id)
   const eventForClient = {
     ...event,
+    venue: publicVenueOrNull(event.venue, venueLost),
     lineup: lineupWithHype,
     totalSeats: displayTotalSeats,
     availableSeats: displayAvailableSeats,
@@ -201,7 +207,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // event (free and pay-at-entry too), and it wins over the paid switch.
   // ADMIN sees it open (bypass). POST /api/bookings refuses regardless.
   const { W3 } = await getLaunchWavesForViewer()
-  const bookingSoon = bookingSoonState({ w3Open: W3, paidPaused: bookingPaused })
+  const bookingSoon = venueLost ? 'VENUE' as const : bookingSoonState({ w3Open: W3, paidPaused: bookingPaused })
 
   return <EventDetailClientPage event={JSON.parse(JSON.stringify(eventForClient))} canReview={canReview} bookingSoon={bookingSoon} />
 }

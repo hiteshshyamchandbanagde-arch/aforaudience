@@ -158,7 +158,7 @@ type PlusOneRowStatus = {
   audienceOnlyBlocked?: boolean
 }
 
-export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | null; cancelled?: { title: string; date: string } | null }) {
+export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | "VENUE" | null; cancelled?: { title: string; date: string } | null }) {
   const bookingPaused = bookingSoon !== null
   const { t: tr, locale } = useLocale()
   const router = useRouter()
@@ -479,8 +479,8 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
 
                   {bookingPaused ? (
                     // S1a - paid bookings switched off: neutral state, no Pay/Book button.
-                    <div data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} role="status" style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-secondary)", textAlign: "center", padding: "var(--afa-space-3)", border: "1px solid var(--afa-tint-10)", borderRadius: "var(--afa-radius-xs)" }}>
-                      {bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
+                    <div data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} data-afa-venue-change={bookingSoon === "VENUE" ? "" : undefined} role="status" style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-secondary)", textAlign: "center", padding: "var(--afa-space-3)", border: "1px solid var(--afa-tint-10)", borderRadius: "var(--afa-radius-xs)" }}>
+                      {bookingSoon === "VENUE" ? tr.eventDetailPage.venueChangePaused : bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
                     </div>
                   ) : (
                     <>
@@ -837,8 +837,8 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
             </div>
           </div>
           {bookingPaused ? (
-            <span data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", flexShrink: 0 }}>
-              {bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
+            <span data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} data-afa-venue-change={bookingSoon === "VENUE" ? "" : undefined} style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", flexShrink: 0 }}>
+              {bookingSoon === "VENUE" ? tr.eventDetailPage.venueChangePaused : bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
             </span>
           ) : (
             <Link href={`/events/${event.id}/seats`} className="afa-book-btn" style={{ width: "auto", padding: "var(--afa-space-3) var(--afa-space-6)", textDecoration: "none", flexShrink: 0 }}>
