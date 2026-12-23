@@ -110,7 +110,7 @@ test("[B8] Find gigs: already paid for this show, and the online buy-in note", a
     maxPerformers: 10, plusOnesRequired: 0, artistPaymentMode: "ONLINE", lineup: [], venue: { name: "Spec Venue", city: "Pune" },
   };
   await page.route(/\/api\/events(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([event]) }));
-  await page.route("**/api/artists/me", async (route) => {
+  await page.route("**/api/artists/me**", async (route) => {
     const res = await route.fetch();
     const me = res.ok() ? await res.json() : {};
     await route.fulfill({
