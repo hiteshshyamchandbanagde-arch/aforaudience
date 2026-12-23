@@ -9,6 +9,7 @@
 // tokens only; AFA never shows its own UPI/QR.
 
 import { useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
 import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import UtrField from '@/components/dashboard/UtrField'
 import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
@@ -23,6 +24,7 @@ import { hasBookingStarted, payeeQrToShow, type DirectPayAction, type VenueBooki
 import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
+import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 
 type Item = {
   id: string
@@ -70,6 +72,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
   const v = t.venueDirectPay
   const s = t.performanceDirectPay
   const { showToast } = useToast()
+  const { data: session } = useSession()
   const confirm = useConfirm()
   const [items, setItems] = useState<Item[]>([])
   const [refs, setRefs] = useState<Record<string, string>>({})
@@ -152,6 +155,8 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
         currency: order.currency,
         bookingId: p.id,
         eventTitle: p.event.title,
+        // S2 - payer's email, and phone only when verified (same as tickets / venue Pay online).
+        prefill: buildRazorpayPrefill(prefillUserFromSession(session?.user)),
       })
       const conf = await fetch(`/api/performances/${p.id}/pay-online/confirm`, {
         method: 'POST',
