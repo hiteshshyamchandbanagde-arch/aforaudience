@@ -1634,6 +1634,9 @@ const es: Dictionary = {
       panelistsNote: "El jurado y el invitado famoso se invitan con su cuenta de AFA (no se escriben a mano) una vez guardado el evento, desde \"Editar evento\" — deben aceptar antes de aparecer públicamente.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "¿Guardar este cambio?",
+      scheduleRefundConfirmTemplate: "Se ofrecerá un reembolso completo a {count} reserva(s) (hasta {amount}, desde tu cuenta de Razorpay).",
+      scheduleRefundConfirmCta: "Guardar y ofrecer reembolsos",
       backToEvent: "Volver al evento",
       title: "Editar evento",
       subtitle: "Actualiza los detalles, asientos, precios y espacio de tu evento.",

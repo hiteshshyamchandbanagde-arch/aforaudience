@@ -1636,6 +1636,9 @@ const fr: Dictionary = {
       panelistsNote: "Le jury et l'invité célèbre sont invités via leur compte AFA (pas saisis librement) une fois l'événement enregistré, depuis « Modifier l'événement » — ils doivent accepter avant d'apparaître publiquement.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "Enregistrer ce changement ?",
+      scheduleRefundConfirmTemplate: "Un remboursement intégral sera proposé à {count} réservation(s) (jusqu'à {amount}, depuis votre compte Razorpay).",
+      scheduleRefundConfirmCta: "Enregistrer et proposer le remboursement",
       backToEvent: "Retour à l'événement",
       title: "Modifier l'événement",
       subtitle: "Mettez à jour les détails, les places, les prix et le lieu de votre événement.",

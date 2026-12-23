@@ -1629,6 +1629,9 @@ const hi: Dictionary = {
       panelistsNote: "इवेंट सेव होने के बाद, \"इवेंट बदलें\" पेज से पैनलिस्ट और सेलिब्रिटी मेहमान को उनके AFA अकाउंट से आमंत्रित किया जाता है (नाम खुद नहीं लिखे जाते) — सार्वजनिक रूप से दिखने से पहले उन्हें स्वीकार करना होगा।",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "यह बदलाव सहेजें?",
+      scheduleRefundConfirmTemplate: "{count} बुकिंग को पूरा रिफ़ंड ऑफ़र किया जाएगा ({amount} तक, आपके Razorpay खाते से)।",
+      scheduleRefundConfirmCta: "सहेजें और रिफ़ंड ऑफ़र करें",
       backToEvent: "इवेंट पर वापस जाएँ",
       title: "इवेंट बदलें",
       subtitle: "अपने इवेंट की जानकारी, सीटें, कीमत और स्थल अपडेट करें।",

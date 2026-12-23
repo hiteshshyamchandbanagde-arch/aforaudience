@@ -1639,6 +1639,9 @@ const de: Dictionary = {
       panelistsNote: "Jury und prominenter Gast werden nach dem Speichern über \"Event bearbeiten\" per AFA-Konto eingeladen (nicht frei eingetippt) — sie müssen annehmen, bevor sie öffentlich erscheinen.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "Diese Änderung speichern?",
+      scheduleRefundConfirmTemplate: "{count} Buchung(en) wird eine volle Erstattung angeboten (bis zu {amount}, von deinem Razorpay-Konto).",
+      scheduleRefundConfirmCta: "Speichern und Erstattung anbieten",
       backToEvent: "Zurück zum Event",
       title: "Event bearbeiten",
       subtitle: "Aktualisiere Details, Plätze, Preise und Location deines Events.",
