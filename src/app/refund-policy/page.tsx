@@ -62,6 +62,17 @@ export default function RefundPolicyPage() {
         event, is notified. Any advance for venue hire or artist fees is then settled under the standard term above.
       </P>
 
+      {/* B4 part 2 (23 Dec 2026, Hitesh) - date, time, city or venue changed. */}
+      <H2 id="event-changed">4a. If the date, time, city or venue changes</H2>
+      <P>
+        If an event moves by 30 minutes or more (a new date included), moves to another city or venue, or loses its
+        venue, each ticket holder can keep the ticket or take a <strong>full refund, booking fee included</strong>.
+        The choice stays open until 24 hours before the new start, or until the new start if the change was made later
+        than that. Doing nothing keeps the ticket. Free and pay-at-entry tickets can be released with{" "}
+        <strong>Can&apos;t make it</strong>. A smaller time change is a notice only. If no new venue is confirmed in
+        time, the event is cancelled automatically and everything paid is refunded in full.
+      </P>
+
       <H2 id="what-afa-does">5. What AforAudience does</H2>
       <UL>
         <LI>Keeps the in-app record of each booking, its dates and its cancellation.</LI>
