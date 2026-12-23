@@ -32,11 +32,11 @@ export function venueLostBody(): { error: string; code: string } {
 type Push = { title: string; body: string; url: string }
 
 /** B4 - to the organiser: names the event, the date, tickets sold; opens the event page. */
-export function organiserVenueLostPush(p: { eventId: string; eventTitle: string; dateLabel: string; ticketsSold: number }): Push {
+export function organiserVenueLostPush(p: { eventId: string; eventTitle: string; dateLabel: string; ticketsSold: number; refundLine?: string | null }): Push {
   const sold = p.ticketsSold === 1 ? '1 ticket is sold' : `${p.ticketsSold} tickets are sold`
   return {
     title: `Venue cancelled: ${p.eventTitle}`,
-    body: `The venue owner cancelled the venue for ${p.eventTitle} on ${p.dateLabel}. ${sold}. Choose another venue or cancel the event.`,
+    body: `The venue owner cancelled the venue for ${p.eventTitle} on ${p.dateLabel}. ${sold}. ${p.refundLine ? `${p.refundLine} ` : ''}Choose another venue or cancel the event.`,
     url: `/dashboard/organiser/events/${p.eventId}`,
   }
 }

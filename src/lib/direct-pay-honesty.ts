@@ -151,3 +151,39 @@ export function directPayCancelledPush(
           : `The booking at ${venueName} was cancelled.`,
   }
 }
+
+/**
+ * Part C (23 Dec 2026) - cancel of an ONLINE-paid confirmed booking. The
+ * money sits in the venue owner's Razorpay account and is refunded from
+ * there in full, so never "AforAudience does not hold this money" /
+ * "refunds directly" / the 15-day term (the owner would pay twice).
+ *   to VENUE_OWNER: "₹X will be refunded to <organiser> from your Razorpay account."
+ *   to ORGANISER:   "₹X will be refunded to you in full from <venue>'s Razorpay account."
+ * Tickets sold are mentioned when there are any.
+ */
+export function onlineCancelRefundLine(p: { to: 'VENUE_OWNER' | 'ORGANISER'; amount: number; organiserName: string; venueName: string }): string {
+  return p.to === 'VENUE_OWNER'
+    ? `${formatINR(p.amount)} will be refunded to ${p.organiserName} from your Razorpay account.`
+    : `${formatINR(p.amount)} will be refunded to you in full from ${p.venueName}'s Razorpay account.`
+}
+
+export function ticketsSoldLine(n: number): string {
+  if (!n || n <= 0) return ''
+  return n === 1 ? '1 ticket is already sold for this event.' : `${n} tickets are already sold for this event.`
+}
+
+export function directPayCancelledOnlinePush(p: {
+  to: 'VENUE_OWNER' | 'ORGANISER'
+  venueName: string
+  amount: number
+  organiserName: string
+  eventTitle?: string | null
+  ticketsSold?: number
+}): PushCopy {
+  const what = p.eventTitle ? `The venue booking for ${p.eventTitle} at ${p.venueName}` : `The booking at ${p.venueName}`
+  const sold = ticketsSoldLine(p.ticketsSold ?? 0)
+  return {
+    title: p.eventTitle ? `Venue booking cancelled: ${p.eventTitle}` : 'Venue booking cancelled',
+    body: [`${what} was cancelled.`, onlineCancelRefundLine(p), sold].filter(Boolean).join(' '),
+  }
+}

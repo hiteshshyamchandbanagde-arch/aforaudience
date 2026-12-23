@@ -61,7 +61,6 @@ export async function GET() {
       onlineRefundReason: true,
       venueId: true,
       platformFeeAmount: true,
-      event: { select: { title: true, date: true, startTime: true, endTime: true } },
       createdAt: true,
       venue: {
         select: {
@@ -102,17 +101,24 @@ export async function GET() {
     // B1 (23 Dec) - a waiting booking whose slot another CONFIRMED booking now
     // holds offers no pay step (slotTaken), and neither does one whose online
     // payment is being refunded (refundLine replaces "awaiting payment").
+    // VenueBooking has no event relation: load the events by id once.
+    const evIds = [...new Set([...asOrganiser, ...asOwner].map((b) => b.eventId).filter((x): x is string => Boolean(x)))]
+    const events = evIds.length
+      ? await prisma.event.findMany({ where: { id: { in: evIds } }, select: { id: true, title: true, date: true, startTime: true, endTime: true } })
+      : []
+    const evById = new Map(events.map((e) => [e.id, e]))
     const waiting = [...asOrganiser, ...asOwner].filter((b) => b.directPayStatus === 'AWAITING_PAYMENT' || b.directPayStatus === 'PAID_MARKED')
     const taken = new Set<string>()
     for (const b of waiting) {
       if (taken.has(b.id)) continue
-      if (await findVenueSlotConflict({ id: b.id, venueId: b.venueId, fromDate: b.fromDate, toDate: b.toDate, event: b.event })) taken.add(b.id)
+      if (await findVenueSlotConflict({ id: b.id, venueId: b.venueId, fromDate: b.fromDate, toDate: b.toDate, event: b.eventId ? evById.get(b.eventId) ?? null : null })) taken.add(b.id)
     }
     const shape = (b: (typeof asOwner)[number], forOrganiser: boolean) => ({
       ...b,
       onlinePaymentId: undefined,
       paidOnline: isPaidOnline(b),
       slotTaken: taken.has(b.id),
+      event: b.eventId && evById.get(b.eventId) ? { title: evById.get(b.eventId)!.title } : null,
       refundLine: onlineRefundCardLine(b),
       payOnline: (() => {
         if (!forOrganiser || !flagOn) return null

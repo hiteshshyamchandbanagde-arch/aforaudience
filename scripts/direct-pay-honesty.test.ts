@@ -23,6 +23,7 @@ import {
   directPayCancelledPush,
 } from '../src/lib/direct-pay-honesty'
 import { performanceCancelledPushBody } from '../src/lib/performance-direct-pay'
+import { directPayCancelledOnlinePush, onlineCancelRefundLine, ticketsSoldLine } from '../src/lib/direct-pay-honesty'
 import en from '../src/lib/i18n/dictionaries/en'
 
 let passed = 0
@@ -130,6 +131,23 @@ test('"No booking requests yet" only when there are no cards of any kind', () =>
   assert.equal(showRequestsEmpty(2, 0), false)
   const page = read('src/app/dashboard/venue-requests/page.tsx')
   assert.match(page, /showRequestsEmpty\(requests\.length, directPayCount\)/)
+})
+
+// Part C (23 Dec 2026) - owner cancel of an ONLINE-paid booking: refund from
+// the owner's Razorpay account, never "AFA does not hold" / "refunds directly" / 15-day term.
+test('online cancel: refund line names the organiser and the owner\'s Razorpay account', () => {
+  assert.equal(onlineCancelRefundLine({ to: 'VENUE_OWNER', amount: 7000, organiserName: 'Mausami', venueName: 'Hall' }), '₹7,000 will be refunded to Mausami from your Razorpay account.')
+  assert.match(onlineCancelRefundLine({ to: 'ORGANISER', amount: 7000, organiserName: 'Mausami', venueName: 'Hall' }), /refunded to you in full from Hall's Razorpay account/)
+})
+
+test('online cancel push: event title, tickets sold, no 15-day term or "does not hold"', () => {
+  const p = directPayCancelledOnlinePush({ to: 'ORGANISER', venueName: 'Hall', amount: 7000, organiserName: 'M', eventTitle: 'Mausami ki Masti', ticketsSold: 4 })
+  assert.match(p.title, /Mausami ki Masti/)
+  assert.match(p.body, /4 tickets are already sold/)
+  assert.doesNotMatch(p.body, /day term|does not hold|refunds directly/i)
+  assert.doesNotMatch(directPayCancelledOnlinePush({ to: 'VENUE_OWNER', venueName: 'Hall', amount: 1, organiserName: 'M' }).body, /tickets/)
+  assert.equal(ticketsSoldLine(0), '')
+  assert.equal(ticketsSoldLine(1), '1 ticket is already sold for this event.')
 })
 
 console.log(`\n${passed} passed`)

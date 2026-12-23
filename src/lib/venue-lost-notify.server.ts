@@ -8,7 +8,7 @@ import { bookingPeople } from '@/lib/checkin-counts'
 import { artistVenueLostPush, holderVenueLostPush, organiserVenueLostPush } from '@/lib/venue-lost'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 
-export async function notifyVenueLost(eventId: string): Promise<void> {
+export async function notifyVenueLost(eventId: string, opts: { refundLine?: string | null } = {}): Promise<void> {
   if (!(await isEventVenueLost(eventId))) return
   const ev = await prisma.event.findUnique({
     where: { id: eventId },
@@ -17,7 +17,7 @@ export async function notifyVenueLost(eventId: string): Promise<void> {
   if (!ev) return
   const tickets = await prisma.booking.findMany({ where: { eventId, status: 'CONFIRMED' }, select: { userId: true, seats: true } })
   const ticketsSold = tickets.reduce((n, t) => n + bookingPeople(t.seats), 0)
-  await sendPushToUser(ev.organiser.userId, organiserVenueLostPush({ eventId: ev.id, eventTitle: ev.title, dateLabel: formatDate(ev.date, 'medium', 'en'), ticketsSold }))
+  await sendPushToUser(ev.organiser.userId, organiserVenueLostPush({ eventId: ev.id, eventTitle: ev.title, dateLabel: formatDate(ev.date, 'medium', 'en'), ticketsSold, refundLine: opts.refundLine }))
   const holders = [...new Set(tickets.map((t) => t.userId))].filter((u) => u !== ev.organiser.userId)
   for (const u of holders) await sendPushToUser(u, holderVenueLostPush({ eventTitle: ev.title, url: '/tickets' }))
   const perfs = await prisma.performance.findMany({ where: { eventId, cancelledAt: null }, select: { artist: { select: { userId: true } } } })
