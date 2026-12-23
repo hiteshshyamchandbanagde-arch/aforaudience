@@ -8,9 +8,13 @@
 //     different venue is now CONFIRMED, confirmed after the ticket was
 //     bought): offer open until 24 h before the show.
 //
-// No column: derived from VenueBooking rows like isVenueLost. A move of the
-// DATE alone leaves no row behind today, so it is not detected here (needs
-// a column - flagged in the B4 status file).
+// No column: derived from VenueBooking rows like isVenueLost.
+//
+// B4 part 2 (23 Dec, Hitesh) - the DATE, TIME or CITY changed: the same
+// offer, reason `schedule_changed`, from Booking.agreedStartAt / agreedCity
+// (what the holder agreed to; set at booking, back-filled with the OLD
+// values when the organiser changes an older booking's event). See
+// scheduleChangeRefundOffer below.
 import { isVenueLost } from '@/lib/venue-lost'
 
 export const VENUE_CHANGE_REFUND_REASON = 'venue_changed'
@@ -53,4 +57,63 @@ export function venueChangeRefundOffer(p: {
 export function venueChangeRefundAmount(b: { totalAmount: number; paymentMethod?: string | null }): number {
   if (b.paymentMethod === 'AT_ENTRY') return 0
   return Math.max(0, b.totalAmount)
+}
+
+// ---------------------------------------------------------------------------
+// B4 part 2 - date, time or city changed
+// ---------------------------------------------------------------------------
+
+export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed'
+/** A start move of 30 minutes or more (either way, date included) opens the offer; less is push only. */
+export const SCHEDULE_MOVE_MIN_MS = 30 * 60 * 1000
+
+export type AgreedSchedule = { startAt: Date; city: string | null }
+
+const sameCity = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+
+/** What an organiser's edit means for holders: offer, push only, or nothing. */
+export function scheduleChangeKind(agreed: AgreedSchedule, next: AgreedSchedule): 'offer' | 'push_only' | 'none' {
+  const moved = Math.abs(next.startAt.getTime() - agreed.startAt.getTime())
+  if (moved >= SCHEDULE_MOVE_MIN_MS || !sameCity(agreed.city, next.city)) return 'offer'
+  if (moved > 0) return 'push_only'
+  return 'none'
+}
+
+export type ScheduleChangeOffer = { open: false } | { open: true; kind: 'schedule_changed'; until: Date }
+
+/**
+ * Offer open when the event's start moved >= 30 min from what the holder
+ * agreed to, or its city changed; CONFIRMED and not checked in; until 24 h
+ * before the NEW start, or until the new start when the change itself was
+ * made later than that (lastChangeAt). Null agreed values (an older
+ * booking never back-filled) = nothing has changed for it yet.
+ */
+export function scheduleChangeRefundOffer(p: {
+  bookingStatus: string
+  checkedInAt: Date | string | null | undefined
+  agreedStartAt: Date | string | null | undefined
+  agreedCity: string | null | undefined
+  eventStart: Date
+  eventCity: string | null | undefined
+  lastChangeAt: Date | string | null | undefined
+  now: Date
+}): ScheduleChangeOffer {
+  const closed = { open: false as const }
+  if (p.bookingStatus !== 'CONFIRMED' || p.checkedInAt || !p.agreedStartAt) return closed
+  const kind = scheduleChangeKind({ startAt: new Date(p.agreedStartAt), city: p.agreedCity ?? null }, { startAt: p.eventStart, city: p.eventCity ?? null })
+  if (kind !== 'offer') return closed
+  const cutoff = p.eventStart.getTime() - VENUE_MOVED_OFFER_CUTOFF_MS
+  const late = p.lastChangeAt ? new Date(p.lastChangeAt).getTime() >= cutoff : false
+  const until = late ? p.eventStart.getTime() : cutoff
+  return p.now.getTime() < until ? { open: true, kind: 'schedule_changed', until: new Date(until) } : closed
+}
+
+/** Older booking (null agreed values): the OLD values to store before the change is saved. Null when already set. */
+export function agreedScheduleBackfill(
+  b: { agreedStartAt: Date | string | null | undefined; agreedCity: string | null | undefined },
+  old: AgreedSchedule,
+): { agreedStartAt: Date; agreedCity: string | null } | null {
+  if (b.agreedStartAt) return null
+  return { agreedStartAt: old.startAt, agreedCity: old.city }
 }
