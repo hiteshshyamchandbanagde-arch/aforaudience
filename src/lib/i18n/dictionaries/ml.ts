@@ -762,6 +762,8 @@ const ml: Dictionary = {
     refundInProgressTemplate: "₹{amount} റീഫണ്ട് പ്രോസസ്സ് ചെയ്യുന്നു.",
     freeTicketCancelled: "സൗജന്യ ടിക്കറ്റ് റദ്ദാക്കി, തിരികെ നൽകാൻ ഒന്നുമില്ല.",
     payByTemplate: "{time}-നകം പണമടയ്ക്കുക",
+    scheduleChangeNoteTemplate: "തീയതി, സമയം അല്ലെങ്കിൽ നഗരം മാറി. {time}-നകം ടിക്കറ്റ് നിലനിർത്തുക അല്ലെങ്കിൽ മുഴുവൻ റീഫണ്ട് നേടുക.",
+    cantMakeIt: "വരാൻ കഴിയില്ല",
     eventAlreadyHappenedCancelError: "ഈ ഇവന്റ് ഇതിനകം നടന്നു - ഇത് റദ്ദാക്കാൻ കഴിയില്ല.",
     failedToCancelFallback: "റദ്ദാക്കാൻ കഴിഞ്ഞില്ല",
     refundEventHappened: "ഈ ഇവന്റ് ഇതിനകം നടന്നു",

@@ -767,6 +767,8 @@ const fr: Dictionary = {
     refundInProgressTemplate: "Remboursement de ₹{amount} en cours.",
     freeTicketCancelled: "Billet gratuit annulé, rien à rembourser.",
     payByTemplate: "Payer avant {time}",
+    scheduleChangeNoteTemplate: "La date, l'heure ou la ville a changé. Gardez votre billet ou demandez un remboursement intégral avant {time}.",
+    cantMakeIt: "Je ne peux pas venir",
     eventAlreadyHappenedCancelError: "Cet événement a déjà eu lieu - il ne peut pas être annulé.",
     failedToCancelFallback: "Échec de l'annulation",
     refundEventHappened: "Cet événement a déjà eu lieu",

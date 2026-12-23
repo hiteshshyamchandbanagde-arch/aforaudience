@@ -762,6 +762,8 @@ const bn: Dictionary = {
     refundInProgressTemplate: "₹{amount} ফেরত প্রক্রিয়াধীন।",
     freeTicketCancelled: "বিনামূল্যের টিকিট বাতিল হয়েছে, ফেরত দেওয়ার কিছু নেই।",
     payByTemplate: "{time}-এর মধ্যে পেমেন্ট করুন",
+    scheduleChangeNoteTemplate: "তারিখ, সময় বা শহর বদলেছে। {time}-এর মধ্যে টিকিট রাখুন বা পুরো ফেরত নিন।",
+    cantMakeIt: "আসতে পারব না",
     eventAlreadyHappenedCancelError: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে - এটি বাতিল করা যাবে না।",
     failedToCancelFallback: "বাতিল করতে ব্যর্থ",
     refundEventHappened: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে",

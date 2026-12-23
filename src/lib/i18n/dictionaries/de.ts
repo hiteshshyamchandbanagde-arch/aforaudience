@@ -771,6 +771,8 @@ const de: Dictionary = {
     refundInProgressTemplate: "Erstattung von ₹{amount} in Bearbeitung.",
     freeTicketCancelled: "Kostenloses Ticket storniert, nichts zu erstatten.",
     payByTemplate: "Bezahlen bis {time}",
+    scheduleChangeNoteTemplate: "Datum, Uhrzeit oder Stadt haben sich geändert. Behalte dein Ticket oder hol dir bis {time} die volle Erstattung.",
+    cantMakeIt: "Ich kann nicht kommen",
     eventAlreadyHappenedCancelError: "Dieses Event hat bereits stattgefunden - es kann nicht storniert werden.",
     failedToCancelFallback: "Stornierung fehlgeschlagen",
     refundEventHappened: "Dieses Event hat bereits stattgefunden",

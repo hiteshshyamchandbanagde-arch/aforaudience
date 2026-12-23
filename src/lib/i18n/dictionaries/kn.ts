@@ -762,6 +762,8 @@ const kn: Dictionary = {
     refundInProgressTemplate: "₹{amount} ಮರುಪಾವತಿ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ.",
     freeTicketCancelled: "ಉಚಿತ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ, ಮರುಪಾವತಿಸಲು ಏನೂ ಇಲ್ಲ.",
     payByTemplate: "{time} ಒಳಗೆ ಪಾವತಿಸಿ",
+    scheduleChangeNoteTemplate: "ದಿನಾಂಕ, ಸಮಯ ಅಥವಾ ನಗರ ಬದಲಾಗಿದೆ. {time} ಒಳಗೆ ನಿಮ್ಮ ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ ಅಥವಾ ಪೂರ್ಣ ಮರುಪಾವತಿ ಪಡೆಯಿರಿ.",
+    cantMakeIt: "ಬರಲು ಆಗುವುದಿಲ್ಲ",
     eventAlreadyHappenedCancelError: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ - ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.",
     failedToCancelFallback: "ರದ್ದುಗೊಳಿಸಲು ವಿಫಲವಾಗಿದೆ",
     refundEventHappened: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ",

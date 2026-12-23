@@ -761,6 +761,8 @@ const hi: Dictionary = {
     refundInProgressTemplate: "₹{amount} का रिफ़ंड प्रक्रिया में है।",
     freeTicketCancelled: "मुफ़्त टिकट रद्द हुआ, कुछ भी लौटाना नहीं है।",
     payByTemplate: "{time} तक भुगतान करें",
+    scheduleChangeNoteTemplate: "तारीख, समय या शहर बदल गया है। {time} तक अपना टिकट रखें या पूरा रिफ़ंड लें।",
+    cantMakeIt: "नहीं आ पाऊँगा",
     eventAlreadyHappenedCancelError: "यह इवेंट पहले ही हो चुका है - इसे रद्द नहीं किया जा सकता।",
     failedToCancelFallback: "रद्द करने में विफल",
     refundEventHappened: "यह इवेंट पहले ही हो चुका है",

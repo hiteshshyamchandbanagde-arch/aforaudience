@@ -762,6 +762,8 @@ const te: Dictionary = {
     refundInProgressTemplate: "₹{amount} రీఫండ్ ప్రాసెస్‌లో ఉంది.",
     freeTicketCancelled: "ఉచిత టికెట్ రద్దయింది, తిరిగి ఇవ్వాల్సింది ఏమీ లేదు.",
     payByTemplate: "{time} లోగా చెల్లించండి",
+    scheduleChangeNoteTemplate: "తేదీ, సమయం లేదా నగరం మారింది. {time} లోగా మీ టికెట్ ఉంచుకోండి లేదా పూర్తి రీఫండ్ పొందండి.",
+    cantMakeIt: "రాలేను",
     eventAlreadyHappenedCancelError: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది - దీన్ని రద్దు చేయలేము.",
     failedToCancelFallback: "రద్దు చేయడంలో విఫలమైంది",
     refundEventHappened: "ఈ ఈవెంట్ ఇప్పటికే జరిగింది",

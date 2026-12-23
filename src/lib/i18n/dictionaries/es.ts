@@ -766,6 +766,8 @@ const es: Dictionary = {
     refundInProgressTemplate: "Reembolso de ₹{amount} en curso.",
     freeTicketCancelled: "Entrada gratuita cancelada, no hay nada que reembolsar.",
     payByTemplate: "Paga antes de {time}",
+    scheduleChangeNoteTemplate: "La fecha, la hora o la ciudad cambiaron. Conserva tu entrada o pide el reembolso completo antes de {time}.",
+    cantMakeIt: "No puedo ir",
     eventAlreadyHappenedCancelError: "Este evento ya ha ocurrido - no se puede cancelar.",
     failedToCancelFallback: "Error al cancelar",
     refundEventHappened: "Este evento ya ha ocurrido",
