@@ -2289,7 +2289,7 @@ const te: Dictionary = {
   // GEN-2612-022 - audience "Pay by UPI (you confirm)" (src/lib/audience-upi.ts).
   audienceUpi: {
     modeLabel: "UPI ద్వారా చెల్లింపు (మీరు నిర్ధారిస్తారు)",
-    modeHelp: "ప్రేక్షకులు మీకు UPI ద్వారా చెల్లించి, 12 అంకెల UTRతో \"నేను చెల్లించాను\" నొక్కుతారు. మీరు Salesలో నిర్ధారించిన తర్వాత వారి టికెట్ జారీ అవుతుంది. AforAudience ఈ డబ్బును ఎప్పుడూ తన దగ్గర ఉంచుకోదు.",
+    modeHelp: "ప్రేక్షకులు మీకు UPI ద్వారా చెల్లించి, 12 అంకెల UTRతో \"నేను చెల్లించాను\" నొక్కుతారు. మీరు అమ్మకాలలో నిర్ధారించిన తర్వాత వారి టికెట్ జారీ అవుతుంది. AforAudience ఈ డబ్బును ఎప్పుడూ తన దగ్గర ఉంచుకోదు.",
     needsUpiId: "దీన్ని ఉపయోగించడానికి మీ UPI IDని జోడించండి.",
     addUpiIdLink: "UPI ID జోడించండి",
     payTitle: "{organiser}కి UPI ద్వారా చెల్లించండి",
@@ -2324,7 +2324,7 @@ const te: Dictionary = {
     modeOnlineRazorpay: "ఆన్‌లైన్ చెల్లింపు (Razorpay)",
     modeHelp: "ప్రేక్షకులు ఆన్‌లైన్‌లో చెల్లిస్తారు. టికెట్ డబ్బు నేరుగా మీ Razorpay ఖాతాకు వెళ్తుంది; Razorpay సొంత ఛార్జీలు దాని నుంచే తీసుకుంటారు.",
     needsConnect: "ఆన్‌లైన్ చెల్లింపులు తీసుకోవడానికి మీ Razorpay ఖాతాను కనెక్ట్ చేయండి.",
-    connectLink: "Payoutsలో Razorpay కనెక్ట్ చేయండి",
+    connectLink: "చెల్లింపులలో Razorpay కనెక్ట్ చేయండి",
     feeLabel: "AforAudience రుసుము",
     feeHint: "ప్రతి బుకింగ్‌కు ఒకసారి, GSTతో కలిపి.",
   },

@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { serverFlags } from "./helpers/flags";
 import type { Page } from "@playwright/test";
 
 /**
@@ -8,8 +9,10 @@ import type { Page } from "@playwright/test";
  * the server flag AUDIENCE_UPI (FLAG_AUDIENCE_UPI, default OFF). The flag
  * can't be set ON for a CI preview, so the server side is covered by
  * scripts/audience-upi.test.ts; this spec checks:
- *   - flag OFF (the real preview): /api/flags says OFF, the Create Event
- *     picker has no UPI option, and the UPI action API is a 404.
+ *   - the target's real flag (helpers/flags.ts; previews OFF, QA ON since
+ *     22 Dec): OFF = no UPI option in the Create Event picker and the UPI
+ *     action API is the flag 404; ON = the option is listed and the API
+ *     runs (unknown booking -> "Booking not found").
  *   - the picker's client states with /api/flags and /api/organisers/me
  *     answered in the browser (page.route; nothing on QA is changed):
  *     flag ON + no UPI ID -> option disabled + "Add UPI ID" link;
@@ -36,27 +39,38 @@ async function injectFlags(page: Page, audienceUpi: boolean, upiId: string | nul
   );
 }
 
-test("[H3] flag OFF: /api/flags reports audienceUpi false and the UPI action API is 404", async ({ request }) => {
-  const flags = await request.get("/api/flags");
-  expect(flags.ok()).toBe(true);
-  expect((await flags.json()).audienceUpi).toBe(false);
-
-  const res = await request.post("/api/bookings/not-a-booking/upi", { data: { action: "markPaid", utr: "123456789012" } });
+// The target's real flag decides which state is asserted (previews: OFF; QA
+// since 22 Dec: ON). Each branch is a real assertion; never a skip.
+test("[H3] real flag: /api/flags audienceUpi matches the UPI action API (404 Not found when OFF; reaches the booking lookup when ON)", async ({ request }) => {
+  const { audienceUpi } = await serverFlags(request);
+  const res = await request.post("/api/bookings/not-a-booking/upi/", { data: { action: "markPaid", utr: "123456789012" } });
   expect(res.status()).toBe(404);
+  // OFF: the flag gate answers before anything else. ON: the route runs and
+  // the made-up booking id is not found.
+  expect((await res.json()).error).toBe(audienceUpi ? "Booking not found" : "Not found");
 });
 
-test("[H3] flag OFF: Create Event picker has no Pay by UPI option", async ({ page, isMobile }) => {
+test("[H3] real flag: Create Event picker shows Pay by UPI only when the flag is ON", async ({ page, request, isMobile }) => {
   const vp = isMobile ? 390 : 1440;
+  const { audienceUpi } = await serverFlags(request);
   await useRuleViewport(page, isMobile);
   await gotoDashboard(page, "/dashboard/organiser/events/create");
   const picker = page.getByTestId("payment-mode-picker");
   await expect(picker).toBeVisible();
   await expect(picker.locator('input[value="PAY_AT_ENTRY"]')).toBeVisible();
-  await expect(picker.locator('input[value="UPI_DIRECT"]')).toHaveCount(0);
-  await expect(picker.getByText("Pay by UPI (you confirm)")).toHaveCount(0);
-  await expect(picker.getByTestId("payment-mode-upi-needs-id")).toHaveCount(0);
+  if (!audienceUpi) {
+    await expect(picker.locator('input[value="UPI_DIRECT"]')).toHaveCount(0);
+    await expect(picker.getByText("Pay by UPI (you confirm)")).toHaveCount(0);
+    await expect(picker.getByTestId("payment-mode-upi-needs-id")).toHaveCount(0);
+  } else {
+    // ON: the option is listed. Enabled or "Add UPI ID" depends on Omkar's
+    // saved UPI ID on QA, which this spec never changes; both client states
+    // are covered with mocks below.
+    await expect(picker.locator('input[value="UPI_DIRECT"]')).toHaveCount(1);
+    await expect(picker.getByText("Pay by UPI (you confirm)")).toBeVisible();
+  }
   await picker.scrollIntoViewIfNeeded();
-  await picker.screenshot({ path: `test-results/h3-upi-picker-off-${vp}.png` });
+  await picker.screenshot({ path: `test-results/h3-upi-picker-real-${audienceUpi ? "on" : "off"}-${vp}.png` });
 });
 
 test("[H3] flag ON (mocked), no UPI ID: option disabled with an Add UPI ID link", async ({ page, isMobile }) => {
