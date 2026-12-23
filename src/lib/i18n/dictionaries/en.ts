@@ -1362,6 +1362,9 @@ const en = {
     free: "Free",
     lineupFull: "Lineup full - waitlist only",
     buyInNote: "Pay directly to the organiser - not yet processed or confirmed by the platform.",
+    // B8 (23 Dec) - the event takes the buy-in online; and a buy-in already paid for this show.
+    buyInOnlineNote: "Pay online once you're approved.",
+    carryApplyNotice: "You already paid {amount} for this show. If you're approved, it counts and you won't pay again.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "Paid to you directly by the organiser (UPI/cash) — not through AFA.",
     bringSupporters: "Bring {n} supporter(s) who reserve a seat for you (+1 required)",
@@ -1512,6 +1515,8 @@ const en = {
       appWaitingFor: "Approved, waiting for {amount}",
       appConfirmedPaid: "Confirmed, {amount} paid",
       appWithdrew: "Withdrew",
+      // B8 (23 Dec) - the artist already paid this show's buy-in online (counts if approved).
+      appAlreadyPaid: "Already paid {amount} on {date}",
       eventCancelledRefundsPendingToast: "Event cancelled. {count} refund(s) of {amount} are pending - see your dashboard.",
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2704,7 +2709,10 @@ const en = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "Performance fees · direct payment",
+    title: "Performance fees",
+    // B8 (23 Dec) - beside the Pay button; a buy-in carried from an earlier withdrawn slot.
+    payBy: "Pay by {date}",
+    carriedLine: "Buy-in {amount}, paid {date}",
     fee: "Performance fee",
     buyIn: "Buy-in",
     cashOnly: "Cash only — no UPI ID on file. Pay in person.",

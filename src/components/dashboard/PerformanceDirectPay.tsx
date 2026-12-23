@@ -28,6 +28,7 @@ import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-pre
 import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
 import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
 import { artistMayPayDirect } from '@/lib/artist-payment-mode'
+import { carryDayLabel } from '@/lib/buyin-carry'
 
 type Item = {
   id: string
@@ -54,6 +55,10 @@ type Item = {
   onlineRefundStatus?: string | null
   /** B5 - Event.artistPaymentMode for a Buy-in (null = as today). */
   artistPaymentMode?: 'ONLINE' | 'AT_VENUE' | 'EITHER' | null
+  /** B8 - online buy-in carried from an earlier withdrawn slot (paise), when it was paid, and what is still due. */
+  carriedPaise?: number
+  carriedPaidAt?: string | null
+  dueAmount?: number
 }
 
 /** B5 - an "At the venue" Buy-in: confirmed, paid to the organiser at the venue. */
@@ -269,7 +274,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
             }}
           >
             <div style={{ color: 'var(--afa-text-primary)' }}>
-              {v.amount}: <strong data-afa-payee-amount>{formatINR(p.amount)}</strong>
+              {v.amount}: <strong data-afa-payee-amount>{formatINR(p.dueAmount ?? p.amount)}</strong>
             </div>
             {p.payeeBlock.upiId ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
@@ -283,7 +288,8 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   </Button>
                 )}
               </div>
-            ) : p.payOnline ? null : (
+            ) : (
+              // B8 - no UPI ID: cash is the only other way (also under "Other ways to pay").
               <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
             )}
             {payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) && (
@@ -303,7 +309,8 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
             {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
             <div data-afa-direct-pay-refund-term style={muted}>{v.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
             {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
-            {p.expiresAt && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
+            {/* B8 - with Pay online, "Pay by" sits beside the button instead. */}
+            {p.expiresAt && !p.payOnline && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
           </div>
           )
           return (
@@ -328,6 +335,14 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
               <div style={{ ...muted, marginTop: 'var(--afa-space-1)' }}>
                 {p.compensationType === 'BUY_IN' ? s.buyIn : s.fee}: {formatINR(p.amount)}
               </div>
+              {(p.carriedPaise ?? 0) > 0 && (
+                // B8 - a buy-in already paid online for this show counts here.
+                <div data-afa-carried-buyin style={{ ...muted, marginTop: 'var(--afa-space-1)' }}>
+                  {s.carriedLine
+                    .replace('{amount}', formatINR((p.carriedPaise ?? 0) / 100))
+                    .replace('{date}', p.carriedPaidAt ? carryDayLabel(p.carriedPaidAt) : '')}
+                </div>
+              )}
 
               {p.paidOnline && (
                 // R4 - paid online into the payee's Razorpay account; "refunded in full" only after
@@ -381,6 +396,10 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   <Button type="button" data-afa-pay-online-btn={p.payOnline.kind} disabled={busy === p.id} onClick={() => payOnline(p)}>
                     {(p.payOnline.kind === 'BUY_IN' ? s.payBuyInOnline : s.payArtistOnline).replace('{amount}', formatINR(p.payOnline.amountPaise / 100))}
                   </Button>
+                  {p.expiresAt && (
+                    // B8 - the deadline right beside the Pay button.
+                    <span data-afa-pay-by style={{ color: 'var(--afa-text-primary)', fontWeight: 600 }}>{s.payBy.replace('{date}', formatDate(p.expiresAt, 'dateTime', locale))}</span>
+                  )}
                   {onlineBuyIn && (
                     <span data-afa-online-withdraw-terms={terms.full ? 'full' : 'none'} style={muted}>{onlineTermsLine}</span>
                   )}
@@ -404,16 +423,17 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {/* B8 - no UPI ID: cash only, so no UPI reference to ask for. */}
                   {iPay && chip === 'awaitingPayment' && directShown && (
                     <>
-                      <UtrField
+                      {p.payeeBlock.upiId && <UtrField
                         id={p.id}
                         value={refs[p.id] ?? ''}
                         onChange={(val) => setRefs((r) => ({ ...r, [p.id]: val }))}
                         label={v.referenceLabel}
                         help={s.referenceHelp}
                         unusual={v.utrUnusual}
-                      />
+                      />}
                       <Button type="button" disabled={busy === p.id} onClick={() => act(p.id, 'markPaid')}>
                         {v.iPaid}
                       </Button>
