@@ -1756,6 +1756,10 @@ const en = {
     // Edit Event (/dashboard/organiser/events/[id]/edit). The shared form
     // reads eventForm; not-found/no-access read eventDetail.
     editEvent: {
+      // B4 part 2 (23 Dec) - confirm before a date/time move that offers refunds.
+      scheduleRefundConfirmTitle: "Save this change?",
+      scheduleRefundConfirmTemplate: "{count} booking(s) will be offered a full refund (up to {amount}, from your Razorpay account).",
+      scheduleRefundConfirmCta: "Save and offer refunds",
       backToEvent: "Back to Event",
       title: "Edit Event",
       subtitle: "Update your event details, seats, pricing, and venue.",
