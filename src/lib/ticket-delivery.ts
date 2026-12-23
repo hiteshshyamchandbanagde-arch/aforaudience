@@ -6,6 +6,7 @@ import { sendTicketEmail } from "@/lib/email"
 import { sendPushToUser } from "@/lib/push"
 import { buildSalesMilestonePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
 import { ensureTicketCode } from "@/lib/assign-ticket-code"
+import { onBookingConfirmedGuests } from "@/lib/guest-seat.server"
 import { formatDate } from "@/lib/format-date"
 import QRCode from "qrcode"
 import { DELIVERY_SENDING, deliveryClaimWhere, deliveryResult } from "@/lib/ticket-delivery-state"
@@ -80,6 +81,11 @@ export async function deliverTicket(bookingId: string): Promise<void> {
     // Safety net for bookings confirmed before BUG-2609-053 (admin
     // redelivery) - the confirm paths already assigned one.
     await ensureTicketCode(bookingId)
+
+    // B3 (23 Dec) - guests tagged at checkout are told only once the
+    // booking is CONFIRMED; a guest seat the buyer held elsewhere for this
+    // event goes back to its host. Never throws.
+    await onBookingConfirmedGuests(bookingId)
 
     // Load the booking + user + event for the email/PDF.
     const booking = await prisma.booking.findUnique({

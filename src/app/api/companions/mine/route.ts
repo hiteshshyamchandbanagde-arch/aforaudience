@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { ensureGuestCode } from '@/lib/guest-seat.server'
 
 // GET /api/companions/mine
 //
@@ -38,6 +39,9 @@ export async function GET(req: Request) {
     where: {
       taggedUserId: userId,
       ...(includeAll ? {} : status ? { status } : { status: 'PENDING' }),
+      // B3 B1/B2 - guests follow the ticket: a request or guest ticket
+      // exists only while the host's booking is CONFIRMED.
+      booking: { status: 'CONFIRMED' },
     },
     include: {
       taggedBy: { select: { id: true, name: true, displayName: true } },
@@ -51,5 +55,12 @@ export async function GET(req: Request) {
     orderBy: { createdAt: 'desc' },
   })
 
-  return NextResponse.json({ tags })
+  // B3 C1 - ACCEPTED tags from before guest codes get one lazily.
+  const out = await Promise.all(
+    tags.map(async (t: (typeof tags)[number]) =>
+      t.status === 'ACCEPTED' && !t.guestCode ? { ...t, guestCode: await ensureGuestCode(t.id) } : t
+    )
+  )
+
+  return NextResponse.json({ tags: out })
 }

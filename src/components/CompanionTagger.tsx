@@ -150,6 +150,12 @@ export default function CompanionTagger({ bookingId, onTagsChange }: { bookingId
     }
   }
 
+  // B3 C4 - no tagging box on a 1-seat booking (no extra seat to give).
+  // Once every extra seat is tagged the search below hides too and only
+  // the tagged names (removable) stay. Same rule as showTaggingBox in
+  // src/lib/guest-seat.ts (not imported: that module is server-side).
+  if (companionMax === 0 && companionTags.length === 0) return null
+
   // Companion Tagging Phase 1 (reputation epic §7) - optional, never
   // blocks payment. Search is disabled until consent is checked, since
   // the API itself refuses to create tags without it.

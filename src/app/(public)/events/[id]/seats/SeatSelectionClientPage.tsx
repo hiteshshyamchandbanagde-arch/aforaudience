@@ -12,6 +12,7 @@ import { colorForZone } from "@/components/SeatLayoutPreview"
 import { SeatStateDot } from "@/components/EventCard"
 import { TicketIcon } from "@/components/icons/EventIcons"
 import { useLocale } from "@/lib/i18n/translate"
+import { useConfirm } from "@/components/ConfirmDialog"
 import { useFlag } from "@/lib/use-flags"
 import { FAQ_LINKS } from "@/lib/faq-content"
 import { waveErrorMessage } from "@/lib/launch-waves-ui"
@@ -80,6 +81,7 @@ function SeatStepperButton({ onClick, glyph }: { onClick: () => void; glyph: 'âˆ
 
 export default function SeatSelectionClientPage({ event }: { event: EventData | null }) {
   const { t: tr } = useLocale()
+  const confirm = useConfirm()
   const faqOn = useFlag("faq")
   const router = useRouter()
   const { data: session, status } = useSession()
@@ -160,6 +162,25 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
 
   const reserveSeats = async () => {
     if (!event) return
+    // B3 A3 (23 Dec) - an accepted guest buying their own ticket is asked
+    // first; on payment confirmed the guest seat goes back to the host
+    // (src/lib/guest-seat.server.ts onBookingConfirmedGuests).
+    try {
+      const r = await fetch("/api/companions/mine?status=ACCEPTED")
+      if (r.ok) {
+        const { tags } = await r.json()
+        const g = (tags ?? []).find((t: { booking?: { event?: { id?: string } } }) => t.booking?.event?.id === event.id)
+        if (g) {
+          const host = g.taggedBy?.displayName || g.taggedBy?.name || ""
+          const ok = await confirm({
+            title: tr.ticketsPage.buyWhileGuestTemplate.split("{host}").join(host),
+            confirmLabel: tr.ticketsPage.buyOwnTicketButton,
+            destructive: false,
+          })
+          if (!ok) return
+        }
+      }
+    } catch {}
     setReserving(true)
     setBookingError("")
     try {

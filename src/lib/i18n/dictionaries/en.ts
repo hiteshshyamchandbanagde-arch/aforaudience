@@ -776,6 +776,12 @@ const en = {
     // anywhere before this.
     youreGoingAsGuest: "You're going as a guest",
     guestOfTemplate: "Guest of {name}",
+    // B3 (23 Dec) - one person, one seat + guest tickets.
+    acceptGoingTemplate: "Are you going to {target} with {name}?",
+    alreadyHaveTicket: "You already have a ticket for this show.",
+    guestRefLabel: "Guest ref",
+    buyWhileGuestTemplate: "{host} already has a seat for you. Buying your own ticket gives that seat back to {host}.",
+    buyOwnTicketButton: "Buy my own ticket",
     companionConfirmedPill: "Confirmed",
     confirmButton: "Confirm",
     confirmingEllipsis: "Confirming…",
@@ -1898,6 +1904,8 @@ const en = {
       pending: "Pending",
       checkingIn: "Checking in…",
       checkInCompanion: "Check in",
+      guestNotIn: "{name}: not in yet",
+      guestInAt: "{name}: in at {time}",
     },
     // Tours (/dashboard/organiser/tours, /tours/create, /tours/[id]).
     // Stop status badges reuse yourEvents.status*; stop types use eventTypes.

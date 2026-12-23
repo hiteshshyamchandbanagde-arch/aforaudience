@@ -27,6 +27,7 @@ import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type Offlin
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
 import CompanionTagger from '@/components/CompanionTagger'
 import { showTagFriends } from '@/lib/companion-slots'
+import { acceptPromptKind } from '@/lib/guest-seat'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -75,6 +76,8 @@ interface PendingCompanionTag {
 // going.
 interface AcceptedCompanionTag {
   id: string
+  // B3 C1 - the guest's own admit-1 code (QR + guest ref).
+  guestCode?: string | null
   taggedBy: { id: string; name: string; displayName: string | null }
   booking: {
     id: string
@@ -375,6 +378,8 @@ export default function MyTicketsPage() {
   const [pendingTags, setPendingTags] = useState<PendingCompanionTag[]>([])
   const [acceptedTags, setAcceptedTags] = useState<AcceptedCompanionTag[]>([])
   const [respondingTag, setRespondingTag] = useState<string | null>(null)
+  // B3 A2 - tags refused because you already have a ticket: only Decline is offered.
+  const [hasSeatTags, setHasSeatTags] = useState<Set<string>>(new Set())
   // BUG-2612-029 - the booking whose "Tag friends" panel is open.
   const [taggingBooking, setTaggingBooking] = useState<string | null>(null)
   // BUG-2610-001 - set when the network is down: the saved snapshot for
@@ -503,7 +508,8 @@ export default function MyTicketsPage() {
     const tag = pendingTags.find((t) => t.id === tagId)
     if (tag && !(await confirm(localisedConfirm(
       accept ? 'accept' : 'decline',
-      accept ? tr.common.confirmAcceptTag : tr.common.confirmDeclineTag,
+      // B3 B3 - "Are you going...?" before the show; "Confirm you went" only after it.
+      accept ? (acceptPromptKind(tag.booking.event.date) === 'going' ? tr.ticketsPage.acceptGoingTemplate : tr.common.confirmAcceptTag) : tr.common.confirmDeclineTag,
       { name: tag.taggedBy.displayName || tag.taggedBy.name, target: tag.booking.event.title },
       accept ? tr.ticketsPage.confirmButton : tr.ticketsPage.declineButton,
     )))) return
@@ -521,6 +527,15 @@ export default function MyTicketsPage() {
         // this list is small and infrequent so the extra round trip is
         // cheap.
         if (accept) loadAcceptedTags()
+      } else if (res.status === 409) {
+        const j = await res.json().catch(() => ({}))
+        if (j?.code === 'HAS_SEAT') {
+          setHasSeatTags((prev) => new Set(prev).add(tagId))
+          setError(tr.ticketsPage.alreadyHaveTicket)
+        } else {
+          setPendingTags((prev) => prev.filter((t) => t.id !== tagId))
+          if (j?.error) setError(j.error)
+        }
       }
     } finally {
       setRespondingTag(null)
@@ -632,7 +647,13 @@ export default function MyTicketsPage() {
                       .replace('{event}', t.booking.event.title)
                       .replace('{date}', formatDate(t.booking.event.date, 'short', locale))}
                   </p>
+                  {hasSeatTags.has(t.id) && (
+                    <p data-afa-tag-has-seat style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.75, margin: '0 0 var(--afa-space-10px)' }}>
+                      {tr.ticketsPage.alreadyHaveTicket}
+                    </p>
+                  )}
                   <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
+                    {!hasSeatTags.has(t.id) && (
                     <Button
                       variant="outline-accent"
                       size="sm"
@@ -642,6 +663,7 @@ export default function MyTicketsPage() {
                     >
                       {respondingTag === t.id ? tr.ticketsPage.confirmingEllipsis : tr.ticketsPage.confirmButton}
                     </Button>
+                    )}
                     <Button
                       variant="outline-neutral"
                       size="sm"
@@ -685,6 +707,23 @@ export default function MyTicketsPage() {
                   <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, margin: 0 }}>
                     {tr.ticketsPage.guestOfTemplate.replace('{name}', t.taggedBy.displayName || t.taggedBy.name)}
                   </p>
+                  {/* B3 C2 - the guest's own ticket: QR, guest ref, PDF. The buyer's ticket is unchanged. */}
+                  {t.guestCode && (
+                    <div data-afa-guest-ticket={t.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-14px)', marginTop: 'var(--afa-space-3)' }}>
+                      <TicketQr value={t.guestCode} size={88} />
+                      <div style={{ minWidth: 0 }}>
+                        <p style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--afa-text-muted)' }}>
+                          {tr.ticketsPage.guestRefLabel}
+                        </p>
+                        <p data-afa-guest-code style={{ margin: 'var(--afa-space-2px) 0 var(--afa-space-2)', fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>
+                          {t.guestCode}
+                        </p>
+                        <a href={`/api/companions/${t.id}/ticket`} data-afa-guest-pdf style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-amber)', fontWeight: 600 }}>
+                          {tr.ticketsPage.downloadPdfShort}
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1095,7 +1134,8 @@ export default function MyTicketsPage() {
                       )
                     })()}
 
-                    {b.companionTags && b.companionTags.length > 0 && (
+                    {/* B3 B2 - a cancelled/refunded booking no longer says "Going with ... (confirmed)". */}
+                    {eff === 'CONFIRMED' && b.companionTags && b.companionTags.length > 0 && (
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, margin: 0, padding: isGhosted ? '0 var(--afa-space-14px) var(--afa-space-14px)' : '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
                         {tr.ticketsPage.goingWith}{' '}
                         {b.companionTags.map((t, i) => (

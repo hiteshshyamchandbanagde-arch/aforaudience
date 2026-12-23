@@ -8,8 +8,11 @@ import { buildBookingCancelledPush, personName } from '@/lib/push-messages'
 import { bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { bookingSeatCount } from '@/lib/contribution-line'
 import { formatDate } from '@/lib/format-date'
+import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 
 export function notifyOrganiserOfCancel(bookingId: string): void {
+  // B3 B2 (23 Dec) - the booking's guests lose their seat with it.
+  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId), 'guest-seat-cancelled')
   notifyAfterResponse(async () => {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
