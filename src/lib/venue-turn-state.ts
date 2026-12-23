@@ -9,7 +9,7 @@
 
 export type VenueTurnTone = 'amber' | 'orange' | 'green' | 'red'
 export type VenueTurnViewer = 'ORGANISER' | 'VENUE_OWNER'
-export type VenueTurnStage = 'REQUEST_SENT' | 'ACCEPTED_UNPAID' | 'MARKED_PAID' | 'CONFIRMED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'
+export type VenueTurnStage = 'REQUEST_SENT' | 'ACCEPTED_UNPAID' | 'MARKED_PAID' | 'CONFIRMED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED' | 'OWNER_CANCELLED'
 
 /** The dictionary key under `venueTurn` for the line's text. */
 export type VenueTurnMessageKey =
@@ -20,6 +20,7 @@ export type VenueTurnMessageKey =
   | 'orgDeclined'
   | 'expired'
   | 'cancelled'
+  | 'orgOwnerCancelledConfirmed'
   | 'ownerAcceptOrReject'
   | 'ownerWaitingPayment'
   | 'ownerConfirmPaid'
@@ -37,12 +38,18 @@ export interface VenueTurnBooking {
   status: string
   directPayStatus?: string | null
   cancelledBy?: string | null
+  /** Part C (23 Dec) - set once the booking was CONFIRMED: an owner cancel after it is not a "decline". */
+  confirmedAt?: string | Date | null
+  /** B1 (23 Dec) - an online refund running (e.g. slot_conflict): never "pay now". */
+  onlineRefundStatus?: string | null
 }
 
 export function venueTurnStage(b: VenueTurnBooking): VenueTurnStage {
   if (b.status === 'CONFIRMED') return 'CONFIRMED'
+  if (b.onlineRefundStatus && (b.directPayStatus === 'AWAITING_PAYMENT' || b.directPayStatus === 'PAID_MARKED')) return 'CANCELLED'
   if (b.status === 'CANCELLED' || b.status === 'REFUNDED') {
     if (b.directPayStatus === 'EXPIRED') return 'EXPIRED'
+    if (b.confirmedAt && b.cancelledBy === 'VENUE_OWNER') return 'OWNER_CANCELLED'
     // Declined = the owner said no before any payment step started.
     if (!b.directPayStatus || b.cancelledBy === 'VENUE_OWNER') return b.cancelledBy === 'ORGANISER' ? 'CANCELLED' : 'DECLINED'
     return 'CANCELLED'
@@ -80,6 +87,8 @@ export function venueTurnState(booking: VenueTurnBooking | null | undefined, vie
       return { stage, tone: 'red', messageKey: 'expired', action: org ? 'CHOOSE_VENUE' : null }
     case 'CANCELLED':
       return { stage, tone: 'red', messageKey: 'cancelled', action: org ? 'CHOOSE_VENUE' : null }
+    case 'OWNER_CANCELLED':
+      return { stage, tone: 'red', messageKey: org ? 'orgOwnerCancelledConfirmed' : 'cancelled', action: org ? 'CHOOSE_VENUE' : null }
   }
 }
 

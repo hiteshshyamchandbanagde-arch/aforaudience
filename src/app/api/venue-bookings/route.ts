@@ -3,6 +3,8 @@ import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { findVenueSlotConflict } from '@/lib/venue-slot.server'
+import { SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 import { parseAmount } from '@/lib/money-validation'
 import { getPlatformSettings, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidVenueBooking } from '@/lib/launch-waves'
@@ -65,9 +67,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: amountCheck.error }, { status: 400 })
     }
 
+    // B1 (23 Dec) - at request time: "This slot is already booked" when a
+    // CONFIRMED booking at this venue overlaps the event's real slot.
+    const slotConflict = await findVenueSlotConflict({
+      id: '__new__',
+      venueId,
+      fromDate: new Date(fromDate),
+      toDate: new Date(toDate),
+      event: { date: event.date, startTime: event.startTime, endTime: event.endTime },
+    })
+    if (slotConflict) {
+      return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
+    }
+
     // Replace any existing booking request for this event (an organiser
     // rebooking a different venue shouldn't leave stale requests behind).
-    await prisma.venueBooking.deleteMany({ where: { eventId } })
+    // B1 (23 Dec) - a confirmed booking the owner later cancelled is kept:
+    // it is the record that the event lost its venue (isVenueLost), so
+    // ticket sales stay paused until a new booking is CONFIRMED.
+    await prisma.venueBooking.deleteMany({ where: { eventId, NOT: { status: 'CANCELLED', confirmedAt: { not: null } } } })
 
     const booking = await prisma.venueBooking.create({
       data: {

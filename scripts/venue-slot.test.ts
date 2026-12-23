@@ -9,6 +9,9 @@
 import assert from 'node:assert/strict'
 import {
   bookingWindow,
+  cardSettled,
+  CARD_POLL_MS,
+  CARD_POLL_TRIES,
   candidateDateRange,
   findSlotConflict,
   onlineRefundCardLine,
@@ -111,6 +114,15 @@ test('a refunded/refunding booking blocks every pay step', () => {
   assert.equal(refundBlocksPaySteps({ onlineRefundStatus: 'PENDING', onlineRefundReason: 'slot_conflict' }), true)
   assert.equal(refundBlocksPaySteps({ onlineRefundStatus: 'FAILED' }), true)
   assert.equal(refundBlocksPaySteps({ onlineRefundStatus: null }), false)
+})
+
+test('card poll: settled once confirmed, cancelled or refunding; not while waiting', () => {
+  assert.equal(cardSettled({ directPayStatus: 'AWAITING_PAYMENT' }), false)
+  assert.equal(cardSettled({ directPayStatus: 'PAID_MARKED', onlineRefundStatus: null }), false)
+  assert.equal(cardSettled({ directPayStatus: 'CONFIRMED' }), true)
+  assert.equal(cardSettled({ directPayStatus: 'AWAITING_PAYMENT', onlineRefundStatus: 'PENDING' }), true)
+  assert.equal(cardSettled(null), false)
+  assert.equal(CARD_POLL_MS * CARD_POLL_TRIES, 30_000)
 })
 
 console.log(`\n${passed} passed`)

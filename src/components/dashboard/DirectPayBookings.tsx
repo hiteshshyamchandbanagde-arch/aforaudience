@@ -23,6 +23,7 @@ import { payModeCopy } from '@/lib/direct-pay-mode-copy'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
 import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 import { useSession } from 'next-auth/react'
+import { cardSettled, CARD_POLL_MS, CARD_POLL_TRIES } from '@/lib/venue-slot'
 import {
   venueBookingChip,
   cancelConfirmedOutcome,
@@ -56,6 +57,12 @@ type Item = {
   // R2 fix - owed refund (FAILED = balance too low, retried hourly).
   onlineRefundOwedPaise?: number | null
   onlineRefundedPaise?: number | null
+  /** B1 (23 Dec) - refund reason (slot_conflict = the slot was already booked). */
+  onlineRefundReason?: string | null
+  /** B1 - another CONFIRMED booking now holds this slot: no pay step. */
+  slotTaken?: boolean
+  /** Part C - the event this booking is for (title shown first). */
+  event?: { title: string } | null
 }
 
 type Strings = Dictionary['venueDirectPay']
@@ -208,12 +215,29 @@ export default function DirectPayBookings({
       if (!conf.ok) showToast(done.error || s.payOnlineFailed, 'error')
       else showToast(done.pending ? s.payOnlinePending : s.payOnlineDone, 'success')
       setTick((n) => n + 1)
+      // B1 (23 Dec) - the card follows the booking to its real state
+      // (confirmed / refund in progress) without a manual refresh.
+      void pollUntilSettled(b.id)
       refreshBadgeCounts()
       if (conf.ok) onChange?.()
     } catch (err) {
       if ((err as { code?: string })?.code !== 'DISMISSED') showToast(s.payOnlineFailed, 'error')
     } finally {
       setBusy(null)
+    }
+  }
+
+  const pollUntilSettled = async (id: string) => {
+    for (let i = 0; i < CARD_POLL_TRIES; i++) {
+      await new Promise((r) => setTimeout(r, CARD_POLL_MS))
+      const list = await fetchItems(side)
+      if (!list) continue
+      setItems(list)
+      if (cardSettled(list.find((x) => x.id === id))) {
+        refreshBadgeCounts()
+        onChange?.()
+        return
+      }
     }
   }
 
@@ -247,7 +271,13 @@ export default function DirectPayBookings({
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
         {items.map((b) => {
-          const chip = venueBookingChip(b)
+          const chip0 = venueBookingChip(b)
+          // B1 (23 Dec) - a refund running (e.g. slot_conflict) or a slot another
+          // booking now holds: never "Awaiting payment", "I've paid", "Pay online"
+          // or "Confirm payment received".
+          const refunding = Boolean(b.onlineRefundStatus)
+          const payBlocked = refunding || Boolean(b.slotTaken)
+          const chip: VenueBookingChip = refunding && (chip0 === 'awaitingPayment' || chip0 === 'paymentMarked') ? 'cancelled' : chip0
           const waiting = chip === 'awaitingPayment' || chip === 'paymentMarked'
           const canCancelConfirmed = b.directPayStatus === 'CONFIRMED' && !hasBookingStarted(b.fromDate)
           const refund = b.directRefundStatus ? REFUND_CHIP[b.directRefundStatus] : null
@@ -307,6 +337,7 @@ export default function DirectPayBookings({
             <Card key={b.id} id={directPayCardId(b.id)} data-afa-direct-pay-booking={b.id} style={{ padding: 'var(--afa-space-4)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
                 <div style={{ fontWeight: 600, color: 'var(--afa-text-primary)' }}>
+                  {b.event?.title && <span data-afa-booking-event-title>{b.event.title} · </span>}
                   {side === 'ORGANISER' ? b.venue.name : b.organiser.orgName} · {formatDate(b.fromDate, 'medium', locale)}
                 </div>
                 <span style={{ display: 'inline-flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
@@ -323,7 +354,16 @@ export default function DirectPayBookings({
                 </span>
               </div>
 
-              {b.paidOnline && (
+              {b.onlineRefundReason === 'slot_conflict' && b.onlineRefundStatus && b.onlineRefundStatus !== 'PROCESSED' && (
+                <div data-afa-refund-slot-conflict style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {s.refundSlotConflict.replace('{amount}', formatINR((b.onlineRefundOwedPaise ?? Math.round(b.amount * 100)) / 100))}
+                </div>
+              )}
+              {b.slotTaken && !b.onlineRefundStatus && (chip0 === 'awaitingPayment' || chip0 === 'paymentMarked') && (
+                <div data-afa-slot-taken style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>{s.slotTakenLine}</div>
+              )}
+
+              {b.paidOnline && !(b.onlineRefundReason === 'slot_conflict' && b.onlineRefundStatus !== 'PROCESSED') && (
                 // R3 - paid online into the owner's Razorpay account (confirmed = green chip above);
                 // "refunded in full" only once refund.processed arrives (PENDING = Refund due chip).
                 <div data-afa-paid-online style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
@@ -364,7 +404,7 @@ export default function DirectPayBookings({
                 </div>
               )}
 
-              {waiting && !isPayee && payeeBlock}
+              {waiting && !isPayee && !payBlocked && payeeBlock}
               {waiting && isPayee && (
                 <DirectPayPayeeProof
                   v={s}
@@ -380,17 +420,17 @@ export default function DirectPayBookings({
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {side === 'ORGANISER' && chip === 'awaitingPayment' && b.payOnline && (
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && b.payOnline && (
                     <Button type="button" data-afa-pay-online-btn disabled={busy === b.id} onClick={() => payOnline(b)}>
                       {s.payOnline.replace('{amount}', formatINR(b.payOnline.amountPaise / 100))}
                     </Button>
                   )}
-                  {side === 'ORGANISER' && chip === 'awaitingPayment' && mode.cash && (
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && mode.cash && (
                     <Button type="button" data-afa-paid-cash-btn disabled={busy === b.id} onClick={() => markPaidCash(b)}>
                       {s.iPaidCash}
                     </Button>
                   )}
-                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !mode.cash && (
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && !mode.cash && (
                     <>
                       <UtrField
                         id={b.id}
@@ -406,7 +446,7 @@ export default function DirectPayBookings({
                     </>
                   )}
                   {side === 'ORGANISER' && chip === 'paymentMarked' && <span style={muted}>{s.waitingOwner}</span>}
-                  {side === 'VENUE_OWNER' && (
+                  {side === 'VENUE_OWNER' && !payBlocked && (
                     <>
                       <Button type="button" disabled={busy === b.id} onClick={() => act(b.id, 'confirmReceived')}>
                         {s.confirmReceived}
