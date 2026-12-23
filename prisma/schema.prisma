@@ -1522,6 +1522,9 @@ model Event {
   defaultCompensationType CompensationType @default(FREE)
   defaultFeeAmount        Float?
   defaultBuyInAmount      Float?
+  // B5 (23 Dec 2026): how artists pay the buy-in - ONLINE | AT_VENUE |
+  // EITHER. null = older event, behaves as today (online).
+  artistPaymentMode       String?
 
   lineup        Performance[]
   applications  Application[]
