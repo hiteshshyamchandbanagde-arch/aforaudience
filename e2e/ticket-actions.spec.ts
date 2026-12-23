@@ -1,7 +1,7 @@
 import { test, expect } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
-import { snapToWholePixel } from "./helpers/pixel-snap";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 import { CLOCK_FORWARD_DAYS, HRITHIK_UPCOMING_EVENT_ID } from "./helpers/upcoming-fixtures";
 import type { Locator, Page } from "@playwright/test";
 
@@ -92,14 +92,10 @@ async function checkTicketActions(page: Page, isMobile: boolean) {
   // Baseline: the first card's ticket area (QR, PAID, actions). The QR is
   // masked; the rest is the layout this fix changed.
   const area = downloads.first().locator("xpath=ancestor::div[.//img][1]");
-  // At 390 the card runs under the fixed bottom tab bar, which would cover
-  // its last row (Tag friends) in the shot: hide the bar. (A stylesheet on
-  // the page: toHaveScreenshot's own `style` option is not applied together
-  // with `mask`, Playwright 1.61, tried 21 Dec.) Nothing is measured after.
-  await page.addStyleTag({ content: "[data-afa-tab-bar] { visibility: hidden !important; }" });
-  await snapToWholePixel(area);
-  await expect(area).toHaveScreenshot(`ticket-actions-${isMobile ? 390 : 1440}.png`, {
-    mask: [area.locator("img")],
+  // Shot alone in a top layer (helpers/isolated-shot.ts), above the fixed
+  // bottom tab bar at 390, and independent of the cards above it.
+  await expectIsolatedShot(area, `ticket-actions-${isMobile ? 390 : 1440}.png`, {
+    mask: (shot) => [shot.locator("img")],
     maxDiffPixelRatio: 0.02,
   });
 }

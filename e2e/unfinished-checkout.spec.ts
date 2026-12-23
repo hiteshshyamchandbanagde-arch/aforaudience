@@ -1,7 +1,7 @@
 import { test, expect, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
-import { snapToWholePixel } from "./helpers/pixel-snap";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 import { withQaDb } from "./helpers/qa-db";
 
 /**
@@ -93,9 +93,8 @@ test("[BUG-2610-018] My Tickets: an expired unpaid hold is never a ticket card; 
   const date = page.locator("[data-afa-unfinished-date]");
   await date.evaluate((el) => (el.textContent = "20 Dec"));
   const strip = page.locator("[data-afa-unfinished-checkouts]");
-  await snapToWholePixel(strip);
-  await expect(strip).toHaveScreenshot(`unfinished-checkout-${isMobile ? 390 : 1440}.png`, {
+  await expectIsolatedShot(strip, `unfinished-checkout-${isMobile ? 390 : 1440}.png`, {
     animations: "disabled",
-    mask: [date],
+    mask: (shot) => [shot.locator("[data-afa-unfinished-date]")],
   });
 });
