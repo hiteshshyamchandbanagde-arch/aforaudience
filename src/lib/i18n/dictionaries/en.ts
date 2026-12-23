@@ -2804,6 +2804,30 @@ const en = {
     install: "Install",
     allowNotifications: "Allow notifications",
   },
+  // B5 (23 Dec 2026) - "Needs your action" at the top of every Overview
+  // (components/dashboard/NeedsActionPanel.tsx). {amount} {event} {count}.
+  needsAction: {
+    title: "Needs your action",
+    waitingTitle: "Waiting on others",
+    allCaughtUp: "You're all caught up.",
+    by: "by {deadline}",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "{count} artist applications to review", button: "Review" },
+      ORG_PAY_VENUE: { text: "Venue accepted: pay {amount}", button: "Pay now" },
+      ORG_VENUE_LOST: { text: "Venue lost: choose another or cancel", button: "Choose venue" },
+      ORG_REFUND_BALANCE: { text: "Refund waiting for balance: add {amount}", button: "See refund" },
+      ORG_WAITING_VENUE: { text: "Venue request sent, waiting for the owner", button: "View" },
+      ARTIST_PAY_BUYIN: { text: "Pay buy-in {amount}", button: "Pay buy-in" },
+      ARTIST_PAY_AT_VENUE: { text: "Pay {amount} to the organiser at the venue", button: "View" },
+      ARTIST_APPLICATION_REVIEW: { text: "Application under review", button: "View" },
+      VENUE_ACCEPT_REQUEST: { text: "Booking request to accept or decline", button: "Respond" },
+      VENUE_CONFIRM_PAYMENT: { text: "Payment of {amount} to confirm", button: "Confirm" },
+      VENUE_REFUND_BALANCE: { text: "Refund waiting for balance: add {amount}", button: "See refund" },
+      AUDIENCE_FINISH_PAYMENT: { text: "Finish payment of {amount}", button: "Pay now" },
+      AUDIENCE_GUEST_REQUEST: { text: "Guest request to accept or decline", button: "Respond" },
+      ADMIN_APPROVALS: { text: "{count} approvals waiting", button: "Review" },
+    },
+  },
 }
 
 export default en

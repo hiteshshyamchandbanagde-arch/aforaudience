@@ -12,6 +12,7 @@ import { useModalSheet } from '@/lib/use-modal-sheet'
 import { unifiedTabBarShows } from '@/components/mobile/tabBarRoutes'
 import { BADGE_REFRESH_EVENT } from '@/lib/badge-refresh'
 import { Icon, type IconName } from '@/components/Icon'
+import NeedsActionPanel from '@/components/dashboard/NeedsActionPanel'
 
 // Shared shell for the Audience-tier dashboard pages (Dashboard/My
 // Activity, Messages, Tickets). Desktop: persistent 220px left sidebar,
@@ -37,7 +38,7 @@ export { Icon, type IconName } from '@/components/Icon'
 // session.user.role, never an additive held role.
 type RoleKey = 'ORGANISER' | 'ARTIST' | 'VENUE_OWNER' | 'ADMIN'
 
-type BadgeKey = 'venueBookings' | 'flexRequestsOrganiser' | 'flexRequestsVenue' | 'adminFeedbackPending' | 'adminBookingsErrored'
+type BadgeKey = 'needsAction' | 'venueBookings' | 'flexRequestsOrganiser' | 'flexRequestsVenue' | 'adminFeedbackPending' | 'adminBookingsErrored'
 
 // GEN-2610-007 - the held-role items name a dashboardChrome key (they are
 // translated); Admin's items keep a plain English label (Admin stays English).
@@ -94,7 +95,7 @@ const ROLE_SECTIONS: (Omit<RoleSectionDef, 'role'> & { role: 'ORGANISER' | 'ARTI
     // elsewhere) can still reach /dashboard/artist; and the gig browser
     // reads "Find gigs", not "My Events".
     items: [
-      { labelKey: 'overview', icon: 'dashboard', href: '/dashboard/artist' },
+      { labelKey: 'overview', icon: 'dashboard', href: '/dashboard/artist', badgeKey: 'needsAction' },
       { labelKey: 'editProfile', icon: 'user', href: '/dashboard/artist/edit' },
       { labelKey: 'findGigs', icon: 'calendar', href: '/dashboard/artist/events' },
       { labelKey: 'corporateInquiries', icon: 'briefcase', href: '/dashboard/artist/corporate-inquiries' },
@@ -131,7 +132,7 @@ const ADMIN_SECTION: RoleSectionDef = {
   role: 'ADMIN',
   icon: 'dashboard', // unused by RoleSectionBlock's render, same as every other role's section.icon - just satisfies the type
   items: [
-    { label: 'Overview', icon: 'dashboard', href: '/dashboard/admin' },
+    { label: 'Overview', icon: 'dashboard', href: '/dashboard/admin', badgeKey: 'needsAction' },
     { label: 'Bookings', icon: 'ticket', href: '/dashboard/admin/bookings', badgeKey: 'adminBookingsErrored' },
     { label: 'Revenue', icon: 'dollarSign', href: '/dashboard/admin/revenue' },
     { label: 'Users', icon: 'user', href: '/dashboard/admin/users' },
@@ -162,9 +163,30 @@ const ADMIN_SECTION: RoleSectionDef = {
 // GEN-2609-013 - exported so profile/page.tsx's mobile "Quick links"
 // group can recover the same Dashboard/Messages badge counts the bar
 // below used to show on /profile, without recomputing them separately.
-export function useBadgeCounts(): { pendingCount: number; unreadCount: number; pendingCompanionCount: number; venueBookingsPending: number; flexRequestsOrganiser: number; flexRequestsVenue: number; adminFeedbackPending: number; adminBookingsErrored: number } {
+export function useBadgeCounts(): { pendingCount: number; unreadCount: number; pendingCompanionCount: number; venueBookingsPending: number; flexRequestsOrganiser: number; flexRequestsVenue: number; adminFeedbackPending: number; adminBookingsErrored: number; needsActionCount: number } {
   const { data: session } = useSession()
   const user = session?.user as { email?: string | null; role?: string } | undefined
+
+  // B5 (23 Dec 2026) - the "Needs your action" count (every held role),
+  // shown next to Overview / Dashboard. Refetched on any action.
+  const [needsActionCount, setNeedsActionCount] = useState(0)
+  const signedIn = !!session?.user
+  useEffect(() => {
+    if (!signedIn) return
+    let cancelled = false
+    const load = () => {
+      fetch('/api/needs-action?count=1', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (!cancelled && data) setNeedsActionCount(data.count ?? 0) })
+        .catch(() => {})
+    }
+    load()
+    window.addEventListener(BADGE_REFRESH_EVENT, load)
+    return () => {
+      cancelled = true
+      window.removeEventListener(BADGE_REFRESH_EVENT, load)
+    }
+  }, [signedIn])
 
   const [pendingCount, setPendingCount] = useState(0)
   useEffect(() => {
@@ -291,7 +313,7 @@ export function useBadgeCounts(): { pendingCount: number; unreadCount: number; p
     return () => { cancelled = true }
   }, [user?.role])
 
-  return { pendingCount, unreadCount, pendingCompanionCount, venueBookingsPending, flexRequestsOrganiser: flexRequestsWaiting.ORGANISER, flexRequestsVenue: flexRequestsWaiting.VENUE_OWNER, adminFeedbackPending, adminBookingsErrored }
+  return { pendingCount, unreadCount, pendingCompanionCount, venueBookingsPending, flexRequestsOrganiser: flexRequestsWaiting.ORGANISER, flexRequestsVenue: flexRequestsWaiting.VENUE_OWNER, adminFeedbackPending, adminBookingsErrored, needsActionCount }
 }
 
 // BUG-2609-007: the sidebar's own "Dashboard" link was hardcoded to
@@ -336,6 +358,9 @@ function resolveActiveId(pathname: string | null, entries: NavEntry[]): string |
 // GEN-2609-013 - exported so profile/page.tsx's mobile "Quick links"
 // group can route to the same role-specific dashboard this shell's own
 // topNav does, instead of hardcoding a route.
+// B5 - the Overview pages that show "Needs your action" at the top.
+const OVERVIEW_PATHS = new Set(['/dashboard/organiser', '/dashboard/artist', '/dashboard/venue', '/dashboard/audience', '/dashboard/admin'])
+
 export function getShellDashboardLink(role?: string): string {
   switch (role) {
     case 'VENUE_OWNER':
@@ -416,12 +441,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const { t } = useLocale()
   const { data: session } = useSession()
   const held = useHeldRoles()
-  const { pendingCount, unreadCount, pendingCompanionCount, venueBookingsPending, flexRequestsOrganiser, flexRequestsVenue, adminFeedbackPending, adminBookingsErrored } = useBadgeCounts()
+  const { unreadCount, pendingCompanionCount, venueBookingsPending, flexRequestsOrganiser, flexRequestsVenue, adminFeedbackPending, adminBookingsErrored, needsActionCount } = useBadgeCounts()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef<HTMLDivElement>(null)
   useModalSheet(drawerOpen, drawerRef, () => setDrawerOpen(false), { label: t.dashboardChrome.myRoles })
   const badgeFor = (key?: BadgeKey): number | undefined =>
-    key === 'venueBookings' ? venueBookingsPending
+    key === 'needsAction' ? needsActionCount
+      : key === 'venueBookings' ? venueBookingsPending
       : key === 'flexRequestsOrganiser' ? flexRequestsOrganiser
       : key === 'flexRequestsVenue' ? flexRequestsVenue
       : key === 'adminFeedbackPending' ? adminFeedbackPending
@@ -435,7 +461,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const dashboardHref = getShellDashboardLink((session?.user as { role?: string } | undefined)?.role)
 
   const topNav: { href: string; label: string; icon: IconName; badge?: number }[] = [
-    { href: dashboardHref, label: t.nav.dashboard, icon: 'dashboard', badge: pendingCount },
+    // B5 - Dashboard is each role's Overview: its badge is the "Needs your
+    // action" count (a superset of the old pending-count items).
+    { href: dashboardHref, label: t.nav.dashboard, icon: 'dashboard', badge: needsActionCount },
     { href: '/tickets', label: t.nav.myTickets, icon: 'ticket', badge: pendingCompanionCount },
     { href: '/dashboard/messages', label: t.nav.messages, icon: 'message', badge: unreadCount },
     { href: '/profile', label: t.nav.profile, icon: 'user' },
@@ -506,7 +534,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           reserves its own space via the `.afa-mobile-tab-bar-active` body
           class instead (see that file), so adding pb-20 here too would
           double the reserved space into a visible empty gap. */}
-      <div className={`flex-1 min-w-0 lg:pb-0${hideMobileBarForUnifiedTabBar ? '' : ' pb-20 afa-shell-bar-clearance'}`}>{children}</div>
+      <div className={`flex-1 min-w-0 lg:pb-0${hideMobileBarForUnifiedTabBar ? '' : ' pb-20 afa-shell-bar-clearance'}`}>{OVERVIEW_PATHS.has(pathname ?? '') && <NeedsActionPanel />}{children}</div>
 
       {/* Mobile bottom tab bar.
           GEN-2609-013 - suppressed on /tickets and /profile now that
