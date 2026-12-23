@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getGaAvailable } from '@/lib/event-occupancy'
 import { isFlagOn } from '@/lib/feature-flags'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { bookingPeople } from '@/lib/checkin-counts'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -46,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // VenueBooking.eventId is a plain scalar, not a declared Prisma relation,
     // so it has to be looked up separately.
     const venueBooking = event.venueId
-      ? await prisma.venueBooking.findFirst({ where: { eventId: event.id } })
+      ? await prisma.venueBooking.findFirst({ where: { eventId: event.id }, orderBy: { createdAt: 'desc' } })
       : null
 
     // Event.totalSeats/availableSeats are only ever kept accurate on the
@@ -85,7 +87,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
     // BUG-2612-054 - the server-side flag rides along so the client page
     // shows "Cancel event" only when FLAG_CANCEL_EVENT=1.
-    return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // B4 (23 Dec) - the venue owner cancelled the confirmed booking: banner + tickets sold.
+    const venueLost = await isEventVenueLost(event.id)
+    const ticketsSold = venueLost
+      ? (await prisma.booking.findMany({ where: { eventId: event.id, status: 'CONFIRMED' }, select: { seats: true } })).reduce((n, b) => n + bookingPeople(b.seats), 0)
+      : 0
+    return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })
