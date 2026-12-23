@@ -10,6 +10,7 @@ import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/e
 import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
 import { CHECKED_IN_CANCEL_ERROR, computeRefund, eventStartInstant, isCheckedIn, type RefundTier } from '@/lib/refund-policy'
 import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
+import { claimConfirmedBooking } from '@/lib/refund-claim'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { SCHEDULE_CHANGE_REFUND_REASON, VENUE_CHANGE_OFFER_CLOSED, VENUE_CHANGE_REFUND_REASON, holderRefundOffer, holderRefundReason, venueChangeRefundAmount, type HolderOffer } from '@/lib/venue-change-refund'
 
@@ -317,11 +318,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (refundPaise > 0 && (!booking.payment.razorpayPaymentId || (booking.payment.status !== 'VERIFIED' && booking.payment.status !== 'WEBHOOK_CONFIRMED'))) {
         return NextResponse.json({ error: 'This booking has no confirmed payment to refund - contact support.' }, { status: 400 })
       }
-      const claimed = await prisma.booking.updateMany({
-        where: { id, status: 'CONFIRMED' },
-        data: { status: refundPaise > 0 ? 'REFUNDED' : 'CANCELLED', cancelledAt: new Date(), refundAmount: refundPaise / 100 },
-      })
-      if (claimed.count === 0) {
+      const claimed = await claimConfirmedBooking(prisma, id, { status: refundPaise > 0 ? 'REFUNDED' : 'CANCELLED', cancelledAt: new Date(), refundAmount: refundPaise / 100 })
+      if (!claimed) {
         return NextResponse.json({ error: 'This booking was already cancelled.' }, { status: 400 })
       }
       let refundPendingPaise = 0
@@ -378,11 +376,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // (PR #183). Status is set to REFUNDED optimistically; if the
     // Razorpay call below fails, it's rolled back to CONFIRMED so the
     // booking isn't left in a false "refunded but no money moved" state.
-    const claim = await prisma.booking.updateMany({
-      where: { id, status: 'CONFIRMED' },
-      data: { status: 'REFUNDED', cancelledAt: new Date(), refundAmount },
-    })
-    if (claim.count === 0) {
+    const claim = await claimConfirmedBooking(prisma, id, { status: 'REFUNDED', cancelledAt: new Date(), refundAmount })
+    if (!claim) {
       return NextResponse.json({ error: 'This booking was already cancelled.' }, { status: 400 })
     }
 
