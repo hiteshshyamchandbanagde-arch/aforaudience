@@ -30,6 +30,24 @@ const PROOF_ROWS = Number(process.env.AFA_SHOT_PROOF_ROWS ?? 0);
 export async function expectIsolatedShot(el: Locator, name: string, options: IsolatedShotOptions = {}): Promise<void> {
   const { mask, ...rest } = options;
   if (PROOF_ROWS > 0) await addProofRows(el, PROOF_ROWS);
+  const { shot, remove } = await isolateForShot(el);
+  try {
+    if (process.env.AFA_SHOT_PROOF_DIR) {
+      const dir = process.env.AFA_SHOT_PROOF_DIR;
+      await shot.screenshot({ path: `${dir}/${name.replace(/\.png$/, "")}-rows${PROOF_ROWS}.png`, animations: "disabled", scale: "css", caret: "hide", mask: mask?.(shot) });
+    }
+    await expect(shot).toHaveScreenshot(name, { ...rest, ...(mask ? { mask: mask(shot) } : {}) });
+  } finally {
+    await remove();
+  }
+}
+
+/**
+ * Puts the deep clone of `el` alone in the top layer. Returns the clone (to
+ * shoot) and `remove` (takes the layer away). expectIsolatedShot uses it;
+ * isolated-shot.spec.ts tests it.
+ */
+export async function isolateForShot(el: Locator): Promise<{ shot: Locator; remove: () => Promise<void> }> {
   await el.evaluate(async (node) => {
     const src = node as HTMLElement;
     document.querySelector("[data-afa-isolated-shot]")?.remove();
@@ -99,20 +117,16 @@ export async function expectIsolatedShot(el: Locator, name: string, options: Iso
     // Cloned images come from the cache; wait until they are decoded.
     await Promise.all(Array.from(clone.querySelectorAll("img")).map((img) => img.decode().catch(() => undefined)));
     if (clone.getBoundingClientRect().height > window.innerHeight) {
-      throw new Error(`expectIsolatedShot: element is taller than the viewport (${clone.getBoundingClientRect().height}px)`);
+      throw new Error(`isolateForShot: element is taller than the viewport (${clone.getBoundingClientRect().height}px)`);
     }
   });
   const layer = el.page().locator("[data-afa-isolated-shot]");
-  const shot = layer.locator(":scope > *");
-  try {
-    if (process.env.AFA_SHOT_PROOF_DIR) {
-      const dir = process.env.AFA_SHOT_PROOF_DIR;
-      await shot.screenshot({ path: `${dir}/${name.replace(/\.png$/, "")}-rows${PROOF_ROWS}.png`, animations: "disabled", scale: "css", caret: "hide", mask: mask?.(shot) });
-    }
-    await expect(shot).toHaveScreenshot(name, { ...rest, ...(mask ? { mask: mask(shot) } : {}) });
-  } finally {
-    await layer.evaluate((n) => n.remove()).catch(() => undefined);
-  }
+  return {
+    shot: layer.locator(":scope > *"),
+    remove: async () => {
+      await layer.evaluate((n) => n.remove()).catch(() => undefined);
+    },
+  };
 }
 
 /** Adds `n` rows of a fractional height right above the element (proof only). */
