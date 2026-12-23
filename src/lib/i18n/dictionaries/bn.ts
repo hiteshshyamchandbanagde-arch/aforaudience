@@ -2557,6 +2557,29 @@ const bn: Dictionary = {
     install: "ইনস্টল করুন",
     allowNotifications: "নোটিফিকেশনের অনুমতি দিন",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "আপনার পদক্ষেপ দরকার",
+    waitingTitle: "অন্যদের অপেক্ষায়",
+    allCaughtUp: "সব কাজ শেষ।",
+    by: "{deadline} এর মধ্যে",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "শিল্পীদের {count}টি আবেদন দেখতে হবে", button: "দেখুন" },
+      ORG_PAY_VENUE: { text: "ভেন্যু রাজি হয়েছে: {amount} দিন", button: "এখনই দিন" },
+      ORG_VENUE_LOST: { text: "ভেন্যু হাতছাড়া: অন্যটি বাছুন বা বাতিল করুন", button: "ভেন্যু বাছুন" },
+      ORG_REFUND_BALANCE: { text: "রিফান্ড ব্যালেন্সের অপেক্ষায়: {amount} যোগ করুন", button: "রিফান্ড দেখুন" },
+      ORG_WAITING_VENUE: { text: "ভেন্যু অনুরোধ পাঠানো হয়েছে, মালিকের অপেক্ষায়", button: "দেখুন" },
+      ARTIST_PAY_BUYIN: { text: "বাই-ইন {amount} দিন", button: "বাই-ইন দিন" },
+      ARTIST_PAY_AT_VENUE: { text: "ভেন্যুতে আয়োজককে {amount} দিন", button: "দেখুন" },
+      ARTIST_APPLICATION_REVIEW: { text: "আবেদন পর্যালোচনায় আছে", button: "দেখুন" },
+      VENUE_ACCEPT_REQUEST: { text: "বুকিং অনুরোধ গ্রহণ বা প্রত্যাখ্যান করুন", button: "উত্তর দিন" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} পেমেন্ট নিশ্চিত করুন", button: "নিশ্চিত করুন" },
+      VENUE_REFUND_BALANCE: { text: "রিফান্ড ব্যালেন্সের অপেক্ষায়: {amount} যোগ করুন", button: "রিফান্ড দেখুন" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} পেমেন্ট শেষ করুন", button: "এখনই দিন" },
+      AUDIENCE_GUEST_REQUEST: { text: "অতিথি অনুরোধ গ্রহণ বা প্রত্যাখ্যান করুন", button: "উত্তর দিন" },
+      ADMIN_APPROVALS: { text: "{count}টি অনুমোদন বাকি", button: "দেখুন" },
+    },
+  },
 }
 
 export default bn
