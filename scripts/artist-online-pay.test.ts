@@ -17,6 +17,8 @@ import {
   artistPayOnlineDecision,
   artistRefundDecision,
   artistWebhookMatches,
+  artistWithdrawRefundTerms,
+  artistWithdrewOrganiserPush,
   buildArtistOrderBody,
   callerSide,
   isArtistPaidOnline,
@@ -204,6 +206,50 @@ test('parseConnectRole: "artist" is artist; venue/organiser unchanged', () => {
 test('connectReturnPath: artist -> artist settings page', () => {
   assert.equal(connectReturnPath('artist', 'connected'), '/dashboard/artist/edit?razorpay=connected')
   assert.equal(connectReturnPath('artist', 'failed'), '/dashboard/artist/edit?razorpay=failed')
+})
+
+// --- 23 Dec B2 (artist cancel) ----------------------------------------------
+test('B2-B: online buy-in withdraw rule is 7 days (not the 15-day cash term)', () => {
+  assert.equal(ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, 7)
+  assert.deepEqual(artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: new Date(NOW + 8 * day), now: NOW }), { refund: true, amountPaise: 50000 })
+  assert.deepEqual(artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: new Date(NOW + 5 * day), now: NOW }), { refund: false, reason: 'inside_window' })
+})
+test('B2-A6: artist who withdrew earlier is NOT refunded when the event is later cancelled', () => {
+  assert.deepEqual(artistRefundDecision({ row: { ...paidBuyIn, cancelledBy: 'ARTIST' }, trigger: 'event_cancelled', eventDate: new Date(NOW + 3 * day), now: NOW }), { refund: false, reason: 'artist_withdrew_earlier' })
+  assert.deepEqual(artistRefundDecision({ row: { ...paidBuyIn, cancelledBy: 'ORGANISER' }, trigger: 'event_cancelled', now: NOW }), { refund: true, amountPaise: 50000 })
+})
+test('B2-A2: no online payment for a cancelled event; capture after event cancel is refunded', () => {
+  const row = { compensationType: 'BUY_IN', buyInAmount: 500, directPayStatus: 'AWAITING_PAYMENT', expiresAt: null, cancelledAt: null, onlinePaidAt: null }
+  assert.equal(artistPayOnlineDecision({ flagOn: true, row, payeeConnection: conn, actor: 'ARTIST', now: NOW }).ok, true)
+  assert.deepEqual(artistPayOnlineDecision({ flagOn: true, row: { ...row, eventStatus: 'CANCELLED' }, payeeConnection: conn, actor: 'ARTIST', now: NOW }), { ok: false, reason: 'cancelled' })
+  assert.equal(artistCaptureOutcome({ directPayStatus: 'AWAITING_PAYMENT', onlineAmountPaise: 50000, eventStatus: 'CANCELLED' }, { paymentId: 'pay_x', amount: 50000 }), 'refund')
+})
+test('B2-B: withdraw terms shown = rule applied (deadline = 7 IST days before the show)', () => {
+  // Show on 30 Dec (IST); now 22 Dec 17:30 IST -> 8 days -> full, deadline 23 Dec.
+  const show = new Date('2026-12-30T13:30:00Z')
+  const t = artistWithdrawRefundTerms(show, NOW)
+  assert.equal(t.full, true)
+  if (t.full) assert.equal(t.deadline.toISOString().slice(0, 10), '2026-12-23')
+  // Withdrawing ON the deadline day still refunds; the next day does not.
+  const onDeadline = Date.parse('2026-12-23T18:00:00Z') - 330 * 60 * 1000 // 23 Dec 18:00 IST
+  const dayAfter = Date.parse('2026-12-24T09:00:00Z')
+  assert.equal(artistWithdrawRefundTerms(show, onDeadline).full, true)
+  assert.equal(artistWithdrawRefundTerms(show, dayAfter).full, false)
+  for (const now of [NOW, onDeadline, dayAfter]) {
+    const terms = artistWithdrawRefundTerms(show, now)
+    const d = artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: show, now })
+    assert.equal(d.refund, terms.full)
+  }
+  assert.equal(artistWithdrawRefundTerms(null, NOW).full, false)
+})
+test('B2-B: organiser push names the artist, same title both ways, says where the money goes', () => {
+  const yes = artistWithdrewOrganiserPush('Mausami', 'Open Mic', 500, true)
+  const no = artistWithdrewOrganiserPush('Mausami', 'Open Mic', 500, false)
+  assert.equal(yes.title, no.title)
+  assert.match(yes.title, /Mausami/)
+  assert.match(yes.body, /back to them in full from your Razorpay account/)
+  assert.match(no.body, /stays with you/)
+  assert.doesNotMatch(yes.body + no.body, /15/)
 })
 
 console.log(`\n${passed} passed`)

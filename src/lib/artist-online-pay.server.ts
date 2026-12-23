@@ -120,7 +120,7 @@ export type PerformanceForPay = {
   expiresAt: Date | null
   cancelledAt: Date | null
   onlinePaidAt: Date | null
-  event: { organiserId: string }
+  event: { organiserId: string; status?: string | null }
 }
 
 const ids = (p: PerformanceForPay) => ({ organiserId: p.event.organiserId, artistId: p.artistId })
@@ -131,7 +131,7 @@ export async function artistPayOnlineFor(p: PerformanceForPay, actor?: Party): P
   if (!flagOn) return { decision: { ok: false, reason: 'flag_off' }, connection: null }
   const dir = artistPayDirection(p)
   const connection = dir ? await getPayeeConnection(dir.payee, ids(p)) : null
-  return { decision: artistPayOnlineDecision({ flagOn, row: p, payeeConnection: connection, actor }), connection }
+  return { decision: artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status ?? null }, payeeConnection: connection, actor }), connection }
 }
 
 export type ArtistOrderResult = { orderId: string; keyId: string; amount: number; currency: string; kind: 'BUY_IN' | 'PAID' }
@@ -189,11 +189,11 @@ export async function applyArtistCapture(performanceId: string, capture: { payme
     where: { id: performanceId },
     include: {
       artist: { select: { userId: true, user: { select: { name: true, displayName: true } } } },
-      event: { select: { title: true, organiser: { select: { userId: true, orgName: true } } } },
+      event: { select: { title: true, status: true, organiser: { select: { userId: true, orgName: true } } } },
     },
   })
   if (!p || !p.onlineOrderId) return 'unknown'
-  const outcome = artistCaptureOutcome(p, capture)
+  const outcome = artistCaptureOutcome({ ...p, eventStatus: p.event.status }, capture)
   if (outcome === 'already') return 'already'
   if (outcome === 'mismatch') {
     console.error('[artist-online-pay] capture amount mismatch', { performanceId, amount: capture.amount, expected: p.onlineAmountPaise })
@@ -249,7 +249,7 @@ export async function refundArtistPayment(
     where: { id: performanceId },
     select: {
       id: true, compensationType: true, feeAmount: true, buyInAmount: true, onlinePaymentId: true, onlineAmountPaise: true,
-      onlineRefundStatus: true, onlineRefundAttempts: true, event: { select: { date: true } },
+      onlineRefundStatus: true, onlineRefundAttempts: true, cancelledBy: true, event: { select: { date: true } },
     },
   })
   if (!p) return null

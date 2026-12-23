@@ -20,6 +20,7 @@ import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { displayApplicationStatus } from '@/lib/application-status'
+import { gigState } from '@/lib/artist-gig-state'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { directPayLineKey, payNowHref } from '@/lib/direct-pay-honesty'
@@ -51,6 +52,11 @@ interface Performance {
   buyInAmount: number | null
   cancelledAt: string | null
   buyInRefundStatus: 'REFUNDED' | 'WALLET_CREDITED' | null
+  // 23 Dec B2-C4 - for the application card's payment state.
+  cancelledBy?: string | null
+  directPayStatus?: string | null
+  expiresAt?: string | null
+  createdAt?: string | null
   artist: { stageName?: string | null; user: { name: string; displayName: string | null } }
 }
 
@@ -136,6 +142,8 @@ const APPLICATION_STYLE: Record<string, { bg: string; color: string }> = {
   // BUG-2610-022 - still undecided, but the event has happened: nothing
   // left to decide, so a neutral pill and no Approve/Reject.
   CLOSED: { ...STATUS_TONE.muted },
+  // 23 Dec B2-A4 - the event was cancelled: neutral, not red "Rejected".
+  EVENT_CANCELLED: { ...STATUS_TONE.muted },
 }
 
 function describeDefaultCompensation(event: EventDetail, d: DetailText): string {
@@ -338,7 +346,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
     let preview: {
       counts?: { tickets: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean
       // R2 fix - present only with RAZORPAY_CONNECT on and something paid online.
-      onlineRefunds?: { tickets: { count: number; paise: number }; venue: { count: number; paise: number } }
+      onlineRefunds?: { tickets: { count: number; paise: number }; venue: { count: number; paise: number }; artists?: { count: number; paise: number } }
     } = {}
     try {
       const res = await fetch(`/api/events/${event.id}/cancel`)
@@ -368,6 +376,12 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             {preview.onlineRefunds && preview.onlineRefunds.venue.count > 0 && (
               <p data-afa-cancel-online-venue-refund style={{ margin: 'var(--afa-space-3) 0 0' }}>
                 {d.cancelEventOnlineVenueLine.replace('{amount}', formatINR(preview.onlineRefunds.venue.paise / 100))}
+              </p>
+            )}
+            {/* 23 Dec B2-A5 - artist buy-ins paid online, refunded in full. */}
+            {preview.onlineRefunds?.artists && preview.onlineRefunds.artists.count > 0 && (
+              <p data-afa-cancel-online-artist-refund style={{ margin: 'var(--afa-space-3) 0 0' }}>
+                {d.cancelEventOnlineArtistsLine.replace('{count}', String(preview.onlineRefunds.artists.count)).replace('{amount}', formatINR(preview.onlineRefunds.artists.paise / 100))}
               </p>
             )}
             {tooShortOrLong && <p role="alert" style={{ margin: 'var(--afa-space-3) 0 0', color: 'var(--afa-error-bright)' }}>{d.cancelEventReasonError}</p>}
@@ -799,9 +813,21 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                           {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
                         </span>
                         <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
-                          {shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
+                          {shownStatus === 'EVENT_CANCELLED' ? tr.common.applicationEventCancelled : shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
                         </span>
                       </div>
+                      {(() => {
+                        // 23 Dec B2-C4 - approved: waiting for the buy-in / paid / the artist withdrew.
+                        const g = gigState(app.status, event.lineup.filter((p) => p.artistId === app.artist.id))
+                        const line = g.kind === 'approvedUnpaid'
+                          ? (g.dueBy ? d.appWaitingForDue.replace('{date}', formatDate(g.dueBy, 'dateTime', locale)) : d.appWaitingFor).replace('{amount}', formatINR(g.amount))
+                          : g.kind === 'confirmed' && g.paidAmount
+                            ? d.appConfirmedPaid.replace('{amount}', formatINR(g.paidAmount))
+                            : g.kind === 'withdrew'
+                              ? d.appWithdrew
+                              : null
+                        return line ? <p data-afa-app-pay-state={g.kind} style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6px)' }}>{line}</p> : null
+                      })()}
                       {app.message && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-10px)' }}>{app.message}</p>}
                       {shownStatus !== 'CLOSED' && (app.status === 'PENDING' || app.status === 'WAITLISTED') && (
                         <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>

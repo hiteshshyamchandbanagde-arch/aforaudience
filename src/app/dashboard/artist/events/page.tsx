@@ -18,6 +18,10 @@ import { eventPriceLabel } from '@/components/EventCard'
 import { isPastEvent } from '@/lib/application-status'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { createLatestRequest, mayAutoApplyCity } from '@/lib/latest-request'
+import Link from 'next/link'
+import { gigState, type GigPerformance, type GigState } from '@/lib/artist-gig-state'
+import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
+import { formatINR } from '@/lib/money-display'
 
 interface EventItem {
   id: string
@@ -90,6 +94,14 @@ export default function BrowseEventsToApplyPage() {
   // Performance id, so the poster share card can be shown for their
   // active confirmed slot independent of the rest of the lineup filling.
   const [performanceIdByEvent, setPerformanceIdByEvent] = useState<Record<string, string>>({})
+  // 23 Dec B2-C2 - approved-but-unpaid / withdrew, per event (src/lib/artist-gig-state.ts).
+  const [gigByEvent, setGigByEvent] = useState<Record<string, GigState>>({})
+  // 23 Dec B2-C3 - the auto-applied home city had no events: show all
+  // cities with a note. The filter keeps the home city; the list is the
+  // last All Cities load (no extra request).
+  const [emptyHomeCity, setEmptyHomeCity] = useState<string | null>(null)
+  const autoCityRef = useRef<string | null>(null)
+  const allCitiesEventsRef = useRef<EventItem[] | null>(null)
   const [loading, setLoading] = useState(true)
   // BUG-2610-002 - true only while the latest load failed, kept apart from
   // `events` so a failed load never reads as "no published events".
@@ -129,6 +141,7 @@ export default function BrowseEventsToApplyPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (mayAutoApplyCity({ userPicked: userPickedCityRef.current, current: latestCityRef.current, initial: 'All Cities', candidate: data?.city, options: cityNames })) {
+          autoCityRef.current = data.city
           setSelectedCity(data.city)
         }
       })
@@ -167,7 +180,19 @@ export default function BrowseEventsToApplyPage() {
         if (isStale()) return
         // BUG-2610-023 - Browse is for applying: upcoming events only. Past
         // lineups belong to the dashboard's history.
-        setEvents(eventsData.filter((e: EventItem) => !isPastEvent(e)))
+        const upcoming = eventsData.filter((e: EventItem) => !isPastEvent(e))
+        // 23 Dec B2-C3 - the home city (auto-applied, not picked) has no
+        // events: show every city with a note instead of an empty page.
+        if (city === 'All Cities') allCitiesEventsRef.current = upcoming
+        const fallback = allCitiesEventsRef.current
+        if (upcoming.length === 0 && city !== 'All Cities' && city === autoCityRef.current && !userPickedCityRef.current && fallback && fallback.length > 0) {
+          setEmptyHomeCity(city)
+          setEvents(fallback)
+          setLoading(false)
+          return
+        }
+        setEmptyHomeCity(null)
+        setEvents(upcoming)
         setLoading(false)
       } catch (err: any) {
         if (isStale() || err?.name === 'AbortError') return
@@ -194,10 +219,15 @@ export default function BrowseEventsToApplyPage() {
           setApplicationStatus(statusMap)
 
           const perfMap: Record<string, string> = {}
+          const rowsByEvent: Record<string, GigPerformance[]> = {}
           for (const p of profile.performances || []) {
             if (!p.cancelledAt) perfMap[p.event.id] = p.id
+            rowsByEvent[p.event.id] = [...(rowsByEvent[p.event.id] || []), p]
           }
           setPerformanceIdByEvent(perfMap)
+          const gigs: Record<string, GigState> = {}
+          for (const [eventId, st] of Object.entries(statusMap)) gigs[eventId] = gigState(st, rowsByEvent[eventId] || [])
+          setGigByEvent(gigs)
         }
       } catch {
         // Non-fatal - the events list above still renders without this.
@@ -223,6 +253,7 @@ export default function BrowseEventsToApplyPage() {
         throw errorWithVerifyAction(data.error || a.applyFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
       setApplicationStatus((prev) => ({ ...prev, [eventId]: data.status }))
+      setGigByEvent((prev) => ({ ...prev, [eventId]: { kind: 'other' } }))
     } catch (err: any) {
       showToast(err.message || a.applyFailed, 'error', err.toastAction)
     } finally {
@@ -250,6 +281,7 @@ export default function BrowseEventsToApplyPage() {
             value={selectedCity}
             onChange={(e) => {
               userPickedCityRef.current = true
+              setEmptyHomeCity(null)
               setSelectedCity(e.target.value)
             }}
             style={{
@@ -264,6 +296,12 @@ export default function BrowseEventsToApplyPage() {
               <option key={`${c.city}-${c.country ?? ''}`} value={c.city}>{c.label}</option>
             ))}
           </select>
+
+          {emptyHomeCity && selectedCity === emptyHomeCity && !loadFailed && (
+            <p data-afa-empty-home-city role="status" style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginTop: 'calc(-1 * var(--afa-space-4))', marginBottom: 'var(--afa-space-4)' }}>
+              {a.noGigsInHomeCity.replace('{city}', emptyHomeCity)}
+            </p>
+          )}
 
           {loadFailed ? (
             // BUG-2610-002 - a failed load gets the error + Retry, never
@@ -290,7 +328,10 @@ export default function BrowseEventsToApplyPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-4)' }}>
               {events.map((event) => {
-                const existingStatus = applicationStatus[event.id]
+                const gig = gigByEvent[event.id]
+                // 23 Dec B2-C2 - after a withdrawal the Apply form is back ("Apply again").
+                const withdrew = gig?.kind === 'withdrew'
+                const existingStatus = withdrew ? undefined : applicationStatus[event.id]
                 const comp = compensationBadge(event, a)
                 const full = isEventFull(event)
                 return (
@@ -344,7 +385,17 @@ export default function BrowseEventsToApplyPage() {
 
                     <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-14px)' }}>{event.description}</p>
 
-                    {existingStatus ? (
+                    {existingStatus && gig?.kind === 'approvedUnpaid' ? (
+                      // 23 Dec B2-C2 - approved but the buy-in is unpaid: pay first, no poster yet.
+                      <div data-afa-gig-approved-unpaid style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--afa-space-10px)' }}>
+                        <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-amber)' }}>
+                          {(gig.dueBy ? a.gigApprovedPayBy.replace('{date}', formatDate(gig.dueBy, 'dateTime', locale)) : a.gigApprovedPay).replace('{amount}', formatINR(gig.amount))}
+                        </span>
+                        <Link href={ARTIST_PAYMENTS_URL} data-afa-gig-go-pay style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-fill-solid)' }}>
+                          {a.gigGoToPayment}
+                        </Link>
+                      </div>
+                    ) : existingStatus ? (
                       <>
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: STATUS_LABEL[existingStatus]?.color || 'var(--afa-text-primary)' }}>
                           {STATUS_LABEL[existingStatus] ? a[STATUS_LABEL[existingStatus].labelKey] : existingStatus}
@@ -361,6 +412,11 @@ export default function BrowseEventsToApplyPage() {
                       </>
                     ) : (
                       <div>
+                        {withdrew && (
+                          <p data-afa-gig-withdrew style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-10px)' }}>
+                            {a.gigWithdrewOn.replace('{date}', formatDate(gig.at, 'medium', locale))}
+                          </p>
+                        )}
                         <textarea
                           value={message[event.id] || ''}
                           onChange={(e) => setMessage((prev) => ({ ...prev, [event.id]: e.target.value }))}
@@ -387,7 +443,7 @@ export default function BrowseEventsToApplyPage() {
                             opacity: applying === event.id ? 0.6 : 1,
                           }}
                         >
-                          {applying === event.id ? a.submitting : full ? a.joinWaitlist : a.applyToPerform}
+                          {applying === event.id ? a.submitting : full ? a.joinWaitlist : withdrew ? a.applyAgain : a.applyToPerform}
                         </Button>
                       </div>
                     )}

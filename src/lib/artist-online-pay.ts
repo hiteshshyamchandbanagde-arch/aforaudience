@@ -20,20 +20,18 @@
 // Amount = the stored agreed amount on the row (never recomputed), in paise.
 // No AforAudience fee (like venue hire): no transfers on the order.
 import { formatINR } from '@/lib/money-display'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { istCalendarDaysUntil } from '@/lib/venue-direct-pay'
 
 /** Razorpay's minimum order is ₹1 (100 paise). */
 export const MIN_ORDER_PAISE = 100
 
 /**
- * DEFAULT (confirm with Hitesh): an artist who withdraws from a slot whose
- * buy-in was paid online gets it back in full when they withdraw at least
- * this many IST calendar days before the event; inside the window there is
- * no automatic refund (same as today's direct-pay term text: "as agreed").
- * Today's direct-pay term is DIRECT_PAY_FULL_REFUND_MIN_DAYS (15).
+ * DECIDED (23 Dec B2-B): an artist who withdraws from a slot whose buy-in
+ * was paid online gets it back in full when they withdraw at least this many
+ * IST calendar days before the event; under that, no refund. The cash/UPI
+ * direct-pay term stays DIRECT_PAY_FULL_REFUND_MIN_DAYS (15) and its wording.
  */
-export const ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS = DIRECT_PAY_FULL_REFUND_MIN_DAYS
+export const ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS = 7
 
 /** DEFAULT (confirm): no AforAudience fee on artist payments. */
 export const ARTIST_PAYMENT_PLATFORM_FEE_PAISE = 0
@@ -53,6 +51,8 @@ export type ArtistOnlineState = ArtistTerms & {
   expiresAt?: Date | string | null
   cancelledAt?: Date | string | null
   onlinePaidAt?: Date | string | null
+  /** 23 Dec B2-A2 - the event's status: a CANCELLED event takes no payment. */
+  eventStatus?: string | null
 }
 
 /** Who pays whom (from the stored terms). Null for FREE / no positive amount. */
@@ -99,7 +99,7 @@ export function artistPayOnlineDecision(p: {
   if (p.actor && p.actor !== dir.payer) return { ok: false, reason: 'not_payer' }
   const c = p.payeeConnection
   if (!c || c.status !== 'CONNECTED' || !c.publicToken || !c.razorpayAccountId) return { ok: false, reason: 'not_connected' }
-  if (p.row.cancelledAt) return { ok: false, reason: 'cancelled' }
+  if (p.row.cancelledAt || p.row.eventStatus === 'CANCELLED') return { ok: false, reason: 'cancelled' }
   if (p.row.onlinePaidAt) return { ok: false, reason: 'already_paid' }
   if (p.row.directPayStatus !== 'AWAITING_PAYMENT') return { ok: false, reason: 'not_awaiting' }
   const now = p.now ?? Date.now()
@@ -172,12 +172,12 @@ export type CaptureOutcome = 'confirm' | 'already' | 'refund' | 'mismatch'
  *  - cancelled / expired / confirmed another way -> 'refund' (give it back)
  */
 export function artistCaptureOutcome(
-  row: { directPayStatus: string | null; cancelledAt?: Date | string | null; onlinePaymentId?: string | null; onlineAmountPaise?: number | null },
+  row: { directPayStatus: string | null; cancelledAt?: Date | string | null; onlinePaymentId?: string | null; onlineAmountPaise?: number | null; eventStatus?: string | null },
   capture: { paymentId: string; amount: number },
 ): CaptureOutcome {
   if (row.onlineAmountPaise != null && capture.amount !== row.onlineAmountPaise) return 'mismatch'
   if (row.onlinePaymentId && row.onlinePaymentId === capture.paymentId) return 'already'
-  if (!row.cancelledAt && (row.directPayStatus === 'AWAITING_PAYMENT' || row.directPayStatus === 'PAID_MARKED')) return 'confirm'
+  if (!row.cancelledAt && row.eventStatus !== 'CANCELLED' && (row.directPayStatus === 'AWAITING_PAYMENT' || row.directPayStatus === 'PAID_MARKED')) return 'confirm'
   return 'refund'
 }
 
@@ -185,7 +185,7 @@ export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organ
 
 export type ArtistRefundDecision =
   | { refund: true; amountPaise: number }
-  | { refund: false; reason: 'not_paid_online' | 'already_refunding' | 'inside_window' | 'agree_with_artist' }
+  | { refund: false; reason: 'not_paid_online' | 'already_refunding' | 'inside_window' | 'agree_with_artist' | 'artist_withdrew_earlier' }
 
 /**
  * Refund decision table (DEFAULTS, confirm with Hitesh):
@@ -200,7 +200,7 @@ export type ArtistRefundDecision =
  * cron retries FAILED ones).
  */
 export function artistRefundDecision(p: {
-  row: ArtistTerms & { onlinePaymentId: string | null; onlineAmountPaise: number | null; onlineRefundStatus: string | null }
+  row: ArtistTerms & { onlinePaymentId: string | null; onlineAmountPaise: number | null; onlineRefundStatus: string | null; cancelledBy?: string | null }
   trigger: ArtistRefundTrigger
   eventDate?: Date | string | number | null
   now?: Date | string | number
@@ -212,10 +212,48 @@ export function artistRefundDecision(p: {
   if (p.trigger === 'captured_after_cancel' || p.trigger === 'slot_conflict') return full
   const kind = artistPayDirection(r)?.kind
   if (kind !== 'BUY_IN') return { refund: false, reason: 'agree_with_artist' }
+  // 23 Dec B2-A6 - the artist already withdrew (and got the withdraw
+  // outcome, e.g. none under 7 days): a later event cancel never refunds it.
+  if (p.trigger === 'event_cancelled' && r.cancelledBy === 'ARTIST') return { refund: false, reason: 'artist_withdrew_earlier' }
   if (p.trigger === 'event_cancelled' || p.trigger === 'organiser_cancelled') return full
-  // artist_withdrew
-  if (!p.eventDate) return { refund: false, reason: 'inside_window' }
-  return istCalendarDaysUntil(p.eventDate, p.now ?? Date.now()) >= ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS ? full : { refund: false, reason: 'inside_window' }
+  // artist_withdrew - the same rule the card and popup show.
+  return artistWithdrawRefundTerms(p.eventDate, p.now ?? Date.now()).full ? full : { refund: false, reason: 'inside_window' }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const IST_OFFSET_MS = 330 * 60 * 1000
+
+/**
+ * 23 Dec B2-B - THE online buy-in withdraw rule, used by the refund decision
+ * above AND by every text the artist / organiser sees (card, popup, pushes):
+ * withdrawing ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS+ IST calendar days before
+ * the show = full refund, else none. `deadline` = the last IST day a
+ * withdrawal still gets the full refund (noon IST, for display).
+ */
+export function artistWithdrawRefundTerms(
+  eventDate: Date | string | number | null | undefined,
+  now: Date | string | number = Date.now(),
+): { full: true; deadline: Date } | { full: false } {
+  if (eventDate == null || eventDate === '') return { full: false }
+  if (istCalendarDaysUntil(eventDate, now) < ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS) return { full: false }
+  const eventDay = Math.floor((new Date(eventDate).getTime() + IST_OFFSET_MS) / DAY_MS)
+  const deadline = new Date((eventDay - ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS) * DAY_MS - IST_OFFSET_MS + 12 * 60 * 60 * 1000)
+  return { full: true, deadline }
+}
+
+/**
+ * 23 Dec B2-B - to the organiser when an artist withdraws from a buy-in
+ * paid online: names the artist, one title for both outcomes, and says
+ * whether the money goes back from her Razorpay account or stays with her.
+ */
+export function artistWithdrewOrganiserPush(artistName: string, eventTitle: string, amount: number, refunded: boolean, filledFromWaitlist = false): PushCopy {
+  const money = refunded
+    ? `The ${formatINR(amount)} buy-in goes back to them in full from your Razorpay account (withdrew ${ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS}+ days before the show).`
+    : `The ${formatINR(amount)} buy-in stays with you (withdrew less than ${ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS} days before the show).`
+  return {
+    title: `${artistName} withdrew`,
+    body: `${filledFromWaitlist ? 'A spot was filled from the waitlist. ' : ''}${artistName} withdrew from "${eventTitle}". ${money}`,
+  }
 }
 
 /** A row paid online (captured and recorded). */

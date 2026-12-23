@@ -30,6 +30,8 @@ const mr: Dictionary = {
     confirmDeclineTag: "{target} साठी {name} यांचा टॅग नाकारायचा?",
     dialogOk: "ठीक आहे",
     applicationClosed: "बंद",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "रद्द - इव्हेंट रद्द झाला",
     pastDivider: "मागील",
     offlineBanner: "तुम्ही ऑफलाइन आहात",
     backOnlineBanner: "पुन्हा ऑनलाइन",
@@ -1250,6 +1252,13 @@ const mr: Dictionary = {
     allCities: "सगळी शहरे",
     compPaid: "तुम्ही {amount} कमवाल",
     compBuyIn: "सादरीकरणासाठी तुम्ही {amount} भराल",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "मंजूर. {date} पर्यंत {amount} भरा",
+    gigApprovedPay: "मंजूर. तुमची जागा निश्चित करण्यासाठी {amount} भरा",
+    gigGoToPayment: "पेमेंटवर जा",
+    gigWithdrewOn: "तुम्ही {date} रोजी माघार घेतली",
+    applyAgain: "पुन्हा अर्ज करा",
+    noGigsInHomeCity: "सध्या {city} मध्ये गिग नाहीत, म्हणून सर्व शहरांतील गिग दाखवत आहोत.",
     compFree: "फी नाही · मानधन नसलेला स्लॉट",
     audiencePays: "प्रेक्षकांचे तिकीट: {price}",
     free: "मोफत",
@@ -1390,6 +1399,12 @@ const mr: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ऑनलाइन पैसे भरलेल्या {count} तिकिटांचा पूर्ण परतावा होईल ({amount}, AforAudience शुल्कासह).",
       cancelEventOnlineVenueLine: "ऑनलाइन पैसे भरलेल्या स्थळ बुकिंगचा पूर्ण परतावा होईल ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ऑनलाइन भरलेले {count} कलाकार बाय-इन पूर्ण परत केले जातील ({amount}).",
+      appWaitingForDue: "मंजूर, {amount} ची प्रतीक्षा ({date} पर्यंत)",
+      appWaitingFor: "मंजूर, {amount} ची प्रतीक्षा",
+      appConfirmedPaid: "निश्चित, {amount} भरले",
+      appWithdrew: "माघार घेतली",
       eventCancelledRefundsPendingToast: "इव्हेंट रद्द झाला. {amount} चे {count} परतावे बाकी आहेत - तुमचा डॅशबोर्ड पहा.",
       cancelEventFailed: "इव्हेंट रद्द करता आला नाही. पुन्हा प्रयत्न करा.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2455,6 +2470,15 @@ const mr: Dictionary = {
     referenceHelp: "तुमच्या UPI ॲपमधील पेमेंट तपशिलात तो मिळेल. ते तो त्यांच्या बँक ॲपमध्ये तपासतात.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "बाय-इन ऑनलाइन भरा {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "इव्हेंट रद्द झाला",
+    eventCancelledRefunding: "{amount} तुम्हाला पूर्ण परत केले जात आहेत.",
+    onlineWithdrawBy: "पूर्ण परताव्यासाठी {date} पर्यंत माघार घ्या. त्यानंतर परतावा नाही.",
+    onlineWithdrawNone: "माघार घेतल्यास परतावा नाही: शोला {days} दिवसांपेक्षा कमी वेळ आहे.",
+    cancelOnlineFull: "{amount} पूर्ण परत केले जातील.",
+    cancelOnlineNone: "तुमचे {amount} परत केले जाणार नाहीत.",
+    cancelledNoRefundOnline: "परतावा नाही: शोच्या {days} दिवसांपेक्षा कमी आधी माघार घेतली",
+    otherWaysToPay: "पैसे भरण्याचे इतर मार्ग",
     payArtistOnline: "आर्टिस्टला ऑनलाइन पैसे द्या {amount}",
     payOnlineDone: "पैसे भरले. स्लॉट पक्का झाला.",
     payOnlinePending: "पैसे मिळाले. स्लॉट काही क्षणांत पक्का होईल.",

@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
+import { lineupPush } from '@/lib/approval-push'
 
 /**
  * Promotes the oldest WAITLISTED application for an event into the slot
@@ -37,7 +38,7 @@ export async function promoteNextWaitlisted(event: {
     buyInAmount: event.defaultCompensationType === 'BUY_IN' ? event.defaultBuyInAmount : null,
   }
   const direct = performanceDirectPayCreateData(terms, await getPaidBookingsEnabled())
-  await prisma.$transaction([
+  const [, promotedSlot] = await prisma.$transaction([
     prisma.application.update({ where: { id: nextWaitlisted.id }, data: { status: 'APPROVED' } }),
     prisma.performance.create({
       data: {
@@ -53,11 +54,8 @@ export async function promoteNextWaitlisted(event: {
   ])
 
   notifyAfterResponse(async () => {
-    await sendPushToUser(nextWaitlisted.artist.userId, {
-      title: "You're in the lineup!",
-      body: `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`,
-      url: '/dashboard/artist/events',
-    })
+    // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
+    await sendPushToUser(nextWaitlisted.artist.userId, lineupPush(event.title, promotedSlot, `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`))
   }, 'waitlist-promoted')
 
   return nextWaitlisted

@@ -25,6 +25,8 @@ import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
 import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
+import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
+import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
 
 type Item = {
   id: string
@@ -41,7 +43,7 @@ type Item = {
   directRefundStatus?: 'DUE' | 'AS_AGREED' | 'RECEIVED' | null
   cancelledBy?: 'ORGANISER' | 'VENUE_OWNER' | 'ARTIST' | null
   refundReceivedAt?: string | null
-  event: { id: string; title: string; date: string; startTime?: string }
+  event: { id: string; title: string; date: string; startTime?: string; status?: string | null }
   artistName: string
   orgName: string
   payeeBlock: { name: string; upiId: string | null; upiQrUrl: string | null }
@@ -67,7 +69,14 @@ const CHIP: Record<VenueBookingChip, { tone: StatusPillTone; label: keyof Dictio
   cancelled: { tone: 'muted', label: 'chipCancelled' },
 }
 
-export default function PerformanceDirectPay({ side, eventId }: { side: PerformanceParty; eventId?: string }) {
+export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, onChanged }: {
+  side: PerformanceParty
+  eventId?: string
+  /** 23 Dec B2-B - bump to reload (e.g. a slot cancelled from Upcoming Performances). */
+  refreshKey?: number
+  /** Called after this panel changed a slot, so the page's own lists reload too. */
+  onChanged?: () => void
+}) {
   const { locale, t } = useLocale()
   const v = t.venueDirectPay
   const s = t.performanceDirectPay
@@ -95,7 +104,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
     return () => {
       alive = false
     }
-  }, [side, eventId, tick])
+  }, [side, eventId, tick, refreshKey])
 
   const act = async (id: string, action: DirectPayAction) => {
     setBusy(id)
@@ -108,6 +117,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
       const body = await res.json().catch(() => ({}))
       if (!res.ok) showToast(body.error || 'Failed', 'error')
       setTick((n) => n + 1)
+      onChanged?.()
     } finally {
       setBusy(null)
     }
@@ -127,6 +137,8 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
         payerName: payerIsArtist ? p.artistName : p.orgName,
         v,
         s,
+        onlineBuyIn: !!p.paidOnline && p.compensationType === 'BUY_IN',
+        actor: side,
       }),
       confirmLabel: s.cancel,
       cancelLabel: s.keepSlot,
@@ -187,20 +199,39 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
   const muted = { fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)' } as const
 
   return (
-    <section data-afa-performance-direct-pay aria-label={s.title} style={{ marginBottom: 'var(--afa-space-6)' }}>
+    <section
+      data-afa-performance-direct-pay
+      // 23 Dec B2-C1 - the approval push opens /dashboard/artist#artist-payments.
+      id={side === 'ARTIST' && !eventId ? ARTIST_PAYMENTS_ANCHOR : undefined}
+      aria-label={s.title}
+      style={{ marginBottom: 'var(--afa-space-6)' }}
+    >
       <h2 style={{ fontSize: 'var(--afa-text-subheading)', fontWeight: 600, marginBottom: 'var(--afa-space-3)', color: 'var(--afa-text-primary)' }}>
         {s.title}
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
         {items.map((p) => {
-          const chip = performanceChip(p)
+          // 23 Dec B2-A3 - the organiser cancelled the event: "Event cancelled"
+          // + refund state only (no Pay / I've paid / Cancel slot), also for
+          // older rows whose performance was not updated at the time.
+          const eventCancelled = p.event.status === 'CANCELLED'
+          const chip = eventCancelled ? 'cancelled' : performanceChip(p)
           const waiting = chip === 'awaitingPayment' || chip === 'paymentMarked'
           const iPay = p.payer === side
+          // 23 Dec B2-B - online buy-in: the exact outcome for THIS show (same rule as the refund).
+          const onlineBuyIn = p.compensationType === 'BUY_IN' && (!!p.payOnline || !!p.paidOnline)
+          const terms = artistWithdrawRefundTerms(p.event.date)
+          const onlineTermsLine = terms.full
+            ? s.onlineWithdrawBy.replace('{date}', formatDate(terms.deadline, 'medium', locale))
+            : s.onlineWithdrawNone.replaceAll('{days}', String(ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS))
+          const noRefundWithdrew = !!p.paidOnline && p.compensationType === 'BUY_IN' && p.cancelledBy === 'ARTIST' && !p.onlineRefundStatus
           const canCancelConfirmed =
+            !eventCancelled &&
             p.directPayStatus === 'CONFIRMED' &&
             !p.cancelledAt &&
             !hasBookingStarted(p.event.startTime ? eventStartInstant(p.event.date, p.event.startTime) : p.event.date)
-          const refund = p.directRefundStatus ? REFUND_CHIP[p.directRefundStatus] : null
+          // Paid online: no cash/UPI refund chip (older rows may still carry AS_AGREED).
+          const refund = p.directRefundStatus && !p.paidOnline ? REFUND_CHIP[p.directRefundStatus] : null
           const refundOpen = p.directRefundStatus === 'DUE' || p.directRefundStatus === 'AS_AGREED'
           // BUG-2612-019 part B - the payee (organiser for buy-ins, artist for fees) sees proof first, own UPI/QR collapsed.
           const payeeBlock = (
@@ -231,7 +262,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                   </Button>
                 )}
               </div>
-            ) : (
+            ) : p.payOnline ? null : (
               <div data-afa-payee-cash-only style={muted}>{s.cashOnly}</div>
             )}
             {payeeQrToShow(p.payeeBlock.upiId, p.payeeBlock.upiQrUrl) && (
@@ -246,7 +277,8 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
             )}
             {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
             {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
-            <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>
+            {/* 23 Dec B2-B - with online payment available, no "Cash only" / "AFA doesn't collect" here. */}
+            {!p.payOnline && <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>}
             {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
             <div data-afa-direct-pay-refund-term style={muted}>{v.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
             {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
@@ -260,8 +292,8 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                   {p.event.title} · {side === 'ARTIST' ? p.orgName : p.artistName} · {formatDate(p.event.date, 'medium', locale)}
                 </div>
                 <span style={{ display: 'inline-flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap' }}>
-                  <span data-afa-direct-pay-chip={chip}>
-                    <StatusPill tone={CHIP[chip].tone}>{v[CHIP[chip].label]}</StatusPill>
+                  <span data-afa-direct-pay-chip={chip} {...(eventCancelled ? { 'data-afa-event-cancelled': '' } : {})}>
+                    <StatusPill tone={CHIP[chip].tone}>{eventCancelled ? s.eventCancelled : v[CHIP[chip].label]}</StatusPill>
                   </span>
                   {refund && p.directRefundStatus && (
                     <span data-afa-refund-chip={p.directRefundStatus}>
@@ -284,6 +316,15 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                     ? v.paidOnlineRefunded.replace('{amount}', formatINR(p.amount))
                     : v.paidOnlineLine.replace('{amount}', formatINR(p.amount))}
                   {p.cancelledAt && p.compensationType === 'PAID' && !p.onlineRefundStatus && <> · {s.paidOnlineAgreeRefund}</>}
+                  {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus && p.onlineRefundStatus !== 'PROCESSED' && (
+                    <> · <span data-afa-event-cancelled-refunding>{s.eventCancelledRefunding.replace('{amount}', formatINR(p.amount))}</span></>
+                  )}
+                </div>
+              )}
+
+              {noRefundWithdrew && (
+                <div data-afa-no-refund-withdrew style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {s.cancelledNoRefundOnline.replaceAll('{days}', String(ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS))}
                 </div>
               )}
 
@@ -307,9 +348,26 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                       {s.cancel}
                     </Button>
                   )}
+                  {canCancelConfirmed && iPay && side === 'ARTIST' && p.paidOnline && p.compensationType === 'BUY_IN' && (
+                    <span data-afa-online-withdraw-terms={terms.full ? 'full' : 'none'} style={muted}>{onlineTermsLine}</span>
+                  )}
                 </div>
               )}
 
+              {/* 23 Dec B2-B - Pay online first, with this show's exact refund outcome; cash/UPI under "Other ways to pay". */}
+              {waiting && iPay && chip === 'awaitingPayment' && p.payOnline && (
+                <div data-afa-pay-online-block style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <Button type="button" data-afa-pay-online-btn={p.payOnline.kind} disabled={busy === p.id} onClick={() => payOnline(p)}>
+                    {(p.payOnline.kind === 'BUY_IN' ? s.payBuyInOnline : s.payArtistOnline).replace('{amount}', formatINR(p.payOnline.amountPaise / 100))}
+                  </Button>
+                  {onlineBuyIn && (
+                    <span data-afa-online-withdraw-terms={terms.full ? 'full' : 'none'} style={muted}>{onlineTermsLine}</span>
+                  )}
+                </div>
+              )}
+              {waiting && iPay && p.payOnline && (
+                <div data-afa-other-ways-to-pay style={{ marginTop: 'var(--afa-space-3)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>{s.otherWaysToPay}</div>
+              )}
               {waiting && iPay && payeeBlock}
               {waiting && !iPay && (
                 <DirectPayPayeeProof
@@ -325,11 +383,6 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {iPay && chip === 'awaitingPayment' && p.payOnline && (
-                    <Button type="button" data-afa-pay-online-btn={p.payOnline.kind} disabled={busy === p.id} onClick={() => payOnline(p)}>
-                      {(p.payOnline.kind === 'BUY_IN' ? s.payBuyInOnline : s.payArtistOnline).replace('{amount}', formatINR(p.payOnline.amountPaise / 100))}
-                    </Button>
-                  )}
                   {iPay && chip === 'awaitingPayment' && (
                     <>
                       <UtrField

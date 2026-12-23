@@ -34,6 +34,8 @@ const es: Dictionary = {
     confirmDeclineTag: "¿Rechazar la etiqueta de {name} para {target}?",
     dialogOk: "Aceptar",
     applicationClosed: "Cerrada",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "Cancelada - evento cancelado",
     pastDivider: "Pasados",
     offlineBanner: "Estás sin conexión",
     backOnlineBanner: "Conexión restablecida",
@@ -1256,6 +1258,13 @@ const es: Dictionary = {
     allCities: "Todas las ciudades",
     compPaid: "Ganas {amount}",
     compBuyIn: "Pagas {amount} por actuar",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "Aprobado. Paga {amount} antes del {date}",
+    gigApprovedPay: "Aprobado. Paga {amount} para confirmar tu lugar",
+    gigGoToPayment: "Ir al pago",
+    gigWithdrewOn: "Te retiraste el {date}",
+    applyAgain: "Volver a postularte",
+    noGigsInHomeCity: "Ahora no hay gigs en {city}, así que te mostramos los de todas las ciudades.",
     compFree: "Sin tarifa · Espacio sin pago",
     audiencePays: "El público paga: {price}",
     free: "Gratis",
@@ -1396,6 +1405,12 @@ const es: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "{count} entrada(s) pagada(s) en línea se reembolsarán por completo ({amount}, incluida la tarifa de AforAudience).",
       cancelEventOnlineVenueLine: "La reserva del local pagada en línea se reembolsará por completo ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "Se reembolsarán íntegros {count} buy-in(s) de artistas pagados online ({amount}).",
+      appWaitingForDue: "Aprobado, esperando {amount} (vence el {date})",
+      appWaitingFor: "Aprobado, esperando {amount}",
+      appConfirmedPaid: "Confirmado, {amount} pagado",
+      appWithdrew: "Se retiró",
       eventCancelledRefundsPendingToast: "Evento cancelado. Hay {count} reembolso(s) de {amount} pendientes: consulta tu panel.",
       cancelEventFailed: "No se pudo cancelar el evento. Inténtalo de nuevo.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2461,6 +2476,15 @@ const es: Dictionary = {
     referenceHelp: "La encontrarás en los detalles del pago de tu app de UPI. La otra parte la comprueba en su app del banco.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "Pagar buy-in en línea {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "Evento cancelado",
+    eventCancelledRefunding: "Se te está devolviendo el importe íntegro de {amount}.",
+    onlineWithdrawBy: "Retírate antes del {date} para un reembolso total. Después, sin reembolso.",
+    onlineWithdrawNone: "Sin reembolso si te retiras: faltan menos de {days} días para el show.",
+    cancelOnlineFull: "Se reembolsarán {amount} íntegros.",
+    cancelOnlineNone: "Tus {amount} no se reembolsarán.",
+    cancelledNoRefundOnline: "Sin reembolso: te retiraste a menos de {days} días del show",
+    otherWaysToPay: "Otras formas de pago",
     payArtistOnline: "Pagar al artista en línea {amount}",
     payOnlineDone: "Pagado. El espacio está confirmado.",
     payOnlinePending: "Pago recibido. El espacio se confirma en un momento.",

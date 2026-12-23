@@ -30,6 +30,8 @@ const bn: Dictionary = {
     confirmDeclineTag: "{target}-এর জন্য {name}-এর ট্যাগ প্রত্যাখ্যান করবেন?",
     dialogOk: "ঠিক আছে",
     applicationClosed: "বন্ধ",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "বাতিল - ইভেন্ট বাতিল হয়েছে",
     pastDivider: "অতীত",
     offlineBanner: "আপনি অফলাইনে আছেন",
     backOnlineBanner: "আবার অনলাইনে",
@@ -1252,6 +1254,13 @@ const bn: Dictionary = {
     allCities: "সব শহর",
     compPaid: "আপনার আয় {amount}",
     compBuyIn: "পারফর্ম করতে আপনি {amount} দেবেন",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "অনুমোদিত। {date}-এর মধ্যে {amount} দিন",
+    gigApprovedPay: "অনুমোদিত। আপনার জায়গা নিশ্চিত করতে {amount} দিন",
+    gigGoToPayment: "পেমেন্টে যান",
+    gigWithdrewOn: "আপনি {date} তারিখে নাম প্রত্যাহার করেছেন",
+    applyAgain: "আবার আবেদন করুন",
+    noGigsInHomeCity: "এখন {city}-তে কোনো গিগ নেই, তাই সব শহরের গিগ দেখানো হচ্ছে।",
     compFree: "কোনো ফি নেই · অবৈতনিক স্লট",
     audiencePays: "দর্শকের টিকিট: {price}",
     free: "বিনামূল্যে",
@@ -1392,6 +1401,12 @@ const bn: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "অনলাইনে টাকা দেওয়া {count}টি টিকিটের পুরো টাকা ফেরত দেওয়া হবে ({amount}, AforAudience ফি সহ)।",
       cancelEventOnlineVenueLine: "অনলাইনে টাকা দেওয়া ভেন্যু বুকিংয়ের পুরো টাকা ফেরত দেওয়া হবে ({amount})।",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "অনলাইনে পেমেন্ট করা {count}টি শিল্পী বাই-ইন পুরোটা ফেরত দেওয়া হবে ({amount})।",
+      appWaitingForDue: "অনুমোদিত, {amount}-এর অপেক্ষায় ({date}-এর মধ্যে)",
+      appWaitingFor: "অনুমোদিত, {amount}-এর অপেক্ষায়",
+      appConfirmedPaid: "নিশ্চিত, {amount} দেওয়া হয়েছে",
+      appWithdrew: "নাম প্রত্যাহার করেছেন",
       eventCancelledRefundsPendingToast: "ইভেন্ট বাতিল হয়েছে। {amount}-এর {count}টি ফেরত বাকি আছে - আপনার ড্যাশবোর্ড দেখুন।",
       cancelEventFailed: "ইভেন্ট বাতিল করা যায়নি। আবার চেষ্টা করুন।",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const bn: Dictionary = {
     referenceHelp: "আপনার UPI অ্যাপের পেমেন্ট বিবরণে এটি পাবেন। তাঁরা এটি তাঁদের ব্যাংক অ্যাপে যাচাই করেন।",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "বাই-ইন অনলাইনে দিন {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "ইভেন্ট বাতিল হয়েছে",
+    eventCancelledRefunding: "{amount} আপনাকে পুরোটা ফেরত দেওয়া হচ্ছে।",
+    onlineWithdrawBy: "পুরো রিফান্ডের জন্য {date}-এর মধ্যে নাম প্রত্যাহার করুন। তারপরে কোনো রিফান্ড নেই।",
+    onlineWithdrawNone: "নাম প্রত্যাহার করলে কোনো রিফান্ড নেই: শো {days} দিনের কম বাকি।",
+    cancelOnlineFull: "{amount} পুরোটা ফেরত দেওয়া হবে।",
+    cancelOnlineNone: "আপনার {amount} ফেরত দেওয়া হবে না।",
+    cancelledNoRefundOnline: "কোনো রিফান্ড নেই: শো-এর {days} দিনের কম আগে নাম প্রত্যাহার করেছেন",
+    otherWaysToPay: "পেমেন্টের অন্য উপায়",
     payArtistOnline: "শিল্পীকে অনলাইনে দিন {amount}",
     payOnlineDone: "পেমেন্ট হয়েছে। স্লট নিশ্চিত।",
     payOnlinePending: "পেমেন্ট পাওয়া গেছে। স্লট কিছুক্ষণের মধ্যে নিশ্চিত হবে।",

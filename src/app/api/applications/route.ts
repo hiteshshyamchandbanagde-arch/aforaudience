@@ -6,6 +6,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { venueLostBody } from '@/lib/venue-lost'
+import { canReapply } from '@/lib/artist-gig-state'
 
 export async function POST(req: Request) {
   try {
@@ -53,8 +54,16 @@ export async function POST(req: Request) {
     const existing = await prisma.application.findFirst({
       where: { eventId, artistId: artist.id },
     })
+    // 23 Dec B2-C2 - after withdrawing from an approved slot, Apply again
+    // re-opens the same application (one row per artist + event).
+    let reapply = false
     if (existing) {
-      return NextResponse.json({ error: 'You already applied to this event' }, { status: 409 })
+      const rows = await prisma.performance.findMany({
+        where: { eventId, artistId: artist.id },
+        select: { id: true, cancelledAt: true, cancelledBy: true, directPayStatus: true, createdAt: true },
+      })
+      reapply = canReapply(existing.status, rows)
+      if (!reapply) return NextResponse.json({ error: 'You already applied to this event' }, { status: 409 })
     }
 
     // §4.5 - respect the Organiser's max performer cap, if they set one.
@@ -87,14 +96,20 @@ export async function POST(req: Request) {
     // never auto-approve, even in Auto mode - there's genuinely no slot.
     const shouldAutoApprove = event.applicationApprovalMode === 'AUTO' && !isWaitlisted
 
-    const application = await prisma.application.create({
-      data: {
-        eventId,
-        artistId: artist.id,
-        message: message || '',
-        status: isWaitlisted ? 'WAITLISTED' : shouldAutoApprove ? 'APPROVED' : 'PENDING',
-      },
-    })
+    const nextStatus = isWaitlisted ? 'WAITLISTED' : shouldAutoApprove ? 'APPROVED' : 'PENDING'
+    const application = reapply && existing
+      ? await prisma.application.update({
+          where: { id: existing.id },
+          data: { message: message || '', status: nextStatus, createdAt: new Date() },
+        })
+      : await prisma.application.create({
+          data: {
+            eventId,
+            artistId: artist.id,
+            message: message || '',
+            status: nextStatus,
+          },
+        })
 
     if (isWaitlisted) {
       const waitlistPosition = await prisma.application.count({

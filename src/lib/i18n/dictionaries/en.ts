@@ -30,6 +30,8 @@ const en = {
     confirmDeclineTag: "Decline {name}'s tag for {target}?",
     dialogOk: "OK",
     applicationClosed: "Closed",
+    // 23 Dec B2-A4 - application whose event the organiser cancelled.
+    applicationEventCancelled: "Cancelled - event cancelled",
     pastDivider: "Past",
     // BUG-2610-001 follow-up - OfflineBanner.tsx, every page.
     offlineBanner: "You're offline",
@@ -1342,6 +1344,13 @@ const en = {
     allCities: "All Cities",
     compPaid: "You earn {amount}",
     compBuyIn: "You pay {amount} to perform",
+    // 23 Dec B2-C2/C3 - Find gigs card states + empty home city.
+    gigApprovedPayBy: "Approved. Pay {amount} by {date}",
+    gigApprovedPay: "Approved. Pay {amount} to confirm your spot",
+    gigGoToPayment: "Go to payment",
+    gigWithdrewOn: "You withdrew on {date}",
+    applyAgain: "Apply again",
+    noGigsInHomeCity: "No gigs in {city} right now, so here are gigs in all cities.",
     compFree: "No fee · Unpaid slot",
     audiencePays: "Audience pays: {price}",
     free: "Free",
@@ -1491,6 +1500,12 @@ const en = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "{count} ticket(s) paid online will be refunded in full ({amount}, including the AforAudience fee).",
       cancelEventOnlineVenueLine: "The venue booking paid online will be refunded in full ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "{count} artist buy-in(s) paid online will be refunded in full ({amount}).",
+      appWaitingForDue: "Approved, waiting for {amount} (due {date})",
+      appWaitingFor: "Approved, waiting for {amount}",
+      appConfirmedPaid: "Confirmed, {amount} paid",
+      appWithdrew: "Withdrew",
       eventCancelledRefundsPendingToast: "Event cancelled. {count} refund(s) of {amount} are pending - see your dashboard.",
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2701,6 +2716,15 @@ const en = {
     referenceHelp: "Find it in your UPI app's payment details. They check it in their bank app.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "Pay buy-in online {amount}",
+    // 23 Dec B2 - event cancelled + the online buy-in refund rule (7 days), from artistWithdrawRefundTerms.
+    eventCancelled: "Event cancelled",
+    eventCancelledRefunding: "{amount} is being refunded to you in full.",
+    onlineWithdrawBy: "Withdraw by {date} for a full refund. No refund after that.",
+    onlineWithdrawNone: "No refund if you withdraw: the show is less than {days} days away.",
+    cancelOnlineFull: "{amount} will be refunded in full.",
+    cancelOnlineNone: "Your {amount} will not be refunded.",
+    cancelledNoRefundOnline: "No refund: withdrew less than {days} days before the show",
+    otherWaysToPay: "Other ways to pay",
     payArtistOnline: "Pay artist online {amount}",
     payOnlineDone: "Paid. The slot is confirmed.",
     payOnlinePending: "Payment received. The slot confirms in a moment.",

@@ -30,6 +30,8 @@ const ta: Dictionary = {
     confirmDeclineTag: "{target} க்கான {name} அவர்களின் குறிப்பை நிராகரிக்கவா?",
     dialogOk: "சரி",
     applicationClosed: "மூடப்பட்டது",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "ரத்து - நிகழ்வு ரத்து செய்யப்பட்டது",
     pastDivider: "கடந்தவை",
     offlineBanner: "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள்",
     backOnlineBanner: "மீண்டும் ஆன்லைனில்",
@@ -1252,6 +1254,13 @@ const ta: Dictionary = {
     allCities: "அனைத்து நகரங்களும்",
     compPaid: "நீங்கள் பெறுவது {amount}",
     compBuyIn: "நிகழ்த்த நீங்கள் {amount} செலுத்துவீர்கள்",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "ஏற்கப்பட்டது. {date}க்குள் {amount} செலுத்துங்கள்",
+    gigApprovedPay: "ஏற்கப்பட்டது. உங்கள் இடத்தை உறுதிசெய்ய {amount} செலுத்துங்கள்",
+    gigGoToPayment: "பணம் செலுத்தச் செல்லுங்கள்",
+    gigWithdrewOn: "நீங்கள் {date} அன்று விலகினீர்கள்",
+    applyAgain: "மீண்டும் விண்ணப்பிக்கவும்",
+    noGigsInHomeCity: "இப்போது {city}இல் நிகழ்ச்சிகள் இல்லை, அதனால் எல்லா நகரங்களின் நிகழ்ச்சிகளும் காட்டப்படுகின்றன.",
     compFree: "கட்டணம் இல்லை · ஊதியமில்லா ஸ்லாட்",
     audiencePays: "பார்வையாளர் கட்டணம்: {price}",
     free: "இலவசம்",
@@ -1392,6 +1401,12 @@ const ta: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ஆன்லைனில் பணம் செலுத்திய {count} டிக்கெட்டுகளுக்கு முழுப் பணமும் திருப்பித் தரப்படும் ({amount}, AforAudience கட்டணம் உட்பட).",
       cancelEventOnlineVenueLine: "ஆன்லைனில் பணம் செலுத்திய இட முன்பதிவுக்கு முழுப் பணமும் திருப்பித் தரப்படும் ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ஆன்லைனில் செலுத்திய {count} கலைஞர் பை-இன் தொகைகள் முழுமையாகத் திருப்பி அளிக்கப்படும் ({amount}).",
+      appWaitingForDue: "ஏற்கப்பட்டது, {amount}க்காகக் காத்திருக்கிறது ({date}க்குள்)",
+      appWaitingFor: "ஏற்கப்பட்டது, {amount}க்காகக் காத்திருக்கிறது",
+      appConfirmedPaid: "உறுதி, {amount} செலுத்தப்பட்டது",
+      appWithdrew: "விலகினார்",
       eventCancelledRefundsPendingToast: "நிகழ்வு ரத்து செய்யப்பட்டது. {amount} மதிப்புள்ள {count} பணத்திருப்பங்கள் நிலுவையில் உள்ளன - உங்கள் டாஷ்போர்டைப் பாருங்கள்.",
       cancelEventFailed: "நிகழ்வை ரத்து செய்ய முடியவில்லை. மீண்டும் முயலவும்.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const ta: Dictionary = {
     referenceHelp: "உங்கள் UPI ஆப்பின் பணம் செலுத்திய விவரங்களில் இதைக் காணலாம். அவர்கள் இதைத் தங்கள் வங்கி ஆப்பில் சரிபார்ப்பார்கள்.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "பை-இன் ஆன்லைனில் செலுத்து {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "நிகழ்வு ரத்து செய்யப்பட்டது",
+    eventCancelledRefunding: "{amount} உங்களுக்கு முழுமையாகத் திருப்பி அளிக்கப்படுகிறது.",
+    onlineWithdrawBy: "முழு பணத்திருப்பத்துக்கு {date}க்குள் விலகுங்கள். அதன் பிறகு பணத்திருப்பம் இல்லை.",
+    onlineWithdrawNone: "விலகினால் பணத்திருப்பம் இல்லை: நிகழ்ச்சிக்கு {days} நாட்களுக்கும் குறைவாக உள்ளது.",
+    cancelOnlineFull: "{amount} முழுமையாகத் திருப்பி அளிக்கப்படும்.",
+    cancelOnlineNone: "உங்கள் {amount} திருப்பி அளிக்கப்படாது.",
+    cancelledNoRefundOnline: "பணத்திருப்பம் இல்லை: நிகழ்ச்சிக்கு {days} நாட்களுக்கும் குறைவாக முன் விலகினீர்கள்",
+    otherWaysToPay: "பணம் செலுத்த மற்ற வழிகள்",
     payArtistOnline: "கலைஞருக்கு ஆன்லைனில் செலுத்து {amount}",
     payOnlineDone: "செலுத்தப்பட்டது. ஸ்லாட் உறுதியானது.",
     payOnlinePending: "பணம் வந்தது. ஸ்லாட் சில நொடிகளில் உறுதியாகும்.",

@@ -30,6 +30,8 @@ const gu: Dictionary = {
     confirmDeclineTag: "{target} માટે {name} નો ટૅગ નકારવો છે?",
     dialogOk: "બરાબર",
     applicationClosed: "બંધ",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "રદ - ઇવેન્ટ રદ થઈ",
     pastDivider: "પાછલા",
     offlineBanner: "તમે ઑફલાઇન છો",
     backOnlineBanner: "ફરી ઑનલાઇન",
@@ -1252,6 +1254,13 @@ const gu: Dictionary = {
     allCities: "બધા શહેરો",
     compPaid: "તમે {amount} કમાશો",
     compBuyIn: "પર્ફોર્મ કરવા માટે તમે {amount} ચૂકવશો",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "મંજૂર. {date} સુધીમાં {amount} ચૂકવો",
+    gigApprovedPay: "મંજૂર. તમારી જગ્યા પાકી કરવા {amount} ચૂકવો",
+    gigGoToPayment: "ચૂકવણી પર જાઓ",
+    gigWithdrewOn: "તમે {date}ના રોજ નામ પાછું ખેંચ્યું",
+    applyAgain: "ફરીથી અરજી કરો",
+    noGigsInHomeCity: "હમણાં {city}માં કોઈ ગિગ નથી, તેથી બધાં શહેરોના ગિગ બતાવીએ છીએ.",
     compFree: "કોઈ ફી નહીં · અવેતન સ્લોટ",
     audiencePays: "પ્રેક્ષકો ચૂકવે: {price}",
     free: "મફત",
@@ -1392,6 +1401,12 @@ const gu: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ઓનલાઇન ચૂકવેલી {count} ટિકિટનું પૂરું રિફંડ થશે ({amount}, AforAudience ફી સહિત).",
       cancelEventOnlineVenueLine: "ઓનલાઇન ચૂકવેલા સ્થળ બુકિંગનું પૂરું રિફંડ થશે ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ઓનલાઇન ચૂકવાયેલા {count} કલાકાર બાય-ઇન પૂરેપૂરા પાછા અપાશે ({amount}).",
+      appWaitingForDue: "મંજૂર, {amount}ની રાહ ({date} સુધીમાં)",
+      appWaitingFor: "મંજૂર, {amount}ની રાહ",
+      appConfirmedPaid: "પાકું, {amount} ચૂકવાયા",
+      appWithdrew: "નામ પાછું ખેંચ્યું",
       eventCancelledRefundsPendingToast: "ઇવેન્ટ રદ થઈ. {amount} ના {count} રિફંડ બાકી છે - તમારું ડેશબોર્ડ જુઓ.",
       cancelEventFailed: "ઇવેન્ટ રદ થઈ શકી નહીં. ફરી પ્રયાસ કરો.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const gu: Dictionary = {
     referenceHelp: "તમારી UPI એપની પેમેન્ટ વિગતોમાં તે મળશે. તેઓ તેને પોતાની બેંક એપમાં તપાસે છે.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "બાય-ઇન ઓનલાઇન ભરો {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "ઇવેન્ટ રદ થઈ",
+    eventCancelledRefunding: "{amount} તમને પૂરેપૂરા પાછા અપાઈ રહ્યા છે.",
+    onlineWithdrawBy: "પૂરું રિફંડ મેળવવા {date} સુધીમાં નામ પાછું ખેંચો. તે પછી કોઈ રિફંડ નહીં.",
+    onlineWithdrawNone: "નામ પાછું ખેંચશો તો કોઈ રિફંડ નહીં: શોને {days} દિવસથી ઓછો સમય છે.",
+    cancelOnlineFull: "{amount} પૂરેપૂરા પાછા અપાશે.",
+    cancelOnlineNone: "તમારા {amount} પાછા નહીં અપાય.",
+    cancelledNoRefundOnline: "કોઈ રિફંડ નહીં: શોના {days} દિવસથી ઓછા પહેલાં નામ પાછું ખેંચ્યું",
+    otherWaysToPay: "ચૂકવણીની અન્ય રીતો",
     payArtistOnline: "કલાકારને ઓનલાઇન ચૂકવો {amount}",
     payOnlineDone: "ચુકવણી થઈ ગઈ. સ્લોટ પાકો છે.",
     payOnlinePending: "ચુકવણી મળી ગઈ. સ્લોટ થોડી જ વારમાં પાકો થશે.",

@@ -30,6 +30,8 @@ const ml: Dictionary = {
     confirmDeclineTag: "{target} നുള്ള {name} എന്നവരുടെ ടാഗ് നിരസിക്കണോ?",
     dialogOk: "ശരി",
     applicationClosed: "അടച്ചു",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "റദ്ദാക്കി - ഇവന്റ് റദ്ദാക്കി",
     pastDivider: "കഴിഞ്ഞവ",
     offlineBanner: "നിങ്ങൾ ഓഫ്‌ലൈനാണ്",
     backOnlineBanner: "വീണ്ടും ഓൺലൈനിൽ",
@@ -1252,6 +1254,13 @@ const ml: Dictionary = {
     allCities: "എല്ലാ നഗരങ്ങളും",
     compPaid: "നിങ്ങൾ നേടുന്നത് {amount}",
     compBuyIn: "പ്രകടനം നടത്താൻ നിങ്ങൾ {amount} നൽകണം",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "അംഗീകരിച്ചു. {date}-നകം {amount} അടയ്ക്കുക",
+    gigApprovedPay: "അംഗീകരിച്ചു. നിങ്ങളുടെ സ്ഥാനം ഉറപ്പാക്കാൻ {amount} അടയ്ക്കുക",
+    gigGoToPayment: "പേയ്മെന്റിലേക്ക് പോകുക",
+    gigWithdrewOn: "നിങ്ങൾ {date}-ന് പിന്മാറി",
+    applyAgain: "വീണ്ടും അപേക്ഷിക്കുക",
+    noGigsInHomeCity: "ഇപ്പോൾ {city}-ൽ ഗിഗുകളില്ല, അതിനാൽ എല്ലാ നഗരങ്ങളിലെയും ഗിഗുകൾ കാണിക്കുന്നു.",
     compFree: "ഫീസില്ല · പ്രതിഫലമില്ലാത്ത സ്ലോട്ട്",
     audiencePays: "പ്രേക്ഷകർ നൽകുന്നത്: {price}",
     free: "സൗജന്യം",
@@ -1392,6 +1401,12 @@ const ml: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ഓൺലൈനായി പണമടച്ച {count} ടിക്കറ്റുകൾക്ക് മുഴുവൻ തുകയും തിരികെ നൽകും ({amount}, AforAudience ഫീസ് ഉൾപ്പെടെ).",
       cancelEventOnlineVenueLine: "ഓൺലൈനായി പണമടച്ച വേദി ബുക്കിംഗിന് മുഴുവൻ തുകയും തിരികെ നൽകും ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ഓൺലൈനായി അടച്ച {count} കലാകാര ബൈ-ഇൻ തുകകൾ മുഴുവനായി തിരികെ നൽകും ({amount}).",
+      appWaitingForDue: "അംഗീകരിച്ചു, {amount}-നായി കാത്തിരിക്കുന്നു ({date}-നകം)",
+      appWaitingFor: "അംഗീകരിച്ചു, {amount}-നായി കാത്തിരിക്കുന്നു",
+      appConfirmedPaid: "ഉറപ്പായി, {amount} അടച്ചു",
+      appWithdrew: "പിന്മാറി",
       eventCancelledRefundsPendingToast: "ഇവന്റ് റദ്ദാക്കി. {amount} മൂല്യമുള്ള {count} റീഫണ്ടുകൾ ബാക്കിയുണ്ട് - നിങ്ങളുടെ ഡാഷ്‌ബോർഡ് കാണുക.",
       cancelEventFailed: "ഇവന്റ് റദ്ദാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const ml: Dictionary = {
     referenceHelp: "നിങ്ങളുടെ UPI ആപ്പിലെ പേയ്‌മെന്റ് വിവരങ്ങളിൽ ഇത് കാണാം. അവർ ഇത് അവരുടെ ബാങ്ക് ആപ്പിൽ പരിശോധിക്കും.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "ബൈ-ഇൻ ഓൺലൈനായി അടയ്ക്കുക {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "ഇവന്റ് റദ്ദാക്കി",
+    eventCancelledRefunding: "{amount} നിങ്ങൾക്ക് മുഴുവനായി തിരികെ നൽകുന്നു.",
+    onlineWithdrawBy: "മുഴുവൻ റീഫണ്ടിനായി {date}-നകം പിന്മാറുക. അതിനുശേഷം റീഫണ്ട് ഇല്ല.",
+    onlineWithdrawNone: "പിന്മാറിയാൽ റീഫണ്ട് ഇല്ല: ഷോയ്ക്ക് {days} ദിവസത്തിൽ താഴെയേ ഉള്ളൂ.",
+    cancelOnlineFull: "{amount} മുഴുവനായി തിരികെ നൽകും.",
+    cancelOnlineNone: "നിങ്ങളുടെ {amount} തിരികെ നൽകില്ല.",
+    cancelledNoRefundOnline: "റീഫണ്ട് ഇല്ല: ഷോയ്ക്ക് {days} ദിവസത്തിൽ താഴെ മുമ്പ് പിന്മാറി",
+    otherWaysToPay: "പണമടയ്ക്കാനുള്ള മറ്റ് വഴികൾ",
     payArtistOnline: "കലാകാരന് ഓൺലൈനായി നൽകുക {amount}",
     payOnlineDone: "പണമടച്ചു. സ്ലോട്ട് ഉറപ്പായി.",
     payOnlinePending: "പണം ലഭിച്ചു. സ്ലോട്ട് അൽപ്പസമയത്തിനകം ഉറപ്പാകും.",

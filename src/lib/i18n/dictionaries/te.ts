@@ -30,6 +30,8 @@ const te: Dictionary = {
     confirmDeclineTag: "{target} కోసం {name} ట్యాగ్‌ను తిరస్కరించాలా?",
     dialogOk: "సరే",
     applicationClosed: "మూసివేయబడింది",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "రద్దు - ఈవెంట్ రద్దయింది",
     pastDivider: "గతం",
     offlineBanner: "మీరు ఆఫ్‌లైన్‌లో ఉన్నారు",
     backOnlineBanner: "మళ్లీ ఆన్‌లైన్‌లోకి వచ్చారు",
@@ -1252,6 +1254,13 @@ const te: Dictionary = {
     allCities: "అన్ని నగరాలు",
     compPaid: "మీరు సంపాదించేది {amount}",
     compBuyIn: "ప్రదర్శించడానికి మీరు {amount} చెల్లిస్తారు",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "ఆమోదించబడింది. {date} లోపు {amount} చెల్లించండి",
+    gigApprovedPay: "ఆమోదించబడింది. మీ స్థానాన్ని ఖరారు చేయడానికి {amount} చెల్లించండి",
+    gigGoToPayment: "చెల్లింపుకు వెళ్లండి",
+    gigWithdrewOn: "మీరు {date}న వైదొలిగారు",
+    applyAgain: "మళ్లీ దరఖాస్తు చేయండి",
+    noGigsInHomeCity: "ప్రస్తుతం {city}లో గిగ్‌లు లేవు, కాబట్టి అన్ని నగరాల గిగ్‌లు చూపిస్తున్నాం.",
     compFree: "ఫీజు లేదు · వేతనం లేని స్లాట్",
     audiencePays: "ప్రేక్షకుల టికెట్: {price}",
     free: "ఉచితం",
@@ -1392,6 +1401,12 @@ const te: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ఆన్‌లైన్‌లో చెల్లించిన {count} టికెట్లకు పూర్తి రీఫండ్ ఇవ్వబడుతుంది ({amount}, AforAudience రుసుముతో సహా).",
       cancelEventOnlineVenueLine: "ఆన్‌లైన్‌లో చెల్లించిన వేదిక బుకింగ్‌కు పూర్తి రీఫండ్ ఇవ్వబడుతుంది ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ఆన్‌లైన్‌లో చెల్లించిన {count} కళాకారుల బై-ఇన్‌లు పూర్తిగా తిరిగి ఇవ్వబడతాయి ({amount}).",
+      appWaitingForDue: "ఆమోదించబడింది, {amount} కోసం వేచి ఉంది ({date} లోపు)",
+      appWaitingFor: "ఆమోదించబడింది, {amount} కోసం వేచి ఉంది",
+      appConfirmedPaid: "ఖరారైంది, {amount} చెల్లించారు",
+      appWithdrew: "వైదొలిగారు",
       eventCancelledRefundsPendingToast: "ఈవెంట్ రద్దయింది. {amount} విలువైన {count} రీఫండ్‌లు పెండింగ్‌లో ఉన్నాయి - మీ డ్యాష్‌బోర్డ్ చూడండి.",
       cancelEventFailed: "ఈవెంట్ రద్దు చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const te: Dictionary = {
     referenceHelp: "మీ UPI యాప్‌లోని పేమెంట్ వివరాల్లో దీన్ని కనుగొనండి. వారు దీన్ని తమ బ్యాంక్ యాప్‌లో తనిఖీ చేస్తారు.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "బై-ఇన్ ఆన్‌లైన్‌లో చెల్లించండి {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "ఈవెంట్ రద్దయింది",
+    eventCancelledRefunding: "{amount} మీకు పూర్తిగా తిరిగి ఇవ్వబడుతోంది.",
+    onlineWithdrawBy: "పూర్తి రీఫండ్ కోసం {date} లోపు వైదొలగండి. ఆ తర్వాత రీఫండ్ లేదు.",
+    onlineWithdrawNone: "వైదొలగితే రీఫండ్ లేదు: షోకి {days} రోజుల కంటే తక్కువ ఉంది.",
+    cancelOnlineFull: "{amount} పూర్తిగా తిరిగి ఇవ్వబడుతుంది.",
+    cancelOnlineNone: "మీ {amount} తిరిగి ఇవ్వబడదు.",
+    cancelledNoRefundOnline: "రీఫండ్ లేదు: షోకి {days} రోజుల కంటే తక్కువ ముందు వైదొలగారు",
+    otherWaysToPay: "చెల్లించడానికి ఇతర మార్గాలు",
     payArtistOnline: "కళాకారునికి ఆన్‌లైన్‌లో చెల్లించండి {amount}",
     payOnlineDone: "చెల్లింపు పూర్తయింది. స్లాట్ ఖరారైంది.",
     payOnlinePending: "చెల్లింపు అందింది. స్లాట్ కొద్దిసేపట్లో ఖరారవుతుంది.",

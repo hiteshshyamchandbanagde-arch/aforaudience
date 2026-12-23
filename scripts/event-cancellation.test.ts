@@ -8,6 +8,7 @@ import {
   isActiveVenueBooking,
   parseCancelReason,
   planEventCancellation,
+  planPerformanceCancellations,
   unpublishBlockers,
   type ApplicationRow,
   type BookingRow,
@@ -159,6 +160,33 @@ test('notices: ticket holder, venue owner (with refund due) and artist', () => {
   assert.doesNotMatch(v0.body, /refund/)
   const r = cancellationMessage({ kind: 'artist', userId: 'x', applicationId: 'p' }, ev, inr)
   assert.match(r.body, /Reason: The venue flooded\. Your slot is released\./)
+})
+
+// --- 23 Dec B2-A: lineup rows cancelled with the event ----------------------
+test('B2-A1: active performances are cancelled; direct-pay step -> CANCELLED; cash buy-in paid -> refund DUE', () => {
+  const r = planPerformanceCancellations([
+    { id: 'free', directPayStatus: null, compensationType: 'FREE' },
+    { id: 'await', directPayStatus: 'AWAITING_PAYMENT', compensationType: 'BUY_IN', buyInAmount: 500 },
+    { id: 'cash', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 500 },
+    { id: 'online', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 500, onlinePaymentId: 'pay_1', onlineAmountPaise: 50000 },
+  ])
+  assert.deepEqual(r.updates, [
+    { id: 'free', directPayStatus: null, directRefundStatus: null },
+    { id: 'await', directPayStatus: 'CANCELLED', directRefundStatus: null },
+    { id: 'cash', directPayStatus: 'CANCELLED', directRefundStatus: 'DUE' },
+    { id: 'online', directPayStatus: 'CANCELLED', directRefundStatus: null },
+  ])
+  assert.deepEqual(r.onlineRefundIds, ['online'])
+  assert.deepEqual(r.buyInRefunds, { count: 1, paise: 50000 })
+})
+test('B2-A6: an artist who already withdrew is left alone and never refunded by the event cancel', () => {
+  const r = planPerformanceCancellations([
+    { id: 'gone', cancelledAt: NOW, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', compensationType: 'BUY_IN', onlinePaymentId: 'pay_2', onlineAmountPaise: 50000, onlineRefundStatus: null },
+    { id: 'refunding', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', onlinePaymentId: 'pay_3', onlineAmountPaise: 30000, onlineRefundStatus: 'FAILED' },
+  ])
+  assert.deepEqual(r.updates.map((u) => u.id), ['refunding'])
+  assert.deepEqual(r.onlineRefundIds, [])
+  assert.deepEqual(r.buyInRefunds, { count: 0, paise: 0 })
 })
 
 console.log(`\n${passed} passed`)

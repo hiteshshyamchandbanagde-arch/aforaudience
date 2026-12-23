@@ -30,6 +30,8 @@ const kn: Dictionary = {
     confirmDeclineTag: "{target} ಗಾಗಿ {name} ಅವರ ಟ್ಯಾಗ್ ನಿರಾಕರಿಸಬೇಕೇ?",
     dialogOk: "ಸರಿ",
     applicationClosed: "ಮುಚ್ಚಲಾಗಿದೆ",
+    // 23 Dec B2-A4
+    applicationEventCancelled: "ರದ್ದು - ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ",
     pastDivider: "ಹಿಂದಿನವು",
     offlineBanner: "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ",
     backOnlineBanner: "ಮತ್ತೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ",
@@ -1252,6 +1254,13 @@ const kn: Dictionary = {
     allCities: "ಎಲ್ಲಾ ನಗರಗಳು",
     compPaid: "ನೀವು ಗಳಿಸುವುದು {amount}",
     compBuyIn: "ಪ್ರದರ್ಶಿಸಲು ನೀವು {amount} ಪಾವತಿಸುತ್ತೀರಿ",
+    // 23 Dec B2-C2/C3
+    gigApprovedPayBy: "ಅನುಮೋದಿಸಲಾಗಿದೆ. {date} ಒಳಗೆ {amount} ಪಾವತಿಸಿ",
+    gigApprovedPay: "ಅನುಮೋದಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಸ್ಥಾನ ಖಚಿತಪಡಿಸಲು {amount} ಪಾವತಿಸಿ",
+    gigGoToPayment: "ಪಾವತಿಗೆ ಹೋಗಿ",
+    gigWithdrewOn: "ನೀವು {date} ರಂದು ಹಿಂದೆ ಸರಿದಿದ್ದೀರಿ",
+    applyAgain: "ಮತ್ತೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ",
+    noGigsInHomeCity: "ಈಗ {city}ಯಲ್ಲಿ ಗಿಗ್‌ಗಳಿಲ್ಲ, ಆದ್ದರಿಂದ ಎಲ್ಲಾ ನಗರಗಳ ಗಿಗ್‌ಗಳನ್ನು ತೋರಿಸುತ್ತಿದ್ದೇವೆ.",
     compFree: "ಶುಲ್ಕವಿಲ್ಲ · ಸಂಭಾವನೆ ಇಲ್ಲದ ಸ್ಲಾಟ್",
     audiencePays: "ಪ್ರೇಕ್ಷಕರು ಪಾವತಿಸುವುದು: {price}",
     free: "ಉಚಿತ",
@@ -1392,6 +1401,12 @@ const kn: Dictionary = {
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
       cancelEventOnlineTicketsLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ {count} ಟಿಕೆಟ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ಆಗುತ್ತದೆ ({amount}, AforAudience ಶುಲ್ಕ ಸೇರಿ).",
       cancelEventOnlineVenueLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ ಸ್ಥಳ ಬುಕಿಂಗ್‌ಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ಆಗುತ್ತದೆ ({amount}).",
+      // 23 Dec B2-A5 / C4
+      cancelEventOnlineArtistsLine: "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ {count} ಕಲಾವಿದರ ಬೈ-ಇನ್‌ಗಳನ್ನು ಪೂರ್ತಿಯಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುವುದು ({amount}).",
+      appWaitingForDue: "ಅನುಮೋದಿಸಲಾಗಿದೆ, {amount}ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ ({date} ಒಳಗೆ)",
+      appWaitingFor: "ಅನುಮೋದಿಸಲಾಗಿದೆ, {amount}ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+      appConfirmedPaid: "ಖಚಿತ, {amount} ಪಾವತಿಸಲಾಗಿದೆ",
+      appWithdrew: "ಹಿಂದೆ ಸರಿದರು",
       eventCancelledRefundsPendingToast: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ. {amount} ಮೊತ್ತದ {count} ಮರುಪಾವತಿಗಳು ಬಾಕಿ ಇವೆ - ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ.",
       cancelEventFailed: "ಈವೆಂಟ್ ರದ್ದುಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2457,6 +2472,15 @@ const kn: Dictionary = {
     referenceHelp: "ನಿಮ್ಮ UPI ಆ್ಯಪ್‌ನ ಪಾವತಿ ವಿವರಗಳಲ್ಲಿ ಇದನ್ನು ಕಾಣಬಹುದು. ಅವರು ಇದನ್ನು ತಮ್ಮ ಬ್ಯಾಂಕ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.",
     // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
     payBuyInOnline: "ಬೈ-ಇನ್ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ {amount}",
+    // 23 Dec B2 - event cancelled + online buy-in refund rule.
+    eventCancelled: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ",
+    eventCancelledRefunding: "{amount} ನಿಮಗೆ ಪೂರ್ತಿಯಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತಿದೆ.",
+    onlineWithdrawBy: "ಪೂರ್ಣ ಮರುಪಾವತಿಗಾಗಿ {date} ಒಳಗೆ ಹಿಂದೆ ಸರಿಯಿರಿ. ಅದರ ನಂತರ ಮರುಪಾವತಿ ಇಲ್ಲ.",
+    onlineWithdrawNone: "ಹಿಂದೆ ಸರಿದರೆ ಮರುಪಾವತಿ ಇಲ್ಲ: ಶೋಗೆ {days} ದಿನಗಳಿಗಿಂತ ಕಡಿಮೆ ಇದೆ.",
+    cancelOnlineFull: "{amount} ಪೂರ್ತಿಯಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗುವುದು.",
+    cancelOnlineNone: "ನಿಮ್ಮ {amount} ಹಿಂತಿರುಗಿಸಲಾಗುವುದಿಲ್ಲ.",
+    cancelledNoRefundOnline: "ಮರುಪಾವತಿ ಇಲ್ಲ: ಶೋಗೆ {days} ದಿನಗಳಿಗಿಂತ ಕಡಿಮೆ ಮೊದಲು ಹಿಂದೆ ಸರಿದಿದ್ದೀರಿ",
+    otherWaysToPay: "ಪಾವತಿಸಲು ಇತರ ಮಾರ್ಗಗಳು",
     payArtistOnline: "ಕಲಾವಿದರಿಗೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ {amount}",
     payOnlineDone: "ಪಾವತಿ ಆಯಿತು. ಸ್ಲಾಟ್ ಖಚಿತವಾಗಿದೆ.",
     payOnlinePending: "ಪಾವತಿ ಬಂದಿದೆ. ಸ್ಲಾಟ್ ಸ್ವಲ್ಪ ಹೊತ್ತಿನಲ್ಲಿ ಖಚಿತವಾಗುತ್ತದೆ.",

@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 
     const include = {
       artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
-      event: { select: { id: true, title: true, date: true, startTime: true, organiserId: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
+      event: { select: { id: true, title: true, date: true, startTime: true, status: true, organiserId: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
     } as const
     const base = { paymentMethod: 'DIRECT' as const, directPayStatus: { not: null } }
     const [mine, theirs] = await Promise.all([
@@ -57,7 +57,7 @@ export async function GET(req: Request) {
       const dir = performanceDirection(p)
       if (!dir || dir.payer !== viewer) return null
       const connection = (dir.payee === 'ORGANISER' ? conns.organisers.get(p.event.organiserId) : conns.artists.get(p.artistId)) ?? null
-      const d = artistPayOnlineDecision({ flagOn, row: p, payeeConnection: connection, actor: viewer })
+      const d = artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status }, payeeConnection: connection, actor: viewer })
       return d.ok ? { amountPaise: d.amountPaise, kind: d.kind } : null
     }
     const shape = (p: (typeof mine)[number], viewer: 'ARTIST' | 'ORGANISER') => {
@@ -82,7 +82,7 @@ export async function GET(req: Request) {
         payOnline: payOnlineFor(p, viewer),
         paidOnline: isArtistPaidOnline(p),
         onlineRefundStatus: p.onlineRefundStatus,
-        event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime },
+        event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime, status: p.event.status },
         artistName,
         orgName: p.event.organiser.orgName,
         payeeBlock: {

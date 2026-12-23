@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma'
 import {
   unpublishBlockers,
   type ApplicationRow,
+  type PerformanceCancelRow,
   type BookingRow,
   type UnpublishBlockers,
   type VenueBookingRow,
@@ -41,4 +42,15 @@ export async function loadCommitmentRows(
 
 export async function loadUnpublishBlockers(eventId: string): Promise<UnpublishBlockers> {
   return unpublishBlockers(await loadCommitmentRows(eventId))
+}
+
+/** 23 Dec B2-A - the event's lineup rows, for planPerformanceCancellations(). */
+export async function loadPerformanceRows(eventId: string, db: Pick<typeof prisma, 'performance'> = prisma): Promise<PerformanceCancelRow[]> {
+  return db.performance.findMany({
+    where: { eventId },
+    select: {
+      id: true, cancelledAt: true, cancelledBy: true, directPayStatus: true, compensationType: true, buyInAmount: true,
+      onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true,
+    },
+  })
 }
