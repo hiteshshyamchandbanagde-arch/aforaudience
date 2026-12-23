@@ -61,6 +61,16 @@ test("[BUG-2610-029] the homepage's main button is translated in every language"
   // Hindi, as reported.
   await gotoInLocale(page, "/", "hi");
   const cta = page.getByRole("main").getByRole("link", { name: CTA.hi });
+  // Nightly fix 23 Dec: the button's top sits on a fractional pixel that
+  // depends on the hero copy above it (e.g. 363.25 at 390 with QA's live
+  // cities line), and text drawn at .25 differs from the baseline by ~700 px.
+  // Shift it onto the pixel grid (same content, same styles) so the shot is
+  // drawn the same way every run - the footer-legal pattern.
+  await cta.scrollIntoViewIfNeeded();
+  await cta.evaluate((node: HTMLElement) => {
+    const frac = (node.getBoundingClientRect().top + window.scrollY) % 1;
+    if (frac) node.style.transform = `translateY(${-frac}px)`;
+  });
   await expect(cta).toHaveScreenshot(`hi-cta-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
 });
 
