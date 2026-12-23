@@ -1663,7 +1663,8 @@ const de: Dictionary = {
       usePlatformDefault: "Plattform-Standard verwenden",
       plusOnesHint: "Für jeden Künstler im Line-up müssen so viele Zuschauer einen Platz reservieren, um ihn zu unterstützen. Auf 0 setzen, wenn nicht nötig.",
       plusOneAudienceOnlyHint: "Künstler können weiterhin Tickets kaufen. Wenn du das später einschaltest, bleiben bestehende +1s erhalten; es gilt nur für neue.",
-      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt. Beim Zusagen kannst du mit einem Künstler trotzdem einen anderen Betrag vereinbaren.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt.",
       changeVenueHint: "Ein Wechsel der Location schickt eine neue Buchungsanfrage.",
       saveChanges: "Änderungen speichern",
       saveAndPublish: "Speichern & veröffentlichen",
@@ -2565,6 +2566,17 @@ const de: Dictionary = {
     notNow: "Später",
     install: "Installieren",
     allowNotifications: "Benachrichtigungen erlauben",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "Wie zahlen Künstler den Buy-in?",
+    online: "Online (empfohlen)",
+    atVenue: "Vor Ort",
+    either: "Beides",
+    needsConnect: "Für Online muss dein Razorpay-Konto verbunden sein.",
+    connectLink: "Razorpay verbinden",
+    payAtVenue: "Zahle {amount} vor Ort an den Veranstalter.",
+    otherWays: "Andere Zahlungswege",
   },
   // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
   needsAction: {
