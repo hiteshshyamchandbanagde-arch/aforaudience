@@ -1654,7 +1654,8 @@ const gu: Dictionary = {
       usePlatformDefault: "પ્લેટફોર્મ ડિફૉલ્ટ વાપરો",
       plusOnesHint: "લાઇનઅપના દરેક કલાકારને ટેકો આપવા આટલા પ્રેક્ષકોએ સીટ રિઝર્વ કરવી પડશે. જરૂર ન હોય તો 0 રાખો.",
       plusOneAudienceOnlyHint: "કલાકારો હજુ પણ ટિકિટ ખરીદી શકે છે. પછીથી આ ચાલુ કરવાથી હાલના +1 રહેશે; તે માત્ર નવા પર લાગુ થશે.",
-      paymentTermsHint: "અરજી કરતાં પહેલાં કલાકારોને બતાવવામાં આવે છે. અરજી મંજૂર કરતી વખતે કોઈ કલાકાર સાથે અલગ રકમ પર વાત કરી શકો છો.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "અરજી કરતાં પહેલાં કલાકારોને બતાવવામાં આવે છે.",
       changeVenueHint: "સ્થળ બદલવાથી નવી બુકિંગ વિનંતી મોકલાય છે.",
       saveChanges: "ફેરફારો સેવ કરો",
       saveAndPublish: "સેવ કરો અને પ્રકાશિત કરો",
@@ -2556,6 +2557,40 @@ const gu: Dictionary = {
     notNow: "હમણાં નહીં",
     install: "ઇન્સ્ટોલ કરો",
     allowNotifications: "નોટિફિકેશનની મંજૂરી આપો",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "કલાકારો બાય-ઇન કેવી રીતે ચૂકવશે?",
+    online: "ઓનલાઇન (ભલામણ કરેલ)",
+    atVenue: "સ્થળ પર",
+    either: "બેમાંથી કોઈ પણ",
+    needsConnect: "ઓનલાઇન માટે તમારું Razorpay ખાતું જોડાયેલું હોવું જોઈએ.",
+    connectLink: "Razorpay જોડો",
+    payAtVenue: "સ્થળ પર આયોજકને {amount} ચૂકવો.",
+    otherWays: "ચૂકવણીની બીજી રીતો",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "તમારી કાર્યવાહી જરૂરી છે",
+    waitingTitle: "બીજાની રાહ",
+    allCaughtUp: "બધું પૂરું થઈ ગયું છે.",
+    by: "{deadline} સુધીમાં",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "કલાકારોની {count} અરજીઓ જોવાની છે", button: "જુઓ" },
+      ORG_PAY_VENUE: { text: "સ્થળે સ્વીકાર્યું: {amount} ચૂકવો", button: "હમણાં ચૂકવો" },
+      ORG_VENUE_LOST: { text: "સ્થળ ગયું: બીજું પસંદ કરો અથવા રદ કરો", button: "સ્થળ પસંદ કરો" },
+      ORG_REFUND_BALANCE: { text: "રિફંડ બેલેન્સની રાહમાં: {amount} ઉમેરો", button: "રિફંડ જુઓ" },
+      ORG_WAITING_VENUE: { text: "સ્થળ વિનંતી મોકલી, માલિકની રાહ", button: "જુઓ" },
+      ARTIST_PAY_BUYIN: { text: "બાય-ઇન {amount} ચૂકવો", button: "બાય-ઇન ચૂકવો" },
+      ARTIST_PAY_AT_VENUE: { text: "સ્થળ પર આયોજકને {amount} ચૂકવો", button: "જુઓ" },
+      ARTIST_APPLICATION_REVIEW: { text: "અરજીની સમીક્ષા ચાલુ છે", button: "જુઓ" },
+      VENUE_ACCEPT_REQUEST: { text: "બુકિંગ વિનંતી સ્વીકારો અથવા નકારો", button: "જવાબ આપો" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} ની ચુકવણીની પુષ્ટિ કરો", button: "પુષ્ટિ કરો" },
+      VENUE_REFUND_BALANCE: { text: "રિફંડ બેલેન્સની રાહમાં: {amount} ઉમેરો", button: "રિફંડ જુઓ" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} ની ચુકવણી પૂરી કરો", button: "હમણાં ચૂકવો" },
+      AUDIENCE_GUEST_REQUEST: { text: "મહેમાન વિનંતી સ્વીકારો અથવા નકારો", button: "જવાબ આપો" },
+      ADMIN_APPROVALS: { text: "{count} મંજૂરીઓ બાકી", button: "જુઓ" },
+    },
   },
 }
 

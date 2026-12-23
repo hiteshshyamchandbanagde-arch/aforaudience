@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { needsActionHref } from '@/lib/needs-action'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
@@ -152,7 +153,8 @@ export async function POST(req: Request) {
             title: 'New application to review',
             // GEN-2612-020 - name the artist.
             body: `${user.displayName || user.name || 'An artist'} applied to perform at "${event.title}".`,
-            url: `/dashboard/organiser/events/${eventId}`,
+            // B5 - opens the same page as its "Needs your action" item.
+            url: needsActionHref({ kind: 'ORG_REVIEW_APPLICATIONS', id: eventId, eventId }),
           }),
         'new-application'
       )

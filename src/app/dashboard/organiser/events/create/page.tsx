@@ -1,5 +1,7 @@
 'use client'
 
+import ArtistBuyInModePicker from '@/components/dashboard/ArtistBuyInModePicker'
+import type { ArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { saveButtonLabel, type SaveAction } from '@/lib/save-action'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -274,6 +276,8 @@ export default function CreateEventPage() {
   const venueAmountBlockedByWave = !!venueId && venueAmountBlocked(bookingAmount, directOpen)
   const [defaultFeeAmount, setDefaultFeeAmount] = useState('')
   const [defaultBuyInAmount, setDefaultBuyInAmount] = useState('')
+  // B5 - how artists pay the buy-in (only for Buy-in).
+  const [artistPaymentMode, setArtistPaymentMode] = useState<ArtistPaymentMode | null>(null)
   // Same clamp-on-change discipline as maxSeatsPerBooking/maxPerformers
   // above - unbounded numeric inputs have crashed prisma.event.create()
   // before (PR #100-103), server-side cap exists too, this is just the UX
@@ -578,6 +582,7 @@ export default function CreateEventPage() {
           defaultCompensationType,
           defaultFeeAmount: defaultCompensationType === 'PAID' ? defaultFeeAmount : null,
           defaultBuyInAmount: defaultCompensationType === 'BUY_IN' ? defaultBuyInAmount : null,
+          artistPaymentMode: defaultCompensationType === 'BUY_IN' ? artistPaymentMode : null,
           isCompetitionShow,
           competitionPrizeFirst: isCompetitionShow ? competitionPrizeFirst : null,
           competitionPrizeSecond: isCompetitionShow ? competitionPrizeSecond : null,
@@ -1049,6 +1054,9 @@ export default function CreateEventPage() {
                 )}
                 {defaultCompensationType === 'BUY_IN' && (
                   <input type="number" value={defaultBuyInAmount} onChange={(e) => setDefaultBuyInAmount(e.target.value)} min="0" placeholder={f.buyInPlaceholder} style={{ ...inputStyle, maxWidth: '200px' }} />
+                )}
+                {defaultCompensationType === 'BUY_IN' && (
+                  <ArtistBuyInModePicker value={artistPaymentMode} onChange={setArtistPaymentMode} applyDefault />
                 )}
               </div>
 

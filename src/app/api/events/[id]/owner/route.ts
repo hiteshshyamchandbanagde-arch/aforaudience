@@ -26,7 +26,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       include: {
         venue: true,
         // BUG-2612-006 - displayName for the public name; only what the page shows.
-        applications: { include: { artist: { include: { user: { select: { name: true, displayName: true } } } } } },
+        // B5 - the application card also shows the artist's photo and art form.
+        applications: { include: { artist: { include: { user: { select: { name: true, displayName: true, avatar: true } } } } } },
         lineup: { include: { artist: { include: { user: { select: { name: true, displayName: true } } } } } },
         ticketTiers: true,
         panelists: { orderBy: { order: 'asc' } },
@@ -92,7 +93,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const ticketsSold = venueLost
       ? (await prisma.booking.findMany({ where: { eventId: event.id, status: 'CONFIRMED' }, select: { seats: true } })).reduce((n, b) => n + bookingPeople(b.seats), 0)
       : 0
-    return NextResponse.json({ ...event, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // B5 - each applicant's average audience rating (if any), one grouped query.
+    const applicantIds = [...new Set(event.applications.map((a) => a.artistId))]
+    const ratingRows = applicantIds.length
+      ? await prisma.review.findMany({ where: { performance: { artistId: { in: applicantIds } } }, select: { rating: true, performance: { select: { artistId: true } } }, take: 5000 })
+      : []
+    const sums = new Map<string, { total: number; n: number }>()
+    for (const r of ratingRows) {
+      const aid = r.performance?.artistId
+      if (!aid) continue
+      const cur = sums.get(aid) ?? { total: 0, n: 0 }
+      sums.set(aid, { total: cur.total + r.rating, n: cur.n + 1 })
+    }
+    const applications = event.applications.map((a) => {
+      const sum = sums.get(a.artistId)
+      return { ...a, artistRating: sum ? { average: Math.round((sum.total / sum.n) * 10) / 10, count: sum.n } : null }
+    })
+    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

@@ -1652,7 +1652,8 @@ const mr: Dictionary = {
       usePlatformDefault: "प्लॅटफॉर्म डिफॉल्ट वापरा",
       plusOnesHint: "लाइनअपमधील प्रत्येक कलाकाराला पाठिंबा देण्यासाठी इतक्या प्रेक्षकांनी सीट राखून ठेवायला हवी. गरज नसेल तर 0 ठेवा.",
       plusOneAudienceOnlyHint: "कलाकार तरीही तिकिटे खरेदी करू शकतात. नंतर हे चालू केल्यास आधीचे +1 कायम राहतील; हे फक्त नवीन +1 ना लागू होईल.",
-      paymentTermsHint: "अर्ज करण्यापूर्वी कलाकारांना दाखवल्या जातात. अर्ज मंजूर करताना एखाद्या कलाकाराशी वेगळ्या रकमेवर बोलणी करता येते.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "अर्ज करण्यापूर्वी कलाकारांना दाखवल्या जातात.",
       changeVenueHint: "ठिकाण बदलल्यास नवीन बुकिंग विनंती पाठवली जाते.",
       saveChanges: "बदल सेव्ह करा",
       saveAndPublish: "सेव्ह करून प्रकाशित करा",
@@ -2554,6 +2555,40 @@ const mr: Dictionary = {
     notNow: "आत्ता नको",
     install: "इन्स्टॉल करा",
     allowNotifications: "नोटिफिकेशनला परवानगी द्या",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "कलाकार बाय-इन कसे भरतील?",
+    online: "ऑनलाइन (शिफारस केलेले)",
+    atVenue: "स्थळावर",
+    either: "दोन्हीपैकी कोणतेही",
+    needsConnect: "ऑनलाइनसाठी तुमचे Razorpay खाते जोडलेले हवे.",
+    connectLink: "Razorpay जोडा",
+    payAtVenue: "स्थळावर आयोजकाला {amount} द्या.",
+    otherWays: "पेमेंटचे इतर मार्ग",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "तुमची कृती आवश्यक आहे",
+    waitingTitle: "इतरांची प्रतीक्षा",
+    allCaughtUp: "सर्व कामे पूर्ण आहेत.",
+    by: "{deadline} पर्यंत",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "कलाकारांचे {count} अर्ज पाहायचे आहेत", button: "पाहा" },
+      ORG_PAY_VENUE: { text: "स्थळाने स्वीकारले: {amount} भरा", button: "आता भरा" },
+      ORG_VENUE_LOST: { text: "स्थळ गेले: दुसरे निवडा किंवा रद्द करा", button: "स्थळ निवडा" },
+      ORG_REFUND_BALANCE: { text: "परतावा शिल्लक रकमेच्या प्रतीक्षेत: {amount} जोडा", button: "परतावा पाहा" },
+      ORG_WAITING_VENUE: { text: "स्थळ विनंती पाठवली, मालकाची प्रतीक्षा", button: "पाहा" },
+      ARTIST_PAY_BUYIN: { text: "बाय-इन {amount} भरा", button: "बाय-इन भरा" },
+      ARTIST_PAY_AT_VENUE: { text: "स्थळावर आयोजकाला {amount} द्या", button: "पाहा" },
+      ARTIST_APPLICATION_REVIEW: { text: "अर्जाचे पुनरावलोकन सुरू आहे", button: "पाहा" },
+      VENUE_ACCEPT_REQUEST: { text: "बुकिंग विनंती स्वीकारा किंवा नाकारा", button: "उत्तर द्या" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} च्या पेमेंटची पुष्टी करा", button: "पुष्टी करा" },
+      VENUE_REFUND_BALANCE: { text: "परतावा शिल्लक रकमेच्या प्रतीक्षेत: {amount} जोडा", button: "परतावा पाहा" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} चे पेमेंट पूर्ण करा", button: "आता भरा" },
+      AUDIENCE_GUEST_REQUEST: { text: "पाहुणा विनंती स्वीकारा किंवा नाकारा", button: "उत्तर द्या" },
+      ADMIN_APPROVALS: { text: "{count} मंजुरी बाकी", button: "पाहा" },
+    },
   },
 }
 

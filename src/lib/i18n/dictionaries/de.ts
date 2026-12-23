@@ -1663,7 +1663,8 @@ const de: Dictionary = {
       usePlatformDefault: "Plattform-Standard verwenden",
       plusOnesHint: "Für jeden Künstler im Line-up müssen so viele Zuschauer einen Platz reservieren, um ihn zu unterstützen. Auf 0 setzen, wenn nicht nötig.",
       plusOneAudienceOnlyHint: "Künstler können weiterhin Tickets kaufen. Wenn du das später einschaltest, bleiben bestehende +1s erhalten; es gilt nur für neue.",
-      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt. Beim Zusagen kannst du mit einem Künstler trotzdem einen anderen Betrag vereinbaren.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt.",
       changeVenueHint: "Ein Wechsel der Location schickt eine neue Buchungsanfrage.",
       saveChanges: "Änderungen speichern",
       saveAndPublish: "Speichern & veröffentlichen",
@@ -2565,6 +2566,40 @@ const de: Dictionary = {
     notNow: "Später",
     install: "Installieren",
     allowNotifications: "Benachrichtigungen erlauben",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "Wie zahlen Künstler den Buy-in?",
+    online: "Online (empfohlen)",
+    atVenue: "Vor Ort",
+    either: "Beides",
+    needsConnect: "Für Online muss dein Razorpay-Konto verbunden sein.",
+    connectLink: "Razorpay verbinden",
+    payAtVenue: "Zahle {amount} vor Ort an den Veranstalter.",
+    otherWays: "Andere Zahlungswege",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "Deine Aktion nötig",
+    waitingTitle: "Warten auf andere",
+    allCaughtUp: "Du bist auf dem neuesten Stand.",
+    by: "bis {deadline}",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "{count} Künstlerbewerbungen prüfen", button: "Prüfen" },
+      ORG_PAY_VENUE: { text: "Location hat zugesagt: {amount} zahlen", button: "Jetzt zahlen" },
+      ORG_VENUE_LOST: { text: "Location verloren: andere wählen oder absagen", button: "Location wählen" },
+      ORG_REFUND_BALANCE: { text: "Erstattung wartet auf Guthaben: {amount} aufladen", button: "Erstattung ansehen" },
+      ORG_WAITING_VENUE: { text: "Location-Anfrage gesendet, wartet auf den Inhaber", button: "Ansehen" },
+      ARTIST_PAY_BUYIN: { text: "Buy-in {amount} zahlen", button: "Buy-in zahlen" },
+      ARTIST_PAY_AT_VENUE: { text: "{amount} vor Ort an den Veranstalter zahlen", button: "Ansehen" },
+      ARTIST_APPLICATION_REVIEW: { text: "Bewerbung wird geprüft", button: "Ansehen" },
+      VENUE_ACCEPT_REQUEST: { text: "Buchungsanfrage annehmen oder ablehnen", button: "Antworten" },
+      VENUE_CONFIRM_PAYMENT: { text: "Zahlung von {amount} bestätigen", button: "Bestätigen" },
+      VENUE_REFUND_BALANCE: { text: "Erstattung wartet auf Guthaben: {amount} aufladen", button: "Erstattung ansehen" },
+      AUDIENCE_FINISH_PAYMENT: { text: "Zahlung von {amount} abschließen", button: "Jetzt zahlen" },
+      AUDIENCE_GUEST_REQUEST: { text: "Gastanfrage annehmen oder ablehnen", button: "Antworten" },
+      ADMIN_APPROVALS: { text: "{count} Freigaben offen", button: "Prüfen" },
+    },
   },
 }
 

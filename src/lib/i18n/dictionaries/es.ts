@@ -1658,7 +1658,8 @@ const es: Dictionary = {
       usePlatformDefault: "Usar valor por defecto",
       plusOnesHint: "Cada artista del cartel necesita este número de asistentes que reserven una entrada para apoyarle. Pon 0 si no hace falta.",
       plusOneAudienceOnlyHint: "Los artistas pueden seguir comprando entradas. Si lo activas más tarde, los +1 existentes se mantienen; solo se aplica a los nuevos.",
-      paymentTermsHint: "Se muestran a los artistas antes de postularse. Aún puedes negociar otro importe con un artista al aprobar su solicitud.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "Se muestran a los artistas antes de postularse.",
       changeVenueHint: "Cambiar de espacio envía una nueva solicitud de reserva.",
       saveChanges: "Guardar cambios",
       saveAndPublish: "Guardar y publicar",
@@ -2560,6 +2561,40 @@ const es: Dictionary = {
     notNow: "Ahora no",
     install: "Instalar",
     allowNotifications: "Permitir notificaciones",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "¿Cómo pagarán los artistas el buy-in?",
+    online: "En línea (recomendado)",
+    atVenue: "En el local",
+    either: "Cualquiera",
+    needsConnect: "El pago en línea necesita tu cuenta de Razorpay conectada.",
+    connectLink: "Conectar Razorpay",
+    payAtVenue: "Paga {amount} al organizador en el local.",
+    otherWays: "Otras formas de pago",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "Necesita tu acción",
+    waitingTitle: "Esperando a otros",
+    allCaughtUp: "Estás al día.",
+    by: "antes del {deadline}",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "{count} solicitudes de artistas por revisar", button: "Revisar" },
+      ORG_PAY_VENUE: { text: "El local aceptó: paga {amount}", button: "Pagar ahora" },
+      ORG_VENUE_LOST: { text: "Local perdido: elige otro o cancela", button: "Elegir local" },
+      ORG_REFUND_BALANCE: { text: "Reembolso a la espera de saldo: añade {amount}", button: "Ver reembolso" },
+      ORG_WAITING_VENUE: { text: "Solicitud de local enviada, esperando al propietario", button: "Ver" },
+      ARTIST_PAY_BUYIN: { text: "Paga el buy-in de {amount}", button: "Pagar buy-in" },
+      ARTIST_PAY_AT_VENUE: { text: "Paga {amount} al organizador en el local", button: "Ver" },
+      ARTIST_APPLICATION_REVIEW: { text: "Solicitud en revisión", button: "Ver" },
+      VENUE_ACCEPT_REQUEST: { text: "Solicitud de reserva por aceptar o rechazar", button: "Responder" },
+      VENUE_CONFIRM_PAYMENT: { text: "Pago de {amount} por confirmar", button: "Confirmar" },
+      VENUE_REFUND_BALANCE: { text: "Reembolso a la espera de saldo: añade {amount}", button: "Ver reembolso" },
+      AUDIENCE_FINISH_PAYMENT: { text: "Termina el pago de {amount}", button: "Pagar ahora" },
+      AUDIENCE_GUEST_REQUEST: { text: "Solicitud de invitado por aceptar o rechazar", button: "Responder" },
+      ADMIN_APPROVALS: { text: "{count} aprobaciones pendientes", button: "Revisar" },
+    },
   },
 }
 

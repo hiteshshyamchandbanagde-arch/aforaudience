@@ -4,6 +4,8 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
+import RatingStars from '@/components/ui/RatingStars'
+import { artFormLine } from '@/lib/art-form-label'
 import SiteNav from '@/components/SiteNav'
 import BackLink from '@/components/BackLink'
 import PosterShareCard from '@/components/PosterShareCard'
@@ -35,12 +37,28 @@ import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
 import { rateMaths } from '@/lib/venue-pending-card'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
 
+/** B5 - the applicant's photo, or their initial when there is none. */
+function ArtistAvatar({ src, name }: { src: string | null; name: string }) {
+  const box = { width: 40, height: 40, borderRadius: 'var(--afa-radius-pill)', flexShrink: 0 } as const
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" data-afa-application-photo style={{ ...box, objectFit: 'cover' }} />
+  }
+  return (
+    <span aria-hidden="true" data-afa-application-photo style={{ ...box, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--afa-amber-tint)', color: 'var(--afa-amber)', fontWeight: 700 }}>
+      {(name.trim()[0] ?? '?').toUpperCase()}
+    </span>
+  )
+}
+
 interface Application {
   id: string
   message: string
   status: string
   createdAt: string
-  artist: { id: string; stageName?: string; user: { name: string; displayName: string | null } }
+  artist: { id: string; stageName?: string; genre?: string[]; user: { name: string; displayName: string | null; avatar?: string | null } }
+  /** B5 - average audience rating, null when the artist has none yet. */
+  artistRating?: { average: number; count: number } | null
 }
 
 interface Performance {
@@ -789,7 +807,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
           )}
 
           {/* Applications */}
-          <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
+          <div id="applications" style={{ scrollMarginTop: 'var(--afa-space-64px)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
             <h2 style={{ fontSize: 'var(--afa-text-body)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-1)' }}>
               {d.artistApplications} {event.applications.length > 0 && `(${event.applications.length})`}
             </h2>
@@ -808,10 +826,27 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   const appStyle = APPLICATION_STYLE[shownStatus] || APPLICATION_STYLE.PENDING
                   return (
                     <div key={app.id} data-afa-application={app.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--afa-space-6px)' }}>
-                        <span style={{ fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)' }}>
-                          {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
-                        </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-6px)' }}>
+                        {/* B5 - photo, name, art form, rating if any, and a visible profile link. */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-3)', minWidth: 0 }}>
+                          <ArtistAvatar src={app.artist.user.avatar ?? null} name={publicName({ stageName: app.artist.stageName, ...app.artist.user })} />
+                          <div style={{ minWidth: 0 }}>
+                            <span style={{ display: 'block', fontWeight: 600, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', overflowWrap: 'anywhere' }}>
+                              {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
+                            </span>
+                            <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
+                              {artFormLine(app.artist.genre, locale, tr.eventTypes) && <span data-afa-application-art-form>{artFormLine(app.artist.genre, locale, tr.eventTypes)}</span>}
+                              {app.artistRating && (
+                                <span data-afa-application-rating>
+                                  <RatingStars rating={app.artistRating.average} label={tr.artistDashboard.ratingOutOf5.replace('{rating}', String(app.artistRating.average))} /> {app.artistRating.average}
+                                </span>
+                              )}
+                              <Link href={`/artists/${app.artist.id}`} data-afa-application-profile style={{ color: 'var(--afa-text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+                                {tr.artistsPage.viewProfile}
+                              </Link>
+                            </span>
+                          </div>
+                        </div>
                         <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
                           {shownStatus === 'EVENT_CANCELLED' ? tr.common.applicationEventCancelled : shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
                         </span>

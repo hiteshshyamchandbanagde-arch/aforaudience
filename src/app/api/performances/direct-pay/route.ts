@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { artistMayPayOnline, parseArtistPaymentMode } from '@/lib/artist-payment-mode'
 import prisma from '@/lib/prisma'
 import { performanceDirection } from '@/lib/performance-direct-pay'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
@@ -36,12 +37,21 @@ export async function GET(req: Request) {
 
     const include = {
       artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
-      event: { select: { id: true, title: true, date: true, startTime: true, status: true, organiserId: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
+      event: { select: { id: true, title: true, date: true, startTime: true, status: true, organiserId: true, artistPaymentMode: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
     } as const
     const base = { paymentMethod: 'DIRECT' as const, directPayStatus: { not: null } }
-    const [mine, theirs] = await Promise.all([
+    const [mine, theirs, atVenueRows] = await Promise.all([
       artistWhere ? prisma.performance.findMany({ where: { ...base, ...artistWhere }, include, orderBy: { createdAt: 'desc' }, take: 50 }) : [],
       organiserWhere ? prisma.performance.findMany({ where: { ...base, ...organiserWhere }, include, orderBy: { createdAt: 'desc' }, take: 100 }) : [],
+      // B5 - "At the venue" Buy-ins: confirmed on approval, paid at the venue.
+      artistWhere
+        ? prisma.performance.findMany({
+            where: { ...artistWhere, compensationType: 'BUY_IN', paymentMethod: 'AT_ENTRY', cancelledAt: null, event: { date: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } },
+            select: { id: true, buyInAmount: true, event: { select: { id: true, title: true, date: true, organiser: { select: { orgName: true } } } } },
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+          })
+        : [],
     ])
 
     // R4 / GEN-2612-025 - "Pay online ₹X" only with FLAG_RAZORPAY_CONNECT ON
@@ -56,6 +66,8 @@ export async function GET(req: Request) {
       if (!flagOn) return null
       const dir = performanceDirection(p)
       if (!dir || dir.payer !== viewer) return null
+      // B5 - "At the venue" Buy-in: never an online button.
+      if (dir.payer === 'ARTIST' && !artistMayPayOnline(p.event.artistPaymentMode)) return null
       const connection = (dir.payee === 'ORGANISER' ? conns.organisers.get(p.event.organiserId) : conns.artists.get(p.artistId)) ?? null
       const d = artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status }, payeeConnection: connection, actor: viewer })
       return d.ok ? { amountPaise: d.amountPaise, kind: d.kind } : null
@@ -82,6 +94,7 @@ export async function GET(req: Request) {
         payOnline: payOnlineFor(p, viewer),
         paidOnline: isArtistPaidOnline(p),
         onlineRefundStatus: p.onlineRefundStatus,
+        artistPaymentMode: p.compensationType === 'BUY_IN' ? parseArtistPaymentMode(p.event.artistPaymentMode) : null,
         event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime, status: p.event.status },
         artistName,
         orgName: p.event.organiser.orgName,
@@ -92,7 +105,8 @@ export async function GET(req: Request) {
         },
       }
     }
-    return NextResponse.json({ asArtist: mine.map((p) => shape(p, 'ARTIST')), asOrganiser: theirs.map((p) => shape(p, 'ORGANISER')) })
+    const atVenue = atVenueRows.map((p) => ({ id: p.id, amount: p.buyInAmount ?? 0, event: { id: p.event.id, title: p.event.title, date: p.event.date }, orgName: p.event.organiser.orgName }))
+    return NextResponse.json({ asArtist: mine.map((p) => shape(p, 'ARTIST')), asOrganiser: theirs.map((p) => shape(p, 'ORGANISER')), atVenue })
   } catch (err) {
     console.error('Error listing direct-pay performances:', err)
     return NextResponse.json({ error: 'Failed to load payments' }, { status: 500 })

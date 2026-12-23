@@ -1781,7 +1781,8 @@ const en = {
       // 30 Nov 2026 - "included in the artist's spot fee" only made sense for Buy-in; dropped.
       plusOnesHint: "Each artist in the lineup must have this many audience members reserve a seat to support them. Set to 0 if not required.",
       plusOneAudienceOnlyHint: "Artists can still buy tickets. Turning this on later keeps existing +1s; it only applies to new ones.",
-      paymentTermsHint: "Shown to Artists before they apply. You can still negotiate a different amount with a specific artist when approving their application.",
+      // B5 (23 Dec 2026) - no "different amount per artist" promise: Approve has no amount step.
+      paymentTermsHint: "Shown to Artists before they apply.",
       changeVenueHint: "Changing the venue sends a new booking request.",
       saveChanges: "Save Changes",
       saveAndPublish: "Save & Publish",
@@ -2803,6 +2804,42 @@ const en = {
     notNow: "Not now",
     install: "Install",
     allowNotifications: "Allow notifications",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?" (ArtistBuyInModePicker,
+  // PerformanceDirectPay). {amount}.
+  artistPayMode: {
+    question: "How will artists pay the buy-in?",
+    online: "Online (recommended)",
+    atVenue: "At the venue",
+    either: "Either",
+    needsConnect: "Online needs your Razorpay account connected.",
+    connectLink: "Connect Razorpay",
+    payAtVenue: "Pay {amount} to the organiser at the venue.",
+    otherWays: "Other ways to pay",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" at the top of every Overview
+  // (components/dashboard/NeedsActionPanel.tsx). {amount} {event} {count}.
+  needsAction: {
+    title: "Needs your action",
+    waitingTitle: "Waiting on others",
+    allCaughtUp: "You're all caught up.",
+    by: "by {deadline}",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "{count} artist applications to review", button: "Review" },
+      ORG_PAY_VENUE: { text: "Venue accepted: pay {amount}", button: "Pay now" },
+      ORG_VENUE_LOST: { text: "Venue lost: choose another or cancel", button: "Choose venue" },
+      ORG_REFUND_BALANCE: { text: "Refund waiting for balance: add {amount}", button: "See refund" },
+      ORG_WAITING_VENUE: { text: "Venue request sent, waiting for the owner", button: "View" },
+      ARTIST_PAY_BUYIN: { text: "Pay buy-in {amount}", button: "Pay buy-in" },
+      ARTIST_PAY_AT_VENUE: { text: "Pay {amount} to the organiser at the venue", button: "View" },
+      ARTIST_APPLICATION_REVIEW: { text: "Application under review", button: "View" },
+      VENUE_ACCEPT_REQUEST: { text: "Booking request to accept or decline", button: "Respond" },
+      VENUE_CONFIRM_PAYMENT: { text: "Payment of {amount} to confirm", button: "Confirm" },
+      VENUE_REFUND_BALANCE: { text: "Refund waiting for balance: add {amount}", button: "See refund" },
+      AUDIENCE_FINISH_PAYMENT: { text: "Finish payment of {amount}", button: "Pay now" },
+      AUDIENCE_GUEST_REQUEST: { text: "Guest request to accept or decline", button: "Respond" },
+      ADMIN_APPROVALS: { text: "{count} approvals waiting", button: "Review" },
+    },
   },
 }
 

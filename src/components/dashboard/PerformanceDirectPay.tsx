@@ -27,6 +27,7 @@ import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay
 import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
 import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
+import { artistMayPayDirect } from '@/lib/artist-payment-mode'
 
 type Item = {
   id: string
@@ -51,7 +52,12 @@ type Item = {
   payOnline?: { amountPaise: number; kind: 'BUY_IN' | 'PAID' } | null
   paidOnline?: boolean
   onlineRefundStatus?: string | null
+  /** B5 - Event.artistPaymentMode for a Buy-in (null = as today). */
+  artistPaymentMode?: 'ONLINE' | 'AT_VENUE' | 'EITHER' | null
 }
+
+/** B5 - an "At the venue" Buy-in: confirmed, paid to the organiser at the venue. */
+type AtVenueItem = { id: string; amount: number; event: { id: string; title: string; date: string }; orgName: string }
 
 const REFUND_CHIP: Record<'DUE' | 'AS_AGREED' | 'RECEIVED', { tone: StatusPillTone; label: keyof Dictionary['venueDirectPay'] }> = {
   DUE: { tone: 'gold', label: 'chipRefundDue' },
@@ -84,6 +90,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
   const { data: session } = useSession()
   const confirm = useConfirm()
   const [items, setItems] = useState<Item[]>([])
+  const [atVenue, setAtVenue] = useState<AtVenueItem[]>([])
   const [refs, setRefs] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
@@ -98,6 +105,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
         if (!alive || !data) return
         const list: Item[] = side === 'ARTIST' ? data.asArtist : data.asOrganiser
         setItems(eventId ? list.filter((x) => x.event.id === eventId) : list)
+        if (side === 'ARTIST') setAtVenue(Array.isArray(data.atVenue) ? data.atVenue : [])
       })
       // Panel is additive; the page's own list still loads.
       .catch(() => {})
@@ -195,7 +203,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
     }
   }
 
-  if (items.length === 0) return null
+  if (items.length === 0 && atVenue.length === 0) return null
   const muted = { fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)' } as const
 
   return (
@@ -210,6 +218,16 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
         {s.title}
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-3)' }}>
+        {atVenue.map((a) => (
+          <Card key={a.id} data-afa-buyin-at-venue={a.id} style={{ padding: 'var(--afa-space-4)' }}>
+            <div style={{ fontWeight: 600, color: 'var(--afa-text-primary)' }}>
+              {a.event.title} · {a.orgName} · {formatDate(a.event.date, 'medium', locale)}
+            </div>
+            <div data-afa-pay-at-venue-line style={{ ...muted, marginTop: 'var(--afa-space-1)' }}>
+              {t.artistPayMode.payAtVenue.replace('{amount}', formatINR(a.amount))}
+            </div>
+          </Card>
+        ))}
         {items.map((p) => {
           // 23 Dec B2-A3 - the organiser cancelled the event: "Event cancelled"
           // + refund state only (no Pay / I've paid / Cancel slot), also for
@@ -218,6 +236,9 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
           const chip = eventCancelled ? 'cancelled' : performanceChip(p)
           const waiting = chip === 'awaitingPayment' || chip === 'paymentMarked'
           const iPay = p.payer === side
+          // B5 - ONLINE: only the online payment (while it is offered). EITHER /
+          // null keep cash/UPI under "Other ways to pay" (B2-B layout).
+          const directShown = !p.payOnline || artistMayPayDirect(p.artistPaymentMode)
           // 23 Dec B2-B - online buy-in: the exact outcome for THIS show (same rule as the refund).
           const onlineBuyIn = p.compensationType === 'BUY_IN' && (!!p.payOnline || !!p.paidOnline)
           const terms = artistWithdrawRefundTerms(p.event.date)
@@ -365,10 +386,10 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   )}
                 </div>
               )}
-              {waiting && iPay && p.payOnline && (
+              {waiting && iPay && p.payOnline && directShown && (
                 <div data-afa-other-ways-to-pay style={{ marginTop: 'var(--afa-space-3)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>{s.otherWaysToPay}</div>
               )}
-              {waiting && iPay && payeeBlock}
+              {waiting && iPay && directShown && payeeBlock}
               {waiting && !iPay && (
                 <DirectPayPayeeProof
                   v={v}
@@ -383,7 +404,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {iPay && chip === 'awaitingPayment' && (
+                  {iPay && chip === 'awaitingPayment' && directShown && (
                     <>
                       <UtrField
                         id={p.id}

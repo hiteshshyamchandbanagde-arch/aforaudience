@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { needsActionHref } from '@/lib/needs-action'
 import prisma from '@/lib/prisma'
 import { findVenueSlotConflict } from '@/lib/venue-slot.server'
 import { storedDurationHours } from '@/lib/venue-billing'
@@ -216,7 +217,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         () =>
           sendPushToUser(booking.organiser.userId, {
             ...venueDirectAcceptPush(booking.venue.name, booking.amount, accepted.expiresAt, canPayOnline), // BUG-2612-025 - ₹7,500
-            url: '/dashboard/venue-requests',
+            // B5 - opens the same page as its "Needs your action" item (Pay now).
+            url: needsActionHref({ kind: 'ORG_PAY_VENUE', id: booking.id }),
           }),
         'venue-direct-accept'
       )

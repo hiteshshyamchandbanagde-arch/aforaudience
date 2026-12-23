@@ -1654,7 +1654,8 @@ const ml: Dictionary = {
       usePlatformDefault: "പ്ലാറ്റ്ഫോം ഡിഫോൾട്ട് ഉപയോഗിക്കുക",
       plusOnesHint: "ലൈനപ്പിലെ ഓരോ കലാകാരനെയും പിന്തുണയ്ക്കാൻ ഇത്രയും പ്രേക്ഷകർ സീറ്റ് റിസർവ് ചെയ്യണം. ആവശ്യമില്ലെങ്കിൽ 0 ആക്കുക.",
       plusOneAudienceOnlyHint: "കലാകാരന്മാർക്ക് ഇപ്പോഴും ടിക്കറ്റ് വാങ്ങാം. പിന്നീട് ഇത് ഓണാക്കിയാൽ നിലവിലുള്ള +1-കൾ നിലനിൽക്കും; പുതിയവയ്ക്ക് മാത്രമേ ഇത് ബാധകമാകൂ.",
-      paymentTermsHint: "അപേക്ഷിക്കുന്നതിന് മുമ്പ് കലാകാരന്മാർക്ക് കാണിക്കും. അപേക്ഷ അംഗീകരിക്കുമ്പോൾ ഒരു കലാകാരനുമായി മറ്റൊരു തുക ചർച്ച ചെയ്യാം.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "അപേക്ഷിക്കുന്നതിന് മുമ്പ് കലാകാരന്മാർക്ക് കാണിക്കും.",
       changeVenueHint: "വേദി മാറ്റിയാൽ പുതിയ ബുക്കിംഗ് അഭ്യർത്ഥന അയയ്ക്കും.",
       saveChanges: "മാറ്റങ്ങൾ സേവ് ചെയ്യുക",
       saveAndPublish: "സേവ് ചെയ്ത് പ്രസിദ്ധീകരിക്കുക",
@@ -2556,6 +2557,40 @@ const ml: Dictionary = {
     notNow: "ഇപ്പോൾ വേണ്ട",
     install: "ഇൻസ്റ്റാൾ ചെയ്യുക",
     allowNotifications: "നോട്ടിഫിക്കേഷനുകൾ അനുവദിക്കുക",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "കലാകാരന്മാർ ബൈ-ഇൻ എങ്ങനെ അടയ്ക്കും?",
+    online: "ഓൺലൈൻ (ശുപാർശ ചെയ്യുന്നു)",
+    atVenue: "വേദിയിൽ",
+    either: "ഏതെങ്കിലും",
+    needsConnect: "ഓൺലൈനിന് നിങ്ങളുടെ Razorpay അക്കൗണ്ട് ബന്ധിപ്പിച്ചിരിക്കണം.",
+    connectLink: "Razorpay ബന്ധിപ്പിക്കുക",
+    payAtVenue: "വേദിയിൽ സംഘാടകന് {amount} നൽകുക.",
+    otherWays: "പണമടയ്ക്കാനുള്ള മറ്റ് വഴികൾ",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "നിങ്ങളുടെ നടപടി ആവശ്യമാണ്",
+    waitingTitle: "മറ്റുള്ളവർക്കായി കാത്തിരിക്കുന്നു",
+    allCaughtUp: "എല്ലാം പൂർത്തിയായി.",
+    by: "{deadline} നകം",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "കലാകാരന്മാരുടെ {count} അപേക്ഷകൾ നോക്കാനുണ്ട്", button: "നോക്കുക" },
+      ORG_PAY_VENUE: { text: "വേദി അംഗീകരിച്ചു: {amount} അടയ്ക്കുക", button: "ഇപ്പോൾ അടയ്ക്കുക" },
+      ORG_VENUE_LOST: { text: "വേദി നഷ്ടമായി: മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ റദ്ദാക്കുക", button: "വേദി തിരഞ്ഞെടുക്കുക" },
+      ORG_REFUND_BALANCE: { text: "റീഫണ്ട് ബാലൻസിനായി കാത്തിരിക്കുന്നു: {amount} ചേർക്കുക", button: "റീഫണ്ട് കാണുക" },
+      ORG_WAITING_VENUE: { text: "വേദി അഭ്യർത്ഥന അയച്ചു, ഉടമയ്ക്കായി കാത്തിരിക്കുന്നു", button: "നോക്കുക" },
+      ARTIST_PAY_BUYIN: { text: "ബൈ-ഇൻ {amount} അടയ്ക്കുക", button: "ബൈ-ഇൻ അടയ്ക്കുക" },
+      ARTIST_PAY_AT_VENUE: { text: "വേദിയിൽ സംഘാടകന് {amount} നൽകുക", button: "നോക്കുക" },
+      ARTIST_APPLICATION_REVIEW: { text: "അപേക്ഷ പരിശോധനയിലാണ്", button: "നോക്കുക" },
+      VENUE_ACCEPT_REQUEST: { text: "ബുക്കിംഗ് അഭ്യർത്ഥന സ്വീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക", button: "മറുപടി നൽകുക" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} പേയ്‌മെന്റ് സ്ഥിരീകരിക്കുക", button: "സ്ഥിരീകരിക്കുക" },
+      VENUE_REFUND_BALANCE: { text: "റീഫണ്ട് ബാലൻസിനായി കാത്തിരിക്കുന്നു: {amount} ചേർക്കുക", button: "റീഫണ്ട് കാണുക" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} പേയ്‌മെന്റ് പൂർത്തിയാക്കുക", button: "ഇപ്പോൾ അടയ്ക്കുക" },
+      AUDIENCE_GUEST_REQUEST: { text: "അതിഥി അഭ്യർത്ഥന സ്വീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക", button: "മറുപടി നൽകുക" },
+      ADMIN_APPROVALS: { text: "{count} അംഗീകാരങ്ങൾ കാത്തിരിക്കുന്നു", button: "നോക്കുക" },
+    },
   },
 }
 

@@ -1654,7 +1654,8 @@ const bn: Dictionary = {
       usePlatformDefault: "প্ল্যাটফর্মের ডিফল্ট ব্যবহার করুন",
       plusOnesHint: "লাইনআপের প্রতিটি শিল্পীকে সমর্থন করতে এতজন দর্শককে সিট রিজার্ভ করতে হবে। দরকার না হলে 0 রাখুন।",
       plusOneAudienceOnlyHint: "শিল্পীরা এখনও টিকিট কিনতে পারবেন। পরে এটি চালু করলে আগের +1-গুলো থেকে যাবে; এটি শুধু নতুনদের ক্ষেত্রে প্রযোজ্য।",
-      paymentTermsHint: "আবেদনের আগেই শিল্পীদের দেখানো হয়। আবেদন অনুমোদনের সময় কোনো শিল্পীর সঙ্গে অন্য পরিমাণ নিয়ে কথা বলতে পারেন।",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "আবেদনের আগেই শিল্পীদের দেখানো হয়।",
       changeVenueHint: "ভেন্যু বদলালে নতুন বুকিং অনুরোধ পাঠানো হয়।",
       saveChanges: "পরিবর্তন সেভ করুন",
       saveAndPublish: "সেভ করে প্রকাশ করুন",
@@ -2556,6 +2557,40 @@ const bn: Dictionary = {
     notNow: "এখন নয়",
     install: "ইনস্টল করুন",
     allowNotifications: "নোটিফিকেশনের অনুমতি দিন",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "শিল্পীরা বাই-ইন কীভাবে দেবেন?",
+    online: "অনলাইন (প্রস্তাবিত)",
+    atVenue: "ভেন্যুতে",
+    either: "যেকোনোটি",
+    needsConnect: "অনলাইনের জন্য আপনার Razorpay অ্যাকাউন্ট যুক্ত থাকতে হবে।",
+    connectLink: "Razorpay যুক্ত করুন",
+    payAtVenue: "ভেন্যুতে আয়োজককে {amount} দিন।",
+    otherWays: "পেমেন্টের অন্য উপায়",
+  },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "আপনার পদক্ষেপ দরকার",
+    waitingTitle: "অন্যদের অপেক্ষায়",
+    allCaughtUp: "সব কাজ শেষ।",
+    by: "{deadline} এর মধ্যে",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "শিল্পীদের {count}টি আবেদন দেখতে হবে", button: "দেখুন" },
+      ORG_PAY_VENUE: { text: "ভেন্যু রাজি হয়েছে: {amount} দিন", button: "এখনই দিন" },
+      ORG_VENUE_LOST: { text: "ভেন্যু হাতছাড়া: অন্যটি বাছুন বা বাতিল করুন", button: "ভেন্যু বাছুন" },
+      ORG_REFUND_BALANCE: { text: "রিফান্ড ব্যালেন্সের অপেক্ষায়: {amount} যোগ করুন", button: "রিফান্ড দেখুন" },
+      ORG_WAITING_VENUE: { text: "ভেন্যু অনুরোধ পাঠানো হয়েছে, মালিকের অপেক্ষায়", button: "দেখুন" },
+      ARTIST_PAY_BUYIN: { text: "বাই-ইন {amount} দিন", button: "বাই-ইন দিন" },
+      ARTIST_PAY_AT_VENUE: { text: "ভেন্যুতে আয়োজককে {amount} দিন", button: "দেখুন" },
+      ARTIST_APPLICATION_REVIEW: { text: "আবেদন পর্যালোচনায় আছে", button: "দেখুন" },
+      VENUE_ACCEPT_REQUEST: { text: "বুকিং অনুরোধ গ্রহণ বা প্রত্যাখ্যান করুন", button: "উত্তর দিন" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} পেমেন্ট নিশ্চিত করুন", button: "নিশ্চিত করুন" },
+      VENUE_REFUND_BALANCE: { text: "রিফান্ড ব্যালেন্সের অপেক্ষায়: {amount} যোগ করুন", button: "রিফান্ড দেখুন" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} পেমেন্ট শেষ করুন", button: "এখনই দিন" },
+      AUDIENCE_GUEST_REQUEST: { text: "অতিথি অনুরোধ গ্রহণ বা প্রত্যাখ্যান করুন", button: "উত্তর দিন" },
+      ADMIN_APPROVALS: { text: "{count}টি অনুমোদন বাকি", button: "দেখুন" },
+    },
   },
 }
 
