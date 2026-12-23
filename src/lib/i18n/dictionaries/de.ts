@@ -1747,6 +1747,8 @@ const de: Dictionary = {
       pending: "Ausstehend",
       checkingIn: "Wird eingecheckt…",
       checkInCompanion: "Einchecken",
+      guestNotIn: "{name}: noch nicht da",
+      guestInAt: "{name}: drin um {time}",
     },
     tours: {
       title: "Touren",

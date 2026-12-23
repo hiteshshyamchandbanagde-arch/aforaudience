@@ -1738,6 +1738,8 @@ const kn: Dictionary = {
       pending: "ಬಾಕಿ",
       checkingIn: "ಚೆಕ್-ಇನ್ ಆಗುತ್ತಿದೆ…",
       checkInCompanion: "ಚೆಕ್-ಇನ್ ಮಾಡಿ",
+      guestNotIn: "{name}: ಇನ್ನೂ ಒಳಗೆ ಬಂದಿಲ್ಲ",
+      guestInAt: "{name}: {time}ಕ್ಕೆ ಒಳಗೆ",
     },
     tours: {
       title: "ಟೂರ್‌ಗಳು",

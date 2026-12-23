@@ -1737,6 +1737,8 @@ const hi: Dictionary = {
       pending: "बाकी",
       checkingIn: "चेक-इन हो रहा है…",
       checkInCompanion: "चेक-इन करें",
+      guestNotIn: "{name}: अभी अंदर नहीं",
+      guestInAt: "{name}: {time} पर अंदर",
     },
     tours: {
       title: "टूर",

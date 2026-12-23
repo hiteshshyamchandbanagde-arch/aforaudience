@@ -1738,6 +1738,8 @@ const gu: Dictionary = {
       pending: "બાકી",
       checkingIn: "ચેક-ઇન થઈ રહ્યું છે…",
       checkInCompanion: "ચેક-ઇન કરો",
+      guestNotIn: "{name}: હજી અંદર નથી",
+      guestInAt: "{name}: {time} વાગ્યે અંદર",
     },
     tours: {
       title: "ટૂર",

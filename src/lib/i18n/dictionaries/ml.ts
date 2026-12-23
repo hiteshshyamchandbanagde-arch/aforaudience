@@ -1738,6 +1738,8 @@ const ml: Dictionary = {
       pending: "ബാക്കി",
       checkingIn: "ചെക്ക്-ഇൻ ചെയ്യുന്നു…",
       checkInCompanion: "ചെക്ക്-ഇൻ ചെയ്യുക",
+      guestNotIn: "{name}: ഇതുവരെ അകത്ത് വന്നിട്ടില്ല",
+      guestInAt: "{name}: {time}-ന് അകത്ത്",
     },
     tours: {
       title: "ടൂറുകൾ",

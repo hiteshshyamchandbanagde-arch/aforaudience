@@ -1738,6 +1738,8 @@ const te: Dictionary = {
       pending: "మిగిలి ఉంది",
       checkingIn: "చెక్-ఇన్ అవుతోంది…",
       checkInCompanion: "చెక్-ఇన్ చేయండి",
+      guestNotIn: "{name}: ఇంకా లోపలికి రాలేదు",
+      guestInAt: "{name}: {time}కి లోపల",
     },
     tours: {
       title: "టూర్లు",

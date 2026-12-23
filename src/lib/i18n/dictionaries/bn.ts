@@ -1738,6 +1738,8 @@ const bn: Dictionary = {
       pending: "বাকি",
       checkingIn: "চেক-ইন হচ্ছে…",
       checkInCompanion: "চেক-ইন করুন",
+      guestNotIn: "{name}: এখনও ভিতরে আসেননি",
+      guestInAt: "{name}: {time}-এ ভিতরে",
     },
     tours: {
       title: "ট্যুর",

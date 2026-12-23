@@ -1738,6 +1738,8 @@ const ta: Dictionary = {
       pending: "நிலுவையில்",
       checkingIn: "செக்-இன் ஆகிறது…",
       checkInCompanion: "செக்-இன் செய்",
+      guestNotIn: "{name}: இன்னும் உள்ளே வரவில்லை",
+      guestInAt: "{name}: {time}க்கு உள்ளே",
     },
     tours: {
       title: "சுற்றுப்பயணங்கள்",

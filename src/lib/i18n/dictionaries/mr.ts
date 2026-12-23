@@ -1736,6 +1736,8 @@ const mr: Dictionary = {
       pending: "बाकी",
       checkingIn: "चेक-इन होत आहे…",
       checkInCompanion: "चेक-इन करा",
+      guestNotIn: "{name}: अजून आत नाही",
+      guestInAt: "{name}: {time} ला आत",
     },
     tours: {
       title: "टूर्स",

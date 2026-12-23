@@ -1744,6 +1744,8 @@ const fr: Dictionary = {
       pending: "En attente",
       checkingIn: "Validation…",
       checkInCompanion: "Valider",
+      guestNotIn: "{name} : pas encore entré",
+      guestInAt: "{name} : entré à {time}",
     },
     tours: {
       title: "Tournées",
