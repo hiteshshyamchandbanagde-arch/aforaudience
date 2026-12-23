@@ -13,6 +13,7 @@ import {
   organiserVenueLostPush,
   publicVenueOrNull,
   venueLostBody,
+  venueLostCaptureAction,
   VENUE_LOST_MESSAGE,
 } from '../src/lib/venue-lost'
 
@@ -83,6 +84,24 @@ test('public page hides the cancelled venue while lost', () => {
   assert.equal(publicVenueOrNull(v, true), null)
   assert.equal(publicVenueOrNull(v, false), v)
   assert.equal(publicVenueOrNull(undefined, false), null)
+})
+
+test('FIX-1: capture after venue lost leaves a CONFIRMED ticket valid', () => {
+  assert.equal(venueLostCaptureAction('CONFIRMED', true), 'none')
+  assert.equal(venueLostCaptureAction('CONFIRMED', false), 'none')
+})
+
+test('FIX-1: PENDING is cancelled and refunded only when the venue is lost', () => {
+  assert.equal(venueLostCaptureAction('PENDING', true), 'cancel_and_refund')
+  assert.equal(venueLostCaptureAction('PENDING', false), 'none')
+})
+
+test('FIX-1: CANCELLED/REFUNDED keep the one-time refund when the venue is lost', () => {
+  assert.equal(venueLostCaptureAction('CANCELLED', true), 'refund_only')
+  assert.equal(venueLostCaptureAction('REFUNDED', true), 'refund_only')
+  assert.equal(venueLostCaptureAction('CANCELLED', false), 'none')
+  assert.equal(venueLostCaptureAction('REFUNDED', false), 'none')
+  assert.equal(venueLostCaptureAction(undefined, true), 'none')
 })
 
 console.log(`\n${passed} passed`)
