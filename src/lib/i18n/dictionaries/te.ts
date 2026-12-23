@@ -1654,7 +1654,8 @@ const te: Dictionary = {
       usePlatformDefault: "ప్లాట్‌ఫారమ్ డిఫాల్ట్ వాడండి",
       plusOnesHint: "లైనప్‌లోని ప్రతి కళాకారుడికి మద్దతుగా ఇంతమంది ప్రేక్షకులు సీటు రిజర్వ్ చేయాలి. అవసరం లేకపోతే 0 ఉంచండి.",
       plusOneAudienceOnlyHint: "కళాకారులు ఇప్పటికీ టికెట్లు కొనవచ్చు. తర్వాత దీన్ని ఆన్ చేస్తే ఇప్పటికే ఉన్న +1లు అలాగే ఉంటాయి; ఇది కొత్తవాటికి మాత్రమే వర్తిస్తుంది.",
-      paymentTermsHint: "దరఖాస్తు చేసే ముందే కళాకారులకు చూపిస్తాం. దరఖాస్తు ఆమోదించేటప్పుడు ఒక కళాకారుడితో వేరే మొత్తంపై మాట్లాడుకోవచ్చు.",
+      // B5 - no "different amount per artist" promise (Approve has no amount step).
+      paymentTermsHint: "దరఖాస్తు చేసే ముందే కళాకారులకు చూపిస్తాం.",
       changeVenueHint: "వేదిక మారిస్తే కొత్త బుకింగ్ అభ్యర్థన పంపబడుతుంది.",
       saveChanges: "మార్పులు సేవ్ చేయండి",
       saveAndPublish: "సేవ్ చేసి ప్రచురించండి",
@@ -2556,6 +2557,17 @@ const te: Dictionary = {
     notNow: "ఇప్పుడు కాదు",
     install: "ఇన్‌స్టాల్ చేయండి",
     allowNotifications: "నోటిఫికేషన్లను అనుమతించండి",
+  },
+  // B5 (23 Dec 2026) - "How will artists pay the buy-in?".
+  artistPayMode: {
+    question: "కళాకారులు బై-ఇన్ ఎలా చెల్లిస్తారు?",
+    online: "ఆన్‌లైన్ (సిఫార్సు)",
+    atVenue: "వేదిక వద్ద",
+    either: "ఏదైనా",
+    needsConnect: "ఆన్‌లైన్ కోసం మీ Razorpay ఖాతా కనెక్ట్ అయి ఉండాలి.",
+    connectLink: "Razorpay కనెక్ట్ చేయండి",
+    payAtVenue: "వేదిక వద్ద నిర్వాహకుడికి {amount} చెల్లించండి.",
+    otherWays: "చెల్లించడానికి ఇతర మార్గాలు",
   },
   // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
   needsAction: {
