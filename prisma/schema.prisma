@@ -1893,6 +1893,13 @@ model Booking {
   checkedInAt       DateTime?
   checkedInByUserId String?
 
+  // B4 part 2 (23 Dec) - the start and city the holder agreed to. Set at
+  // booking; back-filled with the OLD values when the organiser changes the
+  // date, time or city of an older booking's event. A 30+ min move or a
+  // new city opens the full refund offer (src/lib/venue-change-refund.ts).
+  agreedStartAt     DateTime?
+  agreedCity        String?
+
   // D1 (Hitesh, 8 Nov) - Reserved -> Attended (check-in) / No-show
   // (organiser action, or automatic 24 h after the event ends).
   attendance    AttendanceStatus     @default(RESERVED)
