@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser } from '@/lib/push'
+import { userHasSeat } from '@/lib/guest-seat.server'
+import { alreadyGoingMessage, tagLive } from '@/lib/guest-seat'
 
 // Companion Tagging Phase 1 (reputation epic §7) - GET lists the current
 // booker's companion tags for this booking; PATCH sets consent and/or
@@ -72,6 +74,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (addUserIds.length > 0 && !consentNow) {
     return NextResponse.json({ error: 'Consent is required before tagging companions' }, { status: 400 })
   }
+  if (addUserIds.length > 0 && (booking.status === 'CANCELLED' || booking.status === 'REFUNDED')) {
+    return NextResponse.json({ error: 'This booking was cancelled.' }, { status: 409 })
+  }
   if (addUserIds.includes(user.id)) {
     return NextResponse.json({ error: "You can't tag yourself" }, { status: 400 })
   }
@@ -120,6 +125,26 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
   }
 
+  // B3 A1 (23 Dec) - one person holds one seat per event. Someone who
+  // already has a seat (own CONFIRMED booking, or an ACCEPTED tag on a
+  // CONFIRMED booking) can't be tagged again. Already-tagged ids on this
+  // booking are skipped (re-upsert is a no-op).
+  if (addUserIds.length > 0) {
+    const existing = new Set(
+      (await prisma.companionTag.findMany({ where: { bookingId: id, taggedUserId: { in: addUserIds } }, select: { taggedUserId: true, status: true } }))
+        .filter((t: { status: string }) => t.status !== 'DECLINED')
+        .map((t: { taggedUserId: string }) => t.taggedUserId)
+    )
+    for (const uid of addUserIds) {
+      if (existing.has(uid)) continue
+      if (await userHasSeat(uid, booking.eventId)) {
+        const u = await prisma.user.findUnique({ where: { id: uid }, select: { name: true, displayName: true } })
+        const name = u?.displayName || u?.name || 'This person'
+        return NextResponse.json({ error: alreadyGoingMessage(name), code: 'ALREADY_GOING' }, { status: 409 })
+      }
+    }
+  }
+
   const updateData: any = {}
   if (consent !== undefined) {
     updateData.companionTaggingConsent = consent
@@ -143,9 +168,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   // matched an existing tag - re-tagging someone who's already PENDING
   // re-notifying them is an acceptable false-positive, simpler than
   // tracking which upserts were actually inserts.
+  // B3 B1 - a tag may be chosen at checkout, but the guest is told only
+  // once the booking is CONFIRMED (deliverTicket -> onBookingConfirmedGuests).
   const taggerName = user.displayName || user.name
   await Promise.all(
-    addUserIds.map((taggedUserId: string) =>
+    (tagLive(booking.status) ? addUserIds : []).map((taggedUserId: string) =>
       sendPushToUser(taggedUserId, {
         title: "You've been tagged",
         // GEN-2612-020 - name the show.

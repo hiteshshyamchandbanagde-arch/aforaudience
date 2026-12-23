@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser } from '@/lib/push'
+import { userHasSeat, ensureGuestCode } from '@/lib/guest-seat.server'
+import { ACCEPT_HAS_SEAT_MESSAGE, tagLive } from '@/lib/guest-seat'
 
 // PATCH /api/companions/[tagId]/respond
 // body: { accept: boolean }
@@ -29,7 +31,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ tagId:
     where: { id: tagId },
     include: {
       taggedUser: { select: { name: true, displayName: true } },
-      booking: { select: { event: { select: { title: true } } } },
+      booking: { select: { status: true, eventId: true, event: { select: { title: true } } } },
     },
   })
   if (!tag) {
@@ -40,6 +42,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ tagId:
   }
   if (tag.status !== 'PENDING') {
     return NextResponse.json({ error: 'This tag has already been responded to' }, { status: 409 })
+  }
+
+  // B3 B1/B2 - an unpaid, expired, cancelled or refunded booking never
+  // produces a usable request.
+  if (!tagLive(tag.booking.status)) {
+    return NextResponse.json({ error: 'This seat is no longer available.', code: 'BOOKING_NOT_CONFIRMED' }, { status: 409 })
+  }
+  // B3 A2 - one person holds one seat per event. Decline stays allowed.
+  if (body.accept && (await userHasSeat(userId, tag.booking.eventId, { excludeTagId: tagId }))) {
+    return NextResponse.json({ error: ACCEPT_HAS_SEAT_MESSAGE, code: 'HAS_SEAT' }, { status: 409 })
   }
 
   const updated = await prisma.companionTag.update({
@@ -61,5 +73,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ tagId:
     url: '/tickets',
   }).catch((err) => console.error('[companions/respond] notify booker failed', err))
 
-  return NextResponse.json({ tag: updated })
+  // B3 C1 - the accepted guest gets their own admit-1 guest code; the
+  // buyer's ticket is unchanged.
+  const guestCode = body.accept ? await ensureGuestCode(tagId) : null
+
+  return NextResponse.json({ tag: { ...updated, guestCode } })
 }
