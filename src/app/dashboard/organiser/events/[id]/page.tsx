@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import RatingStars from '@/components/ui/RatingStars'
+import { artFormLine } from '@/lib/art-form-label'
 import SiteNav from '@/components/SiteNav'
 import BackLink from '@/components/BackLink'
 import PosterShareCard from '@/components/PosterShareCard'
@@ -834,7 +835,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                               {publicName({ stageName: app.artist.stageName, ...app.artist.user })}
                             </span>
                             <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--afa-space-2)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
-                              {app.artist.genre && app.artist.genre.length > 0 && <span data-afa-application-art-form>{app.artist.genre.slice(0, 2).join(' · ')}</span>}
+                              {artFormLine(app.artist.genre, locale, tr.eventTypes) && <span data-afa-application-art-form>{artFormLine(app.artist.genre, locale, tr.eventTypes)}</span>}
                               {app.artistRating && (
                                 <span data-afa-application-rating>
                                   <RatingStars rating={app.artistRating.average} label={tr.artistDashboard.ratingOutOf5.replace('{rating}', String(app.artistRating.average))} /> {app.artistRating.average}
