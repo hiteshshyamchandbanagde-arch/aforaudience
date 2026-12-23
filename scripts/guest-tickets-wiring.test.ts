@@ -90,6 +90,24 @@ async function main() {
     assert.equal(Buffer.from(bytes.slice(0, 5)).toString(), '%PDF-')
   })
 
+  await test('FIX-1: door routes pass accepted guests; buyer scan returns the guest list', () => {
+    const c = read('src/app/api/events/[id]/checkin/route.ts')
+    assert.match(c, /acceptedGuests: tags\.length/)
+    assert.equal((c.match(/\.\.\.\(await guestSeats\(tx, /g) || []).length, 2)
+    assert.match(c, /const guests = await guestList\(booking\.id\)/)
+    assert.match(c, /guests,\n\s+ok: false,\n\s+reason: door\.d\.reason/)
+    const cc = read('src/app/api/events/[id]/checkin/companion/route.ts')
+    assert.match(cc, /FOR UPDATE/)
+    assert.match(cc, /guestsIn, acceptedGuests, guestCheckedInAt/)
+  })
+
+  await test('FIX-1 rule 6: no tag added or accepted once the buyer is in', () => {
+    const t = read('src/app/api/bookings/[id]/companions/route.ts')
+    assert.match(t, /guestChangeBlocked\(booking\.checkedInAt\)/)
+    const r = read('src/app/api/companions/[tagId]/respond/route.ts')
+    assert.match(r, /FOR UPDATE[\s\S]*guestChangeBlocked\(b\?\.checkedInAt\)[\s\S]*companionTag\.update/)
+  })
+
   console.log(`\n${passed} passed`)
 }
 main().catch((e) => { console.error(e); process.exit(1) })

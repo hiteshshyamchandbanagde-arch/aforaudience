@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser } from '@/lib/push'
 import { userHasSeat } from '@/lib/guest-seat.server'
-import { alreadyGoingMessage, tagLive } from '@/lib/guest-seat'
+import { alreadyGoingMessage, tagLive, guestChangeBlocked } from '@/lib/guest-seat'
 
 // Companion Tagging Phase 1 (reputation epic §7) - GET lists the current
 // booker's companion tags for this booking; PATCH sets consent and/or
@@ -76,6 +76,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
   if (addUserIds.length > 0 && (booking.status === 'CANCELLED' || booking.status === 'REFUNDED')) {
     return NextResponse.json({ error: 'This booking was cancelled.' }, { status: 409 })
+  }
+  // B3 FIX-1 rule 6 - once the buyer is in, the free seats are used.
+  const checkedInBlock = addUserIds.length > 0 ? guestChangeBlocked(booking.checkedInAt) : null
+  if (checkedInBlock) {
+    return NextResponse.json({ error: checkedInBlock, code: 'ALREADY_CHECKED_IN' }, { status: 409 })
   }
   if (addUserIds.includes(user.id)) {
     return NextResponse.json({ error: "You can't tag yourself" }, { status: 400 })
