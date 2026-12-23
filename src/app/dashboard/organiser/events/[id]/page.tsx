@@ -534,9 +534,9 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   {tr.venueTurn.chooseVenue}
                 </Link>
                 {event.cancelEventEnabled && (
-                  <button type="button" data-afa-venue-lost-cancel onClick={() => void cancelEvent()} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                  <Button variant="text-link" type="button" data-afa-venue-lost-cancel onClick={() => void cancelEvent()} style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', whiteSpace: 'nowrap' }}>
                     {d.cancelEvent}
-                  </button>
+                  </Button>
                 )}
               </span>
             </div>
