@@ -2323,7 +2323,7 @@ const hi: Dictionary = {
     modeOnlineRazorpay: "ऑनलाइन भुगतान (Razorpay)",
     modeHelp: "दर्शक ऑनलाइन भुगतान करते हैं। टिकट का पैसा सीधे आपके Razorpay अकाउंट में जाता है; Razorpay का अपना शुल्क उसी से कटता है।",
     needsConnect: "ऑनलाइन भुगतान लेने के लिए अपना Razorpay अकाउंट जोड़ें।",
-    connectLink: "Payouts में Razorpay जोड़ें",
+    connectLink: "पेआउट में Razorpay जोड़ें",
     feeLabel: "AforAudience शुल्क",
     feeHint: "हर बुकिंग पर एक बार, GST सहित।",
   },
