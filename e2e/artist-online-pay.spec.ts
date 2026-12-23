@@ -119,6 +119,36 @@ test.describe("artist", () => {
     // Not clicked: no order is created.
   });
 
+  test("[R4][S2] Pay buy-in online Checkout gets email + verified phone prefill", async ({ page }) => {
+    // Rebased on S2: the artist Checkout passes the same prefill as tickets / venue
+    // Pay online. Order and session are mocked; window.Razorpay is a stub that
+    // records its options and never opens, so no order or payment exists.
+    await page.addInitScript(() => {
+      (window as unknown as { Razorpay: unknown }).Razorpay = function (this: unknown, opts: unknown) {
+        (window as unknown as { __rzpOpts: unknown }).__rzpOpts = opts;
+        return { open: () => {} };
+      };
+    });
+    await page.route("**/api/auth/session**", async (route) => {
+      const real = await route.fetch();
+      const body = (await real.json().catch(() => ({}))) as { user?: Record<string, unknown> };
+      await route.fulfill({ response: real, json: { ...body, user: { ...(body.user ?? {}), email: "e2e-r4-artist@aforaudience.qa", phone: "+919800000002", isVerified: true } } });
+    });
+    await page.route(`**/api/performances/${PERF_ID}/pay-online**`, (route) =>
+      route.fulfill({ json: { keyId: "rzp_test_e2e", orderId: "order_e2e_r4", amount: 50000, currency: "INR" } })
+    );
+    await mockArtistList(page, [item({ payOnline: { amountPaise: 50000, kind: "BUY_IN" }, paidOnline: false })]);
+    await gotoDashboard(page, "/dashboard/artist");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF_ID}"]`);
+    await expect(card.locator("[data-afa-pay-online-btn]")).toHaveText("Pay buy-in online ₹500");
+    await card.locator("[data-afa-pay-online-btn]").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __rzpOpts?: unknown }).__rzpOpts ?? null)).not.toBeNull();
+    const opts = await page.evaluate(() => (window as unknown as { __rzpOpts: { prefill?: Record<string, string>; order_id: string } }).__rzpOpts);
+    expect(opts.order_id).toBe("order_e2e_r4");
+    expect(opts.prefill?.email).toBe("e2e-r4-artist@aforaudience.qa");
+    expect(opts.prefill?.contact).toBe("919800000002");
+  });
+
   test("[R4] paid online: Confirmed chip + Paid online line, no manual refund button", async ({ page, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
     await mockArtistList(page, [
