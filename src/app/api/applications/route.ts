@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { requirePhoneVerification } from '@/lib/verification'
+import { isEventVenueLost } from '@/lib/venue-lost.server'
+import { venueLostBody } from '@/lib/venue-lost'
 
 export async function POST(req: Request) {
   try {
@@ -34,6 +36,10 @@ export async function POST(req: Request) {
     const event = await prisma.event.findUnique({ where: { id: eventId }, include: { organiser: true } })
     if (!event || event.status !== 'APPROVED') {
       return NextResponse.json({ error: 'Event not found or not open for applications' }, { status: 404 })
+    }
+    // B2 (23 Dec) - no artist applications while the venue is being replaced.
+    if (await isEventVenueLost(eventId)) {
+      return NextResponse.json(venueLostBody(), { status: 409 })
     }
 
     // Tour by Organiser (12 Aug) - open local/beginner slots on a Tour
