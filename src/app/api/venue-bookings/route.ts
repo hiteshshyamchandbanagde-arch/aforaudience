@@ -1,3 +1,4 @@
+import { backfillAgreedSchedule, eventSchedule } from '@/lib/schedule-change.server'
 import { NextResponse } from 'next/server'
 import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
@@ -99,7 +100,18 @@ export async function POST(req: Request) {
       },
     })
 
-    await prisma.event.update({ where: { id: eventId }, data: { venueId } })
+    // B4 part 2 (23 Dec) - a new venue can mean a new city: older bookings
+    // first store the OLD start and city as agreed, in the same
+    // transaction, so a city change opens their full refund offer.
+    if (event.venueId !== venueId) {
+      const old = await eventSchedule(event)
+      await prisma.$transaction(async (tx: any) => {
+        await backfillAgreedSchedule(tx, eventId, old)
+        await tx.event.update({ where: { id: eventId }, data: { venueId } })
+      })
+    } else {
+      await prisma.event.update({ where: { id: eventId }, data: { venueId } })
+    }
 
     return NextResponse.json(booking, { status: 201 })
   } catch (err) {
