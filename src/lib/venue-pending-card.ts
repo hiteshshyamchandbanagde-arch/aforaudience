@@ -118,3 +118,14 @@ export function splitNeedsResponse<T extends { status: string; offers: { propose
   }
   return { needsResponse, rest }
 }
+
+// B6 item 6 (23 Dec phone test) - finished requests (accepted, declined,
+// expired) go under "Past", below the ones still open.
+export const FINISHED_REQUEST_STATUSES = ['ACCEPTED', 'DECLINED', 'EXPIRED'] as const
+
+export function splitFinished<T extends { status: string }>(requests: T[]): { open: T[]; past: T[] } {
+  const open: T[] = []
+  const past: T[] = []
+  for (const r of requests) ((FINISHED_REQUEST_STATUSES as readonly string[]).includes(r.status) ? past : open).push(r)
+  return { open, past }
+}

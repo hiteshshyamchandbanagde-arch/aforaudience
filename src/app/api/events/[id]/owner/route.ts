@@ -1,3 +1,5 @@
+import { refundSummary } from '@/lib/organiser-event-view'
+import { eventPendingRefunds } from '@/lib/refund-owed.server'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -115,7 +117,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // account: the "paid directly to you, not processed by the platform" note is wrong then.
     const payee = isFlagOn('RAZORPAY_CONNECT') ? await getPayeeConnection('ORGANISER', { organiserId: event.organiserId, artistId: '' }) : null
     const buyInOnlineOffered = !!payee && payee.status === 'CONNECTED' && !!payee.publicToken && !!payee.razorpayAccountId
-    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, bookingsSold, buyInOnlineOffered, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // B6 item 5 - a cancelled event's page shows what happened to the money.
+    const cancellationSummary = event.status === 'CANCELLED'
+      ? refundSummary(
+          await prisma.booking.findMany({ where: { eventId: id, status: { in: ['CANCELLED', 'REFUNDED'] } }, select: { status: true, totalAmount: true, refundAmount: true } }),
+          await eventPendingRefunds(id),
+        )
+      : null
+
+    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, bookingsSold, buyInOnlineOffered, cancellationSummary, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

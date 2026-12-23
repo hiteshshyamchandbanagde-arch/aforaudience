@@ -1,3 +1,4 @@
+import { cityAliases } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
       where: {
         status: { in: ['APPROVED', 'COMPLETED'] },
         organiser: { user: { isSuspended: false } },
-        ...(city ? { venue: { city } } : {}),
+        ...(city ? { venue: { city: { in: cityAliases(city) } } } : {}),
       },
       include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { where: PUBLIC_LINEUP_WHERE, orderBy: { slot: 'asc' }, include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },

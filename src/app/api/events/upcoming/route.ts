@@ -1,3 +1,4 @@
+import { cityAliases, englishCityName } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { venueLostEventIds } from '@/lib/venue-lost.server'
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
 
     let events = city
       ? await prisma.event.findMany({
-          where: { ...baseWhere, venue: { city } },
+          where: { ...baseWhere, venue: { city: { in: cityAliases(city) } } },
           select: {
             id: true,
             title: true,
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
     // B9-2 - a venue-lost event keeps its city but never the cancelled venue's name.
     const lost = await venueLostEventIds(events.map((e: { id: string }) => e.id))
     const shaped = events.map((e: (typeof events)[number]) => publicVenueShape(e, lost.has(e.id)))
-    return NextResponse.json({ events: shaped, matchedCity: city && shaped.some((e: { city: string | null }) => e.city === city) ? city : null })
+    return NextResponse.json({ events: shaped, matchedCity: city && shaped.some((e: { city: string | null }) => englishCityName(e.city) === englishCityName(city)) ? city : null })
   } catch (err) {
     console.error('GET /api/events/upcoming error', err)
     return NextResponse.json({ events: [], matchedCity: null }, { status: 200 })

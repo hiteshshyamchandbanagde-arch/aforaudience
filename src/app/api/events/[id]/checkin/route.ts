@@ -1,3 +1,4 @@
+import { CHECKIN_NOT_OPEN, checkInOpen } from '@/lib/checkin-window'
 import { NextResponse } from 'next/server'
 import { audienceUpiCheckInBlock } from '@/lib/audience-upi'
 import { getServerSession } from 'next-auth'
@@ -6,6 +7,8 @@ import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
 import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
+import { doorPayment } from '@/lib/door-banner'
+import { entryPayStep, PAYMENT_DUE } from '@/lib/door-entry-payment'
 import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, buyerAdmitMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
 
 // B3 C3 (23 Dec) - lock the booking row so two scans at the same moment
@@ -14,6 +17,24 @@ import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessag
 async function lockBooking(tx: any, bookingId: string) {
   await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`
 }
+// B7 FIX-1 (Hitesh, 23 Dec) - pay at the door, decided AFTER the door
+// refusals and under the same row lock: the first person in (buyer or
+// guest) pays for all seats. 'due' -> nobody is let in; 'record' -> paid
+// is written here, once, and the caller checks the person in.
+async function entryStep(tx: any, bookingId: string, confirmPaid: boolean, userId: string, now: Date) {
+  const b = await tx.booking.findUnique({ where: { id: bookingId }, select: { paymentMethod: true, totalAmount: true, entryPaidAt: true, checkedInAt: true } })
+  const inTags = await tx.companionTag.findMany({ where: { bookingId, status: 'ACCEPTED', checkedInAt: { not: null } }, select: { checkedInAt: true } })
+  const step = entryPayStep(b, { guestsIn: inTags.length, guestInTimes: inTags.map((t: { checkedInAt: Date }) => t.checkedInAt), confirmPaid })
+  if (step.kind === 'record') {
+    await tx.booking.update({ where: { id: bookingId }, data: { entryPaidAt: now, entryPaidByUserId: userId } })
+  }
+  return step
+}
+/** The PAYMENT_DUE answer: nobody is checked in yet. */
+function paymentDue(amount: number, seats: number, attendeeName: string | null) {
+  return NextResponse.json({ ok: false, reason: PAYMENT_DUE, amount, seatCount: seats, attendeeName, message: `Collect ₹${Math.round(amount).toLocaleString('en-IN')} for all ${seats} seats.` }, { status: 409 })
+}
+
 // B3 FIX-1 - a seat with an ACCEPTED guest belongs to that guest.
 async function guestSeats(tx: any, bookingId: string): Promise<{ guestsIn: number; acceptedGuests: number }> {
   const tags = await tx.companionTag.findMany({ where: { bookingId, status: 'ACCEPTED' }, select: { checkedInAt: true } })
@@ -60,8 +81,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
+    // B6 item 9 - the door opens on the show day (event time zone).
+    if (!checkInOpen(event.date)) {
+      return NextResponse.json({ ok: false, reason: CHECKIN_NOT_OPEN, message: 'Check-in opens on the day of the show.' }, { status: 409 })
+    }
+
     const body = await req.json()
     const code = typeof body?.code === 'string' ? body.code.trim() : ''
+    // B7 FIX-1 - "Paid, let in" sends the same code again with entryPaid: true.
+    const confirmPaid = body?.entryPaid === true
+    const now = new Date()
 
     if (!code) {
       return NextResponse.json({ ok: false, reason: 'EMPTY', message: 'Scan a ticket or enter a booking code.' }, { status: 400 })
@@ -95,11 +124,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const t = await tx.companionTag.findUnique({ where: { id: tag.id }, select: { checkedInAt: true } })
         const seats = bookingPeople(b.seats)
         const d = guestDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, tag.bookingId)), guestCheckedInAt: t.checkedInAt })
-        if (!d.ok) return { d, seats }
-        await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: new Date(), checkedInByUserId: user.id } })
-        return { d, seats }
+        if (!d.ok) return { d, seats, step: null }
+        const step = await entryStep(tx, tag.bookingId, confirmPaid, user.id, now)
+        if (step.kind === 'due') return { d, seats, step }
+        await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: now, checkedInByUserId: user.id } })
+        return { d, seats, step }
       })
       const d = result.d
+      if (d.ok && result.step?.kind === 'due') return paymentDue(result.step.amount, result.seats, guestName)
       if (!d.ok) {
         return NextResponse.json({ ok: false, reason: d.reason, message: d.message, attendeeName: guestName, checkedInAt: d.at ?? null }, { status: 409 })
       }
@@ -112,8 +144,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         attendeeName: guestName,
         hostName,
         admit: 1,
+        // B7 FIX-1 - "Already paid ₹1,000 at 20:49" once anyone paid.
+        payment: doorPayment(result.step ?? { kind: 'none' }, now),
         message: guestInMessage(guestName, hostName, d.inAfter, result.seats),
-        checkedInAt: new Date(),
+        checkedInAt: now,
       })
     }
 
@@ -157,14 +191,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await lockBooking(tx, booking.id)
       const b = await tx.booking.findUnique({ where: { id: booking.id }, select: { status: true, checkedInAt: true } })
       const d = buyerDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, booking.id)) })
-      if (!d.ok) return { d, updated: null }
+      if (!d.ok) return { d, updated: null, step: null }
+      const step = await entryStep(tx, booking.id, confirmPaid, user.id, now)
+      if (step.kind === 'due') return { d, updated: null, step }
       // D1 - checking in marks the booking Attended.
       const updated = await tx.booking.update({
         where: { id: booking.id },
-        data: { checkedInAt: new Date(), checkedInByUserId: user.id, attendance: 'ATTENDED' },
+        data: { checkedInAt: now, checkedInByUserId: user.id, attendance: 'ATTENDED' },
       })
-      return { d, updated }
+      return { d, updated, step }
     })
+    if (door.d.ok && door.step?.kind === 'due') {
+      return paymentDue(door.step.amount, seats, booking.user.displayName || booking.user.name)
+    }
 
     const guests = await guestList(booking.id)
     if (!door.d.ok) {
@@ -195,6 +234,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       seats: booking.seats,
       admit,
       guests,
+      // B7 FIX-1 - "Already paid ₹1,000 at 20:49" for a pay-at-entry booking.
+      payment: doorPayment(door.step ?? { kind: 'none' }, now),
       ...(admit < seats ? { message: buyerAdmitMessage(admit, seats) } : {}),
       checkedInAt: updated.checkedInAt,
     })
@@ -248,6 +289,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       checkedIn: counts.checkedInTickets,
       people: counts.people,
       checkedInPeople: counts.checkedInPeople,
+      // B6 item 9 - the page shows "opens on the day" until then.
+      checkInOpen: checkInOpen(event.date),
+      eventDate: event.date,
     })
   } catch (err) {
     console.error('Error fetching check-in summary:', err)

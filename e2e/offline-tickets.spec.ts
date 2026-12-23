@@ -93,7 +93,7 @@ test.afterEach(async ({ context, playwright, baseURL }) => {
   }
 });
 
-/** The QR on Atul's ticket card: TicketQr draws it on the device as a PNG data URL. */
+/** The QR on Atul's ticket card: TicketQrImage (src/components/TicketQrFullscreen.tsx) draws it on the device as a PNG data URL. */
 function qr(page: Page): Locator {
   return page.locator(".afa-tickets-grid > div").filter({ hasText: EVENT_TITLE }).locator('img[src^="data:image/png"]');
 }

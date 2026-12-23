@@ -79,3 +79,20 @@ export function venueLostCaptureAction(status: string | null | undefined, venueL
   if (status === 'CANCELLED' || status === 'REFUNDED') return 'refund_only'
   return 'none'
 }
+
+// B7 item 4 (23 Dec) - the guest ticket follows the buyer's card: while
+// the venue is lost the old venue is hidden and the line reads "Venue
+// change in progress" (also in the guest ticket PDF).
+export const VENUE_CHANGE_LABEL = 'Venue change in progress'
+
+/** The venue as a ticket (card or PDF) may show it. */
+export function ticketVenueFields(venue: { name: string; city: string | null } | null | undefined, lost: boolean): { venueName: string | null; venueCity: string | null } {
+  if (lost) return { venueName: VENUE_CHANGE_LABEL, venueCity: null }
+  return { venueName: venue?.name ?? null, venueCity: venue?.city ?? null }
+}
+
+/** A guest request / guest ticket row with the lost venue hidden and flagged. */
+export function hideLostVenue<T extends { booking: { event: { id: string; venue?: unknown } } }>(tag: T, lost: Set<string>): T {
+  if (!lost.has(tag.booking.event.id)) return tag
+  return { ...tag, booking: { ...tag.booking, event: { ...tag.booking.event, venue: null, venueLost: true } } }
+}

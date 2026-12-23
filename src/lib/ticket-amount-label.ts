@@ -12,13 +12,15 @@ export type TicketAmountInput = {
 
 export type TicketAmountRow = { label: string; value: string }
 
-const inr = (n: number) => `INR ${n.toLocaleString('en-IN')}`
+// B6 item 11 (23 Dec phone test) - ₹, not "INR"; the PDF's Noto Sans
+// has the rupee glyph (U+20B9), the email is HTML.
+const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export const PAY_AT_ENTRY_NOTE = 'pay the organiser (cash/UPI)'
 
 /**
  * The amount rows for a ticket, in print order. Pay-at-entry with an amount
- * above 0 → one DUE AT ENTRY row; a booking fee → TICKET / BOOKING FEE /
+ * above 0 → one DUE AT ENTRY row; a booking fee → TICKET / AFORAUDIENCE FEE /
  * TOTAL PAID; otherwise one AMOUNT PAID row ("Free entry" when 0).
  */
 export function ticketAmountRows(t: TicketAmountInput): TicketAmountRow[] {
@@ -29,7 +31,8 @@ export function ticketAmountRows(t: TicketAmountInput): TicketAmountRow[] {
   if (t.bookingFeeAmount > 0) {
     return [
       { label: 'TICKET', value: inr(t.subtotalAmount) },
-      { label: 'BOOKING FEE', value: inr(t.bookingFeeAmount) },
+      // B6 item 7 - the fee is called the AforAudience fee everywhere.
+      { label: 'AFORAUDIENCE FEE', value: inr(t.bookingFeeAmount) },
       { label: 'TOTAL PAID', value: inr(t.totalAmount) },
     ]
   }

@@ -4,6 +4,7 @@ import { isPublicLineupRow } from '@/lib/public-lineup'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
+import { loadPosterText } from '@/lib/poster-shaped-text'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
 import { loadPosterLogoSrc, PosterLogoTile } from '../../poster-logo'
 import QRCode from 'qrcode'
@@ -51,6 +52,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ performa
   const envLabel = process.env.NEXT_PUBLIC_ENV_LABEL
   const isQA = envLabel?.toLowerCase().includes('qa') ?? false
   const fonts = await loadPosterFonts()
+  // B6 item 4 - Devanagari shaped by fontkit (Satori can't reorder matras).
+  const posterText = await loadPosterText()
   // BUG-2612-051 - the current (arch-A) logo, as in the app header.
   const logoSrc = await loadPosterLogoSrc()
   // GEN-2609-119 - resolved once per request; see lib/poster-colors.ts.
@@ -97,16 +100,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ performa
               {artistName.charAt(0).toUpperCase()}
             </div>
           )}
-          <div style={{ display: 'flex', fontSize: '52px', fontWeight: 900, color: c.text, maxWidth: '600px', lineHeight: 1.1 }}>{artistName}</div>
+          <div style={{ display: 'flex', fontSize: '52px', fontWeight: 900, color: c.text, maxWidth: '600px', lineHeight: 1.1 }}>{posterText(artistName, { size: 52, weight: 900, color: c.text })}</div>
         </div>
 
         <div style={{ display: 'flex', fontSize: '62px', fontWeight: 900, color: c.text, lineHeight: 1.1, marginBottom: '40px', maxWidth: '900px' }}>
-          {performance.event.title}
+          {posterText(performance.event.title, { size: 62, weight: 900, color: c.text })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: '30px', fontWeight: 400, color: c.textSoft, flex: 1 }}>
           <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {performance.event.startTime}</div>
-          {performance.event.venue && <div style={{ display: 'flex' }}>{performance.event.venue.name}, {performance.event.venue.city}</div>}
+          {performance.event.venue && <div style={{ display: 'flex' }}>{posterText(`${performance.event.venue.name}, ${performance.event.venue.city}`, { size: 30, weight: 400, color: c.textSoft })}</div>}
         </div>
 
         {/* BUG-2610-023 - a long host (a Vercel preview's) used to push the

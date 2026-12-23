@@ -7,7 +7,7 @@ import { useRuleViewport } from "./helpers/viewports";
 /**
  * GEN-2609-006 (Mobile Redesign Phase 4a): My Tickets cards. A confirmed
  * ticket shows a real, scannable QR that encodes its raw bookingId (the
- * same value as the ticket PDF's QR; src/app/tickets/page.tsx TicketQr),
+ * same value as the ticket PDF's QR; TicketQrImage in src/components/TicketQrFullscreen.tsx),
  * and each status keeps its own actions:
  *   CONFIRMED  Download PDF, Message Organiser; QR and Cancel ticket
  *              while the event is still ahead (Tickets B, 14 Oct: no QR
@@ -52,28 +52,46 @@ function symbolFor(value: string): string[] {
   return rows;
 }
 
-/** Reads the QR image's pixels: dark (1) or light (0) at the centre of each of size x size modules. */
-async function readQr(img: Locator, size: number): Promise<string[]> {
+/** B7 item 3 - the white quiet zone TicketQrImage (src/components/TicketQrFullscreen.tsx) draws around the symbol, in modules. */
+const QUIET = 4;
+
+/**
+ * Reads the QR image's pixels module by module from the image edge: the
+ * whole (size + 2*QUIET)^2 grid, so the quiet zone is read too. Returns the
+ * symbol (dark 1 / light 0 inside the margin) and whether every quiet-zone
+ * module is white.
+ */
+async function readQrWithMargin(img: Locator, size: number): Promise<{ symbol: string[]; quietWhite: boolean }> {
   await expect(img).toHaveJSProperty("complete", true);
-  return img.evaluate((el, n) => {
+  return img.evaluate((el, [n, q]) => {
     const image = el as HTMLImageElement;
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     const ctx = canvas.getContext("2d")!;
     ctx.drawImage(image, 0, 0);
-    const step = canvas.width / n;
-    const rows: string[] = [];
-    for (let r = 0; r < n; r++) {
+    const total = n + 2 * q;
+    const step = canvas.width / total;
+    const symbol: string[] = [];
+    let quietWhite = true;
+    for (let r = 0; r < total; r++) {
       let row = "";
-      for (let c = 0; c < n; c++) {
+      for (let c = 0; c < total; c++) {
         const [red, green, blue] = ctx.getImageData(Math.floor((c + 0.5) * step), Math.floor((r + 0.5) * step), 1, 1).data;
-        row += red + green + blue < 384 ? "1" : "0";
+        const inside = r >= q && r < q + n && c >= q && c < q + n;
+        if (inside) row += red + green + blue < 384 ? "1" : "0";
+        else if (red < 250 || green < 250 || blue < 250) quietWhite = false;
       }
-      rows.push(row);
+      if (row) symbol.push(row);
     }
-    return rows;
-  }, size);
+    return { symbol, quietWhite };
+  }, [size, QUIET] as const);
+}
+
+async function readQr(img: Locator, size: number): Promise<string[]> {
+  const { symbol, quietWhite } = await readQrWithMargin(img, size);
+  expect(quietWhite, "the QR has a white quiet zone of 4 modules").toBe(true);
+  return symbol;
 }
 
 test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId; each status keeps its actions", async ({ page, isMobile }) => {
@@ -115,7 +133,11 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
     // has its own "Confirmed" pill per accepted tag and is not a booking card
     // (FIX-3, 23 Dec: an accepted tag on Atul made 12 of 11). Every confirmed
     // booking still needs exactly one card.
-    const badges = main.getByText(LABEL[status], { exact: true }).and(page.locator("xpath=//*[not(ancestor::*[@data-afa-guest-seats])]"));
+    // The "Cancelled" section heading ([data-afa-tickets-section-heading], B6
+    // item 6) has the badge's text and is not a card either (B7 FIX-3: 4 of 3).
+    const badges = main
+      .getByText(LABEL[status], { exact: true })
+      .and(page.locator("xpath=//*[not(ancestor-or-self::*[@data-afa-guest-seats or @data-afa-tickets-section-heading])]"));
     await expect(badges, `${status} cards`).toHaveCount(count);
     for (let i = 0; i < count; i++) {
       const card = badges.nth(i).locator("xpath=ancestor::div[.//h3][1]/..");
@@ -136,6 +158,8 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
           await expect(qr, `${where}: past, no QR`).toHaveCount(0);
         } else if (eventAt > Date.now() + 86_400_000) {
           await expect(qr, `${where}: one QR`).toHaveCount(1);
+          // B7 item 3 - a scannable size on the card.
+          expect((await qr.boundingBox())!.width, `${where}: QR at least 100 px`).toBeGreaterThanOrEqual(100);
           const symbol = symbolFor(id);
           const read = await readQr(qr, symbol.length);
           expect(read.join("\n"), `${where}: the QR is the symbol for bookingId ${id}`).toBe(symbol.join("\n"));

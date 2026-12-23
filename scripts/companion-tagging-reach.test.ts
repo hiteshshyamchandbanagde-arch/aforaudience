@@ -50,7 +50,8 @@ test('checkout, You\'re going and My Tickets all use CompanionTagger', () => {
   assert.match(read('src/app/checkout/[bookingId]/page.tsx'), /<CompanionTagger bookingId=\{bookingId\} \/>/)
   const going = read('src/components/ContributionMoment.tsx')
   assert.match(going, /bookingId && seatCount >= 2 && !tagSkipped && \(/)
-  assert.match(going, /<CompanionTagger bookingId=\{bookingId\} \/>/)
+  // B7 item 5 - the tagger also reports its tags (onTagsChange) so Skip reads Done.
+  assert.match(going, /<CompanionTagger bookingId=\{bookingId\} onTagsChange=\{/)
   assert.match(going, /data-afa-going-tag-skip/)
   const tickets = read('src/app/tickets/page.tsx')
   assert.match(tickets, /showTagFriends\(\{ status: eff, seats: ticketQty\(b\)/)

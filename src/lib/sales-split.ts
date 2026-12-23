@@ -4,12 +4,16 @@
 //   Collected   = paid online, or AT_ENTRY and checked in (ATTENDED).
 //   Due at entry = AT_ENTRY still RESERVED.
 //   No-show     = AT_ENTRY marked NO_SHOW (in neither total).
+// B7 FIX-1 (23 Dec) - an AT_ENTRY booking is Collected once entryPaidAt is
+// set (whoever entered first paid for all seats), or for old rows when
+// ATTENDED. A paid booking is never a no-show amount.
 // Only CONFIRMED bookings count. Amount = subtotal + booking fee.
 
 export type SalesSplitBooking = {
   status: string
   paymentMethod: string | null
   attendance: string | null
+  entryPaidAt?: Date | string | null
   subtotalAmount: number
   bookingFeeAmount: number
 }
@@ -35,9 +39,10 @@ export function saleAmount(b: Pick<SalesSplitBooking, 'subtotalAmount' | 'bookin
  * over time charts use exactly the same rule as the Collected card.
  * null = not CONFIRMED (counts nowhere).
  */
-export function classifySale(b: Pick<SalesSplitBooking, 'status' | 'paymentMethod' | 'attendance'>): SaleClass | null {
+export function classifySale(b: Pick<SalesSplitBooking, 'status' | 'paymentMethod' | 'attendance' | 'entryPaidAt'>): SaleClass | null {
   if (b.status !== 'CONFIRMED') return null
   if (b.paymentMethod !== 'AT_ENTRY') return 'collected'
+  if (b.entryPaidAt) return 'collected'
   if (b.attendance === 'ATTENDED') return 'collected'
   if (b.attendance === 'NO_SHOW') return 'noShow'
   return 'due'
