@@ -9,6 +9,7 @@ import { isPaidOnline, payOnlineDecision } from '@/lib/venue-online-pay'
 import { getOwnerConnections } from '@/lib/venue-online-pay.server'
 import { findVenueSlotConflict } from '@/lib/venue-slot.server'
 import { onlineRefundCardLine, refundBlocksPaySteps } from '@/lib/venue-slot'
+import { bookingPeople } from '@/lib/checkin-counts'
 
 /**
  * D2 - the caller's direct-payment venue bookings, both sides:
@@ -113,11 +114,19 @@ export async function GET() {
       if (taken.has(b.id)) continue
       if (await findVenueSlotConflict({ id: b.id, venueId: b.venueId, fromDate: b.fromDate, toDate: b.toDate, event: b.eventId ? evById.get(b.eventId) ?? null : null })) taken.add(b.id)
     }
+    // Part C (23 Dec) - tickets sold per event, for the cancel popup of a confirmed booking.
+    const confirmedEvIds = [...new Set([...asOrganiser, ...asOwner].filter((b) => b.status === 'CONFIRMED' && b.eventId).map((b) => b.eventId as string))]
+    const soldRows = confirmedEvIds.length
+      ? await prisma.booking.findMany({ where: { eventId: { in: confirmedEvIds }, status: 'CONFIRMED' }, select: { eventId: true, seats: true } })
+      : []
+    const soldByEvent = new Map<string, number>()
+    for (const r of soldRows) soldByEvent.set(r.eventId, (soldByEvent.get(r.eventId) ?? 0) + bookingPeople(r.seats))
     const shape = (b: (typeof asOwner)[number], forOrganiser: boolean) => ({
       ...b,
       onlinePaymentId: undefined,
       paidOnline: isPaidOnline(b),
       slotTaken: taken.has(b.id),
+      ticketsSold: b.eventId ? soldByEvent.get(b.eventId) ?? 0 : 0,
       event: b.eventId && evById.get(b.eventId) ? { title: evById.get(b.eventId)!.title } : null,
       refundLine: onlineRefundCardLine(b),
       payOnline: (() => {
