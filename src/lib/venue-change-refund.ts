@@ -154,3 +154,42 @@ export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: num
   const what = count === 1 ? '1 booking' : `${count} bookings`
   return `${what} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
 }
+
+export type HolderOffer =
+  | { open: false; kind: null }
+  | { open: true; kind: 'venue_lost' | 'venue_moved' }
+  | { open: true; kind: 'schedule_changed'; until: Date }
+
+/**
+ * The one offer a ticket card shows: a venue change first, else a date /
+ * time / city change. `lastChangeAt` = the event's updatedAt (no change
+ * timestamp column: a later unrelated edit inside the last 24 h can only
+ * extend the offer to the start, never shorten it).
+ */
+export function holderRefundOffer(p: {
+  booking: { status: string; createdAt: Date | string; checkedInAt?: Date | string | null; agreedStartAt?: Date | string | null; agreedCity?: string | null }
+  event: { date: Date | string; startTime: string; updatedAt?: Date | string | null; venue?: { city?: string | null } | null }
+  venueBookings: VenueChangeRow[] | null | undefined
+  now: Date
+}): HolderOffer {
+  const eventStart = eventStartInstant(p.event.date, p.event.startTime)
+  if (p.booking.checkedInAt) return { open: false, kind: null }
+  const v = venueChangeRefundOffer({ bookingStatus: p.booking.status, bookingCreatedAt: p.booking.createdAt, venueBookings: p.venueBookings, eventStart, now: p.now })
+  if (v.open) return v
+  const s = scheduleChangeRefundOffer({
+    bookingStatus: p.booking.status,
+    checkedInAt: p.booking.checkedInAt,
+    agreedStartAt: p.booking.agreedStartAt,
+    agreedCity: p.booking.agreedCity,
+    eventStart,
+    eventCity: p.event.venue?.city ?? null,
+    lastChangeAt: p.event.updatedAt,
+    now: p.now,
+  })
+  return s.open ? s : { open: false, kind: null }
+}
+
+/** The refund reason a full-refund tap records. */
+export function holderRefundReason(o: HolderOffer): string {
+  return o.kind === 'schedule_changed' ? SCHEDULE_CHANGE_REFUND_REASON : VENUE_CHANGE_REFUND_REASON
+}

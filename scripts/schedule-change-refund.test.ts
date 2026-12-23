@@ -8,6 +8,8 @@ import {
   SCHEDULE_CHANGE_REFUND_REASON,
   agreedScheduleBackfill,
   agreedScheduleOf,
+  holderRefundOffer,
+  holderRefundReason,
   scheduleChangeKind,
   scheduleChangePush,
   scheduleRefundConfirmMessage,
@@ -132,6 +134,21 @@ test('organiser confirm line', () => {
   const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
   assert.equal(scheduleRefundConfirmMessage(12, 6240, inr), '12 bookings will be offered a full refund (up to ₹6,240, from your Razorpay account).')
   assert.equal(scheduleRefundConfirmMessage(1, 520, inr), '1 booking will be offered a full refund (up to ₹520, from your Razorpay account).')
+})
+
+test('ticket card: venue change wins; else the schedule offer; checked in: nothing', () => {
+  const ev = { date: '2027-02-01T00:00:00.000Z', startTime: '19:00', updatedAt: CHANGED, venue: { city: 'Pune' } }
+  const start = eventStartInstant(ev.date, ev.startTime)
+  const b = { status: 'CONFIRMED', createdAt: '2026-12-01T10:00:00Z', checkedInAt: null, agreedStartAt: new Date(start.getTime() - 24 * H), agreedCity: 'Pune' }
+  const s = holderRefundOffer({ booking: b, event: ev, venueBookings: [], now: NOW })
+  assert.equal(s.kind, 'schedule_changed')
+  assert.equal(holderRefundReason(s), 'schedule_changed')
+  const lost = [{ status: 'CANCELLED', confirmedAt: '2026-11-20T10:00:00Z', venueId: 'v1' }]
+  const v = holderRefundOffer({ booking: b, event: ev, venueBookings: lost, now: NOW })
+  assert.equal(v.kind, 'venue_lost')
+  assert.equal(holderRefundReason(v), 'venue_changed')
+  assert.equal(holderRefundOffer({ booking: { ...b, checkedInAt: NOW }, event: ev, venueBookings: lost, now: NOW }).open, false)
+  assert.equal(holderRefundOffer({ booking: { ...b, agreedStartAt: start }, event: ev, venueBookings: [], now: NOW }).open, false)
 })
 
 console.log(`\n${passed} passed.`)
