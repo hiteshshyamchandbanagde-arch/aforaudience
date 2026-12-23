@@ -765,6 +765,7 @@ const es: Dictionary = {
     refundPendingTemplate: "Reembolso de ₹{amount} pendiente: lo enviaremos en cuanto la cuenta de Razorpay del organizador pueda pagarlo.",
     refundInProgressTemplate: "Reembolso de ₹{amount} en curso.",
     freeTicketCancelled: "Entrada gratuita cancelada, no hay nada que reembolsar.",
+    payByTemplate: "Paga antes de {time}",
     eventAlreadyHappenedCancelError: "Este evento ya ha ocurrido - no se puede cancelar.",
     failedToCancelFallback: "Error al cancelar",
     refundEventHappened: "Este evento ya ha ocurrido",

@@ -761,6 +761,7 @@ const gu: Dictionary = {
     refundPendingTemplate: "₹{amount} નું રિફંડ બાકી છે - આયોજકનું Razorpay ખાતું ચૂકવી શકે કે તરત અમે તે મોકલીશું.",
     refundInProgressTemplate: "₹{amount} નું રિફંડ પ્રક્રિયામાં છે.",
     freeTicketCancelled: "મફત ટિકિટ રદ થઈ, કંઈ પરત કરવાનું નથી.",
+    payByTemplate: "{time} સુધીમાં ચુકવણી કરો",
     eventAlreadyHappenedCancelError: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે - તેને રદ કરી શકાતો નથી.",
     failedToCancelFallback: "રદ કરવામાં નિષ્ફળ",
     refundEventHappened: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે",

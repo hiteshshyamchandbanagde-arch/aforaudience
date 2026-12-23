@@ -761,6 +761,7 @@ const ta: Dictionary = {
     refundPendingTemplate: "₹{amount} பணத்திருப்பம் நிலுவையில் உள்ளது - ஏற்பாட்டாளரின் Razorpay கணக்கு செலுத்த முடிந்ததும் அனுப்புவோம்.",
     refundInProgressTemplate: "₹{amount} பணத்திருப்பம் செயல்பாட்டில் உள்ளது.",
     freeTicketCancelled: "இலவச டிக்கெட் ரத்து செய்யப்பட்டது, திருப்பித் தர எதுவும் இல்லை.",
+    payByTemplate: "{time}க்குள் பணம் செலுத்துங்கள்",
     eventAlreadyHappenedCancelError: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது - இதை ரத்து செய்ய முடியாது.",
     failedToCancelFallback: "ரத்து செய்ய முடியவில்லை",
     refundEventHappened: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது",

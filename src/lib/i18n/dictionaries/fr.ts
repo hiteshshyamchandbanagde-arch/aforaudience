@@ -766,6 +766,7 @@ const fr: Dictionary = {
     refundPendingTemplate: "Remboursement de ₹{amount} en attente - nous l'enverrons dès que le compte Razorpay de l'organisateur pourra le payer.",
     refundInProgressTemplate: "Remboursement de ₹{amount} en cours.",
     freeTicketCancelled: "Billet gratuit annulé, rien à rembourser.",
+    payByTemplate: "Payer avant {time}",
     eventAlreadyHappenedCancelError: "Cet événement a déjà eu lieu - il ne peut pas être annulé.",
     failedToCancelFallback: "Échec de l'annulation",
     refundEventHappened: "Cet événement a déjà eu lieu",

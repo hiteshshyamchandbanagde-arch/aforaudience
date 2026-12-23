@@ -761,6 +761,7 @@ const mr: Dictionary = {
     refundPendingTemplate: "₹{amount} चा परतावा बाकी आहे - आयोजकाचे Razorpay खाते पैसे देऊ शकताच आम्ही तो पाठवू.",
     refundInProgressTemplate: "₹{amount} चा परतावा प्रक्रियेत आहे.",
     freeTicketCancelled: "मोफत तिकीट रद्द झाले, परत करण्यासारखे काही नाही.",
+    payByTemplate: "{time} पर्यंत पैसे भरा",
     eventAlreadyHappenedCancelError: "हा इव्हेंट होऊन गेला आहे - आता रद्द करता येणार नाही.",
     failedToCancelFallback: "रद्द करता आले नाही",
     refundEventHappened: "हा इव्हेंट होऊन गेला आहे",
