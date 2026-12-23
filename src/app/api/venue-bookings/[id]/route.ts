@@ -223,10 +223,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(accepted)
     }
 
+    // B1 (23 Dec) - confirmedAt marks "was CONFIRMED" (isVenueLost); an owner
+    // cancel of a CONFIRMED booking records who and when, like cancelConfirmed.
+    const ownerCancelsConfirmed = status === 'CANCELLED' && booking.status === 'CONFIRMED'
     const updated = await prisma.venueBooking.update({
       where: { id },
-      data: { status, ...snapshotData },
+      data: {
+        status,
+        ...snapshotData,
+        ...(status === 'CONFIRMED' && booking.status !== 'CONFIRMED' ? { confirmedAt: new Date() } : {}),
+        ...(ownerCancelsConfirmed
+          ? { confirmedAt: booking.confirmedAt ?? booking.createdAt, cancelledAt: new Date(), ...(user.role === 'ADMIN' ? {} : { cancelledBy: 'VENUE_OWNER' as const }) }
+          : {}),
+      },
     })
+    if (ownerCancelsConfirmed && booking.eventId) {
+      const { notifyVenueLost } = await import('@/lib/venue-lost-notify.server')
+      notifyAfterResponse(() => notifyVenueLost(booking.eventId as string), 'venue-lost')
+    }
 
     // Closes the other half of §4.5 suggestion #1: an event was held at
     // PENDING_APPROVAL specifically because this booking wasn't confirmed
