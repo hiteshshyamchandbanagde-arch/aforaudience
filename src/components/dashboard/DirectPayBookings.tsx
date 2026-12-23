@@ -63,6 +63,8 @@ type Item = {
   slotTaken?: boolean
   /** Part C - the event this booking is for (title shown first). */
   event?: { title: string } | null
+  /** Part C - CONFIRMED tickets on the event (cancel popup mentions them). */
+  ticketsSold?: number
 }
 
 type Strings = Dictionary['venueDirectPay']
@@ -159,6 +161,35 @@ export default function DirectPayBookings({
   // 12 Nov - cancel after CONFIRMED: the dialog states the refund outcome
   // (same helper the API uses) before anything changes.
   const cancelConfirmed = async (b: Item) => {
+    // Part C (23 Dec) - paid online: refunded in full from the owner's
+    // Razorpay account. Never "AforAudience does not hold this money" /
+    // "refunds directly" / the 15-day term (the owner would pay twice).
+    if (b.paidOnline) {
+      const amount = formatINR(b.amount)
+      const line =
+        side === 'VENUE_OWNER'
+          ? s.cancelOnlineOwnerLine.replace('{amount}', amount).replace('{organiser}', b.organiser.orgName)
+          : s.cancelOnlineOrganiserLine.replace('{amount}', amount).replace('{venue}', b.venue.name)
+      const okOnline = await confirm({
+        title: s.cancelConfirmedTitle,
+        body: (
+          <span data-afa-cancel-outcome="ONLINE">
+            {line}
+            {(b.ticketsSold ?? 0) > 0 && (
+              <>
+                <br />
+                <span data-afa-cancel-tickets-sold>{s.cancelTicketsSoldLine.replace('{count}', String(b.ticketsSold))}</span>
+              </>
+            )}
+          </span>
+        ),
+        confirmLabel: s.cancel,
+        cancelLabel: s.keepBooking,
+        destructive: true,
+      })
+      if (okOnline) await act(b.id, 'cancelConfirmed')
+      return
+    }
     const outcome = cancelConfirmedOutcome(b.fromDate, Date.now(), b.confirmedAt != null)
     const days = String(DIRECT_PAY_FULL_REFUND_MIN_DAYS)
     const line =
@@ -380,6 +411,16 @@ export default function DirectPayBookings({
                 <VenueTurnLine booking={b} viewer={side} ownerName={b.payee?.venueName || b.venue.name} />
               </div>
 
+              {side === 'ORGANISER' && chip === 'cancelled' && b.cancelledBy === 'VENUE_OWNER' && b.confirmedAt && (
+                <div data-afa-owner-cancelled-confirmed style={{ ...muted, marginTop: 'var(--afa-space-2)', fontWeight: 600 }}>{s.ownerCancelledConfirmedLine}</div>
+              )}
+              {b.paidOnline && chip === 'cancelled' && b.onlineRefundStatus && b.onlineRefundStatus !== 'PROCESSED' && b.onlineRefundReason !== 'slot_conflict' && (
+                <div data-afa-online-refund-line style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {side === 'VENUE_OWNER'
+                    ? s.cancelOnlineOwnerLine.replace('{amount}', formatINR(b.amount)).replace('{organiser}', b.organiser.orgName)
+                    : s.cancelOnlineOrganiserLine.replace('{amount}', formatINR(b.amount)).replace('{venue}', b.venue.name)}
+                </div>
+              )}
               {chip === 'cancelled' && b.cancelledBy && b.cancelledAt && (
                 <div data-afa-cancelled-by={b.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
                   {s.cancelledByLine
