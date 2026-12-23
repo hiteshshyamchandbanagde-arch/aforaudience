@@ -9,6 +9,7 @@
 // tokens only; AFA never shows its own UPI/QR.
 
 import { useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
 import { Card, StatusPill, Button, type StatusPillTone } from '@/components/dashboard/VenuePortalUI'
 import UtrField from '@/components/dashboard/UtrField'
 import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
@@ -22,6 +23,8 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { hasBookingStarted, payeeQrToShow, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
+import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
+import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 
 type Item = {
   id: string
@@ -42,6 +45,10 @@ type Item = {
   artistName: string
   orgName: string
   payeeBlock: { name: string; upiId: string | null; upiQrUrl: string | null }
+  /** R4 / GEN-2612-025 - set only when the viewer (payer) may pay online (flag ON + payee connected). */
+  payOnline?: { amountPaise: number; kind: 'BUY_IN' | 'PAID' } | null
+  paidOnline?: boolean
+  onlineRefundStatus?: string | null
 }
 
 const REFUND_CHIP: Record<'DUE' | 'AS_AGREED' | 'RECEIVED', { tone: StatusPillTone; label: keyof Dictionary['venueDirectPay'] }> = {
@@ -65,6 +72,7 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
   const v = t.venueDirectPay
   const s = t.performanceDirectPay
   const { showToast } = useToast()
+  const { data: session } = useSession()
   const confirm = useConfirm()
   const [items, setItems] = useState<Item[]>([])
   const [refs, setRefs] = useState<Record<string, string>>({})
@@ -125,6 +133,45 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
       destructive: true,
     })
     if (ok) await act(p.id, 'cancelConfirmed')
+  }
+
+  // R4 / GEN-2612-025 - "Pay buy-in online ₹X" / "Pay artist online ₹X":
+  // order on the PAYEE's own Razorpay account, Checkout with their key, then
+  // the server verifies and confirms (the partner webhook does it too if this tab closes).
+  const payOnline = async (p: Item) => {
+    setBusy(p.id)
+    try {
+      const res = await fetch(`/api/performances/${p.id}/pay-online`, { method: 'POST' })
+      const order = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        showToast(order.error || s.payOnlineFailed, 'error')
+        return
+      }
+      await loadRazorpayCheckoutScript()
+      const success = await openRazorpayCheckout({
+        keyId: order.keyId,
+        orderId: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        bookingId: p.id,
+        eventTitle: p.event.title,
+        // S2 - payer's email, and phone only when verified (same as tickets / venue Pay online).
+        prefill: buildRazorpayPrefill(prefillUserFromSession(session?.user)),
+      })
+      const conf = await fetch(`/api/performances/${p.id}/pay-online/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(success),
+      })
+      const done = await conf.json().catch(() => ({}))
+      if (!conf.ok) showToast(done.error || s.payOnlineFailed, 'error')
+      else showToast(done.pending ? s.payOnlinePending : s.payOnlineDone, 'success')
+      setTick((n) => n + 1)
+    } catch (err) {
+      if ((err as { code?: string })?.code !== 'DISMISSED') showToast(s.payOnlineFailed, 'error')
+    } finally {
+      setBusy(null)
+    }
   }
 
   const copy = async (id: string, upi: string) => {
@@ -229,6 +276,17 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                 {p.compensationType === 'BUY_IN' ? s.buyIn : s.fee}: {formatINR(p.amount)}
               </div>
 
+              {p.paidOnline && (
+                // R4 - paid online into the payee's Razorpay account; "refunded in full" only after
+                // refund.processed. A cancelled fee paid online: no automatic refund ("agree with the artist").
+                <div data-afa-paid-online style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {p.onlineRefundStatus === 'PROCESSED'
+                    ? v.paidOnlineRefunded.replace('{amount}', formatINR(p.amount))
+                    : v.paidOnlineLine.replace('{amount}', formatINR(p.amount))}
+                  {p.cancelledAt && p.compensationType === 'PAID' && !p.onlineRefundStatus && <> · {s.paidOnlineAgreeRefund}</>}
+                </div>
+              )}
+
               {chip === 'cancelled' && p.cancelledBy && p.cancelledAt && (
                 <div data-afa-cancelled-by={p.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
                   {v.cancelledByLine
@@ -237,9 +295,9 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
                 </div>
               )}
 
-              {(canCancelConfirmed || (iPay && refundOpen)) && (
+              {(canCancelConfirmed || (iPay && refundOpen && !p.paidOnline)) && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {iPay && refundOpen && (
+                  {iPay && refundOpen && !p.paidOnline && (
                     <Button type="button" data-afa-refund-received-btn disabled={busy === p.id} onClick={() => act(p.id, 'refundReceived')}>
                       {v.iReceivedRefund}
                     </Button>
@@ -267,6 +325,11 @@ export default function PerformanceDirectPay({ side, eventId }: { side: Performa
 
               {waiting && (
                 <div style={{ marginTop: 'var(--afa-space-3)', display: 'flex', gap: 'var(--afa-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {iPay && chip === 'awaitingPayment' && p.payOnline && (
+                    <Button type="button" data-afa-pay-online-btn={p.payOnline.kind} disabled={busy === p.id} onClick={() => payOnline(p)}>
+                      {(p.payOnline.kind === 'BUY_IN' ? s.payBuyInOnline : s.payArtistOnline).replace('{amount}', formatINR(p.payOnline.amountPaise / 100))}
+                    </Button>
+                  )}
                   {iPay && chip === 'awaitingPayment' && (
                     <>
                       <UtrField

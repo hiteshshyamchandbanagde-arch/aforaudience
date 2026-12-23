@@ -2444,6 +2444,17 @@ const mr: Dictionary = {
     cancelOutcomeNote: "AforAudience हे पैसे ठेवत नाही. {payee} थेट {payer} यांना रिफंड करतात.",
     partyArtist: "कलाकार",
     referenceHelp: "तुमच्या UPI ॲपमधील पेमेंट तपशिलात तो मिळेल. ते तो त्यांच्या बँक ॲपमध्ये तपासतात.",
+    // R4 / GEN-2612-025 - artist payments online into the payee's own Razorpay account. {amount}: ₹ amount.
+    payBuyInOnline: "बाय-इन ऑनलाइन भरा {amount}",
+    payArtistOnline: "आर्टिस्टला ऑनलाइन पैसे द्या {amount}",
+    payOnlineDone: "पैसे भरले. स्लॉट पक्का झाला.",
+    payOnlinePending: "पैसे मिळाले. स्लॉट काही क्षणांत पक्का होईल.",
+    payOnlineFailed: "ऑनलाइन पेमेंट झाले नाही. पुन्हा प्रयत्न करा, किंवा थेट पैसे द्या.",
+    paidOnlineAgreeRefund: "कोणताही रिफंड आर्टिस्टशी तुमच्या सहमतीनुसार",
+    paymentsHeading: "पेमेंट्स",
+    rzpArtistConnectBody: "ऑर्गनायझर तुमची परफॉर्मन्स फी ऑनलाइन, थेट तुमच्या स्वतःच्या Razorpay खात्यात भरू शकतात. AforAudience हे पैसे कधीही ठेवत नाही आणि कोणतीही फी घेत नाही.",
+    rzpArtistDisconnectBody: "तुम्ही पुन्हा कनेक्ट करेपर्यंत ऑर्गनायझरना 'आर्टिस्टला ऑनलाइन पैसे द्या' दिसणार नाही. थेट UPI किंवा कॅश अजूनही चालेल.",
+    rzpArtistReconnectBody: "ऑर्गनायझर तुम्हाला ऑनलाइन पैसे देऊ शकतील यासाठी Razorpay ला तुम्ही पुन्हा साइन इन करणे आवश्यक आहे.",
   },
   // S1b-b1 - W1 holding page + sign-ups-closed states.
   launchWaves: {

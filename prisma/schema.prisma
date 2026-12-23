@@ -767,6 +767,9 @@ model Artist {
   headlinerNote          String?
 
   corporateInquiries CorporateBookingInquiry[]
+
+  // R4 / GEN-2612-025 - the artist's own Razorpay (OAuth) connection.
+  razorpayConnections OrganiserRazorpayConnection[]
 }
 
 // FEAT-2608-046 (11 Aug) - corporate show booking, scoped as inquiry-only
@@ -924,6 +927,9 @@ model OrganiserRazorpayConnection {
   organiser             Organiser? @relation(fields: [organiserId], references: [id], onDelete: Cascade)
   venueOwnerId          String?
   venueOwner            VenueOwner? @relation(fields: [venueOwnerId], references: [id], onDelete: Cascade)
+  // R4 / GEN-2612-025 - or an artist's (artistId).
+  artistId              String?
+  artist                Artist? @relation(fields: [artistId], references: [id], onDelete: Cascade)
   mode                  String    // 'test' | 'live'
   razorpayAccountId     String
   accessTokenEnc        String?
@@ -938,6 +944,7 @@ model OrganiserRazorpayConnection {
 
   @@unique([organiserId, mode])
   @@unique([venueOwnerId, mode])
+  @@unique([artistId, mode])
 }
 
 // Artist Reputation epic (design doc, session 52-53) - the one genuine
@@ -1787,7 +1794,26 @@ model Performance {
   cancelledBy        DirectPayParty?
   refundReceivedAt   DateTime?
 
+  // R4 / GEN-2612-025 - "Pay online" into the payee's connected Razorpay
+  // account (BUY_IN: organiser's, PAID: artist's; src/lib/artist-online-pay.ts).
+  // All null = not paid online (today's direct flow). Paise. No AFA fee.
+  onlineOrderId           String?   @unique
+  onlinePaymentId         String?   @unique
+  onlineAccountId         String?
+  onlineAmountPaise       Int?
+  onlinePaidAt            DateTime?
+  onlineRefundStatus      String?   // null | PENDING | PROCESSED | FAILED (owed, retried hourly)
+  onlineRefundId          String?
+  onlineRefundedPaise     Int?
+  onlineRefundOwedPaise   Int?
+  onlineRefundAttempts    Int       @default(0)
+  onlineRefundLastError   String?
+  onlineRefundLastTriedAt DateTime?
+  onlineRefundReason      String?
+  onlineRefundProcessedId String?
+
   @@index([directPayStatus, expiresAt])
+  @@index([onlineRefundStatus, onlineRefundLastTriedAt])
 }
 
 enum BuyInRefundStatus {

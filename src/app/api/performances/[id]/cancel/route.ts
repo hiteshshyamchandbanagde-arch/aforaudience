@@ -7,6 +7,7 @@ import { cancelConfirmedPerformanceSlot, promoteNextWaitlisted } from '@/lib/per
 import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
 import { performanceCancelConfirmedData, performanceCancelledPushBody, performanceDirection } from '@/lib/performance-direct-pay'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { refundArtistPayment } from '@/lib/artist-online-pay.server'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 
@@ -71,6 +72,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { released, promoted } = await cancelConfirmedPerformanceSlot(performance.id, data)
     if (!released) {
       return NextResponse.json({ error: 'This slot just changed - refresh and try again.' }, { status: 409 })
+    }
+    // R4 / GEN-2612-025 - paid online: refund per the decision table
+    // (buy-in: full when >= ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS ahead, else
+    // none; fee: none). Failure stays owed (cron retries); never blocks the cancel.
+    if (performance.onlinePaymentId) {
+      await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date }).catch((err: unknown) =>
+        console.error('[performance-cancel] artist online refund failed (kept owed)', { performanceId: performance.id }, err))
     }
     const amount = performanceDirection(performance)?.amount ?? 0
     notifyAfterResponse(async () => {

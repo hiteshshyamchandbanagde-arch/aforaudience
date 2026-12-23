@@ -20,6 +20,7 @@ import {
 import { eventStartInstant } from '@/lib/refund-policy'
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
 import { formatINR } from '@/lib/money-display'
+import { refundArtistPayment } from '@/lib/artist-online-pay.server'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
 
@@ -115,6 +116,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const data = performanceCancelConfirmedData(perf, perf.event.date, actor, now)
       refundOutcome = data.directRefundStatus
       moved = (await cancelConfirmedPerformanceSlot(perf.id, data)).released
+      // R4 / GEN-2612-025 - paid online: refund per the decision table
+      // (organiser cancels a buy-in slot = full; artist withdraws = the
+      // window rule; fees: none). Failure stays owed; never blocks the cancel.
+      if (moved && perf.onlinePaymentId) {
+        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date }).catch((err: unknown) =>
+          console.error('[performance-direct-pay] artist online refund failed (kept owed)', { performanceId: perf.id }, err))
+      }
     } else if (t.next === 'CANCELLED') {
       moved = await releaseDirectPaySlot(perf.id, from, 'CANCELLED', now)
     } else {

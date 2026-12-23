@@ -235,13 +235,15 @@ export function payoutsReturnPath(outcome: 'connected' | 'denied' | 'failed'): s
 // between start and callback, an httpOnly cookie (ROLE_COOKIE) next to the
 // state cookie. Anything else = organiser (R1 behaviour unchanged).
 export const ROLE_COOKIE = 'rzp_oauth_role'
-export type ConnectRole = 'organiser' | 'venue'
+// R4 / GEN-2612-025 - 'artist' connects the caller's Artist profile.
+export type ConnectRole = 'organiser' | 'venue' | 'artist'
 
 export function parseConnectRole(v: string | null | undefined): ConnectRole {
-  return v === 'venue' ? 'venue' : 'organiser'
+  return v === 'venue' ? 'venue' : v === 'artist' ? 'artist' : 'organiser'
 }
 
 /** Where the callback sends the user back to, per role. */
 export function connectReturnPath(role: ConnectRole, outcome: 'connected' | 'denied' | 'failed'): string {
+  if (role === 'artist') return `/dashboard/artist/edit?razorpay=${outcome}`
   return role === 'venue' ? `/dashboard/venue/edit?razorpay=${outcome}` : payoutsReturnPath(outcome)
 }
