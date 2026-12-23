@@ -4,7 +4,7 @@
 //   npx tsx scripts/needs-action.test.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildNeedsAction, needsActionHref, isOpenSource, fillNeedsActionText, type NeedsActionSource, type NeedsActionKind } from '../src/lib/needs-action'
+import { buildNeedsAction, needsActionHref, isOpenSource, fillNeedsActionText, isActionableGuestRequest, guestRequestWhere, type NeedsActionSource, type NeedsActionKind } from '../src/lib/needs-action'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -124,6 +124,26 @@ test('the panel shows on every Overview and the Overview menu items carry its ba
   const shell = file('src/components/DashboardShell.tsx')
   assert.match(shell, /OVERVIEW_PATHS = new Set\(\['\/dashboard\/organiser', '\/dashboard\/artist', '\/dashboard\/venue', '\/dashboard\/audience', '\/dashboard\/admin'\]\)/)
   assert.match(shell, /badgeKey: 'needsAction'/)
+})
+
+// B5 FIX-1 - a guest request on a booking that is not CONFIRMED (or whose
+// buyer has checked in) can never be accepted, so it must not be listed.
+test('guest request: only on a CONFIRMED booking the buyer has not checked in', () => {
+  const ok = { status: 'PENDING', bookingStatus: 'CONFIRMED', bookingCheckedInAt: null }
+  assert.equal(isActionableGuestRequest(ok), true)
+  for (const bookingStatus of ['PENDING', 'CANCELLED', 'REFUNDED', 'EXPIRED']) {
+    assert.equal(isActionableGuestRequest({ ...ok, bookingStatus }), false, bookingStatus)
+  }
+  assert.equal(isActionableGuestRequest({ ...ok, bookingCheckedInAt: NOW }), false)
+  assert.equal(isActionableGuestRequest({ ...ok, status: 'ACCEPTED' }), false)
+  assert.equal(isActionableGuestRequest({ ...ok, status: 'DECLINED' }), false)
+})
+
+test('guest request query matches the rule (same as pending-count)', () => {
+  assert.deepEqual(guestRequestWhere('u1'), { taggedUserId: 'u1', status: 'PENDING', booking: { status: 'CONFIRMED', checkedInAt: null } })
+  const route = file('src/app/api/needs-action/route.ts')
+  assert.match(route, /companionTag\.findMany\(\{\s*where: guestRequestWhere\(userId\)/)
+  assert.match(route, /\.filter\(\(g\) => isActionableGuestRequest\(/)
 })
 
 console.log(`\n${passed} passed`)

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { buildNeedsAction, type NeedsActionSource } from '@/lib/needs-action'
+import { buildNeedsAction, guestRequestWhere, isActionableGuestRequest, type NeedsActionSource } from '@/lib/needs-action'
 import { isFlexRequestWaitingOn } from '@/lib/flex-requests'
 
 // B5 (23 Dec 2026) - "Needs your action": the signed-in user's open items
@@ -180,14 +180,16 @@ async function audienceSources(userId: string, now: Date): Promise<NeedsActionSo
       take: LIMIT,
     }),
     prisma.companionTag.findMany({
-      where: { taggedUserId: userId, status: 'PENDING' },
-      select: { id: true, booking: { select: { event: { select: EVENT_SELECT } } } },
+      where: guestRequestWhere(userId),
+      select: { id: true, status: true, booking: { select: { status: true, checkedInAt: true, event: { select: EVENT_SELECT } } } },
       take: LIMIT,
     }),
   ])
   return [
     ...unpaid.map((b): NeedsActionSource => ({ kind: 'AUDIENCE_FINISH_PAYMENT', id: b.id, ...fromEvent(b.event), amount: b.totalAmount, deadline: b.expiresAt })),
-    ...guests.map((g): NeedsActionSource => ({ kind: 'AUDIENCE_GUEST_REQUEST', id: g.id, ...fromEvent(g.booking.event) })),
+    ...guests
+      .filter((g) => isActionableGuestRequest({ status: g.status, bookingStatus: g.booking.status, bookingCheckedInAt: g.booking.checkedInAt }))
+      .map((g): NeedsActionSource => ({ kind: 'AUDIENCE_GUEST_REQUEST', id: g.id, ...fromEvent(g.booking.event) })),
   ]
 }
 

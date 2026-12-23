@@ -147,6 +147,20 @@ function sortKey(s: NeedsActionSource): number {
   return Number.MAX_SAFE_INTEGER
 }
 
+// B5 FIX-1 (23 Dec eve) - a guest request exists for the guest only while
+// the host's booking is CONFIRMED (same rule as /api/companions/pending-count,
+// /mine and /respond), and accepting is refused once the buyer has checked
+// in. Anything else would sit in "Needs your action" for ever, with a button
+// to /tickets where it is not shown.
+export function isActionableGuestRequest(t: { status: string; bookingStatus: string; bookingCheckedInAt: Date | string | null }): boolean {
+  return t.status === 'PENDING' && t.bookingStatus === 'CONFIRMED' && !t.bookingCheckedInAt
+}
+
+/** Prisma where for the guest requests listed (the query form of isActionableGuestRequest). */
+export function guestRequestWhere(taggedUserId: string) {
+  return { taggedUserId, status: 'PENDING' as const, booking: { status: 'CONFIRMED' as const, checkedInAt: null } }
+}
+
 /** Build both lists from open rows. Duplicate (kind,id) rows are kept once. */
 export function buildNeedsAction(sources: NeedsActionSource[], now: Date = new Date()): NeedsActionResult {
   const seen = new Set<string>()
