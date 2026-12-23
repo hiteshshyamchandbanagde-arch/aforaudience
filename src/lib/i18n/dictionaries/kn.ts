@@ -2557,6 +2557,29 @@ const kn: Dictionary = {
     install: "ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
     allowNotifications: "ನೋಟಿಫಿಕೇಶನ್ ಅನುಮತಿಸಿ",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "ನಿಮ್ಮ ಕ್ರಮ ಅಗತ್ಯವಿದೆ",
+    waitingTitle: "ಇತರರಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+    allCaughtUp: "ಎಲ್ಲವೂ ಮುಗಿದಿದೆ.",
+    by: "{deadline} ಒಳಗೆ",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "ಕಲಾವಿದರ {count} ಅರ್ಜಿಗಳನ್ನು ನೋಡಬೇಕು", button: "ನೋಡಿ" },
+      ORG_PAY_VENUE: { text: "ಸ್ಥಳ ಒಪ್ಪಿದೆ: {amount} ಪಾವತಿಸಿ", button: "ಈಗ ಪಾವತಿಸಿ" },
+      ORG_VENUE_LOST: { text: "ಸ್ಥಳ ಕೈತಪ್ಪಿದೆ: ಬೇರೊಂದನ್ನು ಆರಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ", button: "ಸ್ಥಳ ಆರಿಸಿ" },
+      ORG_REFUND_BALANCE: { text: "ಮರುಪಾವತಿ ಬಾಕಿ ಮೊತ್ತಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದೆ: {amount} ಸೇರಿಸಿ", button: "ಮರುಪಾವತಿ ನೋಡಿ" },
+      ORG_WAITING_VENUE: { text: "ಸ್ಥಳ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ, ಮಾಲೀಕರಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ", button: "ನೋಡಿ" },
+      ARTIST_PAY_BUYIN: { text: "ಬೈ-ಇನ್ {amount} ಪಾವತಿಸಿ", button: "ಬೈ-ಇನ್ ಪಾವತಿಸಿ" },
+      ARTIST_PAY_AT_VENUE: { text: "ಸ್ಥಳದಲ್ಲಿ ಆಯೋಜಕರಿಗೆ {amount} ಪಾವತಿಸಿ", button: "ನೋಡಿ" },
+      ARTIST_APPLICATION_REVIEW: { text: "ಅರ್ಜಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ", button: "ನೋಡಿ" },
+      VENUE_ACCEPT_REQUEST: { text: "ಬುಕಿಂಗ್ ವಿನಂತಿಯನ್ನು ಒಪ್ಪಿ ಅಥವಾ ನಿರಾಕರಿಸಿ", button: "ಉತ್ತರಿಸಿ" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸಿ", button: "ದೃಢೀಕರಿಸಿ" },
+      VENUE_REFUND_BALANCE: { text: "ಮರುಪಾವತಿ ಬಾಕಿ ಮೊತ್ತಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದೆ: {amount} ಸೇರಿಸಿ", button: "ಮರುಪಾವತಿ ನೋಡಿ" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} ಪಾವತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ", button: "ಈಗ ಪಾವತಿಸಿ" },
+      AUDIENCE_GUEST_REQUEST: { text: "ಅತಿಥಿ ವಿನಂತಿಯನ್ನು ಒಪ್ಪಿ ಅಥವಾ ನಿರಾಕರಿಸಿ", button: "ಉತ್ತರಿಸಿ" },
+      ADMIN_APPROVALS: { text: "{count} ಅನುಮೋದನೆಗಳು ಬಾಕಿ", button: "ನೋಡಿ" },
+    },
+  },
 }
 
 export default kn
