@@ -1270,6 +1270,9 @@ const hi: Dictionary = {
     free: "मुफ़्त",
     lineupFull: "लाइनअप फुल - सिर्फ़ वेटलिस्ट",
     buyInNote: "भुगतान सीधे आयोजक को करें - प्लेटफ़ॉर्म इसे अभी प्रोसेस या कन्फ़र्म नहीं करता।",
+    // B8 (23 Dec)
+    buyInOnlineNote: "मंज़ूरी मिलने के बाद ऑनलाइन भुगतान करें।",
+    carryApplyNotice: "आप इस शो के लिए पहले ही {amount} दे चुके हैं। मंज़ूरी मिलने पर वही गिना जाएगा और आपको दोबारा भुगतान नहीं करना होगा।",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "आयोजक आपको सीधे भुगतान करेंगे (UPI/नकद) — AFA के ज़रिए नहीं।",
     bringSupporters: "{n} सपोर्टर साथ लाएँ जो आपके लिए सीट रिज़र्व करें (+1 ज़रूरी)",
@@ -1411,6 +1414,8 @@ const hi: Dictionary = {
       appWaitingFor: "मंज़ूर, {amount} का इंतज़ार",
       appConfirmedPaid: "पक्का, {amount} भरे गए",
       appWithdrew: "नाम वापस लिया",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} को {amount} पहले ही दिया जा चुका है",
       eventCancelledRefundsPendingToast: "इवेंट रद्द हो गया। {amount} के {count} रिफ़ंड बाकी हैं - अपना डैशबोर्ड देखें।",
       cancelEventFailed: "इवेंट रद्द नहीं हो सका। फिर से कोशिश करें।",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2461,7 +2466,10 @@ const hi: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "प्रस्तुति शुल्क · सीधा भुगतान",
+    title: "प्रस्तुति शुल्क",
+    // B8 (23 Dec)
+    payBy: "{date} तक भुगतान करें",
+    carriedLine: "बाय-इन {amount}, {date} को भुगतान किया",
     fee: "प्रस्तुति शुल्क",
     buyIn: "बाय-इन",
     cashOnly: "सिर्फ़ नकद — कोई UPI ID नहीं है। हाथों-हाथ भुगतान करें।",
