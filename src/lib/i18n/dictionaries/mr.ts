@@ -2555,6 +2555,29 @@ const mr: Dictionary = {
     install: "इन्स्टॉल करा",
     allowNotifications: "नोटिफिकेशनला परवानगी द्या",
   },
+  // B5 (23 Dec 2026) - "Needs your action" (NeedsActionPanel).
+  needsAction: {
+    title: "तुमची कृती आवश्यक आहे",
+    waitingTitle: "इतरांची प्रतीक्षा",
+    allCaughtUp: "सर्व कामे पूर्ण आहेत.",
+    by: "{deadline} पर्यंत",
+    items: {
+      ORG_REVIEW_APPLICATIONS: { text: "कलाकारांचे {count} अर्ज पाहायचे आहेत", button: "पाहा" },
+      ORG_PAY_VENUE: { text: "स्थळाने स्वीकारले: {amount} भरा", button: "आता भरा" },
+      ORG_VENUE_LOST: { text: "स्थळ गेले: दुसरे निवडा किंवा रद्द करा", button: "स्थळ निवडा" },
+      ORG_REFUND_BALANCE: { text: "परतावा शिल्लक रकमेच्या प्रतीक्षेत: {amount} जोडा", button: "परतावा पाहा" },
+      ORG_WAITING_VENUE: { text: "स्थळ विनंती पाठवली, मालकाची प्रतीक्षा", button: "पाहा" },
+      ARTIST_PAY_BUYIN: { text: "बाय-इन {amount} भरा", button: "बाय-इन भरा" },
+      ARTIST_PAY_AT_VENUE: { text: "स्थळावर आयोजकाला {amount} द्या", button: "पाहा" },
+      ARTIST_APPLICATION_REVIEW: { text: "अर्जाचे पुनरावलोकन सुरू आहे", button: "पाहा" },
+      VENUE_ACCEPT_REQUEST: { text: "बुकिंग विनंती स्वीकारा किंवा नाकारा", button: "उत्तर द्या" },
+      VENUE_CONFIRM_PAYMENT: { text: "{amount} च्या पेमेंटची पुष्टी करा", button: "पुष्टी करा" },
+      VENUE_REFUND_BALANCE: { text: "परतावा शिल्लक रकमेच्या प्रतीक्षेत: {amount} जोडा", button: "परतावा पाहा" },
+      AUDIENCE_FINISH_PAYMENT: { text: "{amount} चे पेमेंट पूर्ण करा", button: "आता भरा" },
+      AUDIENCE_GUEST_REQUEST: { text: "पाहुणा विनंती स्वीकारा किंवा नाकारा", button: "उत्तर द्या" },
+      ADMIN_APPROVALS: { text: "{count} मंजुरी बाकी", button: "पाहा" },
+    },
+  },
 }
 
 export default mr
