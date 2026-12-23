@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { snapToWholePixel } from "./helpers/pixel-snap";
 import { withQaDb } from "./helpers/qa-db";
 
 /**
@@ -173,6 +174,7 @@ test.describe("Hrithik", () => {
     const gold = await page.locator(`[data-afa-application="${OPEN_APP.id}"] [data-afa-status="PENDING"]`).evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg, "Closed pill is not the gold pending tint").not.toBe(gold);
     await hideFloatingOverlays(page);
+    await snapToWholePixel(closed);
     await expect(closed).toHaveScreenshot(`application-closed-artist-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
 
     // Reviews header: 4.5 average = 4 whole stars + a half star, labelled 4.5.
