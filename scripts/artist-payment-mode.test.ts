@@ -3,6 +3,7 @@
 //
 //   npx tsx scripts/artist-payment-mode.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   parseArtistPaymentMode,
   defaultArtistPaymentMode,
@@ -78,6 +79,19 @@ test('AT_VENUE Buy-in is confirmed on approval with no expiry', () => {
   assert.equal(atVenueApprovalData('ONLINE', 'BUY_IN'), null)
   assert.equal(atVenueApprovalData('EITHER', 'BUY_IN'), null)
   assert.equal(atVenueApprovalData(null, 'BUY_IN'), null)
+})
+
+const src = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+
+test('server refuses an artist payment order for an At the venue buy-in', () => {
+  const route = src('src/app/api/performances/[id]/pay-online/route.ts')
+  assert.match(route, /artistMayPayOnline\(p\.event\.artistPaymentMode\)/)
+  assert.match(route, /code: 'at_venue'/)
+})
+
+test('approval uses the At the venue data before the 48 h direct-pay step', () => {
+  const route = src('src/app/api/applications/[id]/route.ts')
+  assert.match(route, /atVenueApprovalData\(application\.event\.artistPaymentMode, validCompType\) \?\? performanceDirectPayCreateData\(/)
 })
 
 console.log(`\n${passed} passed`)

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { isFlagOn } from '@/lib/feature-flags'
 import { artistPayDirection, callerSide } from '@/lib/artist-online-pay'
+import { artistMayPayOnline } from '@/lib/artist-payment-mode'
 import { createArtistOrder } from '@/lib/artist-online-pay.server'
 
 // R4 / GEN-2612-025 - "Pay buy-in online ₹X" (artist -> organiser's account)
@@ -23,6 +24,7 @@ const REASON_TEXT: Record<string, string> = {
   expired: 'This slot expired: the payment deadline passed.',
   already_paid: 'This slot is already paid online.',
   bad_amount: 'This slot has no amount to pay online.',
+  at_venue: 'This buy-in is paid to the organiser at the venue, not online.',
 }
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -38,7 +40,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         id: true, eventId: true, artistId: true, compensationType: true, feeAmount: true, buyInAmount: true,
         directPayStatus: true, expiresAt: true, cancelledAt: true, onlinePaidAt: true,
         artist: { select: { userId: true } },
-        event: { select: { organiserId: true, status: true, organiser: { select: { userId: true } } } },
+        event: { select: { organiserId: true, status: true, artistPaymentMode: true, organiser: { select: { userId: true } } } },
       },
     })
     if (!p) return NextResponse.json({ error: 'Performance not found' }, { status: 404 })
@@ -51,6 +53,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const actor = callerSide(dir.payer, p.artist.userId === userId, p.event.organiser.userId === userId)
     if (!actor) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     if (actor !== dir.payer) return NextResponse.json({ error: `Only the ${dir.payer === 'ARTIST' ? 'artist' : 'organiser'} pays this.`, code: 'not_payer' }, { status: 403 })
+    // B5 - "At the venue" Buy-in: the server refuses an artist payment order.
+    if (dir.kind === 'BUY_IN' && !artistMayPayOnline(p.event.artistPaymentMode)) {
+      return NextResponse.json({ error: REASON_TEXT.at_venue, code: 'at_venue' }, { status: 400 })
+    }
     try {
       const order = await createArtistOrder({ ...p, event: { organiserId: p.event.organiserId, status: p.event.status } }, actor)
       return NextResponse.json(order, { headers: { 'Cache-Control': 'no-store' } })

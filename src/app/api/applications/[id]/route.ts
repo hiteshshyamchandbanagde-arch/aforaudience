@@ -7,6 +7,7 @@ import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { lineupPush } from '@/lib/approval-push'
+import { atVenueApprovalData } from '@/lib/artist-payment-mode'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -91,7 +92,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           : application.event.defaultBuyInAmount
         // D3 - a PAID/BUY_IN slot agreed while online payments are off (or
         // the organiser chose DIRECT) waits 48 h on a direct payment.
-        const direct = performanceDirectPayCreateData(
+        // B5 - an "At the venue" Buy-in is confirmed on approval: no
+        // direct-pay step and no 48 h expiry; paid at the venue.
+        const direct = atVenueApprovalData(application.event.artistPaymentMode, validCompType) ?? performanceDirectPayCreateData(
           { compensationType: validCompType, feeAmount: resolvedFeeAmount, buyInAmount: resolvedBuyInAmount },
           await getPaidBookingsEnabled(),
           paymentMethod

@@ -105,8 +105,12 @@ async function artistSources(artistId: string, now: Date): Promise<NeedsActionSo
   const recent = new Date(now.getTime() - RECENT_MS)
   const [toPay, apps] = await Promise.all([
     prisma.performance.findMany({
-      where: { artistId, compensationType: 'BUY_IN', cancelledAt: null, onlinePaidAt: null, directPayStatus: 'AWAITING_PAYMENT', event: { date: { gte: recent } } },
-      select: { id: true, buyInAmount: true, expiresAt: true, event: { select: { ...EVENT_SELECT, artistPaymentMode: true } } },
+      where: {
+        artistId, compensationType: 'BUY_IN', cancelledAt: null, onlinePaidAt: null, event: { date: { gte: recent } },
+        // Waiting on an online/direct payment, or (B5) paid at the venue.
+        OR: [{ directPayStatus: 'AWAITING_PAYMENT' }, { paymentMethod: 'AT_ENTRY', directPayStatus: null }],
+      },
+      select: { id: true, buyInAmount: true, expiresAt: true, paymentMethod: true, event: { select: { ...EVENT_SELECT, artistPaymentMode: true } } },
       take: LIMIT,
     }),
     prisma.application.findMany({
@@ -117,7 +121,7 @@ async function artistSources(artistId: string, now: Date): Promise<NeedsActionSo
   ])
   const out: NeedsActionSource[] = []
   for (const p of toPay) {
-    const atVenue = p.event.artistPaymentMode === 'AT_VENUE'
+    const atVenue = p.paymentMethod === 'AT_ENTRY' || p.event.artistPaymentMode === 'AT_VENUE'
     out.push({ kind: atVenue ? 'ARTIST_PAY_AT_VENUE' : 'ARTIST_PAY_BUYIN', id: p.id, ...fromEvent(p.event), amount: p.buyInAmount, deadline: atVenue ? null : p.expiresAt })
   }
   for (const a of apps) out.push({ kind: 'ARTIST_APPLICATION_REVIEW', id: a.id, ...fromEvent(a.event) })
