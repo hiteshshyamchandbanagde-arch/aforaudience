@@ -60,7 +60,12 @@ export function attendancePeople(bookings: CheckinBooking[]): { reserved: number
   const out = { reserved: 0, attended: 0, noShow: 0 }
   for (const b of bookings) {
     const n = bookingPeople(b.seats)
-    if (b.attendance === 'ATTENDED') out.attended += n
+    if (b.attendance === 'ATTENDED') {
+      // B3 FIX-1 - an accepted guest not yet in is still expected.
+      const inNow = b.checkedInAt ? bookingPeopleCheckedIn(b) : n
+      out.attended += inNow
+      out.reserved += n - inNow
+    }
     else if (b.attendance === 'NO_SHOW') out.noShow += n
     else if (b.attendance === 'RESERVED') out.reserved += n
   }
