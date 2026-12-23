@@ -199,11 +199,17 @@ export function cancellationMessage(
   notice: CancellationNotice,
   ev: { id: string; title: string; dateLabel: string; reason: string },
   formatMoney: (n: number) => string,
+  // B4 C (23 Dec) - 'system' = auto-cancel (no venue confirmed in time): the
+  // text must never say that the organiser or a host cancelled.
+  by: 'organiser' | 'system' = 'organiser',
 ): CancellationMessage {
-  const head = `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
+  const head = by === 'system'
+    ? `${ev.title} on ${ev.dateLabel} was cancelled automatically.`
+    : `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
   const reason = `Reason: ${ev.reason}`
   if (notice.kind === 'audience') {
-    return { title: `Cancelled: ${ev.title}`, body: `${head} ${reason} Your seats are released.`, url: '/tickets' }
+    const tail = by === 'system' ? 'Your seats are released and a full refund is on its way where you paid online.' : 'Your seats are released.'
+    return { title: `Cancelled: ${ev.title}`, body: `${head} ${reason} ${tail}`, url: '/tickets' }
   }
   if (notice.kind === 'venueOwner') {
     const refund = notice.refundDue > 0
