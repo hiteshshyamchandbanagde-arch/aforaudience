@@ -2289,7 +2289,7 @@ const bn: Dictionary = {
   // GEN-2612-022 - audience "Pay by UPI (you confirm)" (src/lib/audience-upi.ts).
   audienceUpi: {
     modeLabel: "UPI-তে পেমেন্ট (আপনি নিশ্চিত করবেন)",
-    modeHelp: "দর্শকরা আপনাকে UPI-তে টাকা দেন এবং 12 অঙ্কের UTR দিয়ে \"আমি টাকা দিয়েছি\" চাপেন। আপনি Sales-এ নিশ্চিত করলে তাঁদের টিকিট দেওয়া হয়। AforAudience এই টাকা কখনও নিজের কাছে রাখে না।",
+    modeHelp: "দর্শকরা আপনাকে UPI-তে টাকা দেন এবং 12 অঙ্কের UTR দিয়ে \"আমি টাকা দিয়েছি\" চাপেন। আপনি বিক্রিতে নিশ্চিত করলে তাঁদের টিকিট দেওয়া হয়। AforAudience এই টাকা কখনও নিজের কাছে রাখে না।",
     needsUpiId: "এটি ব্যবহার করতে আপনার UPI ID যোগ করুন।",
     addUpiIdLink: "UPI ID যোগ করুন",
     payTitle: "{organiser}-কে UPI-তে টাকা দিন",
