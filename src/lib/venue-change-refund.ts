@@ -17,6 +17,7 @@
 // scheduleChangeRefundOffer below.
 import { isVenueLost } from '@/lib/venue-lost'
 import { eventStartInstant } from '@/lib/refund-policy'
+import { formatDate } from '@/lib/format-date'
 
 export const VENUE_CHANGE_REFUND_REASON = 'venue_changed'
 export const VENUE_MOVED_OFFER_CUTOFF_MS = 24 * 60 * 60 * 1000
@@ -122,4 +123,32 @@ export function agreedScheduleBackfill(
 /** The event's current start and city, as stored on a new booking (and back-filled on change). */
 export function agreedScheduleOf(ev: { date: Date | string; startTime: string; venue?: { city?: string | null } | null }): { agreedStartAt: Date; agreedCity: string | null } {
   return { agreedStartAt: eventStartInstant(ev.date, ev.startTime), agreedCity: ev.venue?.city ?? null }
+}
+
+/** "30 Jan, 6:00 PM" (India time). */
+export function scheduleLabel(d: Date): string {
+  return `${formatDate(d, 'short', 'en')}, ${formatDate(d, 'time', 'en').toUpperCase()}`
+}
+
+/**
+ * One push per holder and guest. With the offer: "... Keep your ticket or
+ * get a full refund by {time}." A smaller time move: the move only.
+ */
+export function scheduleChangePush(p: { eventTitle: string; from: Date; to: Date; fromCity?: string | null; toCity?: string | null; until: Date | null; guest?: boolean }): { title: string; body: string; url: string } {
+  const cityMoved = !sameCity(p.fromCity, p.toCity) && p.toCity
+  const when = p.from.getTime() === p.to.getTime() ? '' : ` from ${scheduleLabel(p.from)} to ${scheduleLabel(p.to)}`
+  const where = cityMoved ? ` to ${p.toCity}` : ''
+  const head = `${p.eventTitle} moved${when}${where}.`
+  const tail = !p.until
+    ? ''
+    : p.guest
+      ? ' The person who booked can keep the tickets or get a full refund.'
+      : ` Keep your ticket or get a full refund by ${scheduleLabel(p.until)}.`
+  return { title: `Changed: ${p.eventTitle}`, body: `${head}${tail}`, url: '/tickets' }
+}
+
+/** The organiser's confirm line before saving a change that opens the offer. */
+export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: number, formatMoney: (n: number) => string): string {
+  const what = count === 1 ? '1 booking' : `${count} bookings`
+  return `${what} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
 }

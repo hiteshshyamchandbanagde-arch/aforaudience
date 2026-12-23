@@ -9,6 +9,8 @@ import {
   agreedScheduleBackfill,
   agreedScheduleOf,
   scheduleChangeKind,
+  scheduleChangePush,
+  scheduleRefundConfirmMessage,
   scheduleChangeRefundOffer,
   venueChangeRefundAmount,
 } from '../src/lib/venue-change-refund'
@@ -111,6 +113,25 @@ test('set at booking: the event start instant and venue city (no venue: null cit
   const ev = { date: '2027-01-30T00:00:00.000Z', startTime: '18:00', venue: { city: 'Pune' } }
   assert.deepEqual(agreedScheduleOf(ev), { agreedStartAt: eventStartInstant(ev.date, '18:00'), agreedCity: 'Pune' })
   assert.equal(agreedScheduleOf({ ...ev, venue: null }).agreedCity, null)
+})
+
+test('push: one line with the offer and its deadline; push only for a small move; guests told the true reason', () => {
+  const from = new Date('2027-01-30T12:30:00Z') // 30 Jan, 6:00 PM IST
+  const to = new Date('2027-01-31T13:30:00Z') // 31 Jan, 7:00 PM IST
+  const until = new Date(to.getTime() - 24 * H)
+  assert.equal(
+    scheduleChangePush({ eventTitle: 'Open Mic', from, to, until }).body,
+    'Open Mic moved from 30 Jan, 6:00 PM to 31 Jan, 7:00 PM. Keep your ticket or get a full refund by 30 Jan, 7:00 PM.',
+  )
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 15 * M), until: null }).body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 6:15 PM.')
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: from, fromCity: 'Pune', toCity: 'Mumbai', until }).body, 'Open Mic moved to Mumbai. Keep your ticket or get a full refund by 30 Jan, 7:00 PM.')
+  assert.match(scheduleChangePush({ eventTitle: 'Open Mic', from, to, until, guest: true }).body, /^Open Mic moved from 30 Jan, 6:00 PM to 31 Jan, 7:00 PM\. The person who booked/)
+})
+
+test('organiser confirm line', () => {
+  const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+  assert.equal(scheduleRefundConfirmMessage(12, 6240, inr), '12 bookings will be offered a full refund (up to ₹6,240, from your Razorpay account).')
+  assert.equal(scheduleRefundConfirmMessage(1, 520, inr), '1 booking will be offered a full refund (up to ₹520, from your Razorpay account).')
 })
 
 console.log(`\n${passed} passed.`)
