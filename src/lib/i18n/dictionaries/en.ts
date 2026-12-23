@@ -806,6 +806,9 @@ const en = {
     refundInProgressTemplate: "Refund of ₹{amount} in progress.",
     freeTicketCancelled: "Free ticket cancelled, nothing to refund.",
     payByTemplate: "Pay by {time}",
+    // B4 part 2 (23 Dec) - date, time or city changed: offer note; free / pay at entry leave.
+    scheduleChangeNoteTemplate: "The date, time or city changed. Keep your ticket or get a full refund by {time}.",
+    cantMakeIt: "Can't make it",
     eventAlreadyHappenedCancelError: "This event has already happened - it can't be cancelled.",
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",
