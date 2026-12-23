@@ -25,6 +25,15 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test("homepage footer links every legal page and names the company", async ({ page, request, isMobile }) => {
   await useRuleViewport(page, isMobile);
+  // Nightly fix 23 Dec: the footer gains a "Help & FAQ" link when FLAG_FAQ is
+  // ON (QA since 22 Dec), which changed the baseline's height. This spec owns
+  // its input (testing-rules T8): /api/flags answers faq: false here; the FAQ
+  // link's ON/OFF states are help-faq.spec.ts's job.
+  await page.route("**/api/flags**", async (route) => {
+    const res = await route.fetch();
+    const body = await res.json().catch(() => ({}));
+    await route.fulfill({ response: res, json: { ...body, faq: false } });
+  });
   await page.goto("/");
   const footer = page.locator("footer").last();
   await footer.scrollIntoViewIfNeeded();
