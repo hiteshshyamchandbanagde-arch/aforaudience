@@ -107,7 +107,7 @@ test('amount: everything paid online incl. fee; pay at entry / free: nothing', (
   assert.equal(venueChangeRefundAmount({ totalAmount: 0, paymentMethod: 'NONE' }), 0)
 })
 
-test('set at booking: the event's start instant and venue city (no venue: null city)', () => {
+test('set at booking: the event start instant and venue city (no venue: null city)', () => {
   const ev = { date: '2027-01-30T00:00:00.000Z', startTime: '18:00', venue: { city: 'Pune' } }
   assert.deepEqual(agreedScheduleOf(ev), { agreedStartAt: eventStartInstant(ev.date, '18:00'), agreedCity: 'Pune' })
   assert.equal(agreedScheduleOf({ ...ev, venue: null }).agreedCity, null)
