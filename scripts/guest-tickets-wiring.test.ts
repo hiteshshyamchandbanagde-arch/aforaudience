@@ -108,6 +108,12 @@ async function main() {
     assert.match(r, /FOR UPDATE[\s\S]*guestChangeBlocked\(b\?\.checkedInAt\)[\s\S]*companionTag\.update/)
   })
 
+  await test('C4: no tagging box on a 1-seat booking; search hides once every extra seat is tagged', () => {
+    const t = read('src/components/CompanionTagger.tsx')
+    assert.match(t, /if \(companionMax === 0 && companionTags\.length === 0\) return null/)
+    assert.match(t, /companionTags\.filter\(\(t\) => t\.status !== 'DECLINED'\)\.length >= companionMax/)
+  })
+
   console.log(`\n${passed} passed`)
 }
 main().catch((e) => { console.error(e); process.exit(1) })
