@@ -302,7 +302,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
-      notifyOrganiserOfCancel(id) // GEN-2612-021
+      notifyOrganiserOfCancel(id, venueChange ? fullRefundReason : null) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -341,7 +341,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           refundPendingPaise = refundPaise
         }
       }
-      notifyOrganiserOfCancel(id) // GEN-2612-021
+      notifyOrganiserOfCancel(id, venueChange ? fullRefundReason : null) // GEN-2612-021
       const updatedBooking = await prisma.booking.findUnique({ where: { id } })
       return NextResponse.json(refundPendingPaise > 0 ? { ...updatedBooking, refundPending: { paise: refundPendingPaise } } : updatedBooking)
     }
@@ -357,7 +357,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { status: 'CANCELLED', cancelledAt: new Date(), refundAmount: 0 },
       })
-      notifyOrganiserOfCancel(id) // GEN-2612-021
+      notifyOrganiserOfCancel(id, venueChange ? fullRefundReason : null) // GEN-2612-021
       return NextResponse.json(updated)
     }
 
@@ -392,7 +392,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         where: { id },
         data: { razorpayRefundId: refund.refundId },
       })
-      notifyOrganiserOfCancel(id) // GEN-2612-021
+      notifyOrganiserOfCancel(id, venueChange ? fullRefundReason : null) // GEN-2612-021
       return NextResponse.json(updated)
     } catch (refundErr) {
       console.error('Razorpay refund failed, rolling back booking status:', refundErr)

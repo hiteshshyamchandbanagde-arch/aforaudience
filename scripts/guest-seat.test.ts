@@ -34,6 +34,9 @@ test('messages match the dispatch copy', () => {
   assert.equal(alreadyGoingMessage('Omkar'), 'Omkar is already going.')
   assert.equal(buyWhileGuestMessage('Atul'), 'Atul already has a seat for you. Buying your own ticket gives that seat back to Atul.')
   assert.equal(seatCancelledPush('Atul', 'Jazz Night', '24 Dec'), 'Atul cancelled your seat for Jazz Night, 24 Dec.')
+  // B4 part 2 (23 Dec) - guests are told the true reason.
+  assert.equal(seatCancelledPush('Atul', 'Jazz Night', '24 Dec', 'schedule_changed'), 'Atul cancelled your seat for Jazz Night, 24 Dec, after the date, time or city changed.')
+  assert.equal(seatCancelledPush('Atul', 'Jazz Night', '24 Dec', 'venue_changed'), 'Atul cancelled your seat for Jazz Night, 24 Dec, after the venue changed.')
   assert.equal(CANCELLED_DO_NOT_ADMIT, 'Do not admit. This ticket was cancelled and refunded.')
 })
 

@@ -10,9 +10,10 @@ import { bookingSeatCount } from '@/lib/contribution-line'
 import { formatDate } from '@/lib/format-date'
 import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 
-export function notifyOrganiserOfCancel(bookingId: string): void {
+export function notifyOrganiserOfCancel(bookingId: string, reason?: 'venue_changed' | 'schedule_changed' | null): void {
   // B3 B2 (23 Dec) - the booking's guests lose their seat with it.
-  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId), 'guest-seat-cancelled')
+  // B4 part 2 - and are told the true reason after a venue / schedule change.
+  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId, reason), 'guest-seat-cancelled')
   notifyAfterResponse(async () => {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },

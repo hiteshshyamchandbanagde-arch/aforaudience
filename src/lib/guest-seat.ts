@@ -28,8 +28,13 @@ export const alreadyGoingMessage = (name: string) => `${name} is already going.`
 export const ACCEPT_HAS_SEAT_MESSAGE = 'You already have a ticket for this show.'
 export const buyWhileGuestMessage = (host: string) =>
   `${host} already has a seat for you. Buying your own ticket gives that seat back to ${host}.`
-export const seatCancelledPush = (host: string, event: string, date: string) =>
-  `${host} cancelled your seat for ${event}, ${date}.`
+// B4 part 2 (23 Dec) - after a venue / date, time or city change the guest is told why.
+export const seatCancelledPush = (host: string, event: string, date: string, reason?: 'venue_changed' | 'schedule_changed' | null) =>
+  reason === 'schedule_changed'
+    ? `${host} cancelled your seat for ${event}, ${date}, after the date, time or city changed.`
+    : reason === 'venue_changed'
+      ? `${host} cancelled your seat for ${event}, ${date}, after the venue changed.`
+      : `${host} cancelled your seat for ${event}, ${date}.`
 export const CANCELLED_DO_NOT_ADMIT = 'Do not admit. This ticket was cancelled and refunded.'
 
 /** Accept popup: "going" before the show starts, "went" only after it. */

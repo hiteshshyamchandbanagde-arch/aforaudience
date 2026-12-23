@@ -93,7 +93,7 @@ export async function onBookingConfirmedGuests(bookingId: string): Promise<void>
 }
 
 /** B2: booking cancelled/refunded - every live guest is told their seat is gone. Never throws. */
-export async function notifyGuestsOfCancel(bookingId: string): Promise<void> {
+export async function notifyGuestsOfCancel(bookingId: string, reason?: 'venue_changed' | 'schedule_changed' | null): Promise<void> {
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -106,7 +106,7 @@ export async function notifyGuestsOfCancel(bookingId: string): Promise<void> {
     })
     // Never confirmed (no ticket code was ever issued): the guest never saw a request.
     if (!booking || !booking.ticketCode) return
-    const body = seatCancelledPush(personName(booking.user), booking.event.title, formatDate(booking.event.date, 'withWeekday'))
+    const body = seatCancelledPush(personName(booking.user), booking.event.title, formatDate(booking.event.date, 'withWeekday'), reason)
     await Promise.all(
       booking.companionTags.map((t: { taggedUserId: string }) =>
         sendPushToUser(t.taggedUserId, { title: 'Guest seat cancelled', body, url: '/tickets' }).catch(() => {})
