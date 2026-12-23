@@ -154,6 +154,8 @@
       ],
       "specs": [
         "e2e/organiser-*.spec.ts",
+        "e2e/needs-action.spec.ts",
+        "e2e/artist-buyin-mode.spec.ts",
         "e2e/dashboard-i18n-organiser.spec.ts",
         "e2e/dashboard-page-title.spec.ts",
         "e2e/flex-requests-badge.spec.ts",
@@ -196,7 +198,9 @@
         "e2e/artist-tour-stop.spec.ts",
         "e2e/application-closed.spec.ts",
         "e2e/dashboard-i18n-artist.spec.ts",
-        "e2e/journey-chapters.spec.ts"
+        "e2e/journey-chapters.spec.ts",
+        "e2e/needs-action.spec.ts",
+        "e2e/artist-buyin-mode.spec.ts"
       ]
     },
     {
