@@ -6,7 +6,7 @@ import { formatSeatLabels } from '@/lib/seat-labels'
 import { bookingTierNames } from '@/lib/booking-tiers'
 import { bookingSections } from '@/lib/event-occupancy'
 import { venueLostEventIds } from '@/lib/venue-lost.server'
-import { venueChangeRefundAmount, venueChangeRefundOffer, type VenueChangeRow } from '@/lib/venue-change-refund'
+import { holderRefundOffer, venueChangeRefundAmount, type VenueChangeRow } from '@/lib/venue-change-refund'
 import { eventStartInstant } from '@/lib/refund-policy'
 
 export async function GET() {
@@ -79,14 +79,15 @@ export async function GET() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- shaped Prisma row
   const out = lostOut.map((b: Record<string, any>) => {
     if (b.status !== 'CONFIRMED') return b
-    const offer = venueChangeRefundOffer({
-      bookingStatus: b.status,
-      bookingCreatedAt: b.createdAt,
+    // B4 part 2 - a venue change, else a date / time / city change.
+    const offer = holderRefundOffer({
+      booking: b as { status: string; createdAt: Date; checkedInAt?: Date | null; agreedStartAt?: Date | null; agreedCity?: string | null },
+      event: b.event,
       venueBookings: vbRows.filter((r) => r.eventId === b.eventId),
-      eventStart: eventStartInstant(b.event.date, b.event.startTime),
       now,
     })
-    return offer.open ? { ...b, venueChangeRefund: { kind: offer.kind, amount: venueChangeRefundAmount(b as { totalAmount: number; paymentMethod?: string | null }) } } : b
+    const amount = venueChangeRefundAmount(b as { totalAmount: number; paymentMethod?: string | null })
+    return offer.open ? { ...b, venueChangeRefund: { kind: offer.kind, amount, ...(offer.kind === 'schedule_changed' ? { until: offer.until } : {}) } } : b
   })
 
   return NextResponse.json(out)
