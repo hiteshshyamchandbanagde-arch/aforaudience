@@ -6,7 +6,7 @@ import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
 import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
-import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
+import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, buyerAdmitMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
 
 // B3 C3 (23 Dec) - lock the booking row so two scans at the same moment
 // (buyer QR + guest QR, or the same QR twice) are decided one after the
@@ -14,8 +14,19 @@ import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessag
 async function lockBooking(tx: any, bookingId: string) {
   await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`
 }
-async function guestsIn(tx: any, bookingId: string): Promise<number> {
-  return tx.companionTag.count({ where: { bookingId, status: 'ACCEPTED', checkedInAt: { not: null } } })
+// B3 FIX-1 - a seat with an ACCEPTED guest belongs to that guest.
+async function guestSeats(tx: any, bookingId: string): Promise<{ guestsIn: number; acceptedGuests: number }> {
+  const tags = await tx.companionTag.findMany({ where: { bookingId, status: 'ACCEPTED' }, select: { checkedInAt: true } })
+  return { acceptedGuests: tags.length, guestsIn: tags.filter((t: { checkedInAt: Date | null }) => !!t.checkedInAt).length }
+}
+/** The booking's accepted guests and their state, for the buyer scan result. */
+async function guestList(bookingId: string) {
+  const tags = await prisma.companionTag.findMany({
+    where: { bookingId, status: 'ACCEPTED' },
+    select: { id: true, checkedInAt: true, taggedUser: { select: { name: true, displayName: true } } },
+    orderBy: { taggedUserId: 'asc' },
+  })
+  return tags.map((t: any) => ({ id: t.id, name: t.taggedUser.displayName || t.taggedUser.name || 'Guest', checkedInAt: t.checkedInAt }))
 }
 
 // Check-in/scan flow (EPIC N). The QR on the ticket PDF encodes booking.id
@@ -83,7 +94,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const b = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { status: true, seats: true, checkedInAt: true } })
         const t = await tx.companionTag.findUnique({ where: { id: tag.id }, select: { checkedInAt: true } })
         const seats = bookingPeople(b.seats)
-        const d = guestDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, guestsIn: await guestsIn(tx, tag.bookingId), guestCheckedInAt: t.checkedInAt })
+        const d = guestDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, tag.bookingId)), guestCheckedInAt: t.checkedInAt })
         if (!d.ok) return { d, seats }
         await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: new Date(), checkedInByUserId: user.id } })
         return { d, seats }
@@ -139,13 +150,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }, { status: 409 })
     }
 
-    // B3 C3 - the buyer QR admits only the seats not already used by
-    // guest QRs; decided under the booking row lock.
+    // B3 FIX-1 - the buyer QR admits the buyer plus the seats without an
+    // accepted guest; accepted guests stay expected. Under the row lock.
     const seats = bookingPeople(booking.seats)
     const door = await prisma.$transaction(async (tx: any) => {
       await lockBooking(tx, booking.id)
       const b = await tx.booking.findUnique({ where: { id: booking.id }, select: { status: true, checkedInAt: true } })
-      const d = buyerDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, guestsIn: await guestsIn(tx, booking.id) })
+      const d = buyerDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, booking.id)) })
       if (!d.ok) return { d, updated: null }
       // D1 - checking in marks the booking Attended.
       const updated = await tx.booking.update({
@@ -155,8 +166,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return { d, updated }
     })
 
+    const guests = await guestList(booking.id)
     if (!door.d.ok) {
       return NextResponse.json({
+        guests,
         ok: false,
         reason: door.d.reason,
         message: door.d.message,
@@ -181,7 +194,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       attendeeName: booking.user.displayName || booking.user.name,
       seats: booking.seats,
       admit,
-      ...(admit < seats ? { message: `Admit ${admit} of ${seats}. ${seats - admit} already in as guests.` } : {}),
+      guests,
+      ...(admit < seats ? { message: buyerAdmitMessage(admit, seats) } : {}),
       checkedInAt: updated.checkedInAt,
     })
   } catch (err) {

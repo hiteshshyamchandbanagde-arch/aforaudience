@@ -74,7 +74,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const b = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { status: true, seats: true, checkedInAt: true } })
       const t = await tx.companionTag.findUnique({ where: { id: companionTagId }, select: { checkedInAt: true } })
       const guestsIn = await tx.companionTag.count({ where: { bookingId: tag.bookingId, status: 'ACCEPTED', checkedInAt: { not: null } } })
-      const d = guestDoorDecision({ bookingStatus: b.status, seats: bookingPeople(b.seats), bookingCheckedInAt: b.checkedInAt, guestsIn, guestCheckedInAt: t.checkedInAt })
+      const acceptedGuests = await tx.companionTag.count({ where: { bookingId: tag.bookingId, status: 'ACCEPTED' } })
+      const d = guestDoorDecision({ bookingStatus: b.status, seats: bookingPeople(b.seats), bookingCheckedInAt: b.checkedInAt, guestsIn, acceptedGuests, guestCheckedInAt: t.checkedInAt })
       if (!d.ok) return { d, updated: null }
       const updated = await tx.companionTag.update({
         where: { id: companionTagId },

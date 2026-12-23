@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import {
   hasSeatForEvent, tagLive, acceptPromptKind, generateGuestCode, normalizeGuestCode, GUEST_CODE_RE,
   buyerDoorDecision, guestDoorDecision, guestInMessage, alreadyInMessage, showTaggingBox,
-  CANCELLED_DO_NOT_ADMIT, alreadyGoingMessage, peopleIn, guestChangeBlocked, TAG_AFTER_CHECKIN_MESSAGE, buyWhileGuestMessage, seatCancelledPush,
+  CANCELLED_DO_NOT_ADMIT, alreadyGoingMessage, peopleIn, guestChangeBlocked, TAG_AFTER_CHECKIN_MESSAGE, buyerAdmitMessage, buyWhileGuestMessage, seatCancelledPush,
 } from '../src/lib/guest-seat'
 import { normalizeTicketCode, TICKET_CODE_RE } from '../src/lib/ticket-code'
 
@@ -71,6 +71,11 @@ test('door FIX-1: buyer first then guest - the guest still gets in', () => {
   // Atul arrives later with his own guest ticket.
   const g = guestDoorDecision({ ...base, bookingCheckedInAt: at, guestCheckedInAt: null })
   assert.deepEqual(g, { ok: true, admit: 1, inAfter: 2 })
+})
+
+test('door FIX-1: buyer admit copy', () => {
+  assert.equal(buyerAdmitMessage(1, 2), 'Admit 1 of 2. 1 seat is for named guests.')
+  assert.equal(buyerAdmitMessage(1, 3), 'Admit 1 of 3. 2 seats are for named guests.')
 })
 
 test('door FIX-1: guest first then buyer', () => {

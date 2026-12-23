@@ -138,6 +138,10 @@ export function guestDoorDecision(s: DoorState & { guestCheckedInAt: Date | stri
   return { ok: true, admit: 1, inAfter: now + 1 }
 }
 
+/** Buyer scan when some seats belong to accepted guests. */
+export const buyerAdmitMessage = (admit: number, seats: number) =>
+  `Admit ${admit} of ${seats}. ${seats - admit} ${seats - admit === 1 ? 'seat is' : 'seats are'} for named guests.`
+
 export const guestInMessage = (guest: string, host: string, inAfter: number, seats: number) =>
   `${guest}, guest of ${host}. ${inAfter} of ${seats} in.`
 
