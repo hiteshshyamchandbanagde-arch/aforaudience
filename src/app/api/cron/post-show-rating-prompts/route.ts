@@ -7,6 +7,7 @@ import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
 import { sendAudienceUpiReminders } from '@/lib/audience-upi.server'
 import { retryOwedRefunds } from '@/lib/refund-owed.server'
+import { venueLostAutoCancelPass } from '@/lib/venue-lost-auto-cancel.server'
 
 // D1 (Hitesh, 8 Nov) - automatic no-show pass, run from this existing
 // cron: a CONFIRMED booking still RESERVED (not checked in) 24 h after the
@@ -149,7 +150,16 @@ export async function GET(req: Request) {
       console.error('[cron] owed refund retry pass failed', err)
     }
 
-    return NextResponse.json({ checked: candidates.length, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries })
+    // B4 C (23 Dec) - venue lost and not replaced: remind the organiser 3
+    // and 1 day before, then auto-cancel through the organiser's cancel code.
+    let venueLostAutoCancel = { cancelled: 0, reminded: 0, blocked: 0 }
+    try {
+      venueLostAutoCancel = await venueLostAutoCancelPass(now)
+    } catch (err) {
+      console.error('[cron] venue-lost auto-cancel pass failed', err)
+    }
+
+    return NextResponse.json({ checked: candidates.length, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries, venueLostAutoCancel })
   } catch (err) {
     console.error('[cron] post-show-rating-prompts failed', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

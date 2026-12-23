@@ -1,7 +1,7 @@
 // B4 C (23 Dec 2026, Hitesh) - pure rule for auto-cancelling an event whose
 // confirmed venue was lost and never replaced. Self-tested in
-// scripts/venue-lost-auto-cancel.test.ts. The cron wiring (through the same
-// cancel code as the organiser's Cancel event) is a follow-up.
+// scripts/venue-lost-auto-cancel.test.ts. The cron pass lives in
+// venue-lost-auto-cancel.server.ts (through cancelEvent, the organiser's code).
 //
 //   - Normal deadline: 7 days before the show.
 //   - Venue lost when the show is already less than 7 days away: the
@@ -61,4 +61,30 @@ export function venueLostAutoCancelDecision(p: {
   if (left <= 1 * D && !sent.includes(1)) return { action: 'remind', daysLeft: 1, at }
   if (left <= 3 * D && left > 1 * D && !sent.includes(3)) return { action: 'remind', daysLeft: 3, at }
   return { action: 'none' }
+}
+
+/** The cron (vercel.json) runs every 15 minutes. */
+export const CRON_INTERVAL_MS = 15 * 60 * 1000
+
+/**
+ * Which reminders (3 / 1 days before the deadline) went out already, without
+ * a column: one did when the PREVIOUS run (now - interval) was already in
+ * its window and after the venue was lost. A missed cron run can skip a
+ * reminder; it never sends one twice.
+ */
+export function remindersSentBefore(p: { at: Date; lostAt: Date; now: Date; intervalMs?: number }): number[] {
+  const prev = p.now.getTime() - (p.intervalMs ?? CRON_INTERVAL_MS)
+  if (prev < p.lostAt.getTime()) return []
+  const left = p.at.getTime() - prev
+  return [3, 1].filter((n) => left <= n * D)
+}
+
+/** Reminder push to the organiser, 3 days and 1 day before the auto-cancel. */
+export function autoCancelReminderPush(p: { eventId: string; eventTitle: string; daysLeft: number; atLabel: string }) {
+  const when = p.daysLeft === 1 ? '1 day' : `${p.daysLeft} days`
+  return {
+    title: `Confirm a venue for ${p.eventTitle}`,
+    body: `No venue is confirmed for ${p.eventTitle}. If none is confirmed in ${when} (by ${p.atLabel}), the event will be cancelled automatically and every ticket refunded in full.`,
+    url: `/dashboard/organiser/events/${p.eventId}`,
+  }
 }

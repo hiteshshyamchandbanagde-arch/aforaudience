@@ -1,7 +1,7 @@
 // B4 C (23 Dec 2026) - boundaries of src/lib/venue-lost-auto-cancel.ts.
 //   npx tsx scripts/venue-lost-auto-cancel.test.ts
 import assert from 'node:assert/strict'
-import { AUTO_CANCEL_REASON, venueLostAt, venueLostAutoCancelAt, venueLostAutoCancelDecision } from '../src/lib/venue-lost-auto-cancel'
+import { AUTO_CANCEL_REASON, CRON_INTERVAL_MS, autoCancelReminderPush, remindersSentBefore, venueLostAt, venueLostAutoCancelAt, venueLostAutoCancelDecision } from '../src/lib/venue-lost-auto-cancel'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -70,6 +70,35 @@ test('venueLostAt is the latest cancel of a once-confirmed booking', () => {
   assert.equal(venueLostAt([lostRow(before(30 * D)), lostRow(before(10 * D)), { status: 'CANCELLED', confirmedAt: null, cancelledAt: before(2 * D) }])!.getTime(), before(10 * D).getTime())
   assert.equal(venueLostAt([]), null)
   assert.equal(AUTO_CANCEL_REASON, 'No venue was confirmed in time.')
+})
+
+// No reminder column: a reminder counts as sent when the PREVIOUS cron run
+// (now - 15 min) was already inside its window and after the venue was lost.
+test('reminders sent before: the previous run decides, once per reminder', () => {
+  const at = before(7 * D)
+  const lostAt = before(30 * D)
+  const runAt = (left: number) => new Date(at.getTime() - left)
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: runAt(3 * D) }), [])
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: runAt(3 * D - CRON_INTERVAL_MS + 1) }), [])
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: runAt(3 * D - CRON_INTERVAL_MS) }), [3])
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: runAt(1 * D) }), [3])
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: runAt(1 * D - CRON_INTERVAL_MS) }), [3, 1])
+})
+
+test('venue lost inside the 3-day window: the first run after the loss still reminds', () => {
+  const at = before(7 * D)
+  const lostAt = new Date(at.getTime() - 2 * D)
+  const firstRun = new Date(lostAt.getTime() + 5 * 60 * 1000)
+  assert.deepEqual(remindersSentBefore({ at, lostAt, now: firstRun }), [])
+  const d = venueLostAutoCancelDecision({ eventStatus: 'PUBLISHED', eventStart: START, venueBookings: [lostRow(lostAt)], now: firstRun, remindersSent: remindersSentBefore({ at, lostAt, now: firstRun }) })
+  assert.equal(d.action, 'remind')
+})
+
+test('reminder push names the deadline and the full refund', () => {
+  const m = autoCancelReminderPush({ eventId: 'e1', eventTitle: 'Open Mic', daysLeft: 1, atLabel: '23 Jan 2027' })
+  assert.equal(m.body, 'No venue is confirmed for Open Mic. If none is confirmed in 1 day (by 23 Jan 2027), the event will be cancelled automatically and every ticket refunded in full.')
+  assert.match(autoCancelReminderPush({ eventId: 'e1', eventTitle: 'X', daysLeft: 3, atLabel: 'd' }).body, /in 3 days/)
+  assert.equal(m.url, '/dashboard/organiser/events/e1')
 })
 
 console.log(`\n${passed} passed.`)
