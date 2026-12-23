@@ -157,3 +157,39 @@ export function carryRefundTargets(rows: ChainRow[], rowId: string): string[] {
 export function heldOnlinePaise(rows: ChainRow[]): number {
   return rows.reduce((s, r) => s + (r.onlinePaymentId && !r.onlineRefundStatus ? r.onlineAmountPaise ?? 0 : 0), 0)
 }
+
+// ---------------------------------------------------------------------------
+// Rule 7 - texts (English; the screens use the locale keys with these values)
+// ---------------------------------------------------------------------------
+
+/** "23 Dec" in India time. */
+export function carryDayLabel(d: Date | string | null | undefined): string {
+  if (!d) return ''
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(d))
+}
+
+const rupees = (paise: number) => `₹${Math.round(paise) % 100 === 0 ? (paise / 100).toLocaleString('en-IN') : (paise / 100).toFixed(2)}`
+
+/** Artist, before applying again. */
+export function carryApplyNotice(creditPaise: number): string {
+  return `You already paid ${rupees(creditPaise)} for this show. If you're approved, it counts and you won't pay again.`
+}
+
+/** Push to the artist after an approval that used the credit. */
+export function carryApprovedPush(eventTitle: string, creditPaise: number, paidAt: Date | string | null, duePaise = 0): { title: string; body: string } {
+  const from = paidAt ? ` from ${carryDayLabel(paidAt)}` : ''
+  if (duePaise > 0) {
+    return { title: `You're approved for ${eventTitle}`, body: `You're approved for "${eventTitle}". Your ${rupees(creditPaise)}${from} counts - pay the remaining ${rupees(duePaise)} to confirm your spot.` }
+  }
+  return { title: "You're in the lineup!", body: `You're in the lineup. Your ${rupees(creditPaise)}${from} counts.` }
+}
+
+/** Artist card line for a slot covered by a carried payment. */
+export function carryCardLine(creditPaise: number, paidAt: Date | string | null): string {
+  return `Buy-in ${rupees(creditPaise)}${paidAt ? `, paid ${carryDayLabel(paidAt)}` : ''}`
+}
+
+/** Organiser, on the application. */
+export function carryOrganiserLine(creditPaise: number, paidAt: Date | string | null): string {
+  return `Already paid ${rupees(creditPaise)}${paidAt ? ` on ${carryDayLabel(paidAt)}` : ''}`
+}

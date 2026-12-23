@@ -14,6 +14,10 @@ import {
   carryRefundQualifies,
   carryRefundTargets,
   heldOnlinePaise,
+  carryApplyNotice,
+  carryApprovedPush,
+  carryCardLine,
+  carryOrganiserLine,
   type CarryRow,
 } from '../src/lib/buyin-carry'
 
@@ -176,6 +180,18 @@ ok('held online money counts each payment once', () => {
   const B2 = { ...B, onlinePaymentId: 'pay_B', onlineAmountPaise: 5000 }
   assert.equal(heldOnlinePaise([A, B2]), 14900)
   assert.equal(heldOnlinePaise([{ ...A, onlineRefundStatus: 'PROCESSED' }, B2]), 5000)
+})
+
+// ---- Rule 7: texts ---------------------------------------------------------
+ok('texts say the real amount and date', () => {
+  const paid = '2026-12-23T09:00:00Z'
+  assert.equal(carryApplyNotice(9900), "You already paid ₹99 for this show. If you're approved, it counts and you won't pay again.")
+  assert.deepEqual(carryApprovedPush('Open Mic', 9900, paid), { title: "You're in the lineup!", body: "You're in the lineup. Your ₹99 from 23 Dec counts." })
+  assert.match(carryApprovedPush('Open Mic', 9900, paid, 5000).body, /pay the remaining ₹50/)
+  assert.equal(carryCardLine(9900, paid), 'Buy-in ₹99, paid 23 Dec')
+  assert.equal(carryOrganiserLine(9900, paid), 'Already paid ₹99 on 23 Dec')
+  // 23 Dec 20:00 UTC is 24 Dec in India.
+  assert.equal(carryCardLine(9900, '2026-12-23T20:00:00Z'), 'Buy-in ₹99, paid 24 Dec')
 })
 
 console.log(`buyin-carry: ${n} checks passed`)
