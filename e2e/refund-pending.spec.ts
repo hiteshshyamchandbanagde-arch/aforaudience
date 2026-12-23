@@ -9,8 +9,10 @@ import { useRuleViewport } from "./helpers/viewports";
  * hourly and shown to the organiser. Behind FLAG_RAZORPAY_CONNECT (OFF on
  * previews). State transitions / webhook sums / retry cap / message choice
  * are covered by scripts/refund-owed.test.ts. This spec checks:
- *   - My Tickets cancelled copy: free and pay-at-entry still read
- *     "Cancelled - no amount was refunded." (unchanged); a refunded booking
+ *   - My Tickets cancelled copy: pay-at-entry reads "Cancelled - no amount
+ *     was refunded."; a free ticket "Free ticket cancelled, nothing to
+ *     refund." (B4 D); sent but not processed "Refund of ₹X in progress."
+ *     (B4 D); a refunded booking
  *     reads "₹X refunded"; an owed (FAILED) one reads "Refund of ₹X pending"
  *     (/api/bookings/my answered by page.route - no data written);
  *   - flag OFF: /api/refunds/pending is { count: 0 } and the organiser
@@ -64,7 +66,7 @@ function cancelled(id: string, over: Record<string, unknown>) {
 test.describe("My Tickets refund copy", () => {
   test.use({ storageState: authFile("atul") });
 
-  test("[R2 fix] cancelled copy: free / pay-at-entry unchanged, refunded, refund pending", async ({ page, isMobile }) => {
+  test("[R2 fix][B4 D] cancelled copy: free ticket, pay-at-entry, refunded, in progress, refund pending", async ({ page, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
     await useRuleViewport(page, isMobile);
     const rows = [
@@ -72,6 +74,8 @@ test.describe("My Tickets refund copy", () => {
       cancelled("entry", { totalAmount: 600, paymentMethod: "PAY_AT_ENTRY" }),
       cancelled("refunded", { totalAmount: 420, status: "REFUNDED", refundAmount: 400 }),
       cancelled("owed", { totalAmount: 420, refundInfo: { refundStatus: "FAILED", refundOwedPaise: 42000, refundedPaise: null } }),
+      // B4 D (23 Dec) - sent to Razorpay, not processed yet.
+      cancelled("sent", { totalAmount: 520, status: "REFUNDED", refundAmount: 520, refundInfo: { refundStatus: "PENDING", refundOwedPaise: 52000, refundedPaise: null } }),
     ];
     await page.route("**/api/bookings/my**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) })
@@ -82,11 +86,14 @@ test.describe("My Tickets refund copy", () => {
     await gotoDashboard(page, "/tickets");
 
     const notes = page.locator("[data-afa-refund-note]");
-    await expect(notes).toHaveCount(4, { timeout: 20_000 });
+    await expect(notes).toHaveCount(5, { timeout: 20_000 });
+    // B4 D (23 Dec, Hitesh): a free ticket now says so; pay at entry unchanged.
+    await expect(page.locator('[data-afa-refund-note="free"]')).toHaveText("Free ticket cancelled, nothing to refund.");
     const none = page.locator('[data-afa-refund-note="none"]');
-    await expect(none).toHaveCount(2);
+    await expect(none).toHaveCount(1);
     await expect(none.first()).toHaveText("Cancelled - no amount was refunded.");
-    await expect(none.nth(1)).toHaveText("Cancelled - no amount was refunded.");
+    // B4 D: "refunded" only once Razorpay processed it; until then "in progress".
+    await expect(page.locator('[data-afa-refund-note="in_progress"]')).toHaveText("Refund of ₹520 in progress.");
     await expect(page.locator('[data-afa-refund-note="refunded"]')).toHaveText("₹400 refunded to your original payment method.");
     await expect(page.locator('[data-afa-refund-note="pending"]')).toHaveText(
       "Refund of ₹420 pending - we'll send it as soon as the organiser's Razorpay account can pay it."
