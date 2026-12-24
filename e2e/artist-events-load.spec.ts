@@ -103,7 +103,7 @@ test("[BUG-2610-002] an All Cities load that answers after the city's load never
   await expect(page.getByRole("main").getByRole("combobox")).toHaveValue(city);
 });
 
-test("[P0 24 Dec part 2] Find Gigs shows the real fee and buy-in, and GET /api/events still sends both terms", async ({ page }) => {
+test("[P0 24 Dec part 2] GET /api/events still sends the fee and buy-in terms, never the rejection reason", async ({ page }) => {
   // The real list: every event carries the published terms (null when the
   // event has none), never the organiser-only rejection reason. Keys only.
   const listRes = await page.request.get("/api/events");
@@ -114,8 +114,10 @@ test("[P0 24 Dec part 2] Find Gigs shows the real fee and buy-in, and GET /api/e
     expect(Object.keys(e), `event ${e.id} keeps defaultBuyInAmount`).toContain("defaultBuyInAmount");
     expect(Object.keys(e), `event ${e.id} has no specialNotesRejectionReason`).not.toContain("specialNotesRejectionReason");
   }
+});
 
-  // The card: one PAID and one BUY_IN event from mocked data (no QA rows needed).
+test("[P0 24 Dec part 2] Find Gigs shows the real fee for a PAID event and the buy-in for a BUY_IN event", async ({ page }) => {
+  // One PAID and one BUY_IN event from mocked data (no QA rows needed).
   const base = {
     description: "",
     type: "COMEDY",
