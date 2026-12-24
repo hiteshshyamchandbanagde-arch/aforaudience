@@ -47,7 +47,10 @@ test('profile page: no synchronous phone check before the load; all three Apply 
   }
 })
 test('profile page: the first /api/users/me load always settles the gate (ok, failed or thrown)', () => {
-  assert.match(page, /loadStatuses\(\)\.finally\(\(\) => meGateRef\.current\.resolve\(phoneFactsRef\.current\)\)/)
+  // settled by /api/users/me alone (not the slower status/feedback reads)
+  assert.match(page, /const mePart = fetch\('\/api\/users\/me'\)/)
+  assert.match(page, /\.catch\(\(\) => \{\}\)\s*\.finally\(\(\) => \{[\s\S]{0,300}meGateRef\.current\.resolve\(phoneFactsRef\.current\)/)
+  assert.doesNotMatch(page, /Promise\.all\(\[\s*fetch\('\/api\/users\/me'\)/)
   assert.match(page, /phoneFactsRef\.current = \{ phone: d\.user\?\.phone \|\| null, isVerified: d\.user\?\.isVerified === true \}/)
 })
 test('profile page: the step waits for the public smsOn flag too (save box vs unavailable)', () => {

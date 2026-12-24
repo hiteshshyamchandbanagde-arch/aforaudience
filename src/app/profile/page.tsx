@@ -399,36 +399,44 @@ function ProfileContent() {
   }
 
   const loadStatuses = async () => {
-    const [meRes, orgRes, venueRes, artistRes, currenciesRes, feedbackRes] = await Promise.all([
-      fetch('/api/users/me'),
+    // 24 Dec - /api/users/me is handled on its own so an Apply tap waits
+    // only for it (meGate), never for the slower status/feedback reads.
+    const mePart = fetch('/api/users/me')
+      .then(async (meRes) => {
+        if (!meRes.ok) return
+        const d = await meRes.json()
+        const current = d.user?.displayName ?? ''
+        setDisplayName(current)
+        setInitialDisplayName(current)
+        const currentCurrency = d.user?.displayCurrency ?? 'INR'
+        setDisplayCurrency(currentCurrency)
+        setInitialDisplayCurrency(currentCurrency)
+        const currentAvatar = d.user?.avatar ?? ''
+        setAvatar(currentAvatar)
+        setInitialAvatar(currentAvatar)
+        const currentBio = d.user?.bio ?? ''
+        setBio(currentBio)
+        setInitialBio(currentBio)
+        setPhone(d.user?.phone || null)
+        setPhoneVerified(d.user?.isVerified === true)
+        phoneFactsRef.current = { phone: d.user?.phone || null, isVerified: d.user?.isVerified === true }
+      })
+      .catch(() => {})
+      .finally(() => {
+        // Set regardless of meRes.ok - if the fetch failed we still want to
+        // stop showing the placeholder and fall through to the username,
+        // rather than leaving the heading blank forever.
+        setNameLoaded(true)
+        meGateRef.current.resolve(phoneFactsRef.current)
+      })
+    const [orgRes, venueRes, artistRes, currenciesRes, feedbackRes] = await Promise.all([
       fetch('/api/organisers/status'),
       fetch('/api/venue-owners/status'),
       fetch('/api/artists/status'),
       fetch('/api/display-currencies'),
       fetch('/api/feedback/mine'),
     ])
-    if (meRes.ok) {
-      const d = await meRes.json()
-      const current = d.user?.displayName ?? ''
-      setDisplayName(current)
-      setInitialDisplayName(current)
-      const currentCurrency = d.user?.displayCurrency ?? 'INR'
-      setDisplayCurrency(currentCurrency)
-      setInitialDisplayCurrency(currentCurrency)
-      const currentAvatar = d.user?.avatar ?? ''
-      setAvatar(currentAvatar)
-      setInitialAvatar(currentAvatar)
-      const currentBio = d.user?.bio ?? ''
-      setBio(currentBio)
-      setInitialBio(currentBio)
-      setPhone(d.user?.phone || null)
-      setPhoneVerified(d.user?.isVerified === true)
-      phoneFactsRef.current = { phone: d.user?.phone || null, isVerified: d.user?.isVerified === true }
-    }
-    // Set regardless of meRes.ok - if the fetch failed we still want to
-    // stop showing the placeholder and fall through to the username,
-    // rather than leaving the heading blank forever.
-    setNameLoaded(true)
+    await mePart
     if (currenciesRes.ok) {
       const d = await currenciesRes.json()
       setCurrencies(d.currencies ?? [])
@@ -545,7 +553,7 @@ function ProfileContent() {
   }
 
   useEffect(() => {
-    if (session?.user) loadStatuses().finally(() => meGateRef.current.resolve(phoneFactsRef.current))
+    if (session?.user) loadStatuses()
   }, [session])
 
   useEffect(() => {
