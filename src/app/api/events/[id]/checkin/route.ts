@@ -4,6 +4,7 @@ import { audienceUpiCheckInBlock } from '@/lib/audience-upi'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_USER_SELECT } from '@/lib/public-select'
 import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
 import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
@@ -154,7 +155,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const ticketCode = normalizeTicketCode(code)
     const booking = await prisma.booking.findUnique({
       where: ticketCode ? { ticketCode } : { id: code },
-      include: { user: true },
+      include: { user: { select: PUBLIC_USER_SELECT } },
     })
 
     if (!booking) {
