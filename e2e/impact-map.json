@@ -184,7 +184,7 @@
         "e2e/event-limits-redirect.spec.ts",
         "e2e/toast-once.spec.ts",
         "e2e/event-save-no-home-flash.spec.ts",
-        "e2e/event-edit-validation.spec.ts",
+        "e2e/event-edit-validation.spec.ts", "e2e/event-edit-venue-lock.spec.ts", "e2e/door-release.spec.ts",
         "e2e/waitlist-wallet-credit.spec.ts", "e2e/event-cancel.spec.ts",
         "e2e/venue-turn-status.spec.ts",
         "e2e/venue-rates.spec.ts", "e2e/sales-by-event-phone.spec.ts"
@@ -266,7 +266,7 @@
         "src/app/tickets/**"
       ],
       "specs": [
-        "e2e/ticket-*.spec.ts",
+        "e2e/ticket-*.spec.ts", "e2e/door-release.spec.ts",
         "e2e/offline-tickets.spec.ts",
         "e2e/unfinished-checkout.spec.ts", "e2e/event-cancel.spec.ts",
         "e2e/companion-tagging-reach.spec.ts"
