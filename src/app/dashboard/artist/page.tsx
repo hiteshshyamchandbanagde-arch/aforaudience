@@ -22,6 +22,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import PerformanceDirectPay from '@/components/dashboard/PerformanceDirectPay'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { eventStartInstant } from '@/lib/refund-policy'
 
 interface Application {
   id: string
@@ -301,10 +302,8 @@ export default function ArtistDashboard() {
   // can be disabled/labeled correctly before a click; the real
   // enforcement is server-side in POST /api/performances/[id]/cancel.
   const canCancel = (p: Performance) => {
-    const [h, m] = p.event.startTime.split(':').map(Number)
-    const start = new Date(p.event.date)
-    start.setHours(h, m, 0, 0)
-    return start.getTime() - Date.now() >= 24 * 60 * 60 * 1000
+    // FIX-1 (24 Dec 2026): the same India-time start as the server.
+    return eventStartInstant(p.event.date, p.event.startTime).getTime() - Date.now() >= 24 * 60 * 60 * 1000
   }
 
   if (status === 'loading' || loading) return (<><SiteNav /><BrandLoader label={chrome.loading} /></>)
