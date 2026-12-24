@@ -18,6 +18,9 @@
 // + push) in api/events/[id] and schedule-change.server.ts; venue rebooking
 // back-fill in api/venue-bookings; ticket card offer from holderRefundOffer
 // in api/bookings/my and api/bookings/[id]; Keep in .../keep-schedule.
+// Batch 2 (24 Dec): a venue move to another city asks first and pushes too
+// (api/venue-bookings, scheduleRefundGate); the edit page sends the event
+// PATCH with nextVenueId first, so one confirm and one push cover both.
 import { isVenueLost } from '@/lib/venue-lost'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { formatDate } from '@/lib/format-date'
