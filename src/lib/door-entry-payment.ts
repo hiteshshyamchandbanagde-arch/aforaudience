@@ -62,6 +62,20 @@ export function cancelBlockedAtDoor(b: { entryPaidAt?: Date | string | null; che
   return b.entryPaidAt || b.checkedInAt || guestsIn > 0 ? USED_AT_DOOR_MESSAGE : null
 }
 
+/**
+ * Batch 2 (24 Dec 2026) - the same rule for My Tickets: paid at the door,
+ * the buyer in, or any accepted guest in. The card then shows no "Cancel
+ * ticket" and no refund offer, because PATCH /api/bookings/[id] refuses them.
+ */
+export function bookingUsedAtDoor(b: {
+  entryPaidAt?: Date | string | null
+  checkedInAt?: Date | string | null
+  companionTags?: { status: string; checkedInAt?: Date | string | null }[] | null
+}): boolean {
+  const guestsIn = (b.companionTags ?? []).filter((t) => t.status === 'ACCEPTED' && t.checkedInAt).length
+  return cancelBlockedAtDoor(b, guestsIn) !== null
+}
+
 /** "₹1,000" - whole rupees, Indian grouping. */
 export function rupees(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`

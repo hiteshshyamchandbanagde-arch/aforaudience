@@ -110,6 +110,8 @@ interface BookingItem {
   id: string
   seats: Record<string, number>
   entryPaidAt?: string | null
+  // Batch 2 (24 Dec) - paid at the door, or the buyer / a guest already in.
+  usedAtDoor?: boolean
   seatLabels?: string[]
   tierNames?: string[]
   totalAmount: number
@@ -1157,7 +1159,7 @@ export default function MyTicketsPage() {
                             variant="outline-neutral"
                             style={ACTION_STYLE}
                           />
-                          {!isPastEvent(b) && !isCheckedIn(b) && (
+                          {!isPastEvent(b) && !isCheckedIn(b) && !b.usedAtDoor && !b.entryPaidAt && (
                             <Button
                               variant="outline-neutral"
                               size="sm"

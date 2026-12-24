@@ -8,6 +8,7 @@ import { bookingSections } from '@/lib/event-occupancy'
 import { venueLostEventIds } from '@/lib/venue-lost.server'
 import { holderRefundOffer, venueChangeRefundAmount, type VenueChangeRow } from '@/lib/venue-change-refund'
 import { eventStartInstant } from '@/lib/refund-policy'
+import { bookingUsedAtDoor } from '@/lib/door-entry-payment'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -39,6 +40,8 @@ export async function GET() {
         select: {
           id: true,
           status: true,
+          // Batch 2 - a guest already in: usedAtDoor below (stripped after).
+          checkedInAt: true,
           taggedUser: { select: { id: true, name: true, displayName: true } },
         },
       },
@@ -78,7 +81,11 @@ export async function GET() {
     : []
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- shaped Prisma row
   const out = lostOut.map((b: Record<string, any>) => {
-    if (b.status !== 'CONFIRMED') return b
+    // Batch 2 (24 Dec) - used at the door (paid there, buyer or a guest in):
+    // no Cancel, no refund offer; PATCH /api/bookings/[id] refuses both.
+    const usedAtDoor = bookingUsedAtDoor(b as Parameters<typeof bookingUsedAtDoor>[0])
+    b = { ...b, usedAtDoor, companionTags: (b.companionTags ?? []).map(({ checkedInAt: _in, ...t }: Record<string, unknown>) => t) }
+    if (b.status !== 'CONFIRMED' || usedAtDoor) return b
     // B4 part 2 - a venue change, else a date / time / city change.
     const offer = holderRefundOffer({
       booking: b as { status: string; createdAt: Date; checkedInAt?: Date | null; agreedStartAt?: Date | null; agreedCity?: string | null },
