@@ -8,7 +8,7 @@ import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { findVenueSlotConflict } from '@/lib/venue-slot.server'
-import { bookingLockState, REAPPROVAL_RESET, reapprovalPush } from '@/lib/venue-edit-lock'
+import { bookingLockState, venueEditLockState, REAPPROVAL_RESET, reapprovalPush, VENUE_PAID_LOCKED, VENUE_PAID_LOCKED_MESSAGE } from '@/lib/venue-edit-lock'
 import { formatDate } from '@/lib/format-date'
 
 export type ReapprovalRow = Awaited<ReturnType<typeof loadReapprovalRows>>[number]
@@ -29,6 +29,37 @@ export async function reapprovalSlotConflict(rows: ReapprovalRow[], slot: { date
     if (hit) return hit
   }
   return null
+}
+
+// Batch 3 part C item 2 (24 Dec 2026) - the venue payment wins over a
+// date change racing it. The first check (before the transaction) can be
+// stale: the owner accepted and got paid, or the accepted booking got paid,
+// in between. Thrown inside the save transaction, so nothing is saved and
+// no push is sent; the route answers 409 VENUE_PAID_LOCKED.
+export class VenuePaidLockedError extends Error {
+  readonly body: { error: string; code: typeof VENUE_PAID_LOCKED; fields: string[] }
+  constructor(fields: string[]) {
+    super(VENUE_PAID_LOCKED_MESSAGE)
+    this.body = { error: VENUE_PAID_LOCKED_MESSAGE, code: VENUE_PAID_LOCKED, fields }
+  }
+}
+
+export const VENUE_LOCK_SELECT = { status: true, directPayStatus: true, cancelledBy: true, confirmedAt: true, onlineRefundStatus: true, onlinePaidAt: true } as const
+
+/**
+ * Inside the save transaction, whenever date, start, end or venue change:
+ * lock the event's venue booking rows and re-read their state.
+ */
+export async function assertVenueStillUnpaid(tx: any, eventId: string, fields: string[]): Promise<void> {
+  if (fields.length === 0) return
+  await tx.$queryRaw`SELECT id FROM "VenueBooking" WHERE "eventId" = ${eventId} FOR UPDATE`
+  const rows = await tx.venueBooking.findMany({ where: { eventId }, select: VENUE_LOCK_SELECT })
+  if (venueEditLockState(rows) === 'paid') throw new VenuePaidLockedError(fields)
+}
+
+/** After applyReapproval: a row it skipped was paid (or changed) meanwhile, so the whole save is refused. */
+export function assertAllReapproved(rows: ReapprovalRow[], done: string[], fields: string[]): void {
+  if (done.length < rows.length) throw new VenuePaidLockedError(fields)
 }
 
 /** Inside the event save transaction. Guarded on AWAITING_PAYMENT, so a payment racing the edit wins. */

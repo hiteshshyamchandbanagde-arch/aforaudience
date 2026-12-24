@@ -155,7 +155,7 @@ async function main() {
     assert.deepEqual(doorReleaseNotice(step, { bookingId: 'A', userId: 'holderA' }).ids, [])
   })
 
-  await test('routes push after the transaction (a rollback pushes nothing), with the scanned person', () => {
+  await test('routes push after the transaction (a rollback pushes nothing), with the scanned person', async () => {
     const main = read('src/app/api/events/[id]/checkin/route.ts')
     const comp = read('src/app/api/events/[id]/checkin/companion/route.ts')
     const after = (src: string, txVar: string) => {

@@ -28,7 +28,7 @@ import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
 import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
 import { changedScheduleFields, venueEditDecision, venueEditLockState, reapprovalFields, reapprovalConfirmBody } from '@/lib/venue-edit-lock'
-import { loadReapprovalRows, reapprovalSlotConflict, applyReapproval, notifyReapproval, type ReapprovalRow } from '@/lib/venue-reapproval.server'
+import { loadReapprovalRows, reapprovalSlotConflict, applyReapproval, notifyReapproval, assertVenueStillUnpaid, assertAllReapproved, VenuePaidLockedError, VENUE_LOCK_SELECT, type ReapprovalRow } from '@/lib/venue-reapproval.server'
 import { SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
@@ -131,13 +131,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // then the booking goes back to the owner in the same transaction.
     const venueLockRows = await prisma.venueBooking.findMany({
       where: { eventId: id },
-      select: { status: true, directPayStatus: true, cancelledBy: true, confirmedAt: true, onlineRefundStatus: true, onlinePaidAt: true },
+      select: VENUE_LOCK_SELECT,
     })
-    const venueLock = venueEditDecision(
-      venueEditLockState(venueLockRows),
-      changedScheduleFields(event, { date, startTime, endTime, nextVenueId: body?.nextVenueId }),
-      body?.confirmVenueReapproval === true
-    )
+    const scheduleFields = changedScheduleFields(event, { date, startTime, endTime, nextVenueId: body?.nextVenueId })
+    const venueLock = venueEditDecision(venueEditLockState(venueLockRows), scheduleFields, body?.confirmVenueReapproval === true)
     if (venueLock.kind === 'locked') return NextResponse.json(venueLock.body, { status: venueLock.status })
 
     // Competition show - prize fields only kept when isCompetitionShow is
@@ -467,6 +464,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     let reapprovedIds: string[] = []
     const updated = await prisma.$transaction(async (tx: any) => {
     if (schedulePlan && schedulePlan.kind !== 'none') await backfillAgreedSchedule(tx, id, schedulePlan.old)
+    // Batch 3 part C item 2 - a venue paid (or accepted and paid) since the
+    // check above wins: re-read under the row lock, refuse the whole save
+    // (the throw rolls the backfill above back too).
+    await assertVenueStillUnpaid(tx, id, scheduleFields)
     const saved = await tx.event.update({
       where: { id },
       data: {
@@ -568,6 +569,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // to awaiting acceptance with the new dates, hours, rate and amount.
     if (reapprovalRows.length > 0) {
       reapprovedIds = await applyReapproval(tx, reapprovalRows, { date: saved.date, startTime: saved.startTime, endTime: saved.endTime })
+      assertAllReapproved(reapprovalRows, reapprovedIds, scheduleFields)
     }
     return saved
     })
@@ -627,6 +629,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json(updated)
   } catch (err) {
+    // Batch 3 part C item 2 - the save was refused inside its transaction.
+    if (err instanceof VenuePaidLockedError) return NextResponse.json(err.body, { status: 409 })
     console.error('Error updating event:', err)
     return NextResponse.json({ error: 'Failed to update event' }, { status: 500 })
   }
