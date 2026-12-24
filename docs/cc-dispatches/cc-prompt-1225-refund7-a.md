@@ -1,0 +1,28 @@
+# CC dispatch: one 7-day refund rule, part A - the rule and every place that applies it
+
+> New branch **`feat/refund-7-days`** off current `origin/qa` (batch 3 must be in it: check `src/lib/venue-edit-lock.ts` exists, else stop and report). docs/testing-rules.md applies. **90-min limit.** One item at a time, commit and push after each (`[wip]` on all but the LAST commit). No PR, no merge, no edits under .github/workflows/. One dictionary file per edit. No migration: if you need a column, stop that item and report. If an item proves bigger than described, finish the others and report it.
+> Browser tests: only the specs named here or touched, one file at a time, retries 0, never the suite, only rows your spec made. QA has the Razorpay and UPI flags ON: mock a flag whenever a test depends on it. New pictures use `expectIsolatedShot`.
+
+## The rule (owner, 24 Dec 2026). It replaces the 14/7-day ticket tiers with 50%, and the 15-day "as agreed" term.
+| Who cancels | When | Refund |
+|---|---|---|
+| The one who RECEIVED the money | any time | full |
+| The one who PAID | 7 or more India calendar days before the show | full |
+| The one who PAID | fewer than 7 | none |
+
+Same for tickets, venue hire, artist fees and buy-ins; same for online, UPI and cash. Days = India calendar date of the show minus India calendar date of the cancel (exactly 7 = full, whatever the clock time). Unchanged: ticket holder cancels -> the AforAudience fee is kept; show cancelled, venue lost, or date / time 30+ min / city / venue change -> holders get everything back, fee included; ticket used at the door can't be cancelled; free and pay-at-entry = nothing to refund; money captured after a cancel or for a taken slot = always full; past shows as today.
+
+1. **One shared module** `src/lib/refund-rule.ts` (pure): `REFUND_FULL_MIN_DAYS = 7`, India calendar day difference, `refundOutcome({ cancelledBySide: 'PAYER' | 'RECEIVER', showDate, now })` -> `'FULL' | 'NONE'`, and `lastFullRefundDay(showDate)` for display. Self-test: 8, 7, 6 days; 23:59 and 00:01 India time; machine time zone UTC and America/New_York; payer and receiver. Remove the other day constants (`REFUND_FULL_MIN_DAYS`/`REFUND_HALF_MIN_DAYS` in refund-policy.ts, `DIRECT_PAY_FULL_REFUND_MIN_DAYS`, `ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS`) or make them read this one; a self-test greps that no other refund day number is left in src.
+2. **Tickets.** `refund-policy.ts` (drop the 50% tier and its RefundTier value; '14plus' -> 'full'), `razorpay-oauth-payments.ts` buyer cancel, PATCH and GET `/api/bookings/[id]`. Preview, popup and real refund must use the same function and give the same rupees.
+3. **Venue hire paid online.** `venueRefundDecision` ignores its trigger today (always full). Now: owner cancels -> full. Organiser cancels the booking, or cancels the whole event -> full at 7+ days, none under 7. `captured_after_cancel` and `slot_conflict` -> full. The automatic venue-lost cancel counts like an organiser cancel for money the ORGANISER paid (venue, artist fee); if the venue owner's own cancel caused it, that venue's money is already back in full.
+4. **Buy-ins and artist fees.** Buy-in (artist paid): artist withdraws -> rule; organiser cancels slot or event -> full. Artist fee (organiser paid): artist withdraws -> due in full; organiser cancels slot or event -> 7+ days due in full, under 7 none. An artist fee paid online is not refunded automatically today ("agree with the artist"): keep it manual, the artist repays, but show it as DUE / no refund by the rule, never as "agree with the artist".
+5. **Cash and UPI.** `cancelConfirmedOutcome` and the performance twin: DUE or no refund; `AS_AGREED` is never written again. Old rows that hold it keep their old label. Under the rule "no refund" must show as a clear line ("No refund: cancelled less than 7 days before the show"), not as nothing. DUE shows the date it is due: 7 days after the cancellation ("Pay back by 3 January"). Marking as refunded / received works as today.
+6. **Before the tap.** Every cancel popup (My Tickets, venue booking both sides, artist card both sides, cancel whole event) says the exact amount coming back, or "No refund", for this case. Cancel whole event lists what the organiser gets back and what not, per venue and artist. Server computes at the time of the cancel: if the answer changed since the popup opened (midnight passed), answer 409 with the new amount and ask again, nothing is cancelled.
+7. **Before paying.** Where money is paid (ticket checkout when paid online, venue Pay, artist Pay, buy-in Pay) one line: "Full refund if you cancel by {last day}. After that, no refund." Inside 7 days: "No refund if you cancel: the show is less than 7 days away."
+
+Pushes and emails sent by these actions say the same. All new strings in all 12 dictionaries. Update the existing tests that state the old rule and list each in the report with old and new expectation; do not loosen any other assertion.
+Texts of /refund-policy, /terms, FAQ and other static pages are part B, do not touch them (make them compile only).
+
+Run live, both sizes: `venue-direct-pay`, `performance-direct-pay`, `artist-cancel-1223`, `venue-safety-1223`, `ticket-schedule-change-refund`, plus a new `e2e/refund-7-days.spec.ts` (mocked amounts: popups at 8, 7, 6 days for ticket, venue, artist; pay lines; picture of one popup at 390).
+Before the last commit: `prisma generate`, tsc, ALL self-tests, design-token checker and ratchet.
+Status file (up to 60 lines): head; per item cause, change, before/after; a table of every cancel path with its result at 8 / 7 / 6 days; tests per file and size; changed tests; anything not run; every default you chose; Human check list.
