@@ -6,6 +6,9 @@ import { formatSeatLabels } from '@/lib/seat-labels'
 import { bookingTierNames } from '@/lib/booking-tiers'
 import { bookingSections } from '@/lib/event-occupancy'
 import { venueLostEventIds } from '@/lib/venue-lost.server'
+import { holderRefundOffer, venueChangeRefundAmount, type VenueChangeRow } from '@/lib/venue-change-refund'
+import { eventStartInstant } from '@/lib/refund-policy'
+import { bookingUsedAtDoor } from '@/lib/door-entry-payment'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -37,6 +40,8 @@ export async function GET() {
         select: {
           id: true,
           status: true,
+          // Batch 2 - a guest already in: usedAtDoor below (stripped after).
+          checkedInAt: true,
           taggedUser: { select: { id: true, name: true, displayName: true } },
         },
       },
@@ -65,7 +70,32 @@ export async function GET() {
   // B5 (23 Dec) - the event lost its confirmed venue: the ticket card says
   // "Venue change in progress" instead of the cancelled venue's address.
   const lost = await venueLostEventIds(shaped.map((b: Record<string, unknown>) => String(b.eventId)))
-  const out = shaped.map((b: Record<string, unknown>) => (lost.has(String(b.eventId)) ? { ...b, event: { ...(b.event as Record<string, unknown>), venue: null, venueLost: true } } : b))
+  const lostOut = shaped.map((b: Record<string, unknown>) => (lost.has(String(b.eventId)) ? { ...b, event: { ...(b.event as Record<string, unknown>), venue: null, venueLost: true } } : b))
+
+  // B4 (23 Dec) - venue lost or moved: "Keep my ticket" / "Get a full
+  // refund (₹X)" on the card. One query for every confirmed booking's event.
+  const now = new Date()
+  const confirmedEventIds = [...new Set(bookings.filter((b: { status: string }) => b.status === 'CONFIRMED').map((b: { eventId: string }) => b.eventId))]
+  const vbRows: (VenueChangeRow & { eventId: string | null })[] = confirmedEventIds.length > 0
+    ? await prisma.venueBooking.findMany({ where: { eventId: { in: confirmedEventIds } }, select: { eventId: true, status: true, confirmedAt: true, venueId: true } })
+    : []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- shaped Prisma row
+  const out = lostOut.map((b: Record<string, any>) => {
+    // Batch 2 (24 Dec) - used at the door (paid there, buyer or a guest in):
+    // no Cancel, no refund offer; PATCH /api/bookings/[id] refuses both.
+    const usedAtDoor = bookingUsedAtDoor(b as Parameters<typeof bookingUsedAtDoor>[0])
+    b = { ...b, usedAtDoor, companionTags: (b.companionTags ?? []).map(({ checkedInAt: _in, ...t }: Record<string, unknown>) => t) }
+    if (b.status !== 'CONFIRMED' || usedAtDoor) return b
+    // B4 part 2 - a venue change, else a date / time / city change.
+    const offer = holderRefundOffer({
+      booking: b as { status: string; createdAt: Date; checkedInAt?: Date | null; agreedStartAt?: Date | null; agreedCity?: string | null },
+      event: b.event,
+      venueBookings: vbRows.filter((r) => r.eventId === b.eventId),
+      now,
+    })
+    const amount = venueChangeRefundAmount(b as { totalAmount: number; paymentMethod?: string | null })
+    return offer.open ? { ...b, venueChangeRefund: { kind: offer.kind, amount, ...(offer.kind === 'schedule_changed' ? { until: offer.until } : {}) } } : b
+  })
 
   return NextResponse.json(out)
 }

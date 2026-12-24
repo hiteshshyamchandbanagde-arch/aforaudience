@@ -3,16 +3,10 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import RatePromptClientPage from './RatePromptClientPage'
+import { eventStartInstant } from '@/lib/refund-policy'
 
-// GEN-2608-027 - same eventStartInstant convention used in
-// bookings/[id]/route.ts, performances/[id]/cancel/route.ts, and
-// api/reviews/route.ts (the real server-side gate this mirrors).
-function eventStartInstant(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
-}
+// GEN-2608-027 / FIX-1 (24 Dec 2026) - the shared India-time eventStartInstant
+// (lib/refund-policy), the same one the server-side gates use.
 
 // Reputation epic §5 - dedicated landing page for the post-show rating
 // prompt push. Deliberately separate from the main event page: this is

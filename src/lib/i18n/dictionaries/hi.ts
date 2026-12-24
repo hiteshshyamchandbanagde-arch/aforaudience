@@ -767,6 +767,11 @@ const hi: Dictionary = {
     cancelledNoRefund: "रद्द किया गया - कोई राशि रिफंड नहीं हुई।",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} का रिफ़ंड बाकी है - आयोजक का Razorpay खाता भुगतान कर सकते ही हम इसे भेज देंगे।",
+    refundInProgressTemplate: "₹{amount} का रिफ़ंड प्रक्रिया में है।",
+    freeTicketCancelled: "मुफ़्त टिकट रद्द हुआ, कुछ भी लौटाना नहीं है।",
+    payByTemplate: "{time} तक भुगतान करें",
+    scheduleChangeNoteTemplate: "तारीख, समय या शहर बदल गया है। {time} तक अपना टिकट रखें या पूरा रिफ़ंड लें।",
+    cantMakeIt: "नहीं आ पाऊँगा",
     eventAlreadyHappenedCancelError: "यह इवेंट पहले ही हो चुका है - इसे रद्द नहीं किया जा सकता।",
     failedToCancelFallback: "रद्द करने में विफल",
     refundEventHappened: "यह इवेंट पहले ही हो चुका है",
@@ -783,6 +788,8 @@ const hi: Dictionary = {
     cancelSheetRuleUnder7: "शो से 7 दिन से कम पहले",
     cancelSheetNoUndo: "इसे वापस नहीं किया जा सकता।",
     cancelSheetKeep: "टिकट रखें",
+    venueChangeKeep: "मेरा टिकट रखें",
+    venueChangeRefundTemplate: "पूरा रिफंड लें (₹{amount})",
     cancelSheetLoadFailed: "आपका रिफंड जाँचा नहीं जा सका। फिर से कोशिश करें।",
     refundNothingPaidAtEntry: "प्रवेश पर भुगतान - AforAudience पर कुछ नहीं चुकाया",
     cancelSheetNothingPaidAtEntry: "आपने कुछ भी नहीं चुकाया है — भुगतान वेन्यू पर प्रवेश के समय होना था। आपकी {seats} छोड़ दी जाएँगी।",
@@ -1281,6 +1288,9 @@ const hi: Dictionary = {
     free: "मुफ़्त",
     lineupFull: "लाइनअप फुल - सिर्फ़ वेटलिस्ट",
     buyInNote: "भुगतान सीधे आयोजक को करें - प्लेटफ़ॉर्म इसे अभी प्रोसेस या कन्फ़र्म नहीं करता।",
+    // B8 (23 Dec)
+    buyInOnlineNote: "मंज़ूरी मिलने के बाद ऑनलाइन भुगतान करें।",
+    carryApplyNotice: "आप इस शो के लिए पहले ही {amount} दे चुके हैं। मंज़ूरी मिलने पर वही गिना जाएगा और आपको दोबारा भुगतान नहीं करना होगा।",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "आयोजक आपको सीधे भुगतान करेंगे (UPI/नकद) — AFA के ज़रिए नहीं।",
     bringSupporters: "{n} सपोर्टर साथ लाएँ जो आपके लिए सीट रिज़र्व करें (+1 ज़रूरी)",
@@ -1433,6 +1443,8 @@ const hi: Dictionary = {
       appWaitingFor: "मंज़ूर, {amount} का इंतज़ार",
       appConfirmedPaid: "पक्का, {amount} भरे गए",
       appWithdrew: "नाम वापस लिया",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} को {amount} पहले ही दिया जा चुका है",
       eventCancelledRefundsPendingToast: "इवेंट रद्द हो गया। {amount} के {count} रिफ़ंड बाकी हैं - अपना डैशबोर्ड देखें।",
       cancelEventFailed: "इवेंट रद्द नहीं हो सका। फिर से कोशिश करें।",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1651,6 +1663,9 @@ const hi: Dictionary = {
       panelistsNote: "इवेंट सेव होने के बाद, \"इवेंट बदलें\" पेज से पैनलिस्ट और सेलिब्रिटी मेहमान को उनके AFA अकाउंट से आमंत्रित किया जाता है (नाम खुद नहीं लिखे जाते) — सार्वजनिक रूप से दिखने से पहले उन्हें स्वीकार करना होगा।",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "यह बदलाव सहेजें?",
+      scheduleRefundConfirmTemplate: "{count} बुकिंग को पूरा रिफ़ंड ऑफ़र किया जाएगा ({amount} तक, आपके Razorpay खाते से)।",
+      scheduleRefundConfirmCta: "सहेजें और रिफ़ंड ऑफ़र करें",
       backToEvent: "इवेंट पर वापस जाएँ",
       title: "इवेंट बदलें",
       subtitle: "अपने इवेंट की जानकारी, सीटें, कीमत और स्थल अपडेट करें।",
@@ -1687,6 +1702,7 @@ const hi: Dictionary = {
       saveAndPublish: "सेव करें और प्रकाशित करें",
       updateFailed: "इवेंट अपडेट नहीं हो सका",
       bookVenueFailed: "स्थल बुक नहीं हो सका",
+      venueNotChanged: "इवेंट की जानकारी सेव हो गई। स्थल नहीं बदला गया।",
       eventSaved: "इवेंट सेव हो गया।",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "सेव करने के लिए इन्हें ठीक करें",
@@ -2500,7 +2516,10 @@ const hi: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "प्रस्तुति शुल्क · सीधा भुगतान",
+    title: "प्रस्तुति शुल्क",
+    // B8 (23 Dec)
+    payBy: "{date} तक भुगतान करें",
+    carriedLine: "बाय-इन {amount}, {date} को भुगतान किया",
     fee: "प्रस्तुति शुल्क",
     buyIn: "बाय-इन",
     cashOnly: "सिर्फ़ नकद — कोई UPI ID नहीं है। हाथों-हाथ भुगतान करें।",

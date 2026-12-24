@@ -95,12 +95,18 @@ test('[D1] not priced -> FREE; paid mode without a price -> 400; junk -> 400', (
 })
 
 // --- attendance timing ---
-const ev = { date: new Date(2026, 10, 20), startTime: '19:00', endTime: '21:00' }
-const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m, 0, 0)
+// FIX-1 (24 Dec 2026) - changed setup, same expectations: these built the
+// date and clock times in the machine's zone (new Date(y, m, d, h)), which
+// only matched while the code used setHours. Event times are India time:
+// Event.date is UTC midnight of the day (as the form stores it) and at()
+// is an India wall-clock time.
+const istDay = (d: number) => new Date(Date.UTC(2026, 10, d))
+const ev = { date: istDay(20), startTime: '19:00', endTime: '21:00' }
+const at = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 10, d, h, m) - 330 * 60_000)
 const reserved = { status: 'CONFIRMED', attendance: 'RESERVED', checkedInAt: null }
 
 test('[D1] event end past midnight rolls to next day', () => {
-  const late = { date: new Date(2026, 10, 20), startTime: '22:00', endTime: '01:00' }
+  const late = { date: istDay(20), startTime: '22:00', endTime: '01:00' }
   assert.equal(eventEndAt(late).getTime(), at(21, 1).getTime())
 })
 test('[D1] auto no-show only from 24 h after the end', () => {

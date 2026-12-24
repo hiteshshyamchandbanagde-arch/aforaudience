@@ -14,16 +14,10 @@ import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { requestsPaidTickets } from '@/lib/paid-bookings'
 import { oauthCheckoutFeeRupees } from '@/lib/razorpay-oauth-payments.server'
 import { getGaAvailable } from '@/lib/event-occupancy'
+import { eventStartInstant } from '@/lib/refund-policy'
 
-// GEN-2608-027 - same eventStartInstant convention used in
-// bookings/[id]/route.ts, performances/[id]/cancel/route.ts, and
-// api/reviews/route.ts (the real server-side gate this mirrors).
-function eventStartInstant(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
-}
+// GEN-2608-027 / FIX-1 (24 Dec 2026) - the shared India-time eventStartInstant
+// (lib/refund-policy), the same one the server-side gates use.
 
 // BUG-2609-076: the tab reads "<event title> · AforAudience" (root
 // layout's title template); an unknown id keeps the site default.

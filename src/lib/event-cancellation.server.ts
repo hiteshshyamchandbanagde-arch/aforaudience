@@ -51,6 +51,7 @@ export async function loadPerformanceRows(eventId: string, db: Pick<typeof prism
     select: {
       id: true, cancelledAt: true, cancelledBy: true, directPayStatus: true, compensationType: true, buyInAmount: true,
       onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true,
+      buyInCarriedFromId: true, onlineRefundOwedPaise: true, paidMarkedAt: true,
     },
   })
 }

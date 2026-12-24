@@ -31,6 +31,11 @@ In **Tickets** (bottom bar) and in your email. Show the QR code at the entrance 
 **How do I cancel?**
 Each organiser sets the cancellation rules for their show — you'll find them on the event page. If the show allows it, open the booking in **Tickets** → Cancel. For pay-at-entry bookings you haven't paid anything. General terms: [Refund & Cancellation policy](/refund-policy).
 
+**What if the date, time, city or venue changes?**
+If the show moves by 30 minutes or more (a new date included), moves to another city or venue, or loses its venue, you can keep your ticket or get a **full refund, booking fee included**. Your ticket card in **Tickets** shows both options and the deadline: 24 hours before the new start, or the new start itself if the change was made later than that. Doing nothing keeps your ticket. For a free or pay-at-entry ticket, tap **Can't make it** to free your seats. A smaller time change is only a notice.
+If no new venue is confirmed in time, the show is cancelled automatically and everything paid is refunded in full.
+(Added 23 Dec 2026, B4 part 2 - rule decided by Hitesh.)
+
 ## For artists  (#artists)
 **How do I perform at a show?**
 Apply as an Artist from your Profile. Once approved, open **Events → gigs** and apply to a show. The organiser approves you, and you appear in the lineup.

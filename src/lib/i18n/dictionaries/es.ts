@@ -772,6 +772,11 @@ const es: Dictionary = {
     cancelledNoRefund: "Cancelado - no se reembolsó ningún importe.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "Reembolso de ₹{amount} pendiente: lo enviaremos en cuanto la cuenta de Razorpay del organizador pueda pagarlo.",
+    refundInProgressTemplate: "Reembolso de ₹{amount} en curso.",
+    freeTicketCancelled: "Entrada gratuita cancelada, no hay nada que reembolsar.",
+    payByTemplate: "Paga antes de {time}",
+    scheduleChangeNoteTemplate: "La fecha, la hora o la ciudad cambiaron. Conserva tu entrada o pide el reembolso completo antes de {time}.",
+    cantMakeIt: "No puedo ir",
     eventAlreadyHappenedCancelError: "Este evento ya ha ocurrido - no se puede cancelar.",
     failedToCancelFallback: "Error al cancelar",
     refundEventHappened: "Este evento ya ha ocurrido",
@@ -788,6 +793,8 @@ const es: Dictionary = {
     cancelSheetRuleUnder7: "Menos de 7 días antes del show",
     cancelSheetNoUndo: "No se puede deshacer.",
     cancelSheetKeep: "Conservar entrada",
+    venueChangeKeep: "Conservar mi entrada",
+    venueChangeRefundTemplate: "Obtener un reembolso completo (₹{amount})",
     cancelSheetLoadFailed: "No pudimos comprobar tu reembolso. Inténtalo de nuevo.",
     refundNothingPaidAtEntry: "Pago en la entrada - nada pagado en AforAudience",
     cancelSheetNothingPaidAtEntry: "No has pagado nada — el pago era en la entrada, en el local. Tus {seats} quedarán libres.",
@@ -1286,6 +1293,9 @@ const es: Dictionary = {
     free: "Gratis",
     lineupFull: "Cartel completo - solo lista de espera",
     buyInNote: "Paga directamente al organizador - aún no procesado ni confirmado por la plataforma.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "Paga online cuando te aprueben.",
+    carryApplyNotice: "Ya pagaste {amount} por este show. Si te aprueban, cuenta y no pagarás de nuevo.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "El organizador te paga directamente (UPI/efectivo), no a través de AFA.",
     bringSupporters: "Trae {n} seguidor(es) que reserven un asiento por ti (+1 obligatorio)",
@@ -1438,6 +1448,8 @@ const es: Dictionary = {
       appWaitingFor: "Aprobado, esperando {amount}",
       appConfirmedPaid: "Confirmado, {amount} pagado",
       appWithdrew: "Se retiró",
+      // B8 (23 Dec)
+      appAlreadyPaid: "Ya pagó {amount} el {date}",
       eventCancelledRefundsPendingToast: "Evento cancelado. Hay {count} reembolso(s) de {amount} pendientes: consulta tu panel.",
       cancelEventFailed: "No se pudo cancelar el evento. Inténtalo de nuevo.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1656,6 +1668,9 @@ const es: Dictionary = {
       panelistsNote: "El jurado y el invitado famoso se invitan con su cuenta de AFA (no se escriben a mano) una vez guardado el evento, desde \"Editar evento\" — deben aceptar antes de aparecer públicamente.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "¿Guardar este cambio?",
+      scheduleRefundConfirmTemplate: "Se ofrecerá un reembolso completo a {count} reserva(s) (hasta {amount}, desde tu cuenta de Razorpay).",
+      scheduleRefundConfirmCta: "Guardar y ofrecer reembolsos",
       backToEvent: "Volver al evento",
       title: "Editar evento",
       subtitle: "Actualiza los detalles, asientos, precios y espacio de tu evento.",
@@ -1692,6 +1707,7 @@ const es: Dictionary = {
       saveAndPublish: "Guardar y publicar",
       updateFailed: "No se pudo actualizar el evento",
       bookVenueFailed: "No se pudo reservar el espacio",
+      venueNotChanged: "Datos del evento guardados. El espacio no se cambió.",
       eventSaved: "Evento guardado.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Corrige esto para guardar",
@@ -2505,7 +2521,10 @@ const es: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "Cachés · pago directo",
+    title: "Cachés",
+    // B8 (23 Dec)
+    payBy: "Paga antes del {date}",
+    carriedLine: "Buy-in {amount}, pagado el {date}",
     fee: "Caché",
     buyIn: "Buy-in",
     cashOnly: "Solo efectivo — no hay UPI ID. Paga en persona.",

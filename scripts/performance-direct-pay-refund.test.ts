@@ -141,4 +141,11 @@ test('23 Dec B2-B: a slot paid ONLINE never stores the cash/UPI DUE / AS_AGREED 
   }
 })
 
+test('B8: a slot confirmed by a carried online buy-in never gets a cash/UPI DUE; a cash-paid difference still does', () => {
+  const covered = performanceCancelConfirmedData({ confirmedAt: new Date(NOW - D), buyInCarriedFromId: 'A', paidMarkedAt: null }, IST(2026, 10, 16), 'ORGANISER', new Date(NOW))
+  assert.equal(covered.directRefundStatus, null)
+  const cashDiff = performanceCancelConfirmedData({ confirmedAt: new Date(NOW - D), buyInCarriedFromId: 'A', paidMarkedAt: new Date(NOW - D) }, IST(2026, 10, 16), 'ORGANISER', new Date(NOW))
+  assert.equal(cashDiff.directRefundStatus, 'DUE')
+})
+
 console.log(`\n${passed} passed`)

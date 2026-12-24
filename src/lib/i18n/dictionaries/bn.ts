@@ -768,6 +768,11 @@ const bn: Dictionary = {
     cancelledNoRefund: "বাতিল করা হয়েছে - কোনো পরিমাণ ফেরত দেওয়া হয়নি।",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} ফেরত বাকি আছে - আয়োজকের Razorpay অ্যাকাউন্ট টাকা দিতে পারলেই আমরা তা পাঠিয়ে দেব।",
+    refundInProgressTemplate: "₹{amount} ফেরত প্রক্রিয়াধীন।",
+    freeTicketCancelled: "বিনামূল্যের টিকিট বাতিল হয়েছে, ফেরত দেওয়ার কিছু নেই।",
+    payByTemplate: "{time}-এর মধ্যে পেমেন্ট করুন",
+    scheduleChangeNoteTemplate: "তারিখ, সময় বা শহর বদলেছে। {time}-এর মধ্যে টিকিট রাখুন বা পুরো ফেরত নিন।",
+    cantMakeIt: "আসতে পারব না",
     eventAlreadyHappenedCancelError: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে - এটি বাতিল করা যাবে না।",
     failedToCancelFallback: "বাতিল করতে ব্যর্থ",
     refundEventHappened: "এই ইভেন্ট ইতিমধ্যে হয়ে গেছে",
@@ -784,6 +789,8 @@ const bn: Dictionary = {
     cancelSheetRuleUnder7: "শো-এর 7 দিনের কম আগে",
     cancelSheetNoUndo: "এটি আর ফেরানো যাবে না।",
     cancelSheetKeep: "টিকিট রাখুন",
+    venueChangeKeep: "আমার টিকিট রাখুন",
+    venueChangeRefundTemplate: "পুরো রিফান্ড নিন (₹{amount})",
     cancelSheetLoadFailed: "আপনার রিফান্ড যাচাই করা যায়নি। আবার চেষ্টা করুন।",
     refundNothingPaidAtEntry: "প্রবেশে পেমেন্ট - AforAudience-এ কিছু দেওয়া হয়নি",
     cancelSheetNothingPaidAtEntry: "আপনি কিছুই দেননি — পেমেন্ট ভেন্যুতে প্রবেশের সময় দেওয়ার কথা ছিল। আপনার {seats} ছেড়ে দেওয়া হবে।",
@@ -1282,6 +1289,9 @@ const bn: Dictionary = {
     free: "বিনামূল্যে",
     lineupFull: "লাইনআপ পূর্ণ - শুধু ওয়েটলিস্ট",
     buyInNote: "সরাসরি আয়োজককে পেমেন্ট করুন - প্ল্যাটফর্ম দ্বারা এখনও প্রক্রিয়াকৃত বা নিশ্চিত নয়।",
+    // B8 (23 Dec)
+    buyInOnlineNote: "অনুমোদন পেলে অনলাইনে পেমেন্ট করুন।",
+    carryApplyNotice: "এই শো-এর জন্য আপনি আগেই {amount} দিয়েছেন। অনুমোদন পেলে সেটাই গণ্য হবে, আবার দিতে হবে না।",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "আয়োজক সরাসরি আপনাকে টাকা দেবেন (UPI/নগদ) — AFA-র মাধ্যমে নয়।",
     bringSupporters: "{n} জন সমর্থক আনুন যাঁরা আপনার জন্য আসন সংরক্ষণ করবেন (+1 আবশ্যক)",
@@ -1434,6 +1444,8 @@ const bn: Dictionary = {
       appWaitingFor: "অনুমোদিত, {amount}-এর অপেক্ষায়",
       appConfirmedPaid: "নিশ্চিত, {amount} দেওয়া হয়েছে",
       appWithdrew: "নাম প্রত্যাহার করেছেন",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date}-এ আগেই {amount} দেওয়া হয়েছে",
       eventCancelledRefundsPendingToast: "ইভেন্ট বাতিল হয়েছে। {amount}-এর {count}টি ফেরত বাকি আছে - আপনার ড্যাশবোর্ড দেখুন।",
       cancelEventFailed: "ইভেন্ট বাতিল করা যায়নি। আবার চেষ্টা করুন।",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1652,6 +1664,9 @@ const bn: Dictionary = {
       panelistsNote: "ইভেন্ট সেভ হওয়ার পর \"ইভেন্ট সম্পাদনা\" পেজ থেকে বিচারক ও সেলিব্রিটি অতিথিকে তাঁদের AFA অ্যাকাউন্টের মাধ্যমে আমন্ত্রণ জানানো হয় (নাম নিজে লেখা যায় না) — প্রকাশ্যে দেখানোর আগে তাঁদের গ্রহণ করতে হবে।",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "এই পরিবর্তন সেভ করবেন?",
+      scheduleRefundConfirmTemplate: "{count}টি বুকিংকে পুরো ফেরত দেওয়ার প্রস্তাব দেওয়া হবে ({amount} পর্যন্ত, আপনার Razorpay অ্যাকাউন্ট থেকে)।",
+      scheduleRefundConfirmCta: "সেভ করুন ও ফেরতের প্রস্তাব দিন",
       backToEvent: "ইভেন্টে ফিরে যান",
       title: "ইভেন্ট সম্পাদনা",
       subtitle: "আপনার ইভেন্টের বিবরণ, আসন, দাম ও ভেন্যু আপডেট করুন।",
@@ -1688,6 +1703,7 @@ const bn: Dictionary = {
       saveAndPublish: "সেভ করে প্রকাশ করুন",
       updateFailed: "ইভেন্ট আপডেট করা যায়নি",
       bookVenueFailed: "ভেন্যু বুক করা যায়নি",
+      venueNotChanged: "ইভেন্টের তথ্য সেভ হয়েছে। ভেন্যু বদলানো হয়নি।",
       eventSaved: "ইভেন্ট সেভ হয়েছে।",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "সেভ করতে এগুলো ঠিক করুন",
@@ -2501,7 +2517,10 @@ const bn: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "পারফরম্যান্স ফি · সরাসরি পেমেন্ট",
+    title: "পারফরম্যান্স ফি",
+    // B8 (23 Dec)
+    payBy: "{date}-এর মধ্যে পেমেন্ট করুন",
+    carriedLine: "বাই-ইন {amount}, {date}-এ পেমেন্ট করা হয়েছে",
     fee: "পারফরম্যান্স ফি",
     buyIn: "বাই-ইন",
     cashOnly: "শুধু নগদ — কোনো UPI ID নেই। সামনাসামনি টাকা দিন।",

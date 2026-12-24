@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import type { ConversationContextType } from "@prisma/client"
+import { istEndInstant } from "@/lib/event-instant"
 
 // In-app messaging (session 36, 26 Jul) - design.md §9.4. One generic
 // Conversation shape backs all three confirmed-relationship pairs;
@@ -12,15 +13,9 @@ import type { ConversationContextType } from "@prisma/client"
 // (same convention as formatEventTimeRange in eventTime.ts) - add a day
 // in that case so "until event over" doesn't close a thread hours
 // before the show actually ends.
+// India time (FIX-1, 24 Dec 2026): lib/event-instant.ts.
 function eventEndInstant(date: Date, startTime: string, endTime: string): Date {
-  const [sh, sm] = startTime.split(":").map(Number)
-  const [eh, em] = endTime.split(":").map(Number)
-  const end = new Date(date)
-  end.setHours(eh, em, 0, 0)
-  if (eh * 60 + em <= sh * 60 + sm) {
-    end.setDate(end.getDate() + 1)
-  }
-  return end
+  return istEndInstant(date, startTime, endTime)
 }
 
 export interface ConversationContext {

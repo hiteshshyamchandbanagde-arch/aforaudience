@@ -768,6 +768,11 @@ const ta: Dictionary = {
     cancelledNoRefund: "ரத்து செய்யப்பட்டது - எந்தத் தொகையும் திரும்பப் பெறப்படவில்லை.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} பணத்திருப்பம் நிலுவையில் உள்ளது - ஏற்பாட்டாளரின் Razorpay கணக்கு செலுத்த முடிந்ததும் அனுப்புவோம்.",
+    refundInProgressTemplate: "₹{amount} பணத்திருப்பம் செயல்பாட்டில் உள்ளது.",
+    freeTicketCancelled: "இலவச டிக்கெட் ரத்து செய்யப்பட்டது, திருப்பித் தர எதுவும் இல்லை.",
+    payByTemplate: "{time}க்குள் பணம் செலுத்துங்கள்",
+    scheduleChangeNoteTemplate: "தேதி, நேரம் அல்லது நகரம் மாறியுள்ளது. {time}க்குள் டிக்கெட்டை வைத்துக்கொள்ளுங்கள் அல்லது முழுப் பணத்திருப்பம் பெறுங்கள்.",
+    cantMakeIt: "வர முடியாது",
     eventAlreadyHappenedCancelError: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது - இதை ரத்து செய்ய முடியாது.",
     failedToCancelFallback: "ரத்து செய்ய முடியவில்லை",
     refundEventHappened: "இந்த நிகழ்வு ஏற்கனவே நடந்துவிட்டது",
@@ -784,6 +789,8 @@ const ta: Dictionary = {
     cancelSheetRuleUnder7: "நிகழ்ச்சிக்கு 7 நாட்களுக்குள்",
     cancelSheetNoUndo: "இதைத் திரும்பப் பெற முடியாது.",
     cancelSheetKeep: "டிக்கெட்டை வைத்திரு",
+    venueChangeKeep: "என் டிக்கெட்டை வைத்திரு",
+    venueChangeRefundTemplate: "முழு பணத்தையும் திரும்பப் பெறு (₹{amount})",
     cancelSheetLoadFailed: "உங்கள் திருப்பித் தொகையைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.",
     refundNothingPaidAtEntry: "நுழைவில் கட்டணம் - AforAudience-இல் எதுவும் செலுத்தவில்லை",
     cancelSheetNothingPaidAtEntry: "நீங்கள் எதுவும் செலுத்தவில்லை — கட்டணம் இடத்தில் நுழைவின்போது செலுத்த வேண்டியது. உங்கள் {seats} விடுவிக்கப்படும்.",
@@ -1282,6 +1289,9 @@ const ta: Dictionary = {
     free: "இலவசம்",
     lineupFull: "லைன்அப் நிரம்பியது - காத்திருப்புப் பட்டியல் மட்டும்",
     buyInNote: "நிர்வாகிக்கு நேரடியாகச் செலுத்துங்கள் - தளத்தால் இன்னும் செயலாக்கப்படவோ உறுதிப்படுத்தப்படவோ இல்லை.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "அனுமதி கிடைத்ததும் ஆன்லைனில் செலுத்துங்கள்.",
+    carryApplyNotice: "இந்த நிகழ்ச்சிக்கு நீங்கள் ஏற்கனவே {amount} செலுத்தியுள்ளீர்கள். அனுமதி கிடைத்தால் அதுவே கணக்கில் கொள்ளப்படும், மீண்டும் செலுத்த வேண்டாம்.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "ஏற்பாட்டாளர் உங்களுக்கு நேரடியாகச் செலுத்துவார் (UPI/பணம்) — AFA மூலம் அல்ல.",
     bringSupporters: "உங்களுக்காக இருக்கை முன்பதிவு செய்யும் {n} ஆதரவாளர்களை அழைத்து வாருங்கள் (+1 தேவை)",
@@ -1434,6 +1444,8 @@ const ta: Dictionary = {
       appWaitingFor: "ஏற்கப்பட்டது, {amount}க்காகக் காத்திருக்கிறது",
       appConfirmedPaid: "உறுதி, {amount} செலுத்தப்பட்டது",
       appWithdrew: "விலகினார்",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} அன்று ஏற்கனவே {amount} செலுத்தப்பட்டது",
       eventCancelledRefundsPendingToast: "நிகழ்வு ரத்து செய்யப்பட்டது. {amount} மதிப்புள்ள {count} பணத்திருப்பங்கள் நிலுவையில் உள்ளன - உங்கள் டாஷ்போர்டைப் பாருங்கள்.",
       cancelEventFailed: "நிகழ்வை ரத்து செய்ய முடியவில்லை. மீண்டும் முயலவும்.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1652,6 +1664,9 @@ const ta: Dictionary = {
       panelistsNote: "நிகழ்வு சேமிக்கப்பட்ட பிறகு \"நிகழ்வைத் திருத்து\" பக்கத்திலிருந்து நடுவர்களும் பிரபல விருந்தினரும் அவர்களின் AFA கணக்கு மூலம் அழைக்கப்படுவார்கள் (பெயர்களைத் தட்டச்சு செய்ய முடியாது) — பொதுவில் தோன்றும் முன் அவர்கள் ஏற்க வேண்டும்.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "இந்த மாற்றத்தைச் சேமிக்கவா?",
+      scheduleRefundConfirmTemplate: "{count} முன்பதிவுகளுக்கு முழுப் பணத்திருப்பம் வழங்கப்படும் ({amount} வரை, உங்கள் Razorpay கணக்கிலிருந்து).",
+      scheduleRefundConfirmCta: "சேமித்து பணத்திருப்பம் வழங்கு",
       backToEvent: "நிகழ்வுக்குத் திரும்பு",
       title: "நிகழ்வைத் திருத்து",
       subtitle: "உங்கள் நிகழ்வு விவரங்கள், இருக்கைகள், விலை, அரங்கைப் புதுப்பிக்கவும்.",
@@ -1688,6 +1703,7 @@ const ta: Dictionary = {
       saveAndPublish: "சேமித்து வெளியிடு",
       updateFailed: "நிகழ்வைப் புதுப்பிக்க முடியவில்லை",
       bookVenueFailed: "அரங்கை முன்பதிவு செய்ய முடியவில்லை",
+      venueNotChanged: "நிகழ்வு விவரங்கள் சேமிக்கப்பட்டன. அரங்கம் மாற்றப்படவில்லை.",
       eventSaved: "நிகழ்வு சேமிக்கப்பட்டது.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "சேமிக்க இவற்றைச் சரிசெய்யவும்",
@@ -2501,7 +2517,10 @@ const ta: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "நிகழ்ச்சி கட்டணம் · நேரடி பணம்",
+    title: "நிகழ்ச்சி கட்டணம்",
+    // B8 (23 Dec)
+    payBy: "{date}க்குள் செலுத்துங்கள்",
+    carriedLine: "பை-இன் {amount}, {date} அன்று செலுத்தப்பட்டது",
     fee: "நிகழ்ச்சி கட்டணம்",
     buyIn: "பை-இன்",
     cashOnly: "ரொக்கம் மட்டும் — UPI ID இல்லை. நேரில் செலுத்துங்கள்.",

@@ -773,6 +773,11 @@ const fr: Dictionary = {
     cancelledNoRefund: "Annulé - aucun montant n'a été remboursé.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "Remboursement de ₹{amount} en attente - nous l'enverrons dès que le compte Razorpay de l'organisateur pourra le payer.",
+    refundInProgressTemplate: "Remboursement de ₹{amount} en cours.",
+    freeTicketCancelled: "Billet gratuit annulé, rien à rembourser.",
+    payByTemplate: "Payer avant {time}",
+    scheduleChangeNoteTemplate: "La date, l'heure ou la ville a changé. Gardez votre billet ou demandez un remboursement intégral avant {time}.",
+    cantMakeIt: "Je ne peux pas venir",
     eventAlreadyHappenedCancelError: "Cet événement a déjà eu lieu - il ne peut pas être annulé.",
     failedToCancelFallback: "Échec de l'annulation",
     refundEventHappened: "Cet événement a déjà eu lieu",
@@ -789,6 +794,8 @@ const fr: Dictionary = {
     cancelSheetRuleUnder7: "Moins de 7 jours avant le spectacle",
     cancelSheetNoUndo: "Cette action est définitive.",
     cancelSheetKeep: "Garder le billet",
+    venueChangeKeep: "Garder mon billet",
+    venueChangeRefundTemplate: "Obtenir un remboursement complet (₹{amount})",
     cancelSheetLoadFailed: "Impossible de vérifier votre remboursement. Réessayez.",
     refundNothingPaidAtEntry: "Paiement à l'entrée - rien payé sur AforAudience",
     cancelSheetNothingPaidAtEntry: "Vous n'avez rien payé — le paiement était dû à l'entrée, sur place. Vos {seats} seront libérées.",
@@ -1288,6 +1295,9 @@ const fr: Dictionary = {
     free: "Gratuit",
     lineupFull: "Plateau complet - liste d'attente uniquement",
     buyInNote: "Payez directement l'organisateur - pas encore traité ni confirmé par la plateforme.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "Payez en ligne une fois accepté.",
+    carryApplyNotice: "Vous avez déjà payé {amount} pour ce spectacle. Si vous êtes accepté, ce paiement compte et vous ne payez pas une seconde fois.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "L'organisateur te paie directement (UPI/espèces), pas via AFA.",
     bringSupporters: "Amène {n} supporter(s) qui réservent une place pour toi (+1 obligatoire)",
@@ -1440,6 +1450,8 @@ const fr: Dictionary = {
       appWaitingFor: "Approuvé, en attente de {amount}",
       appConfirmedPaid: "Confirmé, {amount} payé",
       appWithdrew: "S’est désisté",
+      // B8 (23 Dec)
+      appAlreadyPaid: "Déjà payé {amount} le {date}",
       eventCancelledRefundsPendingToast: "Événement annulé. {count} remboursement(s) de {amount} en attente - voir votre tableau de bord.",
       cancelEventFailed: "Impossible d'annuler l'événement. Réessayez.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1658,6 +1670,9 @@ const fr: Dictionary = {
       panelistsNote: "Le jury et l'invité célèbre sont invités via leur compte AFA (pas saisis librement) une fois l'événement enregistré, depuis « Modifier l'événement » — ils doivent accepter avant d'apparaître publiquement.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "Enregistrer ce changement ?",
+      scheduleRefundConfirmTemplate: "Un remboursement intégral sera proposé à {count} réservation(s) (jusqu'à {amount}, depuis votre compte Razorpay).",
+      scheduleRefundConfirmCta: "Enregistrer et proposer le remboursement",
       backToEvent: "Retour à l'événement",
       title: "Modifier l'événement",
       subtitle: "Mettez à jour les détails, les places, les prix et le lieu de votre événement.",
@@ -1694,6 +1709,7 @@ const fr: Dictionary = {
       saveAndPublish: "Enregistrer et publier",
       updateFailed: "Impossible de mettre à jour l'événement",
       bookVenueFailed: "Impossible de réserver le lieu",
+      venueNotChanged: "Détails de l’événement enregistrés. Le lieu n’a pas été changé.",
       eventSaved: "Événement enregistré.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Corrigez ces points pour enregistrer",
@@ -2507,7 +2523,10 @@ const fr: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "Cachets · paiement direct",
+    title: "Cachets",
+    // B8 (23 Dec)
+    payBy: "Payer avant le {date}",
+    carriedLine: "Buy-in {amount}, payé le {date}",
     fee: "Cachet",
     buyIn: "Buy-in",
     cashOnly: "Espèces uniquement — aucun identifiant UPI. Payez en personne.",

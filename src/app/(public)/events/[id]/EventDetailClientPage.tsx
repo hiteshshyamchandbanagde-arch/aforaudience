@@ -18,6 +18,7 @@ import { EVENT_TERMS_CHECKLIST, REFUND_POLICY_LINK } from "@/lib/event-terms"
 import { formatDate } from "@/lib/format-date"
 import { priceHintWhileClosed } from "@/lib/launch-waves-ui"
 import { formatVenueAddress } from "@/lib/venue-address"
+import { istInstant } from '@/lib/event-instant'
 
 interface Review {
   id: string
@@ -131,11 +132,9 @@ function HypeStat({ value }: { value: number }) {
 
 // Same date+startTime instant-comparison pattern used by the booking
 // guard (POST /api/bookings) and the events listing page's tab split.
+// FIX-1 (24 Dec 2026): read in India time, whatever the device's zone.
 function isPastEvent(e: { date: string; startTime: string }): boolean {
-  const [h, m] = e.startTime.split(':').map(Number)
-  const eventStart = new Date(e.date)
-  eventStart.setHours(h, m, 0, 0)
-  return eventStart.getTime() <= Date.now()
+  return istInstant(e.date, e.startTime, '00:00').getTime() <= Date.now()
 }
 
 // S1b-b2 - bookingSoon: which "opening soon" state replaces the Book button

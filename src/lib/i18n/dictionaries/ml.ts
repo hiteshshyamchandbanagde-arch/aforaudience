@@ -768,6 +768,11 @@ const ml: Dictionary = {
     cancelledNoRefund: "റദ്ദാക്കി - ഒരു തുകയും റീഫണ്ട് ചെയ്തിട്ടില്ല.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} റീഫണ്ട് ബാക്കിയുണ്ട് - സംഘാടകന്റെ Razorpay അക്കൗണ്ടിന് നൽകാൻ കഴിയുമ്പോൾ തന്നെ ഞങ്ങൾ അയയ്ക്കും.",
+    refundInProgressTemplate: "₹{amount} റീഫണ്ട് പ്രോസസ്സ് ചെയ്യുന്നു.",
+    freeTicketCancelled: "സൗജന്യ ടിക്കറ്റ് റദ്ദാക്കി, തിരികെ നൽകാൻ ഒന്നുമില്ല.",
+    payByTemplate: "{time}-നകം പണമടയ്ക്കുക",
+    scheduleChangeNoteTemplate: "തീയതി, സമയം അല്ലെങ്കിൽ നഗരം മാറി. {time}-നകം ടിക്കറ്റ് നിലനിർത്തുക അല്ലെങ്കിൽ മുഴുവൻ റീഫണ്ട് നേടുക.",
+    cantMakeIt: "വരാൻ കഴിയില്ല",
     eventAlreadyHappenedCancelError: "ഈ ഇവന്റ് ഇതിനകം നടന്നു - ഇത് റദ്ദാക്കാൻ കഴിയില്ല.",
     failedToCancelFallback: "റദ്ദാക്കാൻ കഴിഞ്ഞില്ല",
     refundEventHappened: "ഈ ഇവന്റ് ഇതിനകം നടന്നു",
@@ -784,6 +789,8 @@ const ml: Dictionary = {
     cancelSheetRuleUnder7: "ഷോയ്ക്ക് 7 ദിവസത്തിൽ താഴെ മുമ്പ്",
     cancelSheetNoUndo: "ഇത് പഴയപടിയാക്കാനാവില്ല.",
     cancelSheetKeep: "ടിക്കറ്റ് സൂക്ഷിക്കുക",
+    venueChangeKeep: "എന്റെ ടിക്കറ്റ് സൂക്ഷിക്കുക",
+    venueChangeRefundTemplate: "മുഴുവൻ റീഫണ്ട് നേടുക (₹{amount})",
     cancelSheetLoadFailed: "നിങ്ങളുടെ റീഫണ്ട് പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
     refundNothingPaidAtEntry: "പ്രവേശനത്തിൽ പണം - AforAudience-ൽ ഒന്നും അടച്ചിട്ടില്ല",
     cancelSheetNothingPaidAtEntry: "നിങ്ങൾ ഒന്നും അടച്ചിട്ടില്ല — പണം വേദിയിൽ പ്രവേശന സമയത്ത് നൽകേണ്ടതായിരുന്നു. നിങ്ങളുടെ {seats} ഒഴിവാക്കും.",
@@ -1282,6 +1289,9 @@ const ml: Dictionary = {
     free: "സൗജന്യം",
     lineupFull: "ലൈനപ്പ് നിറഞ്ഞു - വെയ്റ്റ്‌ലിസ്റ്റ് മാത്രം",
     buyInNote: "സംഘാടകന് നേരിട്ട് പണം നൽകുക - പ്ലാറ്റ്‌ഫോം ഇതുവരെ പ്രോസസ് ചെയ്യുകയോ സ്ഥിരീകരിക്കുകയോ ചെയ്തിട്ടില്ല.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "അംഗീകാരം ലഭിച്ചാൽ ഓൺലൈനായി പണം നൽകുക.",
+    carryApplyNotice: "ഈ ഷോയ്ക്കായി നിങ്ങൾ ഇതിനകം {amount} നൽകിയിട്ടുണ്ട്. അംഗീകാരം ലഭിച്ചാൽ അത് കണക്കാക്കും, വീണ്ടും നൽകേണ്ടതില്ല.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "സംഘാടകർ നിങ്ങൾക്ക് നേരിട്ട് പണം നൽകും (UPI/പണം) — AFA വഴിയല്ല.",
     bringSupporters: "നിങ്ങൾക്കായി സീറ്റ് റിസർവ് ചെയ്യുന്ന {n} പിന്തുണക്കാരെ കൊണ്ടുവരൂ (+1 ആവശ്യമാണ്)",
@@ -1434,6 +1444,8 @@ const ml: Dictionary = {
       appWaitingFor: "അംഗീകരിച്ചു, {amount}-നായി കാത്തിരിക്കുന്നു",
       appConfirmedPaid: "ഉറപ്പായി, {amount} അടച്ചു",
       appWithdrew: "പിന്മാറി",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date}-ന് ഇതിനകം {amount} നൽകി",
       eventCancelledRefundsPendingToast: "ഇവന്റ് റദ്ദാക്കി. {amount} മൂല്യമുള്ള {count} റീഫണ്ടുകൾ ബാക്കിയുണ്ട് - നിങ്ങളുടെ ഡാഷ്‌ബോർഡ് കാണുക.",
       cancelEventFailed: "ഇവന്റ് റദ്ദാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1652,6 +1664,9 @@ const ml: Dictionary = {
       panelistsNote: "ഇവന്റ് സേവ് ചെയ്ത ശേഷം \"ഇവന്റ് തിരുത്തുക\" പേജിൽ നിന്ന് വിധികർത്താക്കളെയും സെലിബ്രിറ്റി അതിഥിയെയും അവരുടെ AFA അക്കൗണ്ട് വഴി ക്ഷണിക്കുന്നു (പേരുകൾ സ്വയം ടൈപ്പ് ചെയ്യാനാവില്ല) — പൊതുവായി കാണുന്നതിന് മുമ്പ് അവർ സ്വീകരിക്കണം.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "ഈ മാറ്റം സേവ് ചെയ്യണോ?",
+      scheduleRefundConfirmTemplate: "{count} ബുക്കിംഗുകൾക്ക് മുഴുവൻ റീഫണ്ട് വാഗ്ദാനം ചെയ്യും ({amount} വരെ, നിങ്ങളുടെ Razorpay അക്കൗണ്ടിൽ നിന്ന്).",
+      scheduleRefundConfirmCta: "സേവ് ചെയ്ത് റീഫണ്ട് വാഗ്ദാനം ചെയ്യുക",
       backToEvent: "ഇവന്റിലേക്ക് മടങ്ങുക",
       title: "ഇവന്റ് തിരുത്തുക",
       subtitle: "നിങ്ങളുടെ ഇവന്റ് വിവരങ്ങൾ, സീറ്റുകൾ, വില, വേദി എന്നിവ അപ്ഡേറ്റ് ചെയ്യുക.",
@@ -1688,6 +1703,7 @@ const ml: Dictionary = {
       saveAndPublish: "സേവ് ചെയ്ത് പ്രസിദ്ധീകരിക്കുക",
       updateFailed: "ഇവന്റ് അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
       bookVenueFailed: "വേദി ബുക്ക് ചെയ്യാനായില്ല",
+      venueNotChanged: "ഇവന്റ് വിവരങ്ങൾ സേവ് ചെയ്തു. വേദി മാറ്റിയിട്ടില്ല.",
       eventSaved: "ഇവന്റ് സേവ് ചെയ്തു.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "സേവ് ചെയ്യാൻ ഇവ ശരിയാക്കുക",
@@ -2501,7 +2517,10 @@ const ml: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "പ്രകടന ഫീസ് · നേരിട്ടുള്ള പേയ്‌മെന്റ്",
+    title: "പ്രകടന ഫീസ്",
+    // B8 (23 Dec)
+    payBy: "{date}-നകം പണം നൽകുക",
+    carriedLine: "ബൈ-ഇൻ {amount}, {date}-ന് പണം നൽകി",
     fee: "പ്രകടന ഫീസ്",
     buyIn: "ബൈ-ഇൻ",
     cashOnly: "പണം മാത്രം — UPI ID ഇല്ല. നേരിട്ട് നൽകുക.",

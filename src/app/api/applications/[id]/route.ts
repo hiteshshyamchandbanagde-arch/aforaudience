@@ -6,7 +6,9 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
-import { lineupPush } from '@/lib/approval-push'
+import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
+import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
+import { findCarryCredit, isCarryClash } from '@/lib/buyin-carry.server'
 import { atVenueApprovalData } from '@/lib/artist-payment-mode'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -67,6 +69,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // Approving an application books the artist a lineup slot for the event.
     let lineupSlot: { compensationType: string; buyInAmount: number | null; directPayStatus: string | null; expiresAt: Date | null } | null = null
+    let carryPush: { title: string; body: string; url: string } | null = null
     if (status === 'APPROVED') {
       // 23 Dec B2-C2 - only an ACTIVE row counts: an artist who withdrew and
       // applied again gets a new slot when approved again.
@@ -99,9 +102,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           await getPaidBookingsEnabled(),
           paymentMethod
         )
-        lineupSlot = await prisma.performance.create({
+        // B8 - a buy-in already paid online for this show counts, only now
+        // (approval) and only with a slot free: capacity re-check, credit
+        // lookup and the new row in ONE transaction. The unique index on
+        // buyInCarriedFromId makes two approvals at once use the credit once.
+        const created = await prisma.$transaction(async (tx) => {
+          if (application.event.maxPerformers !== null) {
+            const filled = await tx.performance.count({ where: { eventId: application.eventId, cancelledAt: null } })
+            if (filled >= application.event.maxPerformers) return { full: true as const }
+          }
+          const credit = await findCarryCredit(tx, application.artistId, application.eventId)
+          const carry = carryApproval({ compensationType: validCompType, buyInAmount: resolvedBuyInAmount, credit })
+          const row = await tx.performance.create({
           data: {
             ...direct,
+            ...(carry.mode !== 'none' ? carry.data : {}),
             eventId: application.eventId,
             artistId: application.artistId,
             slot: lineupCount + 1,
@@ -116,6 +131,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             buyInAmount: resolvedBuyInAmount,
           },
         })
+          return { full: false as const, row, carry, credit }
+        }).catch((err: unknown) => {
+          if (isCarryClash(err)) return { clash: true as const }
+          throw err
+        })
+        if ('clash' in created) {
+          return NextResponse.json({ error: 'This application just changed - refresh and try again.' }, { status: 409 })
+        }
+        if (created.full) {
+          await prisma.application.update({ where: { id }, data: { status: application.status } })
+          return NextResponse.json({ error: 'This event\'s lineup is already full' }, { status: 409 })
+        }
+        lineupSlot = created.row
+        if (created.carry.mode !== 'none' && created.credit) {
+          const due = created.carry.mode === 'difference' ? created.carry.duePaise : 0
+          carryPush = { ...carryApprovedPush(application.event.title, created.credit.creditPaise, created.credit.paidAt, due), url: due > 0 ? ARTIST_PAYMENTS_URL : '/dashboard/artist/events' }
+        }
       }
     }
 
@@ -125,7 +157,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (status === 'APPROVED' || status === 'REJECTED') {
       // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
       const push = status === 'APPROVED'
-        ? lineupPush(application.event.title, lineupSlot, `You've been approved to perform at "${application.event.title}".`)
+        ? carryPush ?? lineupPush(application.event.title, lineupSlot, `You've been approved to perform at "${application.event.title}".`)
         : { title: 'Application update', body: `Your application to "${application.event.title}" wasn't approved this time.`, url: '/dashboard/artist/events' }
       notifyAfterResponse(() => sendPushToUser(application.artist.userId, push), 'application-decision')
     }

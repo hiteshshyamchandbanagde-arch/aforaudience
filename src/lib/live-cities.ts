@@ -4,6 +4,8 @@
 // Components and tsx self-tests); the cached DB read is
 // live-cities.server.ts.
 
+import { istInstant } from "./event-instant"
+
 export type LiveCityEvent = {
   date: Date
   startTime: string
@@ -12,11 +14,9 @@ export type LiveCityEvent = {
 
 // Same date+startTime instant as the /events page's isPastEvent and the
 // booking guard, so "upcoming" means the same thing here.
+// India time (FIX-1, 24 Dec 2026).
 function startsAfter(e: LiveCityEvent, now: Date): boolean {
-  const [h, m] = e.startTime.split(":").map(Number)
-  const start = new Date(e.date)
-  start.setHours(h || 0, m || 0, 0, 0)
-  return start.getTime() > now.getTime()
+  return istInstant(e.date, e.startTime, "00:00").getTime() > now.getTime()
 }
 
 /**

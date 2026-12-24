@@ -65,6 +65,9 @@ test("refund page states the direct-pay standard term from direct-pay-terms.ts",
     `Cancelled ${days} days or more before the booked date: any advance is refunded in full by the party who received it.`,
   );
   await expect(main).toContainText(`Cancelled less than ${days} days before the booked date: as agreed between the parties.`);
+  // B4 part 2 (Batch 2): the event-change section, the only addition to the picture.
+  await expect(main.getByRole("heading", { name: "4a. If the date, time, city or venue changes" })).toBeVisible();
+  await expect(main.locator("#event-changed + p")).toContainText("full refund, booking fee included");
   // The dormant online tiers and Razorpay refund timing are no longer shown.
   const text = await main.innerText();
   expect(text).not.toContain("50%");

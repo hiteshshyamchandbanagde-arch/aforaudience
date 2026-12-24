@@ -7,7 +7,9 @@ import type { Prisma } from '@prisma/client'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { getPaidBookingsEnabled } from '@/lib/platform-settings'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
-import { lineupPush } from '@/lib/approval-push'
+import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
+import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
+import { findCarryCredit } from '@/lib/buyin-carry.server'
 
 /**
  * Promotes the oldest WAITLISTED application for an event into the slot
@@ -38,9 +40,13 @@ export async function promoteNextWaitlisted(event: {
     buyInAmount: event.defaultCompensationType === 'BUY_IN' ? event.defaultBuyInAmount : null,
   }
   const direct = performanceDirectPayCreateData(terms, await getPaidBookingsEnabled())
-  const [, promotedSlot] = await prisma.$transaction([
-    prisma.application.update({ where: { id: nextWaitlisted.id }, data: { status: 'APPROVED' } }),
-    prisma.performance.create({
+  // B8 - a promotion is an approval: a buy-in this artist already paid
+  // online for this show counts (same transaction as the new row).
+  const { promotedSlot, carry, credit } = await prisma.$transaction(async (tx) => {
+    await tx.application.update({ where: { id: nextWaitlisted.id }, data: { status: 'APPROVED' } })
+    const credit = await findCarryCredit(tx, nextWaitlisted.artistId, event.id)
+    const carry = carryApproval({ compensationType: terms.compensationType, buyInAmount: terms.buyInAmount, credit })
+    const promotedSlot = await tx.performance.create({
       data: {
         eventId: event.id,
         artistId: nextWaitlisted.artistId,
@@ -49,11 +55,18 @@ export async function promoteNextWaitlisted(event: {
         // Same fallback-to-event-default as a normal approval.
         ...terms,
         ...direct,
+        ...(carry.mode !== 'none' ? carry.data : {}),
       },
-    }),
-  ])
+    })
+    return { promotedSlot, carry, credit }
+  })
 
   notifyAfterResponse(async () => {
+    if (carry.mode !== 'none' && credit) {
+      const due = carry.mode === 'difference' ? carry.duePaise : 0
+      await sendPushToUser(nextWaitlisted.artist.userId, { ...carryApprovedPush(event.title, credit.creditPaise, credit.paidAt, due), url: due > 0 ? ARTIST_PAYMENTS_URL : '/dashboard/artist/events' })
+      return
+    }
     // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
     await sendPushToUser(nextWaitlisted.artist.userId, lineupPush(event.title, promotedSlot, `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`))
   }, 'waitlist-promoted')

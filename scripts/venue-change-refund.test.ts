@@ -1,0 +1,61 @@
+// B4 (23 Dec 2026) - self-tests for src/lib/venue-change-refund.ts.
+//   npx tsx scripts/venue-change-refund.test.ts
+import assert from 'node:assert/strict'
+import { venueChangeRefundAmount, venueChangeRefundOffer } from '../src/lib/venue-change-refund'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+const H = 60 * 60 * 1000
+const NOW = new Date('2026-12-23T12:00:00Z')
+const BOUGHT = '2026-12-01T10:00:00Z'
+const LOST = { status: 'CANCELLED', confirmedAt: '2026-11-20T10:00:00Z', venueId: 'v1' }
+const NEW_VENUE = { status: 'CONFIRMED', confirmedAt: '2026-12-20T10:00:00Z', venueId: 'v2' }
+const base = { bookingStatus: 'CONFIRMED', bookingCreatedAt: BOUGHT, now: NOW }
+const at = (hours: number) => new Date(NOW.getTime() + hours * H)
+
+test('venue lost: offer open, any time before the show (even 1 minute)', () => {
+  assert.deepEqual(venueChangeRefundOffer({ ...base, venueBookings: [LOST], eventStart: at(240) }), { open: true, kind: 'venue_lost' })
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [LOST], eventStart: at(1 / 60) }).open, true)
+})
+
+test('venue lost: closed once the show starts, and for a non-CONFIRMED ticket', () => {
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [LOST], eventStart: at(0) }).open, false)
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [LOST], eventStart: at(-1) }).open, false)
+  for (const s of ['PENDING', 'CANCELLED', 'REFUNDED']) {
+    assert.equal(venueChangeRefundOffer({ ...base, bookingStatus: s, venueBookings: [LOST], eventStart: at(240) }).open, false, s)
+  }
+})
+
+test('never had a confirmed venue booking: no offer', () => {
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [], eventStart: at(240) }).open, false)
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [{ status: 'CANCELLED', confirmedAt: null, venueId: 'v1' }], eventStart: at(240) }).open, false)
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [{ status: 'CONFIRMED', confirmedAt: BOUGHT, venueId: 'v1' }], eventStart: at(240) }).open, false)
+})
+
+test('moved to another venue after the ticket was bought: open until exactly 24 h before', () => {
+  const rows = [LOST, NEW_VENUE]
+  assert.deepEqual(venueChangeRefundOffer({ ...base, venueBookings: rows, eventStart: at(240) }), { open: true, kind: 'venue_moved' })
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: rows, eventStart: at(24) }).open, true)
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: rows, eventStart: at(23.99) }).open, false)
+})
+
+test('moved: a ticket bought after the move gets no offer (it was sold at the new venue)', () => {
+  assert.equal(venueChangeRefundOffer({ ...base, bookingCreatedAt: '2026-12-21T10:00:00Z', venueBookings: [LOST, NEW_VENUE], eventStart: at(240) }).open, false)
+})
+
+test('moved back to the same venue is not a move', () => {
+  assert.equal(venueChangeRefundOffer({ ...base, venueBookings: [LOST, { ...NEW_VENUE, venueId: 'v1' }], eventStart: at(240) }).open, false)
+})
+
+test('full refund amount includes the fee; free and pay-at-entry refund nothing', () => {
+  assert.equal(venueChangeRefundAmount({ totalAmount: 1020, paymentMethod: 'ONLINE' }), 1020)
+  assert.equal(venueChangeRefundAmount({ totalAmount: 0 }), 0)
+  assert.equal(venueChangeRefundAmount({ totalAmount: 300, paymentMethod: 'AT_ENTRY' }), 0)
+})
+
+console.log(`\n${passed} passed.`)

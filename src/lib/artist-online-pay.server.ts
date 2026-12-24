@@ -26,6 +26,8 @@ import {
   type Party,
   type PayeeConnection,
 } from '@/lib/artist-online-pay'
+import { carryRefundQualifies, carryRefundTargets } from '@/lib/buyin-carry'
+import { carriedPaiseFor, loadCarryRows } from '@/lib/buyin-carry.server'
 import { applyRefundProcessed, refundCapJustReached, refundFailureData, refundRetryDecision, type RefundReason } from '@/lib/refund-owed'
 
 // ---------------------------------------------------------------------------
@@ -120,6 +122,8 @@ export type PerformanceForPay = {
   expiresAt: Date | null
   cancelledAt: Date | null
   onlinePaidAt: Date | null
+  /** B8 - set when this row uses an earlier row's online buy-in. */
+  buyInCarriedFromId?: string | null
   event: { organiserId: string; status?: string | null }
 }
 
@@ -131,7 +135,8 @@ export async function artistPayOnlineFor(p: PerformanceForPay, actor?: Party): P
   if (!flagOn) return { decision: { ok: false, reason: 'flag_off' }, connection: null }
   const dir = artistPayDirection(p)
   const connection = dir ? await getPayeeConnection(dir.payee, ids(p)) : null
-  return { decision: artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status ?? null }, payeeConnection: connection, actor }), connection }
+  const carriedPaise = await carriedPaiseFor(prisma, p)
+  return { decision: artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status ?? null, carriedPaise }, payeeConnection: connection, actor }), connection }
 }
 
 export type ArtistOrderResult = { orderId: string; keyId: string; amount: number; currency: string; kind: 'BUY_IN' | 'PAID' }
@@ -218,10 +223,12 @@ export async function applyArtistCapture(performanceId: string, capture: { payme
     const payeeUser = dir.payer === 'ARTIST' ? p.event.organiser.userId : p.artist.userId
     const artistUrl = '/dashboard/artist'
     const orgUrl = `/dashboard/organiser/events/${p.eventId}`
+    // B8 - a carried row paid only the difference: the pushes name what was paid now.
+    const paidAmount = p.buyInCarriedFromId ? capture.amount / 100 : dir.amount
     notifyAfterResponse(async () => {
-      await sendPushToUser(payerUser, { ...paidOnlinePayerPush(dir.kind, p.event.title, dir.amount), url: dir.payer === 'ARTIST' ? artistUrl : orgUrl })
+      await sendPushToUser(payerUser, { ...paidOnlinePayerPush(dir.kind, p.event.title, paidAmount), url: dir.payer === 'ARTIST' ? artistUrl : orgUrl })
       if (payeeUser !== payerUser) {
-        await sendPushToUser(payeeUser, { ...paidOnlinePayeePush(dir.kind, dir.payer === 'ARTIST' ? artistName : orgName, p.event.title, dir.amount), url: dir.payer === 'ARTIST' ? orgUrl : artistUrl })
+        await sendPushToUser(payeeUser, { ...paidOnlinePayeePush(dir.kind, dir.payer === 'ARTIST' ? artistName : orgName, p.event.title, paidAmount), url: dir.payer === 'ARTIST' ? orgUrl : artistUrl })
       }
     }, 'artist-online-paid')
   }
@@ -250,22 +257,69 @@ export async function refundArtistPayment(
     select: {
       id: true, compensationType: true, feeAmount: true, buyInAmount: true, onlinePaymentId: true, onlineAmountPaise: true,
       onlineRefundStatus: true, onlineRefundAttempts: true, cancelledBy: true, event: { select: { date: true } },
+      artistId: true, eventId: true, buyInCarriedFromId: true,
     },
   })
   if (!p) return null
+  // B8 rule 5 - a row that carries an earlier payment: a qualifying refund
+  // gives back every earlier payment too, each to its own Razorpay payment,
+  // once (each row is claimed null -> PENDING first). Errors stay owed.
+  let chainError: unknown = null
+  if (p.buyInCarriedFromId && carryRefundQualifies({ trigger, cancelledBy: p.cancelledBy, eventDate: opts.eventDate ?? p.event.date, now })) {
+    chainError = await refundCarriedChain(p, trigger, now, opts.fetcher ?? realFetcher)
+  }
   const d = artistRefundDecision({ row: p, trigger, eventDate: opts.eventDate ?? p.event.date, now })
-  if (!d.refund) return null
+  if (!d.refund) {
+    if (chainError) throw chainError
+    return null
+  }
   const claim = await prisma.performance.updateMany({
     where: { id: p.id, onlineRefundStatus: null },
     data: { onlineRefundStatus: 'PENDING', onlineRefundOwedPaise: d.amountPaise, onlineRefundReason: trigger, onlineRefundLastTriedAt: now },
   })
-  if (claim.count === 0) return null
+  if (claim.count === 0) {
+    if (chainError) throw chainError
+    return null
+  }
+  let own: { refundId: string; amount: number }
   try {
-    return await attemptArtistRefund(p.id, p.onlinePaymentId as string, d.amountPaise, trigger, opts.fetcher ?? realFetcher)
+    own = await attemptArtistRefund(p.id, p.onlinePaymentId as string, d.amountPaise, trigger, opts.fetcher ?? realFetcher)
   } catch (err) {
     await recordArtistRefundFailure(p.id, d.amountPaise, p.onlineRefundAttempts ?? 0, trigger, err, now)
     throw err
   }
+  if (chainError) throw chainError
+  return own
+}
+
+/**
+ * B8 - refunds the earlier rows a carried row stands on (carryRefundTargets).
+ * Each claim is guarded on onlineRefundStatus null, so a replay, a second
+ * trigger or a parallel event-cancel refunds each payment once. Returns the
+ * first error (the failed row stays FAILED/owed and the cron retries it).
+ */
+async function refundCarriedChain(p: { id: string; artistId: string; eventId: string }, trigger: ArtistRefundTrigger, now: Date, fetcher: Fetcher): Promise<unknown> {
+  const rows = await loadCarryRows(prisma, p.artistId, p.eventId)
+  const targets = carryRefundTargets(rows, p.id)
+  let firstError: unknown = null
+  for (const id of targets) {
+    const t = rows.find((r) => r.id === id)
+    if (!t?.onlinePaymentId || !t.onlineAmountPaise) continue
+    const claim = await prisma.performance.updateMany({
+      where: { id, onlineRefundStatus: null, onlinePaymentId: t.onlinePaymentId },
+      data: { onlineRefundStatus: 'PENDING', onlineRefundOwedPaise: t.onlineAmountPaise, onlineRefundReason: trigger, onlineRefundLastTriedAt: now },
+    })
+    if (claim.count === 0) continue
+    try {
+      await attemptArtistRefund(id, t.onlinePaymentId, t.onlineAmountPaise, trigger, fetcher)
+    } catch (err) {
+      const prev = await prisma.performance.findUnique({ where: { id }, select: { onlineRefundAttempts: true } })
+      await recordArtistRefundFailure(id, t.onlineAmountPaise, prev?.onlineRefundAttempts ?? 0, trigger, err, now)
+      console.error('[buyin-carry] carried refund failed (kept owed)', { performanceId: p.id, carriedFrom: id })
+      firstError ??= err
+    }
+  }
+  return firstError
 }
 
 async function attemptArtistRefund(performanceId: string, paymentId: string, amountPaise: number, trigger: string, fetcher: Fetcher): Promise<{ refundId: string; amount: number }> {

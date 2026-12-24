@@ -24,6 +24,10 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
+import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
+import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
+import { formatINR } from '@/lib/money-display'
+import { eventStartInstant } from '@/lib/refund-policy'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -395,9 +399,37 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       buyInAmountValue = buyInCheck.value
     }
 
-    const updated = await prisma.event.update({
+    // B4 part 2 (23 Dec) - date or time changed: a 30+ min move offers
+    // CONFIRMED holders a full refund (fee incl.). The organiser confirms
+    // first (409 SCHEDULE_REFUND_CONFIRM with the count and up to ₹X);
+    // older bookings get the OLD values as agreed in the same transaction.
+    const changeAt = new Date()
+    const newDate = date ? new Date(date) : event.date
+    const newStartTime = startTime || event.startTime
+    // Batch 2 (24 Dec) - the edit page sends `nextVenueId` when the same
+    // save also moves the event to another venue (its POST /api/venue-bookings
+    // follows). The confirm then covers date/time AND city in one popup, and
+    // the venue request sends the one push for both, so this PATCH does not.
+    const venueMove = venueMovePending(event, body?.nextVenueId)
+    const schedulePlan = ((date || startTime) || venueMove) && event.status !== 'DRAFT'
+      ? await (async () => {
+          const old = await eventSchedule(event)
+          const nextCity = venueMove ? (await eventSchedule({ ...event, venueId: body.nextVenueId })).city : old.city
+          return planScheduleChange(id, old, { startAt: eventStartInstant(newDate, newStartTime), city: nextCity }, changeAt)
+        })()
+      : null
+    const scheduleGate = scheduleRefundGate(schedulePlan, body?.confirmScheduleRefund, formatINR)
+    if (scheduleGate) return NextResponse.json(scheduleGate, { status: 409 })
+    // What THIS save changes (date/time only; the city moves with the venue request).
+    const ownScheduleKind = schedulePlan ? scheduleChangeKind(schedulePlan.old, { ...schedulePlan.next, city: schedulePlan.old.city }) : 'none'
+
+    const updated = await prisma.$transaction(async (tx: any) => {
+    if (schedulePlan && schedulePlan.kind !== 'none') await backfillAgreedSchedule(tx, id, schedulePlan.old)
+    return tx.event.update({
       where: { id },
       data: {
+        // FIX-1 B (24 Dec 2026): stamp only a change that opens the offer.
+        ...scheduleChangedAtData(ownScheduleKind, changeAt),
         ...(title && { title }),
         ...(description && { description }),
         ...(type && { type }),
@@ -490,6 +522,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         // POST/DELETE /api/events/[id]/panelists(/invite) and /celebrities(/invite).
       },
     })
+    })
+
+    if (schedulePlan && schedulePlan.kind !== 'none' && !venueMove) {
+      const plan = schedulePlan
+      notifyAfterResponse(async () => {
+        await notifyScheduleChange({ eventId: id, eventTitle: updated.title, plan, changedAt: changeAt })
+      }, 'schedule-change')
+    }
 
     // BUG-2612-047 - new event times re-price a venue request the owner
     // has not accepted yet. Accepted/confirmed bookings are left alone;

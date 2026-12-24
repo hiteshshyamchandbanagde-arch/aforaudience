@@ -1,3 +1,7 @@
+import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange, type ScheduleChangePlan } from '@/lib/schedule-change.server'
+import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate } from '@/lib/venue-change-refund'
+import { formatINR } from '@/lib/money-display'
+import { notifyAfterResponse } from '@/lib/push'
 import { NextResponse } from 'next/server'
 import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
@@ -80,6 +84,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
     }
 
+    // Batch 2 (24 Dec 2026) - a move to a venue in another city opens the
+    // full refund offer like a date/time move: the organiser confirms first
+    // (409 SCHEDULE_REFUND_CONFIRM, count + up to X), BEFORE any write below,
+    // and every holder and guest gets one push after the change commits.
+    // Drafts: no warning, no push. Same city: plan 'none', unchanged.
+    const moveAt = new Date()
+    const movePlan: ScheduleChangePlan | null = event.venueId !== venueId && event.status !== 'DRAFT'
+      ? await planScheduleChange(eventId, await eventSchedule(event), await eventSchedule({ ...event, venueId }), moveAt)
+      : null
+    const gate = scheduleRefundGate(movePlan, body?.confirmScheduleRefund, formatINR)
+    if (gate) return NextResponse.json(gate, { status: 409 })
+
     // Replace any existing booking request for this event (an organiser
     // rebooking a different venue shouldn't leave stale requests behind).
     // B1 (23 Dec) - a confirmed booking the owner later cancelled is kept:
@@ -99,7 +115,29 @@ export async function POST(req: Request) {
       },
     })
 
-    await prisma.event.update({ where: { id: eventId }, data: { venueId } })
+    // B4 part 2 (23 Dec) - a new venue can mean a new city: older bookings
+    // first store the OLD start and city as agreed, in the same
+    // transaction, so a city change opens their full refund offer.
+    // FIX-1 B (24 Dec 2026) - a move to another city stamps
+    // Event.scheduleChangedAt in the same transaction (same city: not stamped).
+    if (event.venueId !== venueId) {
+      const old = await eventSchedule(event)
+      const next = await eventSchedule({ ...event, venueId })
+      const changedAt = moveAt
+      await prisma.$transaction(async (tx: any) => {
+        await backfillAgreedSchedule(tx, eventId, old)
+        await tx.event.update({ where: { id: eventId }, data: { venueId, ...scheduleChangedAtData(scheduleChangeKind(old, next), changedAt) } })
+      })
+    } else {
+      await prisma.event.update({ where: { id: eventId }, data: { venueId } })
+    }
+
+    if (movePlan && movePlan.kind !== 'none') {
+      const plan = movePlan
+      notifyAfterResponse(async () => {
+        await notifyScheduleChange({ eventId, eventTitle: event.title, plan, changedAt: moveAt })
+      }, 'venue-move')
+    }
 
     return NextResponse.json(booking, { status: 201 })
   } catch (err) {

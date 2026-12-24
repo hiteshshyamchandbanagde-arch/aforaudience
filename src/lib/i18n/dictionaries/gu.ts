@@ -768,6 +768,11 @@ const gu: Dictionary = {
     cancelledNoRefund: "રદ કરેલ - કોઈ રકમ રિફંડ કરવામાં આવી નથી.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} નું રિફંડ બાકી છે - આયોજકનું Razorpay ખાતું ચૂકવી શકે કે તરત અમે તે મોકલીશું.",
+    refundInProgressTemplate: "₹{amount} નું રિફંડ પ્રક્રિયામાં છે.",
+    freeTicketCancelled: "મફત ટિકિટ રદ થઈ, કંઈ પરત કરવાનું નથી.",
+    payByTemplate: "{time} સુધીમાં ચુકવણી કરો",
+    scheduleChangeNoteTemplate: "તારીખ, સમય અથવા શહેર બદલાયું છે. {time} સુધીમાં તમારી ટિકિટ રાખો અથવા પૂરું રિફંડ લો.",
+    cantMakeIt: "હું આવી શકીશ નહીં",
     eventAlreadyHappenedCancelError: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે - તેને રદ કરી શકાતો નથી.",
     failedToCancelFallback: "રદ કરવામાં નિષ્ફળ",
     refundEventHappened: "આ ઇવેન્ટ પહેલેથી થઈ ગયો છે",
@@ -784,6 +789,8 @@ const gu: Dictionary = {
     cancelSheetRuleUnder7: "શોના 7 દિવસથી ઓછા પહેલાં",
     cancelSheetNoUndo: "આ પાછું ફેરવી શકાશે નહીં.",
     cancelSheetKeep: "ટિકિટ રાખો",
+    venueChangeKeep: "મારી ટિકિટ રાખો",
+    venueChangeRefundTemplate: "પૂરું રિફંડ મેળવો (₹{amount})",
     cancelSheetLoadFailed: "તમારું રિફંડ તપાસી શકાયું નહીં. ફરી પ્રયાસ કરો.",
     refundNothingPaidAtEntry: "પ્રવેશ સમયે ચુકવણી - AforAudience પર કંઈ ચૂકવ્યું નથી",
     cancelSheetNothingPaidAtEntry: "તમે કંઈ ચૂકવ્યું નથી — ચુકવણી વેન્યુ પર પ્રવેશ સમયે કરવાની હતી. તમારી {seats} છોડી દેવાશે.",
@@ -1282,6 +1289,9 @@ const gu: Dictionary = {
     free: "મફત",
     lineupFull: "લાઇનઅપ ભરાઈ ગયું - માત્ર વેઇટલિસ્ટ",
     buyInNote: "સીધા આયોજકને ચૂકવો - પ્લેટફોર્મ દ્વારા હજુ પ્રક્રિયા કે પુષ્ટિ કરાયેલ નથી.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "મંજૂરી મળે પછી ઓનલાઇન ચૂકવો.",
+    carryApplyNotice: "તમે આ શો માટે પહેલેથી {amount} ચૂકવ્યા છે. મંજૂરી મળે તો તે ગણાશે અને ફરી ચૂકવવું નહીં પડે.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "આયોજક તમને સીધું ચૂકવશે (UPI/રોકડ) — AFA મારફતે નહીં.",
     bringSupporters: "{n} સમર્થક લાવો જે તમારા માટે સીટ અનામત રાખે (+1 જરૂરી)",
@@ -1434,6 +1444,8 @@ const gu: Dictionary = {
       appWaitingFor: "મંજૂર, {amount}ની રાહ",
       appConfirmedPaid: "પાકું, {amount} ચૂકવાયા",
       appWithdrew: "નામ પાછું ખેંચ્યું",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date}ના રોજ {amount} પહેલેથી ચૂકવ્યા",
       eventCancelledRefundsPendingToast: "ઇવેન્ટ રદ થઈ. {amount} ના {count} રિફંડ બાકી છે - તમારું ડેશબોર્ડ જુઓ.",
       cancelEventFailed: "ઇવેન્ટ રદ થઈ શકી નહીં. ફરી પ્રયાસ કરો.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1652,6 +1664,9 @@ const gu: Dictionary = {
       panelistsNote: "ઇવેન્ટ સેવ થયા પછી \"ઇવેન્ટમાં ફેરફાર કરો\" પેજ પરથી નિર્ણાયકો અને સેલિબ્રિટી મહેમાનને તેમના AFA એકાઉન્ટ દ્વારા આમંત્રિત કરવામાં આવે છે (નામ જાતે ટાઇપ કરી શકાતા નથી) — જાહેરમાં દેખાતાં પહેલાં તેમણે સ્વીકારવું પડશે.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "આ ફેરફાર સાચવશો?",
+      scheduleRefundConfirmTemplate: "{count} બુકિંગને પૂરું રિફંડ ઑફર કરવામાં આવશે ({amount} સુધી, તમારા Razorpay ખાતામાંથી).",
+      scheduleRefundConfirmCta: "સાચવો અને રિફંડ ઑફર કરો",
       backToEvent: "ઇવેન્ટ પર પાછા જાઓ",
       title: "ઇવેન્ટમાં ફેરફાર કરો",
       subtitle: "તમારી ઇવેન્ટની વિગતો, બેઠકો, કિંમત અને સ્થળ અપડેટ કરો.",
@@ -1688,6 +1703,7 @@ const gu: Dictionary = {
       saveAndPublish: "સેવ કરો અને પ્રકાશિત કરો",
       updateFailed: "ઇવેન્ટ અપડેટ થઈ શકી નહીં",
       bookVenueFailed: "સ્થળ બુક થઈ શક્યું નહીં",
+      venueNotChanged: "ઇવેન્ટની વિગતો સેવ થઈ. સ્થળ બદલાયું નથી.",
       eventSaved: "ઇવેન્ટ સેવ થઈ.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "સેવ કરવા માટે આ સુધારો",
@@ -2501,7 +2517,10 @@ const gu: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "પ્રસ્તુતિ ફી · સીધી ચુકવણી",
+    title: "પ્રસ્તુતિ ફી",
+    // B8 (23 Dec)
+    payBy: "{date} સુધીમાં ચૂકવો",
+    carriedLine: "બાય-ઇન {amount}, {date}ના રોજ ચૂકવ્યું",
     fee: "પ્રસ્તુતિ ફી",
     buyIn: "બાય-ઇન",
     cashOnly: "ફક્ત રોકડ — કોઈ UPI ID નથી. રૂબરૂ ચૂકવો.",

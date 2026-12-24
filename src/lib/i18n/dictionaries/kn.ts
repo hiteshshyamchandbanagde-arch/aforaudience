@@ -768,6 +768,11 @@ const kn: Dictionary = {
     cancelledNoRefund: "ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ - ಯಾವುದೇ ಮೊತ್ತವನ್ನು ಮರುಪಾವತಿಸಲಾಗಿಲ್ಲ.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "₹{amount} ಮರುಪಾವತಿ ಬಾಕಿ ಇದೆ - ಆಯೋಜಕರ Razorpay ಖಾತೆ ಪಾವತಿಸಲು ಸಾಧ್ಯವಾದ ತಕ್ಷಣ ಕಳುಹಿಸುತ್ತೇವೆ.",
+    refundInProgressTemplate: "₹{amount} ಮರುಪಾವತಿ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ.",
+    freeTicketCancelled: "ಉಚಿತ ಟಿಕೆಟ್ ರದ್ದಾಗಿದೆ, ಮರುಪಾವತಿಸಲು ಏನೂ ಇಲ್ಲ.",
+    payByTemplate: "{time} ಒಳಗೆ ಪಾವತಿಸಿ",
+    scheduleChangeNoteTemplate: "ದಿನಾಂಕ, ಸಮಯ ಅಥವಾ ನಗರ ಬದಲಾಗಿದೆ. {time} ಒಳಗೆ ನಿಮ್ಮ ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ ಅಥವಾ ಪೂರ್ಣ ಮರುಪಾವತಿ ಪಡೆಯಿರಿ.",
+    cantMakeIt: "ಬರಲು ಆಗುವುದಿಲ್ಲ",
     eventAlreadyHappenedCancelError: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ - ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ.",
     failedToCancelFallback: "ರದ್ದುಗೊಳಿಸಲು ವಿಫಲವಾಗಿದೆ",
     refundEventHappened: "ಈ ಈವೆಂಟ್ ಈಗಾಗಲೇ ನಡೆದಿದೆ",
@@ -784,6 +789,8 @@ const kn: Dictionary = {
     cancelSheetRuleUnder7: "ಶೋಗೆ 7 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮುಂಚೆ",
     cancelSheetNoUndo: "ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗುವುದಿಲ್ಲ.",
     cancelSheetKeep: "ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+    venueChangeKeep: "ನನ್ನ ಟಿಕೆಟ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+    venueChangeRefundTemplate: "ಪೂರ್ಣ ಮರುಪಾವತಿ ಪಡೆಯಿರಿ (₹{amount})",
     cancelSheetLoadFailed: "ನಿಮ್ಮ ಮರುಪಾವತಿ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     refundNothingPaidAtEntry: "ಪ್ರವೇಶದಲ್ಲಿ ಪಾವತಿ - AforAudience ನಲ್ಲಿ ಏನೂ ಪಾವತಿಸಿಲ್ಲ",
     cancelSheetNothingPaidAtEntry: "ನೀವು ಏನನ್ನೂ ಪಾವತಿಸಿಲ್ಲ — ಪಾವತಿ ಸ್ಥಳದಲ್ಲಿ ಪ್ರವೇಶದ ವೇಳೆ ಮಾಡಬೇಕಿತ್ತು. ನಿಮ್ಮ {seats} ಬಿಡುಗಡೆಯಾಗುತ್ತವೆ.",
@@ -1282,6 +1289,9 @@ const kn: Dictionary = {
     free: "ಉಚಿತ",
     lineupFull: "ಲೈನಪ್ ಭರ್ತಿಯಾಗಿದೆ - ವೇಟ್‌ಲಿಸ್ಟ್ ಮಾತ್ರ",
     buyInNote: "ಆಯೋಜಕರಿಗೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ - ವೇದಿಕೆಯಿಂದ ಇನ್ನೂ ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗಿಲ್ಲ ಅಥವಾ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "ಅನುಮೋದನೆಯ ನಂತರ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ.",
+    carryApplyNotice: "ಈ ಶೋಗೆ ನೀವು ಈಗಾಗಲೇ {amount} ಪಾವತಿಸಿದ್ದೀರಿ. ಅನುಮೋದನೆಯಾದರೆ ಅದೇ ಎಣಿಕೆಯಾಗುತ್ತದೆ, ಮತ್ತೆ ಪಾವತಿಸಬೇಕಿಲ್ಲ.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "ಆಯೋಜಕರು ನಿಮಗೆ ನೇರವಾಗಿ ಪಾವತಿಸುತ್ತಾರೆ (UPI/ನಗದು) — AFA ಮೂಲಕ ಅಲ್ಲ.",
     bringSupporters: "ನಿಮಗಾಗಿ ಆಸನ ಕಾಯ್ದಿರಿಸುವ {n} ಬೆಂಬಲಿಗರನ್ನು ಕರೆತನ್ನಿ (+1 ಅಗತ್ಯ)",
@@ -1434,6 +1444,8 @@ const kn: Dictionary = {
       appWaitingFor: "ಅನುಮೋದಿಸಲಾಗಿದೆ, {amount}ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
       appConfirmedPaid: "ಖಚಿತ, {amount} ಪಾವತಿಸಲಾಗಿದೆ",
       appWithdrew: "ಹಿಂದೆ ಸರಿದರು",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} ರಂದು ಈಗಾಗಲೇ {amount} ಪಾವತಿಸಲಾಗಿದೆ",
       eventCancelledRefundsPendingToast: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ. {amount} ಮೊತ್ತದ {count} ಮರುಪಾವತಿಗಳು ಬಾಕಿ ಇವೆ - ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ.",
       cancelEventFailed: "ಈವೆಂಟ್ ರದ್ದುಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1652,6 +1664,9 @@ const kn: Dictionary = {
       panelistsNote: "ಈವೆಂಟ್ ಉಳಿಸಿದ ನಂತರ \"ಈವೆಂಟ್ ಸಂಪಾದಿಸಿ\" ಪುಟದಿಂದ ತೀರ್ಪುಗಾರರು ಮತ್ತು ಸೆಲೆಬ್ರಿಟಿ ಅತಿಥಿಯನ್ನು ಅವರ AFA ಖಾತೆಯ ಮೂಲಕ ಆಹ್ವಾನಿಸಲಾಗುತ್ತದೆ (ಹೆಸರುಗಳನ್ನು ಟೈಪ್ ಮಾಡಲಾಗದು) — ಸಾರ್ವಜನಿಕವಾಗಿ ಕಾಣಿಸುವ ಮೊದಲು ಅವರು ಒಪ್ಪಬೇಕು.",
     },
     editEvent: {
+      scheduleRefundConfirmTitle: "ಈ ಬದಲಾವಣೆಯನ್ನು ಉಳಿಸುವುದೇ?",
+      scheduleRefundConfirmTemplate: "{count} ಬುಕಿಂಗ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ನೀಡಲಾಗುತ್ತದೆ ({amount} ವರೆಗೆ, ನಿಮ್ಮ Razorpay ಖಾತೆಯಿಂದ).",
+      scheduleRefundConfirmCta: "ಉಳಿಸಿ ಮತ್ತು ಮರುಪಾವತಿ ನೀಡಿ",
       backToEvent: "ಈವೆಂಟ್‌ಗೆ ಹಿಂತಿರುಗಿ",
       title: "ಈವೆಂಟ್ ಸಂಪಾದಿಸಿ",
       subtitle: "ನಿಮ್ಮ ಈವೆಂಟ್ ವಿವರಗಳು, ಆಸನಗಳು, ಬೆಲೆ ಮತ್ತು ಸ್ಥಳವನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.",
@@ -1688,6 +1703,7 @@ const kn: Dictionary = {
       saveAndPublish: "ಉಳಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ",
       updateFailed: "ಈವೆಂಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
       bookVenueFailed: "ಸ್ಥಳ ಬುಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
+      venueNotChanged: "ಈವೆಂಟ್ ವಿವರಗಳು ಸೇವ್ ಆಗಿವೆ. ಸ್ಥಳ ಬದಲಾಗಿಲ್ಲ.",
       eventSaved: "ಈವೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "ಉಳಿಸಲು ಇವುಗಳನ್ನು ಸರಿಪಡಿಸಿ",
@@ -2501,7 +2517,10 @@ const kn: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ · ನೇರ ಪಾವತಿ",
+    title: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ",
+    // B8 (23 Dec)
+    payBy: "{date} ರೊಳಗೆ ಪಾವತಿಸಿ",
+    carriedLine: "ಬೈ-ಇನ್ {amount}, {date} ರಂದು ಪಾವತಿಸಲಾಗಿದೆ",
     fee: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ",
     buyIn: "ಬೈ-ಇನ್",
     cashOnly: "ನಗದು ಮಾತ್ರ — UPI ID ಇಲ್ಲ. ನೇರವಾಗಿ ಪಾವತಿಸಿ.",

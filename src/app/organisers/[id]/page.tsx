@@ -12,6 +12,7 @@ import { ArrowIcon } from "@/components/icons/ArtistIcons"
 import { RouteIcon } from "@/components/icons/OrganiserIcons"
 import { useLocale, type Dictionary } from "@/lib/i18n/translate"
 import { formatDate } from "@/lib/format-date"
+import { istInstant } from "@/lib/event-instant"
 
 // Full rebuild (this session) against the approved Figma Make export
 // ("Organiser Profile Page Design") - replaces the old white "Events by
@@ -82,11 +83,9 @@ interface OrganiserDetail {
 // Same date+startTime instant-comparison pattern as events/page.tsx's
 // isPastEvent - kept consistent so "past" means the same thing
 // everywhere in the app.
+// FIX-1 (24 Dec 2026): read in India time, not the server's zone.
 function isPastEvent(e: { date: string; startTime: string }): boolean {
-  const [h, m] = e.startTime.split(":").map(Number)
-  const eventStart = new Date(e.date)
-  eventStart.setHours(h, m, 0, 0)
-  return eventStart.getTime() <= Date.now()
+  return istInstant(e.date, e.startTime, "00:00").getTime() <= Date.now()
 }
 
 function formatStartTime(startTime: string): string {

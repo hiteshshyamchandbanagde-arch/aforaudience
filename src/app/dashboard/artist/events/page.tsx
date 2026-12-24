@@ -20,6 +20,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import { createLatestRequest, mayAutoApplyCity } from '@/lib/latest-request'
 import Link from 'next/link'
 import { gigState, type GigPerformance, type GigState } from '@/lib/artist-gig-state'
+import { carryCredit, type CarryRow } from '@/lib/buyin-carry'
 import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { formatINR } from '@/lib/money-display'
 import { isLineupFull } from '@/lib/public-lineup'
@@ -41,6 +42,8 @@ interface EventItem {
   maxPerformers: number | null
   // 30 Nov 2026 - the +1 ask is shown on the card before the artist applies.
   plusOnesRequired?: number | null
+  /** B5 - Buy-in payment mode (ONLINE / EITHER = taken online). */
+  artistPaymentMode?: string | null
   lineup: { id: string }[]
   // 24 Dec - capacity count from GET /api/events (non-cancelled slots, unpaid buy-ins included).
   filledSlots: number
@@ -101,6 +104,8 @@ export default function BrowseEventsToApplyPage() {
   const [performanceIdByEvent, setPerformanceIdByEvent] = useState<Record<string, string>>({})
   // 23 Dec B2-C2 - approved-but-unpaid / withdrew, per event (src/lib/artist-gig-state.ts).
   const [gigByEvent, setGigByEvent] = useState<Record<string, GigState>>({})
+  // B8 - a buy-in already paid online for the show (counts if approved again), paise per event.
+  const [creditByEvent, setCreditByEvent] = useState<Record<string, number>>({})
   // 23 Dec B2-C3 - the auto-applied home city had no events: show all
   // cities with a note. The filter keeps the home city; the list is the
   // last All Cities load (no extra request).
@@ -235,6 +240,12 @@ export default function BrowseEventsToApplyPage() {
           const gigs: Record<string, GigState> = {}
           for (const [eventId, st] of Object.entries(statusMap)) gigs[eventId] = gigState(st, rowsByEvent[eventId] || [])
           setGigByEvent(gigs)
+          const credits: Record<string, number> = {}
+          for (const [eventId, rows] of Object.entries(rowsByEvent)) {
+            const c = carryCredit(rows as unknown as CarryRow[])
+            if (c) credits[eventId] = c.creditPaise
+          }
+          setCreditByEvent(credits)
         }
       } catch {
         // Non-fatal - the events list above still renders without this.
@@ -386,7 +397,8 @@ export default function BrowseEventsToApplyPage() {
                     )}
                     {event.defaultCompensationType === 'BUY_IN' && (
                       <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, marginTop: 'calc(-1 * var(--afa-space-6px))', marginBottom: 'var(--afa-space-3)' }}>
-                        {a.buyInNote}
+                        {/* B8 - online buy-in: no "pay directly / not processed" wording. */}
+                        {event.artistPaymentMode === 'ONLINE' || event.artistPaymentMode === 'EITHER' ? <span data-afa-buyin-online-note>{a.buyInOnlineNote}</span> : a.buyInNote}
                       </p>
                     )}
 
@@ -422,6 +434,11 @@ export default function BrowseEventsToApplyPage() {
                         {withdrew && (
                           <p data-afa-gig-withdrew style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-10px)' }}>
                             {a.gigWithdrewOn.replace('{date}', formatDate(gig.at, 'medium', locale))}
+                          </p>
+                        )}
+                        {withdrew && (creditByEvent[event.id] ?? 0) > 0 && (
+                          <p data-afa-gig-carry-credit style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-10px)' }}>
+                            {a.carryApplyNotice.replace('{amount}', formatINR(creditByEvent[event.id] / 100))}
                           </p>
                         )}
                         <textarea

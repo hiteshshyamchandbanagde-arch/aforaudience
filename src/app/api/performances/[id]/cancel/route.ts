@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { eventStartInstant } from '@/lib/refund-policy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { cancelConfirmedPerformanceSlot, promoteNextWaitlisted } from '@/lib/performance-direct-pay.server'
 import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
@@ -13,14 +14,8 @@ import { publicName } from '@/lib/public-name'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 
-// Combines Event.date + startTime into a real instant, same pattern
-// already used in POST /api/events for backdated-event validation.
-function eventStartInstant(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
-}
+// FIX-1 (24 Dec 2026): the shared India-time start (it used setHours, the
+// server's zone).
 
 // Artist self-cancellation. Consequence rules per Hitesh (23 Jul):
 // - Cancelling within 24h of the event is blocked outright, no exception.
@@ -78,14 +73,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // R4 / GEN-2612-025 - paid online: refund per the decision table
     // (buy-in: full when >= ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS ahead, else
     // none; fee: none). Failure stays owed (cron retries); never blocks the cancel.
-    if (performance.onlinePaymentId) {
+    // B8 - a row carrying an earlier online buy-in goes through the same rule.
+    if (performance.onlinePaymentId || performance.buyInCarriedFromId) {
       await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date }).catch((err: unknown) =>
         console.error('[performance-cancel] artist online refund failed (kept owed)', { performanceId: performance.id }, err))
     }
     const amount = performanceDirection(performance)?.amount ?? 0
     // 23 Dec B2-B - a buy-in paid online: the push says the online outcome
     // (same rule as the refund), never the cash/UPI 15-day term.
-    const onlineBuyIn = !!performance.onlinePaymentId && performance.compensationType === 'BUY_IN'
+    const onlineBuyIn = (!!performance.onlinePaymentId || !!performance.buyInCarriedFromId) && performance.compensationType === 'BUY_IN'
     const artistName = publicName(performance.artist.user, 'The artist')
     const push = onlineBuyIn
       ? artistWithdrewOrganiserPush(artistName, performance.event.title, amount, artistWithdrawRefundTerms(performance.event.date, data.cancelledAt).full, !!promoted)
@@ -119,6 +115,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       ...(directWaiting && { directPayStatus: 'CANCELLED' }),
     },
   })
+
+  // B8 - withdrawing from a carried slot still waiting on the difference:
+  // 7+ days before = the earlier online buy-in comes back; under 7 it stays
+  // as credit for a later return to this show.
+  if (directWaiting && performance.buyInCarriedFromId) {
+    await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date }).catch((err: unknown) =>
+      console.error('[performance-cancel] carried buy-in refund failed (kept owed)', { performanceId: performance.id }, err))
+  }
 
   // Auto-promote the oldest waitlisted application for this event, if
   // any - the slot just freed up. Shared with the D3 direct-pay

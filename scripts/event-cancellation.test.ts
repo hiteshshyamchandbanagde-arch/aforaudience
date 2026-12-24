@@ -223,4 +223,47 @@ test('B2-A6: an artist who already withdrew is left alone and never refunded by 
   assert.deepEqual(r.buyInRefunds, { count: 0, paise: 0 })
 })
 
+// --- B4 C (23 Dec): auto-cancel by the system ------------------------------
+test('B4 C: a system cancel never says the organiser or a host cancelled', () => {
+  const ev = { id: 'e1', title: 'Open Mic', dateLabel: '24 Dec 2026', reason: 'No venue was confirmed in time.' }
+  const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+  const a = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b' }, ev, inr, 'system')
+  assert.equal(a.body, 'Open Mic on 24 Dec 2026 was cancelled automatically. Your seats are released. Reason: No venue was confirmed in time.')
+  for (const n of [
+    { kind: 'audience' as const, userId: 'u', bookingId: 'b' },
+    { kind: 'venueOwner' as const, userId: 'o', venueBookingId: 'v', refundDue: 0, venueName: 'Hall' },
+    { kind: 'artist' as const, userId: 'x', applicationId: 'p' },
+  ]) {
+    const m = cancellationMessage(n, ev, inr, 'system')
+    assert.doesNotMatch(m.body, /organiser|host/i)
+    assert.match(m.body, /No venue was confirmed in time\./)
+  }
+})
+
+test('B8: a row confirmed by a carried buy-in refunds the earlier payment, never a cash DUE', () => {
+  const r = planPerformanceCancellations([
+    { id: 'A', cancelledAt: NOW, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', compensationType: 'BUY_IN', onlinePaymentId: 'pay_A', onlineAmountPaise: 9900, onlineRefundStatus: null },
+    { id: 'B', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 99, buyInCarriedFromId: 'A' },
+  ])
+  assert.deepEqual(r.updates, [{ id: 'B', directPayStatus: 'CANCELLED', directRefundStatus: null }])
+  assert.deepEqual(r.onlineRefundIds, ['B'])
+  assert.deepEqual(r.buyInRefunds, { count: 1, paise: 9900 })
+})
+test('B8: carried + difference paid online -> both payments counted once in the popup', () => {
+  const r = planPerformanceCancellations([
+    { id: 'A', cancelledAt: NOW, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', compensationType: 'BUY_IN', onlinePaymentId: 'pay_A', onlineAmountPaise: 9900 },
+    { id: 'B', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 149, buyInCarriedFromId: 'A', onlinePaymentId: 'pay_B', onlineAmountPaise: 5000 },
+  ])
+  assert.deepEqual(r.onlineRefundIds, ['B'])
+  assert.deepEqual(r.buyInRefunds, { count: 1, paise: 14900 })
+})
+test('B8: earlier payment already refunding -> not counted again', () => {
+  const r = planPerformanceCancellations([
+    { id: 'A', cancelledAt: NOW, cancelledBy: 'ARTIST', compensationType: 'BUY_IN', onlinePaymentId: 'pay_A', onlineAmountPaise: 9900, onlineRefundStatus: 'PENDING' },
+    { id: 'B', directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 99, buyInCarriedFromId: 'A' },
+  ])
+  assert.deepEqual(r.onlineRefundIds, [])
+  assert.deepEqual(r.buyInRefunds, { count: 0, paise: 0 })
+})
+
 console.log(`\n${passed} passed`)

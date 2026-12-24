@@ -814,6 +814,13 @@ const en = {
     cancelledNoRefund: "Cancelled - no amount was refunded.",
     // R2 fix (22 Dec) - owed Razorpay refund not yet paid.
     refundPendingTemplate: "Refund of ₹{amount} pending - we'll send it as soon as the organiser's Razorpay account can pay it.",
+    // B4 D (23 Dec) - sent to Razorpay, not yet processed; a free ticket.
+    refundInProgressTemplate: "Refund of ₹{amount} in progress.",
+    freeTicketCancelled: "Free ticket cancelled, nothing to refund.",
+    payByTemplate: "Pay by {time}",
+    // B4 part 2 (23 Dec) - date, time or city changed: offer note; free / pay at entry leave.
+    scheduleChangeNoteTemplate: "The date, time or city changed. Keep your ticket or get a full refund by {time}.",
+    cantMakeIt: "Can't make it",
     eventAlreadyHappenedCancelError: "This event has already happened - it can't be cancelled.",
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",
@@ -831,6 +838,9 @@ const en = {
     cancelSheetRuleUnder7: "Less than 7 days before the show",
     cancelSheetNoUndo: "This can't be undone.",
     cancelSheetKeep: "Keep ticket",
+    // B4 (23 Dec 2026) - venue lost or moved: the holder may leave with a full refund (fee included).
+    venueChangeKeep: "Keep my ticket",
+    venueChangeRefundTemplate: "Get a full refund (₹{amount})",
     cancelSheetLoadFailed: "Couldn't check your refund. Please try again.",
     refundNothingPaidAtEntry: "Pay at entry - nothing paid on AforAudience",
     cancelSheetNothingPaidAtEntry: "You haven't paid anything — pay at entry was due at the venue. Your {seats} will be released.",
@@ -1377,6 +1387,9 @@ const en = {
     free: "Free",
     lineupFull: "Lineup full - waitlist only",
     buyInNote: "Pay directly to the organiser - not yet processed or confirmed by the platform.",
+    // B8 (23 Dec) - the event takes the buy-in online; and a buy-in already paid for this show.
+    buyInOnlineNote: "Pay online once you're approved.",
+    carryApplyNotice: "You already paid {amount} for this show. If you're approved, it counts and you won't pay again.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "Paid to you directly by the organiser (UPI/cash) — not through AFA.",
     bringSupporters: "Bring {n} supporter(s) who reserve a seat for you (+1 required)",
@@ -1539,6 +1552,8 @@ const en = {
       appWaitingFor: "Approved, waiting for {amount}",
       appConfirmedPaid: "Confirmed, {amount} paid",
       appWithdrew: "Withdrew",
+      // B8 (23 Dec) - the artist already paid this show's buy-in online (counts if approved).
+      appAlreadyPaid: "Already paid {amount} on {date}",
       eventCancelledRefundsPendingToast: "Event cancelled. {count} refund(s) of {amount} are pending - see your dashboard.",
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -1784,6 +1799,10 @@ const en = {
     // Edit Event (/dashboard/organiser/events/[id]/edit). The shared form
     // reads eventForm; not-found/no-access read eventDetail.
     editEvent: {
+      // B4 part 2 (23 Dec) - confirm before a date/time move that offers refunds.
+      scheduleRefundConfirmTitle: "Save this change?",
+      scheduleRefundConfirmTemplate: "{count} booking(s) will be offered a full refund (up to {amount}, from your Razorpay account).",
+      scheduleRefundConfirmCta: "Save and offer refunds",
       backToEvent: "Back to Event",
       title: "Edit Event",
       subtitle: "Update your event details, seats, pricing, and venue.",
@@ -1823,6 +1842,7 @@ const en = {
       saveAndPublish: "Save & Publish",
       updateFailed: "Failed to update event",
       bookVenueFailed: "Failed to book venue",
+      venueNotChanged: "Event details saved. The venue was not changed.",
       eventSaved: "Event saved.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Fix these to save",
@@ -2754,7 +2774,10 @@ const en = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "Performance fees · direct payment",
+    title: "Performance fees",
+    // B8 (23 Dec) - beside the Pay button; a buy-in carried from an earlier withdrawn slot.
+    payBy: "Pay by {date}",
+    carriedLine: "Buy-in {amount}, paid {date}",
     fee: "Performance fee",
     buyIn: "Buy-in",
     cashOnly: "Cash only — no UPI ID on file. Pay in person.",

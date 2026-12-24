@@ -30,7 +30,23 @@ import { useRuleViewport } from "./helpers/viewports";
 
 test.use({ storageState: authFile("atul") });
 
-type Booking = { id: string; status: string; expiresAt: string | null; event: { title: string; date: string } };
+type Booking = {
+  id: string;
+  status: string;
+  expiresAt: string | null;
+  event: { title: string; date: string };
+  checkedInAt?: string | null;
+  attendance?: string | null;
+  usedAtDoor?: boolean;
+  entryPaidAt?: string | null;
+};
+
+/**
+ * Batch 2 (B4, decided 23 Dec 2026): a ticket used at the door (the buyer
+ * scanned in, marked attended, a guest in, or paid at the door) cannot be
+ * cancelled, so its card has no "Cancel ticket". Read from /api/bookings/my.
+ */
+const usedAtDoor = (b: Booking) => !!b.checkedInAt || b.attendance === "ATTENDED" || !!b.usedAtDoor || !!b.entryPaidAt;
 
 const LABEL: Record<string, string> = {
   CONFIRMED: "Confirmed",
@@ -119,6 +135,8 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
   const expected = new Map<string, number>();
   for (const b of bookings) if (effective(b) !== "EXPIRED") expected.set(effective(b), (expected.get(effective(b)) ?? 0) + 1);
   test.info().annotations.push({ type: "statuses", description: JSON.stringify(Object.fromEntries(expected)) });
+  const confirmed = bookings.filter((b) => b.status === "CONFIRMED");
+  test.info().annotations.push({ type: "confirmed used at the door", description: `${confirmed.filter(usedAtDoor).length} of ${confirmed.length}` });
   expect(expected.get("CONFIRMED"), "confirmed bookings").toBeGreaterThan(0);
   expect(livePendingId, "a pending booking to show as live").not.toBe("");
 
@@ -170,7 +188,9 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
         await expect(card.getByRole("button", { name: "Message Organiser" }), `${where}: Message Organiser`).toBeVisible();
         const cancel = card.getByRole("button", { name: "Cancel ticket" });
         // Cancel goes once the event has started; a day either side keeps the start time out of it.
-        if (eventAt > Date.now() + 86_400_000) await expect(cancel, `${where}: upcoming, Cancel ticket`).toBeVisible();
+        // A ticket already used at the door has none, upcoming or not (Batch 2, B4).
+        if (usedAtDoor(byId.get(id)!)) await expect(cancel, `${where}: used at the door, no Cancel ticket`).toHaveCount(0);
+        else if (eventAt > Date.now() + 86_400_000) await expect(cancel, `${where}: upcoming and not used, Cancel ticket`).toBeVisible();
         if (eventAt < Date.now() - 86_400_000) await expect(cancel, `${where}: past, no Cancel ticket`).toHaveCount(0);
         cancelTicketShown += await cancel.count();
       } else if (status === "PENDING") {
