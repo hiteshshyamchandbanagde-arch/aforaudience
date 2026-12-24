@@ -1,6 +1,6 @@
 # CC dispatch: batch 3 - event edit after the venue accepted, unpaid door seats released, hourly job on QA
 
-> New branch **`batch/1226`** off current `origin/qa` (batch 2 must be in it: check `src/lib/event-cancel.server.ts` exists, else stop and report). **90-min limit.** One item at a time, commit and push after each (`[wip]` on all but the LAST commit). No PR, no merge, no edits under .github/workflows/. docs/testing-rules.md applies. If an item proves bigger than described, finish the others and report it.
+> Continue on the EXISTING branch **`batch/1226`** (part A is on it; if the branch is missing, stop and report). Do not rebase or force-push. **90-min limit.** One item at a time, commit and push after each (`[wip]` on all but the LAST commit). No PR, no merge, no edits under .github/workflows/. docs/testing-rules.md applies. If an item proves bigger than described, finish the others and report it.
 > Browser tests: only the specs named here, one file at a time, retries 0, never the suite. QA has the Razorpay and UPI flags ON: mock a flag whenever a test depends on it. New pictures use `expectIsolatedShot`. On a DRAFT `[data-afa-save-event]` publishes.
 
 1. **Editing an event after the venue owner accepted** (decided 23 Dec). Applies to date, start time, end time and venue. All other fields stay editable always.
