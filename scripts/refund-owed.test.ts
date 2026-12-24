@@ -191,8 +191,8 @@ async function main() {
     assert.ok(far.refundPaise <= 41000 && far.refundPaise >= 0)
     const late = buyerCancelRefundPaise(41000, start, new Date('2026-12-30T17:00:00+05:30'))
     assert.ok(late.refundPaise <= far.refundPaise)
-    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 500000, onlineRefundStatus: null }, 'owner_cancelled'), { refund: true, amountPaise: 500000 })
-    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 500000, onlineRefundStatus: 'FAILED' }, 'event_cancelled'), { refund: false, reason: 'already_refunding' })
+    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 500000, onlineRefundStatus: null }, 'owner_cancelled', { showDate: start }), { refund: true, amountPaise: 500000 })
+    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 500000, onlineRefundStatus: 'FAILED' }, 'event_cancelled', { showDate: start }), { refund: false, reason: 'already_refunding' })
   })
 
   await test('message choice: refunded / pending / nothing owed', () => {

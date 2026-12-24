@@ -231,10 +231,11 @@ export async function applyVenueCapture(venueBookingId: string, capture: { payme
 export async function refundVenueBooking(venueBookingId: string, trigger: RefundTrigger, fetcher: Fetcher = realFetcher, now: Date = new Date()): Promise<{ refundId: string; amount: number } | null> {
   const b = await prisma.venueBooking.findUnique({
     where: { id: venueBookingId },
-    select: { id: true, onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true, onlineRefundAttempts: true },
+    select: { id: true, fromDate: true, onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true, onlineRefundAttempts: true },
   })
   if (!b) return null
-  const d = venueRefundDecision(b, trigger)
+  // One 7-day rule (24 Dec 2026) - an organiser cancel inside 7 days refunds nothing.
+  const d = venueRefundDecision(b, trigger, { showDate: b.fromDate, now })
   if (!d.refund) return null
   const claim = await prisma.venueBooking.updateMany({
     where: { id: b.id, onlineRefundStatus: null },

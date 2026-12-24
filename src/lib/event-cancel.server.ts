@@ -118,8 +118,10 @@ export async function cancelEvent(p: {
   }
 
   // R3 / GEN-2612-024 - a venue booking paid online into the owner's
-  // Razorpay account is refunded in full from that account (organiser
-  // cancels = full refund). Idempotent (onlineRefundStatus claim); does
+  // Razorpay account is refunded from that account by the one 7-day rule
+  // (the organiser cancelling = the payer: full at 7+ India days, none
+  // under 7; the automatic venue-lost cancel counts the same, and a venue
+  // the owner cancelled was already refunded in full). Idempotent (onlineRefundStatus claim); does
   // nothing for direct-pay bookings. refund.processed marks it RECEIVED.
   for (const u of outcome.venueBookings) {
     try {
