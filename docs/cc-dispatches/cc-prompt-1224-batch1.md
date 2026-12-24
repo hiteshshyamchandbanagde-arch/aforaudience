@@ -1,0 +1,18 @@
+# CC dispatch: batch 1, 24 Dec - short test selector, door box, open cron link, two wrong texts
+
+> New branch **`batch/1224`** off current `origin/qa`. **90-min limit.** One item at a time, commit and push after each (`[wip]` on all but the LAST commit). No PR, no merge, no migration, **no edits under .github/workflows/** (chat changed them today). docs/testing-rules.md applies. If an item proves bigger than described, finish the others and report it.
+> Browser tests: only the specs named here, one file at a time, never the suite.
+
+1. **Selector for the short test** (`scripts/e2e-select.mjs`, `e2e/impact-map.json`, `scripts/e2e-select.test.ts`, `docs/testing-rules.md` T3). Keep every current output, and add two for tier 1:
+   - `specs_both`: specs changed in this diff, plus selected specs that exist for one size only on desktop (`desktopOnly` in playwright.config.ts). Run at both sizes.
+   - `specs_phone`: all other selected area specs. Run with `--project=mobile-chrome`. The two lists never overlap, and their union equals `specs` minus the night-only list.
+   - A new `nightOnly` list in the map (`dashboard-i18n-*.spec.ts`, `new-logo-preview.spec.ts`, `newlogo-icons.spec.ts`): left out of the short test unless that spec, a brand file, or (for the i18n specs) a dictionary or that role's dashboard text changed. Say in `reason` what was left to the night.
+   - Self-tests for each rule, also that tier 2 and a release to main are unchanged. Replace the text about automatic starts in T3: tests start only with the label `e2e:run`; the full test starts by command after the night's merge.
+   - Keep in `playwright.config.ts` and the selector ONE source for the desktop-only list.
+2. **Door payment box behind the site header.** `src/app/dashboard/organiser/events/[id]/checkin/page.tsx`: `[data-afa-door-payment-due]` (fixed, top 0, zIndex 1001) is covered by SiteNav (zIndex 100) at 390 and 1440, so "Collect ₹600 for all 2 seats" and the name can't be read. Find the parent that traps it (stacking context) and fix the cause, e.g. a portal to `document.body`. The scan result box (`[data-afa-checkin-result]`) is built the same way: fix both. Keep focus and screen reader behaviour. Test in `e2e/door-entry-payment.spec.ts`: at both sizes the topmost element at the centre of the amount, the name and the "Paid, let in" button belongs to the box (`elementFromPoint`); must fail before and pass after. Describe a screenshot at 390 and 1440.
+3. **Cron link open without a secret.** `src/app/api/cron/post-show-rating-prompts/route.ts:59` lets everyone in while CRON_SECRET is unset. Refuse (401) when it is missing or wrong, except in local development. One shared helper + self-test. Note in the status file that QA and production need the variable; do not set it.
+4. **Wrong text on Edit and Create Event:** `paymentTermsHint` says an organiser "can still negotiate a different amount" when approving. Approve has no amount step. Remove that promise in all 12 dictionaries, one file per edit.
+5. **"{totalSeats} seats booked so far"** (`seatsBookedSoFarLine`): find where the number comes from and whether unpaid holds are counted. Counted: count confirmed bookings only + test. Not counted: prove it with the code and change nothing.
+
+Before the last commit: tsc, all self-tests, design-token checker and ratchet. Run live, both sizes, against the branch preview or local: `door-entry-payment.spec.ts`, `pay-at-entry.spec.ts`.
+Status file: head; per item cause, fix, before/after; what the short test would have selected for PR #865 with the new rules (counts per list); anything not run; Human check list.

@@ -9,11 +9,11 @@ name: E2E (preview)
 # Chat requires it on the pinned head before merging. Keep it stable.
 #
 # Previews share the QA database, so this is QA data, never production.
+# Started ON COMMAND only (Hitesh, 24 Dec 2026, testing plan rule 1): a push or
+# a finished deployment never starts a test. For a PR into qa: label e2e:run
+# (remove and add it again for another run). A qa->main release PR also runs
+# when it is opened or marked ready.
 on:
-  deployment_status:
-  # Opening a PR (or marking a draft ready) does not redeploy, so these
-  # test the PR's current head too (its preview already exists).
-  # labeled: e2e:full / e2e:approved / e2e:skip re-decide the tier.
   pull_request:
     types: [opened, ready_for_review, labeled]
     branches: [qa, main]
@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # busy check: other test or coding runs
   pull-requests: read
   issues: read   # e2e-select.mjs reads PR labels + who added them (issue events)
   deployments: read
@@ -31,11 +32,9 @@ jobs:
   # then being cancelled as superseded pending runs (noise seen 3 Oct).
   target:
     if: >-
-      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
-      (github.event_name == 'deployment_status' &&
-      github.event.deployment_status.state == 'success' &&
-      github.event.deployment.environment != 'Production' &&
-      !startsWith(github.event.deployment.environment, 'Production'))
+      !github.event.pull_request.draft &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'e2e:run') ||
+      (github.event.action != 'labeled' && github.event.pull_request.base.ref == 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -75,6 +74,14 @@ jobs:
             fi
           fi
 
+          busy=""
+          for wf in cc-autopilot.yml e2e.yml e2e-preview.yml; do
+            for st in in_progress queued pending; do
+              ids=$(gh api "repos/$repo/actions/workflows/$wf/runs?status=$st&per_page=20" --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | .id] | join(\" \")" 2>/dev/null || true)
+              case "$ids" in ''|*[!0-9\ ]*) ;; *) busy="$busy $wf:$ids" ;; esac
+            done
+          done
+
           if git merge-base --is-ancestor "$sha" refs/remotes/origin/qa 2>/dev/null; then
             echo "::notice title=e2e-preview::This commit is already in qa - covered by the e2e-qa check; nothing run here."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -85,12 +92,10 @@ jobs:
             # opening the PR (or marking it ready) tests its current head.
             echo "::notice title=e2e-preview::Not the head of an open, ready PR - not run (CI minutes). Open the PR or mark it ready to test."
             echo "run=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "pull_request" ] && { [ "$dep_state" = "none" ] || [ "$dep_state" = "pending" ] || [ "$dep_state" = "in_progress" ] || [ "$dep_state" = "queued" ]; }; then
-            # PR opened before its preview finished: the deployment_status
-            # event for that preview runs the suite (the PR is open by then),
-            # so running here too would only duplicate it.
-            echo "::notice title=e2e-preview::Preview of $sha not ready yet ($dep_state) - the deployment event will run the suite."
-            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$busy" ]; then
+            # One job on QA at a time (testing plan rule 1).
+            echo "::error title=e2e-preview::QA is busy, test not started: $busy. Add the label e2e:run again when it is free."
+            exit 1
           else
             echo "Testing $sha (${{ github.event_name }})"
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -104,7 +109,7 @@ jobs:
       group: e2e-qa-shared-fixtures
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v5
         with:
@@ -182,45 +187,89 @@ jobs:
       # Small chunks (Hitesh, 11 Oct): area specs in four 15-min parts (two halves
       # ran out of time on #863, 24 Dec), like the
       # six full-suite shards (one run of 19 specs x 2 projects timed out, #796).
-      - name: e2e tier 1 - touched areas 1/4 against the preview
-        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+      # Testing plan level 2 (24 Dec 2026): touched areas at phone size, changed
+      # specs at both sizes. Small parts, so that none nears its 15 minutes.
+      # specs_phone / specs_both come from scripts/e2e-select.mjs; while a branch
+      # has the older selector, `specs` (both sizes) is used instead.
+      - name: e2e tier 1 - touched areas, phone 1/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=1/4
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=1/6
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-          E2E_JSON_OUT: e2e-results/tier1-areas-1.json
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-1
+          E2E_JSON_OUT: e2e-results/tier1-phone-1.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-1
 
-      - name: e2e tier 1 - touched areas 2/4 against the preview
-        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+      - name: e2e tier 1 - touched areas, phone 2/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=2/4
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=2/6
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-          E2E_JSON_OUT: e2e-results/tier1-areas-2.json
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-2
+          E2E_JSON_OUT: e2e-results/tier1-phone-2.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-2
 
-      - name: e2e tier 1 - touched areas 3/4 against the preview
-        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+      - name: e2e tier 1 - touched areas, phone 3/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=3/4
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=3/6
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-          E2E_JSON_OUT: e2e-results/tier1-areas-3.json
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-3
+          E2E_JSON_OUT: e2e-results/tier1-phone-3.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-3
 
-      - name: e2e tier 1 - touched areas 4/4 against the preview
-        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs != '' }}
+      - name: e2e tier 1 - touched areas, phone 4/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs }} --shard=4/4
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=4/6
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-          E2E_JSON_OUT: e2e-results/tier1-areas-4.json
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-areas-4
+          E2E_JSON_OUT: e2e-results/tier1-phone-4.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-4
+
+      - name: e2e tier 1 - touched areas, phone 5/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=5/6
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-phone-5.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-5
+
+      - name: e2e tier 1 - touched areas, phone 6/6
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && (steps.select.outputs.specs_phone != '' || (steps.select.outputs.specs_both == '' && steps.select.outputs.specs != '')) }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_phone || steps.select.outputs.specs }} ${{ steps.select.outputs.specs_phone != '' && '--project=mobile-chrome' || '' }} --shard=6/6
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-phone-6.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-6
+
+      - name: e2e tier 1 - changed specs, both sizes 1/2
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=1/2
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-both-1.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-1
+
+      - name: e2e tier 1 - changed specs, both sizes 2/2
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=2/2
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-both-2.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-2
 
       - name: e2e tier 1 - smoke against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' }}
@@ -235,65 +284,125 @@ jobs:
 
       # Tier 2. Small chunks (Hitesh, 11 Oct 2026): six sequential shards, 15 min
       # each, same as e2e.yml. Never parallel - shared QA fixtures.
-      - name: e2e shard 1/6 against the preview
+      - name: e2e shard 1/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=1/6
+        run: npx playwright test --shard=1/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-1.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-1
 
-      - name: e2e shard 2/6 against the preview
+      - name: e2e shard 2/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=2/6
+        run: npx playwright test --shard=2/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-2.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-2
 
-      - name: e2e shard 3/6 against the preview
+      - name: e2e shard 3/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=3/6
+        run: npx playwright test --shard=3/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-3.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-3
 
-      - name: e2e shard 4/6 against the preview
+      - name: e2e shard 4/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=4/6
+        run: npx playwright test --shard=4/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-4.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-4
 
-      - name: e2e shard 5/6 against the preview
+      - name: e2e shard 5/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=5/6
+        run: npx playwright test --shard=5/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-5.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-5
 
-      - name: e2e shard 6/6 against the preview
+      - name: e2e shard 6/12 against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
         timeout-minutes: 15
-        run: npx playwright test --shard=6/6
+        run: npx playwright test --shard=6/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-6.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-6
+
+      - name: e2e shard 7/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=7/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-7.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-7
+
+      - name: e2e shard 8/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=8/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-8.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-8
+
+      - name: e2e shard 9/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=9/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-9.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-9
+
+      - name: e2e shard 10/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=10/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-10.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-10
+
+      - name: e2e shard 11/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=11/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-11.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-11
+
+      - name: e2e shard 12/12 against the preview
+        if: ${{ !cancelled() && steps.select.outputs.tier == '2' && steps.select.outputs.approved == 'true' }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=12/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-12.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-12
 
       - name: Summary annotation (pass/fail counts)
         if: always()
@@ -302,12 +411,16 @@ jobs:
           TIER: ${{ steps.select.outputs.tier }}
           APPROVED: ${{ steps.select.outputs.approved }}
           AREA_SPECS: ${{ steps.select.outputs.specs }}
+          PHONE_SPECS: ${{ steps.select.outputs.specs_phone }}
+          BOTH_SPECS: ${{ steps.select.outputs.specs_both }}
         run: |
           case "$TIER" in
-            1) files="e2e-results/tier1-smoke.json"; [ -n "$AREA_SPECS" ] && files="e2e-results/tier1-areas-1.json e2e-results/tier1-areas-2.json e2e-results/tier1-areas-3.json e2e-results/tier1-areas-4.json $files"
+            1) files="e2e-results/tier1-smoke.json"
+               { [ -n "$PHONE_SPECS" ] || { [ -z "$BOTH_SPECS" ] && [ -n "$AREA_SPECS" ]; }; } && files="$(echo e2e-results/tier1-phone-{1,2,3,4,5,6}.json) $files"
+               [ -n "$BOTH_SPECS" ] && files="$(echo e2e-results/tier1-both-{1,2}.json) $files"
                node e2e/ci-summary.mjs $files ;;
             2) [ "$APPROVED" = "true" ] || exit 0
-               node e2e/ci-summary.mjs e2e-results/shard-{1,2,3,4,5,6}.json ;;
+               node e2e/ci-summary.mjs e2e-results/shard-{1,2,3,4,5,6,7,8,9,10,11,12}.json ;;
             *) echo "Tier $TIER: no e2e ran" ;;
           esac
 

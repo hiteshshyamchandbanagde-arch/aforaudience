@@ -48,7 +48,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     # Up to ~5 h waiting for daily development (GEN-2612-011) + the checks.
-    timeout-minutes: 320
+    timeout-minutes: 10
     outputs:
       run: ${{ steps.gate.outputs.run }}
     steps:
@@ -62,6 +62,25 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          # Testing plan rule 1 (Hitesh, 24 Dec 2026). The full test is started by
+          # command after the night's merge; this schedule is only the safety net.
+          # GitHub starts it hours late (24 Dec: 05:20 and 08:25 IST), so outside
+          # 00:30-05:00 IST, or while a coding or test run is active, it stops here.
+          now=$(TZ=Asia/Kolkata date +%H%M)
+          if [ "$now" -lt 0030 ] || [ "$now" -gt 0500 ]; then
+            echo "::notice title=e2e-qa::Scheduled start at $now IST is outside 00:30-05:00 - not run."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          for wf in cc-autopilot.yml e2e.yml e2e-preview.yml; do
+            for st in in_progress queued pending; do
+              ids=$(gh api "repos/$repo/actions/workflows/$wf/runs?status=$st&per_page=20" --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | .id] | join(\" \")" 2>/dev/null || true)
+              case "$ids" in
+                ''|*[!0-9\ ]*) ;;
+                *) echo "::notice title=e2e-qa::QA is busy ($wf: $ids) - scheduled run not started."
+                   echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              esac
+            done
+          done
           # 1) This qa commit already passed here (e.g. the backup slot after the first).
           # Any API error leaves a value that is not a positive number, and
           # the run goes ahead: when in doubt, test.
@@ -111,24 +130,11 @@ jobs:
           done
           echo "run=true" >> "$GITHUB_OUTPUT"
 
-      # GEN-2612-011 (Hitesh, 21 Dec 2026, standing): before the nightly runs,
-      # wait while daily development is still going (cc-autopilot / e2e-preview
-      # runs queued or in progress), then run. Waits here, OUTSIDE the shared
-      # e2e queue, so a nightly is never cancelled as a superseded pending run.
-      # Capped at 300 min, then runs anyway; API trouble never blocks it.
-      - uses: actions/checkout@v5
-        if: github.event_name == 'schedule' && steps.gate.outputs.run == 'true'
-      - name: Wait for daily development runs to finish
-        if: github.event_name == 'schedule' && steps.gate.outputs.run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci-wait-dev-runs.mjs --interval-sec 300 --cap-min 300
-
   e2e-qa:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v5
 
@@ -149,71 +155,131 @@ jobs:
       # the QA fixtures are shared - each with its own 15-min limit, and a
       # failed or timed-out shard does not stop the next. Test timeouts are
       # unchanged; only the job envelope grew (6 x 15 + setup).
-      - name: e2e shard 1/6
+      - name: e2e shard 1/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=1/6
+        run: npx playwright test --shard=1/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-1.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-1
 
-      - name: e2e shard 2/6
+      - name: e2e shard 2/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=2/6
+        run: npx playwright test --shard=2/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-2.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-2
 
-      - name: e2e shard 3/6
+      - name: e2e shard 3/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=3/6
+        run: npx playwright test --shard=3/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-3.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-3
 
-      - name: e2e shard 4/6
+      - name: e2e shard 4/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=4/6
+        run: npx playwright test --shard=4/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-4.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-4
 
-      - name: e2e shard 5/6
+      - name: e2e shard 5/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=5/6
+        run: npx playwright test --shard=5/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-5.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-5
 
-      - name: e2e shard 6/6
+      - name: e2e shard 6/12
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: npx playwright test --shard=6/6
+        run: npx playwright test --shard=6/12
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/shard-6.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-6
 
+      - name: e2e shard 7/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=7/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-7.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-7
+
+      - name: e2e shard 8/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=8/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-8.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-8
+
+      - name: e2e shard 9/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=9/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-9.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-9
+
+      - name: e2e shard 10/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=10/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-10.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-10
+
+      - name: e2e shard 11/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=11/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-11.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-11
+
+      - name: e2e shard 12/12
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: npx playwright test --shard=12/12
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/shard-12.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/shard-12
+
       - name: Summary annotation (pass/fail counts, all shards)
         if: always()
         env:
           E2E_SUMMARY_LABEL: e2e-qa
-        run: node e2e/ci-summary.mjs e2e-results/shard-1.json e2e-results/shard-2.json e2e-results/shard-3.json e2e-results/shard-4.json e2e-results/shard-5.json e2e-results/shard-6.json
+        run: node e2e/ci-summary.mjs e2e-results/shard-1.json e2e-results/shard-2.json e2e-results/shard-3.json e2e-results/shard-4.json e2e-results/shard-5.json e2e-results/shard-6.json e2e-results/shard-7.json e2e-results/shard-8.json e2e-results/shard-9.json e2e-results/shard-10.json e2e-results/shard-11.json e2e-results/shard-12.json
 
       - name: Upload Playwright report and shard results
         if: always()
