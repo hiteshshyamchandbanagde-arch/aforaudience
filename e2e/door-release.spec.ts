@@ -70,6 +70,9 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
     await expect(releaseAt).toHaveText("Unpaid seats are released at 6:30 pm.");
     const waitMore = page.locator("[data-afa-door-wait-more]");
     await expect(waitMore).toHaveText("Wait 15 more minutes");
+    // 1440: grayscaleText, or the first page of a fresh browser shoots LCD
+    // text and later pages grayscale text (short test 51667794060, see
+    // helpers/isolated-shot.ts). 390 is never LCD and keeps its baselines.
     await expectIsolatedShot(page.locator("[data-afa-door-release]"), `door-release-bar-${vp}.png`, { grayscaleText: !isMobile });
     await waitMore.click();
     await expect(releaseAt).toHaveText("Unpaid seats are released at 6:45 pm.");
