@@ -1,0 +1,207 @@
+// B4 (23 Dec 2026, Hitesh) - a ticket holder may leave with a FULL refund
+// (booking fee included) when the venue is lost or the event was moved to
+// another venue. This is NOT a "buyer cancels" case (refund-policy.ts
+// tiers do not apply): the refund reason is `venue_changed`.
+//
+//   - Venue lost (isVenueLost): offer open at any time before the show.
+//   - Moved to another venue (a confirmed venue booking was cancelled and a
+//     different venue is now CONFIRMED, confirmed after the ticket was
+//     bought): offer open until 24 h before the show.
+//
+// No column: derived from VenueBooking rows like isVenueLost.
+//
+// B4 part 2 (23 Dec, Hitesh) - the DATE, TIME or CITY changed: the same
+// offer, reason `schedule_changed`, from Booking.agreedStartAt / agreedCity
+// (what the holder agreed to; set at booking, back-filled with the OLD
+// values when the organiser changes an older booking's event). See
+// scheduleChangeRefundOffer below. Wiring: event edit (confirm + back-fill
+// + push) in api/events/[id] and schedule-change.server.ts; venue rebooking
+// back-fill in api/venue-bookings; ticket card offer from holderRefundOffer
+// in api/bookings/my and api/bookings/[id]; Keep in .../keep-schedule.
+import { isVenueLost } from '@/lib/venue-lost'
+import { eventStartInstant } from '@/lib/refund-policy'
+import { formatDate } from '@/lib/format-date'
+
+export const VENUE_CHANGE_REFUND_REASON = 'venue_changed' as const
+export const VENUE_MOVED_OFFER_CUTOFF_MS = 24 * 60 * 60 * 1000
+export const VENUE_CHANGE_OFFER_CLOSED = "The full refund offer isn't open for this ticket."
+
+export type VenueChangeRow = {
+  status: string
+  confirmedAt?: Date | string | null
+  venueId?: string | null
+}
+
+export type VenueChangeOffer = { open: false; kind: null } | { open: true; kind: 'venue_lost' | 'venue_moved' }
+
+const t = (d: Date | string | null | undefined) => (d ? new Date(d).getTime() : NaN)
+
+export function venueChangeRefundOffer(p: {
+  bookingStatus: string
+  bookingCreatedAt: Date | string
+  venueBookings: VenueChangeRow[] | null | undefined
+  eventStart: Date
+  now: Date
+}): VenueChangeOffer {
+  const closed = { open: false as const, kind: null }
+  if (p.bookingStatus !== 'CONFIRMED') return closed
+  const msLeft = p.eventStart.getTime() - p.now.getTime()
+  if (msLeft <= 0) return closed
+  const rows = p.venueBookings ?? []
+  if (isVenueLost(null, rows)) return { open: true, kind: 'venue_lost' }
+  if (msLeft < VENUE_MOVED_OFFER_CUTOFF_MS) return closed
+  const bought = t(p.bookingCreatedAt)
+  const lost = rows.filter((r) => (r.status === 'CANCELLED' || r.status === 'REFUNDED') && r.confirmedAt)
+  const moved = rows.some(
+    (r) => r.status === 'CONFIRMED' && t(r.confirmedAt) > bought && lost.some((l) => l.venueId !== r.venueId && t(l.confirmedAt) <= bought),
+  )
+  return moved ? { open: true, kind: 'venue_moved' } : closed
+}
+
+/** Full refund for a venue change: everything paid online, fee included. Nothing for free / pay at entry. */
+export function venueChangeRefundAmount(b: { totalAmount: number; paymentMethod?: string | null }): number {
+  if (b.paymentMethod === 'AT_ENTRY') return 0
+  return Math.max(0, b.totalAmount)
+}
+
+// ---------------------------------------------------------------------------
+// B4 part 2 - date, time or city changed
+// ---------------------------------------------------------------------------
+
+export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed' as const
+/** 409 code: the organiser must confirm a change that opens the refund offer. */
+export const SCHEDULE_REFUND_CONFIRM = 'SCHEDULE_REFUND_CONFIRM'
+/** A start move of 30 minutes or more (either way, date included) opens the offer; less is push only. */
+export const SCHEDULE_MOVE_MIN_MS = 30 * 60 * 1000
+
+export type AgreedSchedule = { startAt: Date; city: string | null }
+
+const sameCity = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+
+/** What an organiser's edit means for holders: offer, push only, or nothing. */
+export function scheduleChangeKind(agreed: AgreedSchedule, next: AgreedSchedule): 'offer' | 'push_only' | 'none' {
+  const moved = Math.abs(next.startAt.getTime() - agreed.startAt.getTime())
+  if (moved >= SCHEDULE_MOVE_MIN_MS || !sameCity(agreed.city, next.city)) return 'offer'
+  if (moved > 0) return 'push_only'
+  return 'none'
+}
+
+export type ScheduleChangeOffer = { open: false } | { open: true; kind: 'schedule_changed'; until: Date }
+
+/**
+ * Offer open when the event's start moved >= 30 min from what the holder
+ * agreed to, or its city changed; CONFIRMED and not checked in; until 24 h
+ * before the NEW start, or until the new start when the change itself was
+ * made later than that (lastChangeAt). Null agreed values (an older
+ * booking never back-filled) = nothing has changed for it yet.
+ */
+export function scheduleChangeRefundOffer(p: {
+  bookingStatus: string
+  checkedInAt: Date | string | null | undefined
+  agreedStartAt: Date | string | null | undefined
+  agreedCity: string | null | undefined
+  eventStart: Date
+  eventCity: string | null | undefined
+  lastChangeAt: Date | string | null | undefined
+  now: Date
+}): ScheduleChangeOffer {
+  const closed = { open: false as const }
+  if (p.bookingStatus !== 'CONFIRMED' || p.checkedInAt || !p.agreedStartAt) return closed
+  const kind = scheduleChangeKind({ startAt: new Date(p.agreedStartAt), city: p.agreedCity ?? null }, { startAt: p.eventStart, city: p.eventCity ?? null })
+  if (kind !== 'offer') return closed
+  const cutoff = p.eventStart.getTime() - VENUE_MOVED_OFFER_CUTOFF_MS
+  const late = p.lastChangeAt ? new Date(p.lastChangeAt).getTime() >= cutoff : false
+  const until = late ? p.eventStart.getTime() : cutoff
+  return p.now.getTime() < until ? { open: true, kind: 'schedule_changed', until: new Date(until) } : closed
+}
+
+/** Older booking (null agreed values): the OLD values to store before the change is saved. Null when already set. */
+export function agreedScheduleBackfill(
+  b: { agreedStartAt: Date | string | null | undefined; agreedCity: string | null | undefined },
+  old: AgreedSchedule,
+): { agreedStartAt: Date; agreedCity: string | null } | null {
+  if (b.agreedStartAt) return null
+  return { agreedStartAt: old.startAt, agreedCity: old.city }
+}
+
+/** The event's current start and city, as stored on a new booking (and back-filled on change). */
+export function agreedScheduleOf(ev: { date: Date | string; startTime: string; venue?: { city?: string | null } | null }): { agreedStartAt: Date; agreedCity: string | null } {
+  return { agreedStartAt: eventStartInstant(ev.date, ev.startTime), agreedCity: ev.venue?.city ?? null }
+}
+
+/** "30 Jan, 6:00 PM" (India time). */
+export function scheduleLabel(d: Date): string {
+  return `${formatDate(d, 'short', 'en')}, ${formatDate(d, 'time', 'en').toUpperCase()}`
+}
+
+/**
+ * One push per holder and guest. With the offer: "... Keep your ticket or
+ * get a full refund by {time}." A smaller time move: the move only.
+ */
+export function scheduleChangePush(p: { eventTitle: string; from: Date; to: Date; fromCity?: string | null; toCity?: string | null; until: Date | null; guest?: boolean }): { title: string; body: string; url: string } {
+  const cityMoved = !sameCity(p.fromCity, p.toCity) && p.toCity
+  const when = p.from.getTime() === p.to.getTime() ? '' : ` from ${scheduleLabel(p.from)} to ${scheduleLabel(p.to)}`
+  const where = cityMoved ? ` to ${p.toCity}` : ''
+  const head = `${p.eventTitle} moved${when}${where}.`
+  const tail = !p.until
+    ? ''
+    : p.guest
+      ? ' The person who booked can keep the tickets or get a full refund.'
+      : ` Keep your ticket or get a full refund by ${scheduleLabel(p.until)}.`
+  return { title: `Changed: ${p.eventTitle}`, body: `${head}${tail}`, url: '/tickets' }
+}
+
+/** The organiser's confirm line before saving a change that opens the offer. */
+export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: number, formatMoney: (n: number) => string): string {
+  const what = count === 1 ? '1 booking' : `${count} bookings`
+  return `${what} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
+}
+
+export type HolderOffer =
+  | { open: false; kind: null }
+  | { open: true; kind: 'venue_lost' | 'venue_moved' }
+  | { open: true; kind: 'schedule_changed'; until: Date }
+
+/**
+ * FIX-1 B (24 Dec 2026) - what to write on the event when a change is
+ * saved: Event.scheduleChangedAt only for a change that opens the offer
+ * (a 30+ min move or another city), never for a push-only move or none.
+ */
+export function scheduleChangedAtData(kind: 'offer' | 'push_only' | 'none', at: Date): { scheduleChangedAt?: Date } {
+  return kind === 'offer' ? { scheduleChangedAt: at } : {}
+}
+
+/**
+ * The one offer a ticket card shows: a venue change first, else a date /
+ * time / city change. `lastChangeAt` = Event.scheduleChangedAt (FIX-1 B:
+ * it was updatedAt, so any unrelated save inside the last 24 h reopened a
+ * closed offer). Null = never changed late: the normal 24 h cutoff.
+ */
+export function holderRefundOffer(p: {
+  booking: { status: string; createdAt: Date | string; checkedInAt?: Date | string | null; agreedStartAt?: Date | string | null; agreedCity?: string | null }
+  event: { date: Date | string; startTime: string; scheduleChangedAt?: Date | string | null; venue?: { city?: string | null } | null }
+  venueBookings: VenueChangeRow[] | null | undefined
+  now: Date
+}): HolderOffer {
+  const eventStart = eventStartInstant(p.event.date, p.event.startTime)
+  if (p.booking.checkedInAt) return { open: false, kind: null }
+  const v = venueChangeRefundOffer({ bookingStatus: p.booking.status, bookingCreatedAt: p.booking.createdAt, venueBookings: p.venueBookings, eventStart, now: p.now })
+  if (v.open) return v
+  const s = scheduleChangeRefundOffer({
+    bookingStatus: p.booking.status,
+    checkedInAt: p.booking.checkedInAt,
+    agreedStartAt: p.booking.agreedStartAt,
+    agreedCity: p.booking.agreedCity,
+    eventStart,
+    eventCity: p.event.venue?.city ?? null,
+    lastChangeAt: p.event.scheduleChangedAt,
+    now: p.now,
+  })
+  return s.open ? s : { open: false, kind: null }
+}
+
+/** The refund reason a full-refund tap records. */
+export function holderRefundReason(o: HolderOffer): 'venue_changed' | 'schedule_changed' {
+  return o.kind === 'schedule_changed' ? SCHEDULE_CHANGE_REFUND_REASON : VENUE_CHANGE_REFUND_REASON
+}

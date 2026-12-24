@@ -20,6 +20,7 @@ import JourneyChaptersPublic from "@/components/JourneyChaptersPublic"
 import type { JourneyChapters } from "@/lib/journey-chapters"
 import { paymentTypeBlocked, waveErrorMessage } from "@/lib/launch-waves-ui"
 import { useLaunchWaves } from "@/hooks/useLaunchWaves"
+import { istInstant } from "@/lib/event-instant"
 
 interface Performance {
   id: string
@@ -122,10 +123,8 @@ export default function ArtistProfilePage({
   }, [userRole])
 
   const isPastInviteEvent = (e: { date: string; startTime: string }) => {
-    const [h, m] = e.startTime.split(":").map(Number)
-    const start = new Date(e.date)
-    start.setHours(h, m, 0, 0)
-    return start.getTime() <= Date.now()
+    // FIX-1 (24 Dec 2026): India time, whatever the device's zone.
+    return istInstant(e.date, e.startTime, "00:00").getTime() <= Date.now()
   }
 
   // Published, still upcoming, and this artist isn't already

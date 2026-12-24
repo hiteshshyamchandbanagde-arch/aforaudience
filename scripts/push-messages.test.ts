@@ -76,7 +76,8 @@ test('cancel push: name, seats, event, date, seats left; taps to Sales', () => {
 
 test('every audience cancel path tells the organiser (after the response)', () => {
   const route = readFileSync('src/app/api/bookings/[id]/route.ts', 'utf8')
-  assert.equal((route.match(/notifyOrganiserOfCancel\(id\)/g) || []).length, 4) // R2: + OAuth buyer-cancel path
+  // B4 part 2 (23 Dec): the call now also passes the venue / schedule change reason for the guests' push.
+  assert.equal((route.match(/notifyOrganiserOfCancel\(id(\)|, venueChange \? fullRefundReason : null\))/g) || []).length, 4) // R2: + OAuth buyer-cancel path
   const helper = readFileSync('src/lib/booking-cancel-push.server.ts', 'utf8')
   assert.match(helper, /notifyAfterResponse\(/)
 })

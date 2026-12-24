@@ -6,6 +6,7 @@ import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
 import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
+import { eventStartInstant } from '@/lib/refund-policy'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, sendPushToRole, notifyAfterResponse } from '@/lib/push'
@@ -364,8 +365,9 @@ export async function POST(req: Request) {
     if (Number.isNaN(eventDate.getTime())) {
       return NextResponse.json({ error: 'Invalid date' }, { status: 400 })
     }
-    eventDate.setHours(Number(startTimeMatch[1]), Number(startTimeMatch[2]), 0, 0)
-    if (eventDate.getTime() < Date.now()) {
+    // FIX-1 (24 Dec 2026): the start in India time, not the server's zone.
+    const eventStart = eventStartInstant(eventDate, String(startTime))
+    if (eventStart.getTime() < Date.now()) {
       return NextResponse.json({ error: 'Event date and time must be in the future' }, { status: 400 })
     }
 
@@ -377,7 +379,7 @@ export async function POST(req: Request) {
     const { eventCreationWindowMonths } = await getPlatformSettings()
     const maxAllowedDate = new Date()
     maxAllowedDate.setMonth(maxAllowedDate.getMonth() + eventCreationWindowMonths)
-    if (eventDate.getTime() > maxAllowedDate.getTime()) {
+    if (eventStart.getTime() > maxAllowedDate.getTime()) {
       return NextResponse.json(
         {
           error: `Events can only be created up to ${eventCreationWindowMonths} months out. For a later date, reach out to the AforAudience team via the feedback/support widget.`,

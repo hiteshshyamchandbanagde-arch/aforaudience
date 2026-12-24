@@ -37,10 +37,12 @@ export const buyWhileGuestMessage = (host: string) =>
  *   SYSTEM     the platform cancelled the event because it has no venue
  */
 export type SeatCancelCause = 'HOST' | 'ORGANISER' | 'SYSTEM'
-export function seatCancelledPush(cause: SeatCancelCause, host: string, event: string, date: string): string {
+export function seatCancelledPush(cause: SeatCancelCause, host: string, event: string, date: string, reason?: 'venue_changed' | 'schedule_changed' | null): string {
   if (cause === 'ORGANISER') return `${event} (${date}) was cancelled by the organiser.`
   if (cause === 'SYSTEM') return `${event} (${date}) was cancelled: no venue.`
-  return `${host} cancelled their booking for ${event}, ${date}, so your guest seat is cancelled too.`
+  // B4 part 2 (23 Dec) - after a venue / date, time or city change the guest is told why.
+  const why = reason === 'schedule_changed' ? ', after the date, time or city changed' : reason === 'venue_changed' ? ', after the venue changed' : ''
+  return `${host} cancelled their booking for ${event}, ${date}${why}, so your guest seat is cancelled too.`
 }
 export const CANCELLED_DO_NOT_ADMIT = 'Do not admit. This ticket was cancelled and refunded.'
 

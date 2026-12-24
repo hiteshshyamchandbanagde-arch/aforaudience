@@ -534,10 +534,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
     setSaving(true)
 
     try {
-      const res = await fetch(`/api/events/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const payload = {
           ...formData,
           totalSeats: totalSeatsValue,
           isFree,
@@ -560,8 +557,27 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           specialNotes: specialNotes.trim() || null,
           ageLimit: ageLimit || null,
           ...(publishOverride !== undefined ? { publish: publishOverride } : {}),
-        }),
+      }
+      const send = (extra: Record<string, unknown> = {}) => fetch(`/api/events/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, ...extra }),
       })
+      let res = await send()
+      // B4 part 2 (23 Dec) - a date/time move that offers holders a full
+      // refund is saved only after the organiser confirms it.
+      if (res.status === 409) {
+        const pre = await res.clone().json().catch(() => ({}))
+        if (pre?.code === 'SCHEDULE_REFUND_CONFIRM') {
+          const ok = await confirm({
+            title: ed.scheduleRefundConfirmTitle,
+            body: ed.scheduleRefundConfirmTemplate.replace('{count}', String(pre.count)).replace('{amount}', formatINR(Number(pre.maxAmount) || 0)),
+            confirmLabel: ed.scheduleRefundConfirmCta,
+          })
+          if (!ok) return
+          res = await send({ confirmScheduleRefund: true })
+        }
+      }
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

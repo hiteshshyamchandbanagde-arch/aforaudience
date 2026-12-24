@@ -223,4 +223,21 @@ test('B2-A6: an artist who already withdrew is left alone and never refunded by 
   assert.deepEqual(r.buyInRefunds, { count: 0, paise: 0 })
 })
 
+// --- B4 C (23 Dec): auto-cancel by the system ------------------------------
+test('B4 C: a system cancel never says the organiser or a host cancelled', () => {
+  const ev = { id: 'e1', title: 'Open Mic', dateLabel: '24 Dec 2026', reason: 'No venue was confirmed in time.' }
+  const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+  const a = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b' }, ev, inr, 'system')
+  assert.equal(a.body, 'Open Mic on 24 Dec 2026 was cancelled automatically. Reason: No venue was confirmed in time. Your seats are released and a full refund is on its way where you paid online.')
+  for (const n of [
+    { kind: 'audience' as const, userId: 'u', bookingId: 'b' },
+    { kind: 'venueOwner' as const, userId: 'o', venueBookingId: 'v', refundDue: 0, venueName: 'Hall' },
+    { kind: 'artist' as const, userId: 'x', applicationId: 'p' },
+  ]) {
+    const m = cancellationMessage(n, ev, inr, 'system')
+    assert.doesNotMatch(m.body, /organiser|host/i)
+    assert.match(m.body, /No venue was confirmed in time\./)
+  }
+})
+
 console.log(`\n${passed} passed`)

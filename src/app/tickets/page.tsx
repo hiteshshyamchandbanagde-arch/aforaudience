@@ -21,7 +21,7 @@ import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
-import { cancelSheetCopy, cancelSheetLines, computeRefund, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
+import { cancelSheetCopy, cancelSheetLines, computeRefund, isCheckedIn, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
 import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
@@ -157,6 +157,8 @@ interface BookingItem {
     /** B5 (23 Dec) - venue cancelled, organiser finding a new one. */
     venueLost?: boolean
   }
+  /** B4 (23 Dec) - venue lost or moved: full refund (fee included) on offer. */
+  venueChangeRefund?: { kind: 'venue_lost' | 'venue_moved' | 'schedule_changed'; amount: number; until?: string } | null
 }
 
 // BUG-2609-086 - the Cancel button's tooltip. Same helper as the refund
@@ -383,6 +385,7 @@ export default function MyTicketsPage() {
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [checkingRefund, setCheckingRefund] = useState<string | null>(null)
+  const [keptAfterVenueChange, setKeptAfterVenueChange] = useState<Set<string>>(new Set())
   const confirm = useConfirm()
   const [pendingTags, setPendingTags] = useState<PendingCompanionTag[]>([])
   const [acceptedTags, setAcceptedTags] = useState<AcceptedCompanionTag[]>([])
@@ -551,7 +554,58 @@ export default function MyTicketsPage() {
     }
   }
 
+  // B4 (23 Dec) - venue lost or moved: the holder leaves with a full refund
+  // (fee included), reason venue_changed. Not the buyer-cancel tiers.
+  const venueChangeRefund = async (b: BookingItem) => {
+    if (!b.venueChangeRefund) return
+    setCancelling(b.id)
+    setError('')
+    try {
+      // B4 part 2 - a date/time/city change records its own reason.
+      const reason = b.venueChangeRefund.kind === 'schedule_changed' ? 'schedule_changed' : 'venue_changed'
+      const res = await fetch(`/api/bookings/${b.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || tr.ticketsPage.failedToCancelFallback)
+      }
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : tr.ticketsPage.failedToCancelFallback)
+    } finally {
+      setCancelling(null)
+    }
+  }
+
+  // B4 part 2 - "Keep my ticket" after a date/time/city change is stored
+  // (the new start and city become agreed); a venue change keeps it local.
+  const keepAfterChange = async (b: BookingItem) => {
+    if (b.venueChangeRefund?.kind === 'schedule_changed') {
+      const res = await fetch(`/api/bookings/${b.id}/keep-schedule`, { method: 'POST' }).catch(() => null)
+      if (!res || !res.ok) {
+        setError(tr.ticketsPage.failedToCancelFallback)
+        return
+      }
+    }
+    setKeptAfterVenueChange((s) => new Set(s).add(b.id))
+  }
+
+  const offerRefundLabel = (o: NonNullable<BookingItem['venueChangeRefund']>) =>
+    o.amount > 0 ? tr.ticketsPage.venueChangeRefundTemplate.replace('{amount}', o.amount.toLocaleString('en-IN')) : tr.ticketsPage.cantMakeIt
+
   const cancelBooking = async (b: BookingItem) => {
+    // B4 part 2 - while the full refund offer is open, the cancel sheet
+    // shows the offer instead of the normal tiers.
+    if (b.status === 'CONFIRMED' && b.venueChangeRefund && !keptAfterVenueChange.has(b.id)) {
+      const label = offerRefundLabel(b.venueChangeRefund)
+      const ok = await confirm({
+        title: label,
+        body: b.venueChangeRefund.until ? tr.ticketsPage.scheduleChangeNoteTemplate.replace('{time}', formatDate(b.venueChangeRefund.until, 'dateTime', locale)) : undefined,
+        confirmLabel: label,
+        cancelLabel: tr.ticketsPage.venueChangeKeep,
+      })
+      if (ok) await venueChangeRefund(b)
+      return
+    }
     if (b.status === 'CONFIRMED') {
       if (isPastEvent(b)) {
         setError(tr.ticketsPage.eventAlreadyHappenedCancelError)
@@ -1057,6 +1111,27 @@ export default function MyTicketsPage() {
                           </div>
                         </div>
                         )}
+                        {!offlineView && b.venueChangeRefund && !keptAfterVenueChange.has(b.id) && (
+                          <div data-afa-venue-change-offer style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)', padding: '0 var(--afa-space-14px) var(--afa-space-3)' }}>
+                            {b.venueChangeRefund.until && (
+                              <p data-afa-schedule-change-note style={{ margin: 0, fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.85 }}>
+                                {tr.ticketsPage.scheduleChangeNoteTemplate.replace('{time}', formatDate(b.venueChangeRefund.until, 'dateTime', locale))}
+                              </p>
+                            )}
+                            <Button variant="primary" size="sm" onClick={() => keepAfterChange(b)} style={ACTION_STYLE}>
+                              {tr.ticketsPage.venueChangeKeep}
+                            </Button>
+                            <Button
+                              variant="outline-neutral"
+                              size="sm"
+                              onClick={() => venueChangeRefund(b)}
+                              disabled={cancelling === b.id}
+                              style={{ ...ACTION_STYLE, opacity: cancelling === b.id ? 0.6 : 1 }}
+                            >
+                              {cancelling === b.id ? tr.ticketsPage.cancellingEllipsis : offerRefundLabel(b.venueChangeRefund)}
+                            </Button>
+                          </div>
+                        )}
                         {!offlineView && (
                         <div data-afa-ticket-actions style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)', padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
                           {/* BUG-2610-012 - the actions used to share the narrow
@@ -1082,7 +1157,7 @@ export default function MyTicketsPage() {
                             variant="outline-neutral"
                             style={ACTION_STYLE}
                           />
-                          {!isPastEvent(b) && (
+                          {!isPastEvent(b) && !isCheckedIn(b) && (
                             <Button
                               variant="outline-neutral"
                               size="sm"
@@ -1107,6 +1182,12 @@ export default function MyTicketsPage() {
                     {isLivePending && b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt && (
                       <p data-testid="ticket-upi-waiting" style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', padding: 'var(--afa-space-3) var(--afa-space-14px) var(--afa-space-14px)' }}>
                         {tr.audienceUpi.waiting.replace('{organiser}', b.event.organiser?.orgName || '')}
+                      </p>
+                    )}
+                    {/* B4 D (23 Dec) - an unpaid reserved ticket says by when to pay. */}
+                    {isLivePending && b.totalAmount > 0 && b.expiresAt && !(b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt) && (
+                      <p data-afa-pay-by style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.85, margin: 0, padding: 'var(--afa-space-3) var(--afa-space-14px) 0' }}>
+                        {tr.ticketsPage.payByTemplate.replace('{time}', formatDate(b.expiresAt, 'dateTime', locale))}
                       </p>
                     )}
                     {isLivePending && !(b.paymentMethod === 'DIRECT' && b.upiPaidMarkedAt) && (
@@ -1144,14 +1225,19 @@ export default function MyTicketsPage() {
                         refundStatus: b.refundInfo?.refundStatus ?? null,
                         refundOwedPaise: b.refundInfo?.refundOwedPaise ?? null,
                         refundedPaise: b.refundInfo?.refundedPaise ?? null,
+                        totalAmount: b.totalAmount,
                       })
                       return (
-                        <p data-afa-refund-note={note.kind} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: note.kind === 'pending' ? 0.85 : 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
+                        <p data-afa-refund-note={note.kind} style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: note.kind === 'pending' || note.kind === 'in_progress' ? 0.85 : 0.55, padding: '0 var(--afa-space-14px) var(--afa-space-14px)' }}>
                           {note.kind === 'refunded'
                             ? tr.ticketsPage.refundedNoteTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
                             : note.kind === 'pending'
                               ? tr.ticketsPage.refundPendingTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
-                              : tr.ticketsPage.cancelledNoRefund}
+                              : note.kind === 'in_progress'
+                                ? tr.ticketsPage.refundInProgressTemplate.replace('{amount}', note.amountRupees.toLocaleString('en-IN'))
+                                : note.kind === 'free'
+                                  ? tr.ticketsPage.freeTicketCancelled
+                                  : tr.ticketsPage.cancelledNoRefund}
                         </p>
                       )
                     })()}

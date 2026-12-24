@@ -337,8 +337,12 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                     ? v.paidOnlineRefunded.replace('{amount}', formatINR(p.amount))
                     : v.paidOnlineLine.replace('{amount}', formatINR(p.amount))}
                   {p.cancelledAt && p.compensationType === 'PAID' && !p.onlineRefundStatus && <> · {s.paidOnlineAgreeRefund}</>}
-                  {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus && p.onlineRefundStatus !== 'PROCESSED' && (
+                  {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus === 'PENDING' && (
                     <> · <span data-afa-event-cancelled-refunding>{s.eventCancelledRefunding.replace('{amount}', formatINR(p.amount))}</span></>
+                  )}
+                  {/* B4 D (23 Dec) - owed, waiting for the organiser's Razorpay balance. */}
+                  {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus === 'FAILED' && (
+                    <> · <span data-afa-event-cancelled-refund-waiting>{t.ticketsPage.refundPendingTemplate.replace('{amount}', p.amount.toLocaleString('en-IN'))}</span></>
                   )}
                 </div>
               )}

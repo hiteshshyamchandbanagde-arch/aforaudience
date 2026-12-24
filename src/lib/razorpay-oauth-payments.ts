@@ -164,7 +164,7 @@ export async function fetchOAuthPayment(fetcher: Fetcher, token: string, payment
 export async function refundOAuthPayment(
   fetcher: Fetcher,
   token: string,
-  p: { paymentId: string; amountPaise: number; bookingId: string; reason: 'event_cancelled' | 'buyer_cancelled' | 'owner_cancelled' | 'venue_lost' },
+  p: { paymentId: string; amountPaise: number; bookingId: string; reason: 'event_cancelled' | 'buyer_cancelled' | 'owner_cancelled' | 'venue_lost' | 'venue_changed' | 'schedule_changed' },
 ): Promise<{ refundId: string; amount: number; status: string }> {
   const r = await call(fetcher, token, 'POST', `/payments/${encodeURIComponent(p.paymentId)}/refund`, {
     amount: p.amountPaise,

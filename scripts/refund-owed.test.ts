@@ -200,11 +200,21 @@ async function main() {
     assert.deepEqual(refundNote(base), { kind: 'none' }) // free / pay at entry / policy ₹0
     assert.deepEqual(refundNote({ ...base, refundStatus: 'FAILED', refundOwedPaise: 42000 }), { kind: 'pending', amountRupees: 420 })
     assert.deepEqual(refundNote({ ...base, refundStatus: 'FAILED', refundOwedPaise: 42000, refundedPaise: 40000 }), { kind: 'pending', amountRupees: 20 })
-    assert.deepEqual(refundNote({ ...base, refundStatus: 'PENDING', refundOwedPaise: 42000 }), { kind: 'pending', amountRupees: 420 })
-    assert.deepEqual(refundNote({ ...base, bookingStatus: 'REFUNDED', refundAmountRupees: 420, refundStatus: 'PENDING', refundOwedPaise: 42000 }), { kind: 'refunded', amountRupees: 420 })
+    assert.deepEqual(refundNote({ ...base, refundStatus: 'PENDING', refundOwedPaise: 42000 }), { kind: 'in_progress', amountRupees: 420 })
+    // B4 D (23 Dec): 'refunded' only once PROCESSED; until then 'in progress'.
+    assert.deepEqual(refundNote({ ...base, bookingStatus: 'REFUNDED', refundAmountRupees: 420, refundStatus: 'PENDING', refundOwedPaise: 42000 }), { kind: 'in_progress', amountRupees: 420 })
     assert.deepEqual(refundNote({ ...base, bookingStatus: 'REFUNDED', refundAmountRupees: 400, refundStatus: 'PROCESSED', refundedPaise: 40000 }), { kind: 'refunded', amountRupees: 400 })
     assert.deepEqual(refundNote({ ...base, refundStatus: 'PROCESSED', refundedPaise: 40000 }), { kind: 'refunded', amountRupees: 400 })
     assert.deepEqual(refundNote({ ...base, bookingStatus: 'REFUNDED', refundAmountRupees: 150 }), { kind: 'refunded', amountRupees: 150 }) // old platform refunds unchanged
+  })
+
+  await test('B4 D: in progress / waiting for balance / refunded / free ticket', () => {
+    const base = { bookingStatus: 'CANCELLED', refundAmountRupees: 0, refundStatus: null, refundOwedPaise: null, refundedPaise: null }
+    assert.deepEqual(refundNote({ ...base, refundStatus: 'PENDING', refundOwedPaise: 50000 }), { kind: 'in_progress', amountRupees: 500 })
+    assert.deepEqual(refundNote({ ...base, refundStatus: 'FAILED', refundOwedPaise: 50000 }), { kind: 'pending', amountRupees: 500 })
+    assert.deepEqual(refundNote({ ...base, bookingStatus: 'REFUNDED', refundAmountRupees: 500, refundStatus: 'PROCESSED', refundedPaise: 50000 }), { kind: 'refunded', amountRupees: 500 })
+    assert.deepEqual(refundNote({ ...base, totalAmount: 0 }), { kind: 'free' })
+    assert.deepEqual(refundNote({ ...base, totalAmount: 300 }), { kind: 'none' })
   })
 
   await test('banner summary: count and paise of what is still owed', () => {

@@ -2,21 +2,12 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { eventStartInstant } from '@/lib/refund-policy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { ensureFollowing } from '@/lib/follow'
 
-// GEN-2608-027 - combines Event.date + startTime into a real instant,
-// same pattern already used in bookings/[id]/route.ts,
-// performances/[id]/cancel/route.ts, and POST /api/events (backdated-event
-// validation). No shared lib for this exists yet across those call sites,
-// so following the established per-file convention here too rather than
-// introducing a refactor under this bug fix's banner.
-function eventStartInstant(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
-}
+// FIX-1 (24 Dec 2026): the shared India-time start (it used setHours, the
+// server's zone).
 
 // G2 - rate a performer post-show. Gated on the reviewer having an actual
 // CONFIRMED + checked-in booking for this event - EPIC N's check-in

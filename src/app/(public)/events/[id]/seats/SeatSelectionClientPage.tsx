@@ -17,6 +17,7 @@ import { useFlag } from "@/lib/use-flags"
 import { FAQ_LINKS } from "@/lib/faq-content"
 import { waveErrorMessage } from "@/lib/launch-waves-ui"
 import { dueAtEntryAmount } from "@/lib/pay-at-entry"
+import { istInstant } from '@/lib/event-instant'
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the interactive booking panel
 // (seat/tier picker, fee slider, Book button), relocated out of
@@ -63,11 +64,9 @@ interface EventData {
 
 // Same instant-comparison convention used everywhere else this check
 // happens (EventDetailClientPage.tsx, events/page.tsx, POST /api/bookings).
+// FIX-1 (24 Dec 2026): read in India time, whatever the device's zone.
 function isPastEvent(e: { date: string; startTime: string }): boolean {
-  const [h, m] = e.startTime.split(':').map(Number)
-  const eventStart = new Date(e.date)
-  eventStart.setHours(h, m, 0, 0)
-  return eventStart.getTime() <= Date.now()
+  return istInstant(e.date, e.startTime, '00:00').getTime() <= Date.now()
 }
 
 // BUG-2609-045 (button consolidation, phase 1) - byte-identical 26x26

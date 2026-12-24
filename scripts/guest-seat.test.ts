@@ -41,6 +41,11 @@ test('messages match the dispatch copy', () => {
 test('B9-9: host cancel names the host', () => {
   assert.equal(seatCancelledPush('HOST', 'Atul', 'Jazz Night', '24 Dec'), 'Atul cancelled their booking for Jazz Night, 24 Dec, so your guest seat is cancelled too.')
 })
+// B4 part 2 (23 Dec) - guests are told the true reason after a venue / schedule change.
+test('B4: host cancel after a change says what changed', () => {
+  assert.equal(seatCancelledPush('HOST', 'Atul', 'Jazz Night', '24 Dec', 'schedule_changed'), 'Atul cancelled their booking for Jazz Night, 24 Dec, after the date, time or city changed, so your guest seat is cancelled too.')
+  assert.equal(seatCancelledPush('HOST', 'Atul', 'Jazz Night', '24 Dec', 'venue_changed'), 'Atul cancelled their booking for Jazz Night, 24 Dec, after the venue changed, so your guest seat is cancelled too.')
+})
 test('B9-9: organiser cancel never names the host', () => {
   const m = seatCancelledPush('ORGANISER', 'Atul', 'Mausami ki Masti', '24 Dec')
   assert.equal(m, 'Mausami ki Masti (24 Dec) was cancelled by the organiser.')

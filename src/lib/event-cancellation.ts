@@ -207,11 +207,16 @@ export function cancellationMessage(
   notice: CancellationNotice,
   ev: { id: string; title: string; dateLabel: string; reason: string },
   formatMoney: (n: number) => string,
+  // B4 C (23 Dec) - 'system' = auto-cancel (no venue confirmed in time): the
+  // text must never say that the organiser or a host cancelled.
+  by: 'organiser' | 'system' = 'organiser',
 ): CancellationMessage {
   // B9-10 (23 Dec) - a push is cut off after a line or two, and the free-text
   // reason can be long ("Reason: Bro it..."), so the money and what happens
   // come FIRST and the reason always goes LAST.
-  const head = `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
+  const head = by === 'system'
+    ? `${ev.title} on ${ev.dateLabel} was cancelled automatically.`
+    : `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
   const reason = `Reason: ${ev.reason}`
   if (notice.kind === 'audience') {
     const money = notice.refund && notice.refund > 0 ? `${formatMoney(notice.refund)} will be refunded in full. ` : ''
