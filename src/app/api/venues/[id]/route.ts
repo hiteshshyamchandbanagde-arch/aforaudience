@@ -1,3 +1,4 @@
+import { englishCityName } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -66,7 +67,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const body = await req.json()
-    const { name, address, city, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish, mapsUrl, rateType, hourlyRate, dailyRate, minDurationHours, dayRates, paymentDeadline } = body
+    const { name, address, city: rawCity, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish, mapsUrl, rateType, hourlyRate, dailyRate, minDurationHours, dayRates, paymentDeadline } = body
+    // B6 item 3 - store one English city name ("नई दिल्ली" -> "New Delhi").
+    const city = englishCityName(rawCity)
     // GEN-2612-023 - owner-set payment deadline; undefined = not touched.
     if (paymentDeadline !== undefined && !isVenuePaymentDeadline(paymentDeadline)) {
       return NextResponse.json({ error: 'Invalid payment deadline' }, { status: 400 })
@@ -203,7 +206,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // values isn't blocked.
     const nameChanging = name !== undefined && name !== venue.name
     const addressChanging = address !== undefined && address !== venue.address
-    const cityChanging = city !== undefined && city !== venue.city
+    const cityChanging = city !== undefined && city !== englishCityName(venue.city)
     const seatMapChanging = sections !== undefined && JSON.stringify(sections) !== JSON.stringify((venue.seatMap as any)?.sections || [])
     if (nameChanging || addressChanging || cityChanging || seatMapChanging) {
       const hasLiveEvent = await prisma.event.findFirst({

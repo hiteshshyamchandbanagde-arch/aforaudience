@@ -128,7 +128,10 @@ async function main() {
     const src = read('src/app/profile/page.tsx')
     assert.match(src, /data-testid="profile-mobile-row"/)
     assert.match(src, /maskIndianMobile\(phone\)/)
-    assert.match(src, /partnerPhoneRequirement\(\{ phone, isVerified: phoneVerified \}, \{ smsOtpEnabled: smsOn \}\)/)
+    // 24 Dec - the check moved behind the /api/users/me load gate
+    // (src/lib/partner-apply-gate.ts); it still runs partnerPhoneRequirement.
+    assert.match(src, /partnerApplyDecision\(phoneFactsRef\.current\)/)
+    assert.match(read('src/lib/partner-apply-gate.ts'), /partnerPhoneRequirement\(facts, \{ smsOtpEnabled: true \}\)\.ok \? 'go' : 'step'/)
     for (const k of ['organiser', 'venue', 'artist']) {
       assert.match(src, new RegExp(`renderPhoneStep\\('${k}'\\)`), k)
       assert.match(src, new RegExp(`phoneRefusal\\(res\\.status, data, '${k}'\\)`), `${k} handler maps the 403`)

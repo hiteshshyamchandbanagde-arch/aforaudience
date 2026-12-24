@@ -24,7 +24,7 @@ import WaveSoonNote from '@/components/WaveSoonNote'
 import Badge from '@/components/ui/Badge'
 import { STATUS_TONE } from '@/lib/statusStyle'
 import AddPhoneCard from '@/components/AddPhoneCard'
-import { partnerPhoneRequirement } from '@/lib/phone-gate'
+import { createLoadGate, partnerApplyDecision, type PhoneFacts } from '@/lib/partner-apply-gate'
 import { maskIndianMobile } from '@/lib/add-phone'
 
 type PartnerKind = 'organiser' | 'venue' | 'artist'
@@ -288,6 +288,14 @@ function ProfileContent() {
   const [smsOn, setSmsOn] = useState(true)
   const [phoneEditing, setPhoneEditing] = useState(false)
   const [phoneStepFor, setPhoneStepFor] = useState<PartnerKind | null>(null)
+  // 24 Dec - an Apply tap before /api/users/me (or the smsOn flag) loaded
+  // waits for it instead of reading the initial "no phone" state.
+  // phoneFactsRef = latest loaded phone facts (null until a load succeeds).
+  const [meGate] = useState(() => createLoadGate<PhoneFacts | null>())
+  const [smsGate] = useState(() => createLoadGate<boolean>())
+  const meGateRef = useRef(meGate)
+  const smsGateRef = useRef(smsGate)
+  const phoneFactsRef = useRef<PhoneFacts | null>(null)
 
   // Display name lives separately from the login username. Loaded from
   // /api/users/me on mount so we know whether it's blank; edited via
@@ -349,12 +357,24 @@ function ProfileContent() {
         if (!cancelled && d && d.enabled === false) setSmsOn(false)
       })
       .catch(() => {})
+      // A failed read keeps ON (as before); either way an Apply tap may go on.
+      .finally(() => smsGateRef.current.resolve(true))
     return () => { cancelled = true }
   }, [])
 
   // Verified phone always required (Hitesh, 22 Dec). While SMS OTP is off
   // the step shows the "temporarily unavailable" blocker, never a save box.
-  const partnerPhoneOk = () => partnerPhoneRequirement({ phone, isVerified: phoneVerified }, { smsOtpEnabled: smsOn }).ok
+  // 24 Dec - waits for the first /api/users/me load (the button shows busy
+  // meanwhile). If that load failed, the server decides (phoneRefusal).
+  const phoneStepNeeded = async (kind: PartnerKind): Promise<boolean> => {
+    setApplying(kind)
+    await meGateRef.current.promise
+    if (partnerApplyDecision(phoneFactsRef.current) === 'go') return false
+    await smsGateRef.current.promise
+    setApplying(null)
+    setPhoneStepFor(kind)
+    return true
+  }
   // The apply API's refusal codes -> the phone step (true = handled).
   const phoneRefusal = (status: number, data: { code?: string } | null, kind: PartnerKind) => {
     if (status !== 403) return false
@@ -369,6 +389,7 @@ function ProfileContent() {
   const onPhoneAdded = (saved: string) => {
     setPhone(saved)
     setPhoneVerified(true)
+    phoneFactsRef.current = { phone: saved, isVerified: true }
     setPhoneEditing(false)
     const pending = phoneStepFor
     setPhoneStepFor(null)
@@ -378,35 +399,44 @@ function ProfileContent() {
   }
 
   const loadStatuses = async () => {
-    const [meRes, orgRes, venueRes, artistRes, currenciesRes, feedbackRes] = await Promise.all([
-      fetch('/api/users/me'),
+    // 24 Dec - /api/users/me is handled on its own so an Apply tap waits
+    // only for it (meGate), never for the slower status/feedback reads.
+    const mePart = fetch('/api/users/me')
+      .then(async (meRes) => {
+        if (!meRes.ok) return
+        const d = await meRes.json()
+        const current = d.user?.displayName ?? ''
+        setDisplayName(current)
+        setInitialDisplayName(current)
+        const currentCurrency = d.user?.displayCurrency ?? 'INR'
+        setDisplayCurrency(currentCurrency)
+        setInitialDisplayCurrency(currentCurrency)
+        const currentAvatar = d.user?.avatar ?? ''
+        setAvatar(currentAvatar)
+        setInitialAvatar(currentAvatar)
+        const currentBio = d.user?.bio ?? ''
+        setBio(currentBio)
+        setInitialBio(currentBio)
+        setPhone(d.user?.phone || null)
+        setPhoneVerified(d.user?.isVerified === true)
+        phoneFactsRef.current = { phone: d.user?.phone || null, isVerified: d.user?.isVerified === true }
+      })
+      .catch(() => {})
+      .finally(() => {
+        // Set regardless of meRes.ok - if the fetch failed we still want to
+        // stop showing the placeholder and fall through to the username,
+        // rather than leaving the heading blank forever.
+        setNameLoaded(true)
+        meGateRef.current.resolve(phoneFactsRef.current)
+      })
+    const [orgRes, venueRes, artistRes, currenciesRes, feedbackRes] = await Promise.all([
       fetch('/api/organisers/status'),
       fetch('/api/venue-owners/status'),
       fetch('/api/artists/status'),
       fetch('/api/display-currencies'),
       fetch('/api/feedback/mine'),
     ])
-    if (meRes.ok) {
-      const d = await meRes.json()
-      const current = d.user?.displayName ?? ''
-      setDisplayName(current)
-      setInitialDisplayName(current)
-      const currentCurrency = d.user?.displayCurrency ?? 'INR'
-      setDisplayCurrency(currentCurrency)
-      setInitialDisplayCurrency(currentCurrency)
-      const currentAvatar = d.user?.avatar ?? ''
-      setAvatar(currentAvatar)
-      setInitialAvatar(currentAvatar)
-      const currentBio = d.user?.bio ?? ''
-      setBio(currentBio)
-      setInitialBio(currentBio)
-      setPhone(d.user?.phone || null)
-      setPhoneVerified(d.user?.isVerified === true)
-    }
-    // Set regardless of meRes.ok - if the fetch failed we still want to
-    // stop showing the placeholder and fall through to the username,
-    // rather than leaving the heading blank forever.
-    setNameLoaded(true)
+    await mePart
     if (currenciesRes.ok) {
       const d = await currenciesRes.json()
       setCurrencies(d.currencies ?? [])
@@ -582,10 +612,7 @@ function ProfileContent() {
       return
     }
     setOrgNameError('')
-    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
-      setPhoneStepFor('organiser')
-      return
-    }
+    if (!opts?.phoneJustAdded && (await phoneStepNeeded('organiser'))) return
     setApplying('organiser')
     setError('')
     setMessage('')
@@ -609,10 +636,7 @@ function ProfileContent() {
   }
 
   const applyVenueOwner = async (opts?: { phoneJustAdded?: boolean }) => {
-    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
-      setPhoneStepFor('venue')
-      return
-    }
+    if (!opts?.phoneJustAdded && (await phoneStepNeeded('venue'))) return
     setApplying('venue')
     setError('')
     setMessage('')
@@ -632,10 +656,7 @@ function ProfileContent() {
   }
 
   const applyArtist = async (opts?: { phoneJustAdded?: boolean }) => {
-    if (!opts?.phoneJustAdded && !partnerPhoneOk()) {
-      setPhoneStepFor('artist')
-      return
-    }
+    if (!opts?.phoneJustAdded && (await phoneStepNeeded('artist'))) return
     setApplying('artist')
     setError('')
     setMessage('')

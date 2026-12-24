@@ -8,6 +8,8 @@ import { useLocale } from '@/lib/i18n/translate'
 import Button from '@/components/ui/Button'
 import { LOCATION_CHANGED_EVENT, type LocationChangedDetail } from '@/lib/app-events'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { ALL_CITIES } from '@/lib/event-city'
+import { sameCity } from '@/lib/city-english'
 
 interface LocationState {
   city: string | null
@@ -288,7 +290,11 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
   }
 
   const filteredCities = cities.filter((c) => c.city.toLowerCase().includes(query.toLowerCase()))
-  const label = location?.city ? chipCityLabel(location.city, location.country) : (location === null ? '…' : 'Set location')
+  // B9-4 (23 Dec) - "All cities" is the picker's first row and is saved like a
+  // city (the same "All Cities" value every city list already falls back to).
+  const allCitiesLabel = t.eventsPage.filterAllCities
+  const showAllCitiesRow = citiesLoaded && (query.trim() === '' || allCitiesLabel.toLowerCase().includes(query.toLowerCase()))
+  const label = location?.city === ALL_CITIES ? allCitiesLabel : location?.city ? chipCityLabel(location.city, location.country) : (location === null ? '…' : 'Set location')
 
   // 'topbar' (GEN-2609-019, Phase A) - MobileTopBar.tsx's compact slot
   // next to the logo: no pin emoji/background/padding (those read fine as
@@ -382,11 +388,22 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
           />
           <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
             {/* BUG-2610-032 - "no match" only once the list is here and a search found nothing. */}
+            {showAllCitiesRow && (
+              <Button
+                variant="menu-row"
+                type="button"
+                data-testid="city-all"
+                selected={location?.city === ALL_CITIES}
+                onClick={() => handleSelect({ city: ALL_CITIES, country: null, label: allCitiesLabel, lat: null, lng: null })}
+              >
+                {allCitiesLabel}
+              </Button>
+            )}
             {!citiesLoaded ? (
               // aria-live, not role="status": the picker's one status region is the "Use my location" message.
               <div aria-live="polite" data-testid="city-list-loading" style={{ fontSize: 'var(--afa-text-small)', opacity: 0.5, padding: 'var(--afa-space-6px) var(--afa-space-1)' }}>{t.location.loadingCities}</div>
             ) : filteredCities.length === 0 ? (
-              query.trim() !== '' && (
+              query.trim() !== '' && !showAllCitiesRow && (
                 <div style={{ fontSize: 'var(--afa-text-small)', opacity: 0.5, padding: 'var(--afa-space-6px) var(--afa-space-1)' }}>{t.location.noMatchingCities}</div>
               )
             ) : (
@@ -395,7 +412,7 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
                   variant="menu-row"
                   key={c.city}
                   type="button"
-                  selected={c.city === location?.city}
+                  selected={sameCity(c.city, location?.city)}
                   onClick={() => handleSelect(c)}
                 >
                   {chipCityLabel(c.city, c.country)}

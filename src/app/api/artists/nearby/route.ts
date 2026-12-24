@@ -1,5 +1,8 @@
+import { cityAliases } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
+import { ALL_CITIES } from '@/lib/event-city'
 
 // GET /api/artists/nearby?city=X&limit=4
 //
@@ -21,13 +24,14 @@ import prisma from '@/lib/prisma'
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
-    const city = searchParams.get('city')?.trim() || null
+    const rawCity = searchParams.get('city')?.trim() || null
+    const city = rawCity === ALL_CITIES ? null : rawCity // B9-4
     const limitParam = parseInt(searchParams.get('limit') || '4', 10)
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 10) : 4
 
     const now = new Date()
     const baseWhere = {
-      cancelledAt: null,
+      ...PUBLIC_LINEUP_WHERE,
       event: {
         status: 'APPROVED' as const,
         date: { gte: now },
@@ -38,7 +42,7 @@ export async function GET(req: Request) {
     async function fetchPerformances(withCity: string | null) {
       const rows = await prisma.performance.findMany({
         where: withCity
-          ? { ...baseWhere, event: { ...baseWhere.event, venue: { city: withCity } } }
+          ? { ...baseWhere, event: { ...baseWhere.event, venue: { city: { in: cityAliases(withCity) } } } }
           : baseWhere,
         select: {
           artist: {

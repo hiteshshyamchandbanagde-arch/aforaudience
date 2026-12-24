@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import ArtistProfileClientPage from './ArtistProfileClientPage'
 import { getSceneStatus } from '@/lib/scene-status'
 import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
@@ -17,8 +18,8 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
       // correctly on the /artists listing card, which fetches it
       // correctly elsewhere - just not here).
       user: { select: { name: true, displayName: true, avatar: true } },
-      performances: { include: { event: { include: { venue: true } } } },
-      _count: { select: { performances: true } },
+      performances: { where: PUBLIC_LINEUP_WHERE, include: { event: { include: { venue: true } } } },
+      _count: { select: { performances: { where: PUBLIC_LINEUP_WHERE } } },
       // FEAT-2608-047 - self-managed tour highlight
       tourStops: { orderBy: { date: 'asc' } },
     },
@@ -34,7 +35,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
         where: {
           category: 'TOUR_STOP',
           status: { in: ['APPROVED', 'COMPLETED'] },
-          lineup: { some: { artistId: artist.id, cancelledAt: null } },
+          lineup: { some: { artistId: artist.id, ...PUBLIC_LINEUP_WHERE } },
         },
         include: { venue: { select: { name: true, city: true } }, tour: { select: { title: true, slug: true } } },
         orderBy: { date: 'asc' },

@@ -1,11 +1,11 @@
 'use client'
 
+import { TICKET_SECTION_ORDER, ticketSection, type TicketSection } from '@/lib/ticket-sections'
 import { refundNote } from '@/lib/refund-owed'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
-import QRCode from 'qrcode'
 import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
@@ -28,6 +28,9 @@ import { lastSignedInUserId, requestOfflineShell } from '@/lib/sw-cache'
 import CompanionTagger from '@/components/CompanionTagger'
 import { showTagFriends } from '@/lib/companion-slots'
 import { acceptPromptKind } from '@/lib/guest-seat'
+import { dueAtDoor, rupees } from '@/lib/door-entry-payment'
+import { bookingPeople } from '@/lib/checkin-counts'
+import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -45,20 +48,27 @@ const ACTION_STYLE: React.CSSProperties = {
 // it as-is" per that file's own comment, so this is the exact value a
 // future scanner will expect, not a lookalike placeholder that would
 // fail if someone actually tried to scan a phone screen at a door.
-function TicketQr({ value, size = 64 }: { value: string; size?: number }) {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    QRCode.toDataURL(value, { margin: 0, width: size * 2 }).then((url) => {
-      if (!cancelled) setDataUrl(url)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [value, size])
-  if (!dataUrl) return <div style={{ width: size, height: size, background: 'var(--afa-tint-08)', borderRadius: 'var(--afa-radius-sm)' }} />
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={dataUrl} alt="" width={size} height={size} style={{ display: 'block', borderRadius: 'var(--afa-radius-xs)' }} />
+// B7 item 3 - a white quiet zone of 4 modules is drawn into the image
+// (it was margin 0 on a dark card, which phone scanners failed to read).
+// e2e/ticket-qr.spec.ts reads the symbol inside this margin.
+// B7 FIX-2 (Hitesh, 23 Dec) - the QR is a button: tap to open it full
+// screen (src/components/TicketQrFullscreen.tsx).
+function qrCopy(tr: Dictionary): TicketQrCopy {
+  return {
+    admitN: tr.ticketsPage.qrAdmitN,
+    guestAdmit: tr.ticketsPage.qrGuestAdmit,
+    tapToEnlarge: tr.ticketsPage.qrTapToEnlarge,
+    openLabel: tr.ticketsPage.qrOpenLabel,
+    closeLabel: tr.ticketsPage.qrCloseLabel,
+  }
+}
+
+// B7 FIX-1 (Hitesh, 23 Dec) - "₹1,000 for 2 seats is due at the door.
+// Whoever enters first pays for everyone." on guest card, accept question
+// and buyer ticket.
+function doorNote(d: { amount: number; seats: number } | null | undefined, tr: Dictionary, lead = ''): string {
+  if (!d) return ''
+  return lead + tr.ticketsPage.dueAtDoorNote.replace('{amount}', rupees(d.amount)).replace('{n}', String(d.seats))
 }
 
 // Companion Tagging Phase 1 (reputation epic §7) - tags where the
@@ -67,6 +77,8 @@ interface PendingCompanionTag {
   id: string
   taggedBy: { id: string; name: string; displayName: string | null }
   booking: { id: string; event: { id: string; title: string; date: string; startTime: string } }
+  // B7 FIX-1 - pay at the door: the whole booking is due from whoever enters first.
+  dueAtDoor?: { amount: number; seats: number } | null
 }
 
 // BUG-2608-033 - same shape as PendingCompanionTag plus venue, for the
@@ -78,6 +90,7 @@ interface AcceptedCompanionTag {
   id: string
   // B3 C1 - the guest's own admit-1 code (QR + guest ref).
   guestCode?: string | null
+  dueAtDoor?: { amount: number; seats: number } | null
   taggedBy: { id: string; name: string; displayName: string | null }
   booking: {
     id: string
@@ -87,6 +100,8 @@ interface AcceptedCompanionTag {
       date: string
       startTime: string
       venue: { name: string; city: string } | null
+      // B7 item 4 - the venue was cancelled; the old one is hidden.
+      venueLost?: boolean
     }
   }
 }
@@ -94,6 +109,7 @@ interface AcceptedCompanionTag {
 interface BookingItem {
   id: string
   seats: Record<string, number>
+  entryPaidAt?: string | null
   seatLabels?: string[]
   tierNames?: string[]
   totalAmount: number
@@ -231,17 +247,10 @@ function isPastEvent(b: BookingItem): boolean {
 // Past) instead of one flat list. "This weekend" means the next Sat or
 // Sun within the coming 7 days - matches how people actually think about
 // "this weekend" rather than a fixed Mon-Sun calendar week.
-type TicketSection = 'today' | 'weekend' | 'upcoming' | 'past'
-
+// B6 item 6 - cancelled/refunded tickets go to their own section
+// (src/lib/ticket-sections.ts).
 function getSection(b: BookingItem): TicketSection {
-  const start = eventStartInstant(b)
-  const now = new Date()
-  if (start.getTime() <= now.getTime()) return 'past'
-  if (start.toDateString() === now.toDateString()) return 'today'
-  const diffDays = (start.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)
-  const day = start.getDay() // 0 = Sun, 6 = Sat
-  if (diffDays <= 7 && (day === 0 || day === 6)) return 'weekend'
-  return 'upcoming'
+  return ticketSection(eventStartInstant(b), effectiveStatus(b))
 }
 
 const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
@@ -308,7 +317,7 @@ function stubCells(b: BookingItem, tr: Dictionary) {
 function SectionLabel({ label }: { label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-3)' }}>
-      <p style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--afa-amber)', whiteSpace: 'nowrap' }}>{label}</p>
+      <p data-afa-tickets-section-heading style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--afa-amber)', whiteSpace: 'nowrap' }}>{label}</p>
       <div style={{ height: 1, flex: 1, background: 'var(--afa-tint-08)' }} />
     </div>
   )
@@ -509,7 +518,7 @@ export default function MyTicketsPage() {
     if (tag && !(await confirm(localisedConfirm(
       accept ? 'accept' : 'decline',
       // B3 B3 - "Are you going...?" before the show; "Confirm you went" only after it.
-      accept ? (acceptPromptKind(tag.booking.event.date) === 'going' ? tr.ticketsPage.acceptGoingTemplate : tr.common.confirmAcceptTag) : tr.common.confirmDeclineTag,
+      accept ? (acceptPromptKind(tag.booking.event.date) === 'going' ? tr.ticketsPage.acceptGoingTemplate : tr.common.confirmAcceptTag) + doorNote(tag.dueAtDoor, tr, ' ') : tr.common.confirmDeclineTag,
       { name: tag.taggedBy.displayName || tag.taggedBy.name, target: tag.booking.event.title },
       accept ? tr.ticketsPage.confirmButton : tr.ticketsPage.declineButton,
     )))) return
@@ -702,15 +711,22 @@ export default function MyTicketsPage() {
                   </div>
                   <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, margin: '0 0 var(--afa-space-10px)' }}>
                     {formatDate(t.booking.event.date, 'medium', locale)} · {t.booking.event.startTime}
-                    {t.booking.event.venue && <> · {t.booking.event.venue.name}, {t.booking.event.venue.city}</>}
+                    {t.booking.event.venueLost
+                      ? <span data-afa-guest-venue-change style={{ fontWeight: 600 }}> · {tr.eventsPage.venueChangeInProgress}</span>
+                      : t.booking.event.venue && <> · {t.booking.event.venue.name}, {t.booking.event.venue.city}</>}
                   </p>
                   <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, margin: 0 }}>
                     {tr.ticketsPage.guestOfTemplate.replace('{name}', t.taggedBy.displayName || t.taggedBy.name)}
                   </p>
+                  {t.dueAtDoor && (
+                    <p data-afa-guest-due-at-door style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', fontWeight: 600, margin: 'var(--afa-space-6px) 0 0' }}>
+                      {doorNote(t.dueAtDoor, tr)}
+                    </p>
+                  )}
                   {/* B3 C2 - the guest's own ticket: QR, guest ref, PDF. The buyer's ticket is unchanged. */}
                   {t.guestCode && (
-                    <div data-afa-guest-ticket={t.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-14px)', marginTop: 'var(--afa-space-3)' }}>
-                      <TicketQr value={t.guestCode} size={88} />
+                    <div data-afa-guest-ticket={t.id} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--afa-space-14px)', marginTop: 'var(--afa-space-3)' }}>
+                      <TicketQrButton value={t.guestCode} size={140} copy={qrCopy(tr)} ticket={{ kind: 'guest', eventTitle: t.booking.event.title, host: t.taggedBy.displayName || t.taggedBy.name, ref: t.guestCode }} />
                       <div style={{ minWidth: 0 }}>
                         <p style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--afa-text-muted)' }}>
                           {tr.ticketsPage.guestRefLabel}
@@ -768,7 +784,7 @@ export default function MyTicketsPage() {
               </div>
             </div>
           ) : (
-            (['today', 'weekend', 'upcoming', 'past'] as TicketSection[]).map((section) => {
+            TICKET_SECTION_ORDER.map((section) => {
               const items = tickets.filter((b) => getSection(b) === section)
               if (items.length === 0) return null
               const heading = {
@@ -776,6 +792,7 @@ export default function MyTicketsPage() {
                 weekend: tr.ticketsPage.sectionThisWeekend,
                 upcoming: tr.ticketsPage.sectionUpcoming,
                 past: tr.ticketsPage.sectionPast,
+                cancelled: tr.ticketsPage.sectionCancelled,
               }[section]
               return (
                 <div key={section} style={{ marginBottom: 'var(--afa-space-28px)' }}>
@@ -794,7 +811,7 @@ export default function MyTicketsPage() {
   )
 
   // BUG-2610-001 - My Tickets with no network: a banner, then the saved
-  // tickets (QR drawn on the device by TicketQr, no request) or, with no
+  // tickets (QR drawn on the device by TicketQrButton, no request) or, with no
   // snapshot, how to get one. Never a redirect to /login.
   function renderOffline(snapshot: OfflineTicketsSnapshot | null) {
     const savedAt = snapshot ? formatDate(snapshot.savedAt, 'dateTime', locale) : ''
@@ -1003,9 +1020,8 @@ export default function MyTicketsPage() {
                         <div style={{ display: 'flex', gap: 'var(--afa-space-14px)', padding: 'var(--afa-space-3) var(--afa-space-14px) var(--afa-space-14px)', alignItems: 'flex-start' }}>
                           {showQr && (
                           <div data-afa-ticket-qr style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--afa-space-6px)', flexShrink: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 'var(--afa-radius-lg)', background: 'var(--afa-cream)' }}>
-                              <TicketQr value={b.id} size={60} />
-                            </div>
+                            {/* B7 item 3 - the white quiet zone is in the image; 104 px keeps it scannable and fits the card at 390. */}
+                            <TicketQrButton value={b.id} size={104} copy={qrCopy(tr)} ticket={{ kind: 'buyer', eventTitle: b.event.title, people: bookingPeople(b.seats), ref: b.ticketCode || b.id }} />
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--afa-text-muted)', textAlign: 'center' }}>
                               {used ? tr.ticketsPage.scannedLabel : tr.ticketsPage.scanAtDoor}
                             </span>
@@ -1020,6 +1036,12 @@ export default function MyTicketsPage() {
                                 </Badge>
                                 {/* 30 Nov 2026 - the separate "does not collect this payment" line was dropped: the line below says the same. */}
                                 <p data-afa-direct-pay-disclosure style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)' }}>{tr.payAtEntry.payAtVenueLine}</p>
+                                {/* B7 FIX-1 - whoever enters first pays for everyone. */}
+                                {!b.entryPaidAt && bookingPeople(b.seats) > 1 && (
+                                  <p data-afa-buyer-due-at-door style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-primary)' }}>
+                                    {doorNote(dueAtDoor({ paymentMethod: b.paymentMethod, totalAmount: b.totalAmount, entryPaidAt: b.entryPaidAt }, bookingPeople(b.seats)), tr)}
+                                  </p>
+                                )}
                               </div>
                             )}
                             {showPaid && b.paymentMethod !== 'AT_ENTRY' && (

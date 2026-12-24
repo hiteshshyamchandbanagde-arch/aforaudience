@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 
 // GET /api/tours/[slug] - public Tour landing page. Deliberately only
 // ever returns APPROVED/COMPLETED stops (same visibility rule as the
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           include: {
             venue: { select: { name: true, city: true } },
             lineup: {
-              where: { cancelledAt: null },
+              where: PUBLIC_LINEUP_WHERE,
               include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
               orderBy: { slot: 'asc' },
             },

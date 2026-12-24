@@ -21,8 +21,9 @@ import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
-import { displayApplicationStatus } from '@/lib/application-status'
+import { organiserApplicationStatus } from '@/lib/application-status'
 import { gigState } from '@/lib/artist-gig-state'
+import { venueRefundState, type VenueRefundRow } from '@/lib/venue-refund-line'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { directPayLineKey, payNowHref } from '@/lib/direct-pay-honesty'
@@ -35,6 +36,7 @@ import VenueTurnLine from '@/components/dashboard/VenueTurnLine'
 import { venueTurnState, venuePendingForPublish, TURN_TONE_TO_STATUS } from '@/lib/venue-turn-state'
 import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
 import { rateMaths } from '@/lib/venue-pending-card'
+import { organiserEventView, type RefundSummary } from '@/lib/organiser-event-view'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
 
 /** B5 - the applicant's photo, or their initial when there is none. */
@@ -114,6 +116,11 @@ interface EventDetail {
   /** B4 (23 Dec) - the confirmed venue was cancelled; ticket sales paused. */
   venueLost?: boolean
   ticketsSold?: number
+  // B9-11 - confirmed bookings behind ticketsSold (seats), for "1 booking, 3 seats".
+  bookingsSold?: number
+  // B9-16 - organiser's Razorpay is connected and online pay is on: Buy-ins can be paid online.
+  buyInOnlineOffered?: boolean
+  cancellationSummary?: RefundSummary | null
 }
 
 // GEN-2610-007 - the badge's label in the UI language (the Your Events
@@ -160,6 +167,8 @@ const APPLICATION_STYLE: Record<string, { bg: string; color: string }> = {
   // BUG-2610-022 - still undecided, but the event has happened: nothing
   // left to decide, so a neutral pill and no Approve/Reject.
   CLOSED: { ...STATUS_TONE.muted },
+  // B9-12 - the artist withdrew: neutral, never the green APPROVED.
+  WITHDREW: { ...STATUS_TONE.muted },
   // 23 Dec B2-A4 - the event was cancelled: neutral, not red "Rejected".
   EVENT_CANCELLED: { ...STATUS_TONE.muted },
 }
@@ -359,10 +368,12 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
 
   // BUG-2612-054 B - Cancel event (FLAG_CANCEL_EVENT): name the event, say
   // what happens, require a 10-300 character reason, then one POST.
+  const bookingsSeats = (bookings: number, seats: number) =>
+    `${bookings === 1 ? d.commitBookingsOne : d.commitBookingsMany.replace('{count}', String(bookings))}, ${seats === 1 ? d.commitSeatsOne : d.commitSeatsMany.replace('{count}', String(seats))}`
   const cancelEvent = async () => {
     if (!event) return
     let preview: {
-      counts?: { tickets: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean
+      counts?: { tickets: number; seats?: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean
       // R2 fix - present only with RAZORPAY_CONNECT on and something paid online.
       onlineRefunds?: { tickets: { count: number; paise: number }; venue: { count: number; paise: number }; artists?: { count: number; paise: number } }
     } = {}
@@ -376,8 +387,15 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
     }
     if (preview.alreadyCancelled) { await fetchEvent(); return }
     const c = preview.counts ?? { tickets: 0, venueBookings: 0, artists: 0 }
-    const tickets = c.tickets === 1 ? d.commitTicketsOne : d.commitTicketsMany.replace('{count}', String(c.tickets))
+    // B9-11 - "1 booking, 3 seats", the same words as the venue-lost banner; each line only when it applies.
+    const bookingsLine = bookingsSeats(c.tickets, c.seats ?? c.tickets)
     const artists = c.artists === 1 ? d.commitArtistsOne : d.commitArtistsMany.replace('{count}', String(c.artists))
+    const bodyText = [
+      c.tickets > 0 ? d.cancelEventBody.replace('{bookings}', bookingsLine) : '',
+      c.venueBookings > 0 ? d.cancelEventBodyVenue : '',
+      c.artists > 0 ? d.cancelEventBodyArtists.replace('{artists}', artists) : '',
+      d.cancelEventUndone,
+    ].filter(Boolean).join(' ')
     let reason = ''
     let tooShortOrLong = false
     for (;;) {
@@ -385,10 +403,10 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
         title: d.cancelEventTitle.replace('{title}', event.title),
         body: (
           <div data-afa-cancel-event-dialog>
-            <p style={{ margin: 0 }}>{d.cancelEventBody.replace('{tickets}', tickets).replace('{artists}', artists)}</p>
+            <p data-afa-cancel-event-body style={{ margin: 0 }}>{bodyText}</p>
             {preview.onlineRefunds && preview.onlineRefunds.tickets.count > 0 && (
               <p data-afa-cancel-online-refund style={{ margin: 'var(--afa-space-3) 0 0' }}>
-                {d.cancelEventOnlineTicketsLine.replace('{count}', String(preview.onlineRefunds.tickets.count)).replace('{amount}', formatINR(preview.onlineRefunds.tickets.paise / 100))}
+                {d.cancelEventOnlineTicketsLine.replace('{bookings}', preview.onlineRefunds.tickets.count === 1 ? d.commitBookingsOne : d.commitBookingsMany.replace('{count}', String(preview.onlineRefunds.tickets.count))).replace('{amount}', formatINR(preview.onlineRefunds.tickets.paise / 100))}
               </p>
             )}
             {preview.onlineRefunds && preview.onlineRefunds.venue.count > 0 && (
@@ -503,6 +521,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
   if (!event) return (<><SiteNav /><DashboardShell><div style={{ padding: 'var(--afa-space-32px)' }}>{d.notFound}</div></DashboardShell></>)
 
   const statusStyle = STATUS_STYLE[event.status] || STATUS_STYLE.DRAFT
+  // B6 item 5 - Edit / Share poster / Choose another venue per status.
+  const view = organiserEventView(event.status)
 
   return (
     <>
@@ -545,7 +565,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               }}
             >
               <p style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0, flex: '1 1 220px' }}>
-                {d.venueLostBanner.replace('{count}', String(event.ticketsSold ?? 0))}
+                {d.venueLostBanner.replace('{count}', bookingsSeats(event.bookingsSold ?? 0, event.ticketsSold ?? 0))}
               </p>
               <span style={{ display: 'inline-flex', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
                 <Link href={`/dashboard/organiser/events/${event.id}/edit`} data-afa-venue-lost-choose style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 700, color: 'inherit', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
@@ -566,7 +586,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               booking={event.venueBooking}
               viewer="ORGANISER"
               ownerName={event.venue.name}
-              chooseVenueHref={`/dashboard/organiser/events/${event.id}/edit`}
+              chooseVenueHref={view.showChooseAnotherVenue ? `/dashboard/organiser/events/${event.id}/edit` : undefined}
               timesChanged={timesChangedAfterAcceptance(event.venueBooking, event.venue, event.startTime, event.endTime)}
             />
           )}
@@ -612,6 +632,29 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             </div>
           )}
 
+          {/* B6 item 5 - a cancelled event says what happened to the money. */}
+          {view.showRefundSummary && event.cancellationSummary && (
+            <div data-afa-refund-summary role="status" style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-5)' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
+                {d.refundSummaryTitle}
+              </h3>
+              <p data-afa-refund-summary-tickets style={{ margin: 0, fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                {d.refundSummaryTickets.replace('{count}', String(event.cancellationSummary.ticketsCancelled))}
+              </p>
+              {event.cancellationSummary.refunded.count > 0 && (
+                <p data-afa-refund-summary-refunded style={{ margin: 'var(--afa-space-2) 0 0', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                  {d.refundSummaryRefunded.replace('{count}', String(event.cancellationSummary.refunded.count)).replace('{amount}', formatINR(event.cancellationSummary.refunded.amount))}
+                </p>
+              )}
+              {event.cancellationSummary.pending.count > 0 && (
+                <p data-afa-refund-summary-pending style={{ margin: 'var(--afa-space-2) 0 0', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                  {d.refundSummaryPending.replace('{count}', String(event.cancellationSummary.pending.count)).replace('{amount}', formatINR(event.cancellationSummary.pending.paise / 100))}
+                </p>
+              )}
+            </div>
+          )}
+
+          {view.showSharePoster && (
           <div style={{ marginBottom: 'var(--afa-space-5)' }}>
             {event.venueBooking?.status === 'CONFIRMED' ? (
               <PosterShareCard
@@ -631,11 +674,13 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   {d.sharePosterTitle}
                 </h3>
                 <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>
-                  {event.venue ? d.posterAfterConfirm : d.posterAfterBooking}
+                  {/* B9-15 - venue lost: the poster comes back with the new venue. */}
+                  {event.venueLost ? d.posterAfterNewVenue : event.venue ? d.posterAfterConfirm : d.posterAfterBooking}
                 </p>
               </div>
             )}
           </div>
+          )}
 
           {/* Overview */}
           <div style={{ background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-28px)', marginBottom: 'var(--afa-space-5)', border: '1px solid var(--afa-tint-08)' }}>
@@ -707,6 +752,16 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                     >
                       {directPayText(event.venueBooking) ?? bookingStatusLabel(event.venueBooking.status, d)}
                     </span>
+                    {(() => {
+                      // B9-14 (23 Dec) - a cancelled, paid booking says where the money is.
+                      const r = venueRefundState(event.venueBooking as VenueRefundRow)
+                      if (!r) return null
+                      const amount = formatINR(r.amount)
+                      const text = r.kind === 'refunded' && r.at
+                        ? d.venueRefundedOn.replace('{amount}', amount).replace('{date}', formatDate(r.at, 'short', locale))
+                        : r.kind === 'refunded' ? d.venueRefunded.replace('{amount}', amount) : d.venueRefundInProgress.replace('{amount}', amount)
+                      return <p data-afa-venue-refund-line={r.kind} style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)', margin: 'var(--afa-space-2) 0 0' }}>{text}</p>
+                    })()}
                     {/* BUG-2612-047 - the same hours + rate + total the owner sees, next to the event times. */}
                     <p data-afa-venue-hire-line style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', margin: 'var(--afa-space-2) 0 0' }}>
                       {formatEventTimeRange(event.startTime, event.endTime).replace(' (next day)', ` (${d.nextDay})`)} · {rateMaths({
@@ -759,7 +814,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
               </div>
             ) : (
               <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
-                {d.noVenueYet} <Link href={`/dashboard/organiser/events/${event.id}/edit`} style={{ color: 'var(--afa-fill-solid)', fontWeight: 600 }}>{d.addVenueLink}</Link>
+                {d.noVenueYet} {view.showChooseAnotherVenue && <Link href={`/dashboard/organiser/events/${event.id}/edit`} style={{ color: 'var(--afa-fill-solid)', fontWeight: 600 }}>{d.addVenueLink}</Link>}
               </p>
             )}
           </div>
@@ -814,7 +869,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             {event.applications.length > 0 && (
               <p style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.55, marginBottom: 'var(--afa-space-14px)' }}>
                 {d.termsIntro.split('{terms}')[0]}<strong data-afa-default-compensation>{describeDefaultCompensation(event, d)}</strong>{d.termsIntro.split('{terms}')[1]}
-                {event.defaultCompensationType === 'BUY_IN' && ` ${d.buyInDirectNote}`}
+                {event.defaultCompensationType === 'BUY_IN' && ` ${event.buyInOnlineOffered ? d.buyInOnlineNote : d.buyInDirectNote}`}
               </p>
             )}
             {event.applications.length === 0 ? (
@@ -822,7 +877,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-10px)' }}>
                 {event.applications.map((app) => {
-                  const shownStatus = displayApplicationStatus(app.status, event)
+                  // B9-12 - a withdrawal shows only "Withdrew" (also once the event is cancelled).
+                  const shownStatus = organiserApplicationStatus(app.status, event, event.lineup.filter((p) => p.artistId === app.artist.id))
                   const appStyle = APPLICATION_STYLE[shownStatus] || APPLICATION_STYLE.PENDING
                   return (
                     <div key={app.id} data-afa-application={app.id} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: 'var(--afa-surface-raised)', borderRadius: 'var(--afa-radius-md)' }}>
@@ -847,8 +903,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                             </span>
                           </div>
                         </div>
-                        <span data-afa-status={shownStatus} style={{ fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
-                          {shownStatus === 'EVENT_CANCELLED' ? tr.common.applicationEventCancelled : shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
+                        <span data-afa-status={shownStatus} style={{ flexShrink: 0, whiteSpace: 'nowrap', fontSize: 'var(--afa-text-micro)', fontWeight: 700, textTransform: 'uppercase', padding: 'var(--afa-space-1) var(--afa-space-10px)', borderRadius: 'var(--afa-radius-pill)', background: appStyle.bg, color: appStyle.color }}>
+                          {shownStatus === 'WITHDREW' ? d.appWithdrew : shownStatus === 'EVENT_CANCELLED' ? tr.common.applicationEventCancelled : shownStatus === 'CLOSED' ? tr.common.applicationClosed : applicationStatusLabel(app.status, tr.dashboardChrome)}
                         </span>
                       </div>
                       {(() => {
@@ -858,9 +914,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                           ? (g.dueBy ? d.appWaitingForDue.replace('{date}', formatDate(g.dueBy, 'dateTime', locale)) : d.appWaitingFor).replace('{amount}', formatINR(g.amount))
                           : g.kind === 'confirmed' && g.paidAmount
                             ? d.appConfirmedPaid.replace('{amount}', formatINR(g.paidAmount))
-                            : g.kind === 'withdrew'
-                              ? d.appWithdrew
-                              : null
+                            : null // B9-12 - "Withdrew" is the pill now, not a second line
                         return line ? <p data-afa-app-pay-state={g.kind} style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6px)' }}>{line}</p> : null
                       })()}
                       {app.message && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-10px)' }}>{app.message}</p>}
@@ -896,6 +950,8 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
           </div>
 
           <div data-afa-action-row style={{ display: 'flex', gap: 'var(--afa-space-3)', flexWrap: 'wrap' }}>
+            {/* B9-13 (23 Dec) - a cancelled event has nothing to edit, line up or check in: Sales only. */}
+            {view.showEdit && (
             <Link
               data-afa-edit-event
               href={`/dashboard/organiser/events/${event.id}/edit`}
@@ -903,22 +959,26 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
             >
               {d.editEvent}
             </Link>
+            )}
+            {event.status !== 'CANCELLED' && (
             <Link
               href={`/dashboard/organiser/events/${event.id}/lineup`}
               style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
             >
               <Icon name="music" size={16} style={INLINE_ICON_STYLE} /> {d.lineup}
             </Link>
+            )}
             {/* QA walkthrough 30 Nov 2026 - nothing to check in or sell until the
                 event is live: hidden while Draft or waiting on the venue owner. */}
             {event.status !== 'DRAFT' && event.status !== 'PENDING_APPROVAL' && (
               <>
-                <Link
+                {event.status !== 'CANCELLED' && <Link
+                  data-afa-checkin-link
                   href={`/dashboard/organiser/events/${event.id}/checkin`}
                   style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}
                 >
                   <Icon name="ticket" size={16} style={INLINE_ICON_STYLE} /> {d.checkIn}
-                </Link>
+                </Link>}
                 <Link
                   href={`/dashboard/organiser/events/${event.id}/sales`}
                   style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, color: 'var(--afa-text-primary)', background: 'transparent', border: '1px solid var(--afa-tint-20)', textDecoration: 'none', padding: 'var(--afa-space-3) var(--afa-space-6)', borderRadius: 'var(--afa-radius-md)' }}

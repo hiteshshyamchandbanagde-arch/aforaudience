@@ -12,13 +12,15 @@ import { notifyGuestsOfCancel } from '@/lib/guest-seat.server'
 
 export function notifyOrganiserOfCancel(bookingId: string): void {
   // B3 B2 (23 Dec) - the booking's guests lose their seat with it.
-  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId), 'guest-seat-cancelled')
+  notifyAfterResponse(() => notifyGuestsOfCancel(bookingId, 'HOST'), 'guest-seat-cancelled')
   notifyAfterResponse(async () => {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
         status: true,
         seats: true,
+        totalAmount: true,
+        refundAmount: true,
         user: { select: { displayName: true, name: true } },
         event: { select: { id: true, title: true, date: true, totalSeats: true, organiser: { select: { userId: true } } } },
         _count: { select: { bookingSeats: true, plusOnes: true } },
@@ -47,6 +49,8 @@ export function notifyOrganiserOfCancel(bookingId: string): void {
         dateLabel: formatDate(booking.event.date, 'withWeekday'),
         seatsLeft,
         eventId: booking.event.id,
+        // B6 item 8 - say what went back to the buyer (paid bookings only).
+        refundAmount: booking.totalAmount > 0 ? (booking.refundAmount ?? 0) : null,
       })
     )
   }, 'booking-cancelled')

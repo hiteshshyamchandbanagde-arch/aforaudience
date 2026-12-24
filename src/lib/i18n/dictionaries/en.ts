@@ -667,7 +667,7 @@ const en = {
     seatsYouHold: "You already hold {n} — up to {m} more",
     generalAdmission: "General Admission",
     seatsLabel: "Seats",
-    bookingFeeLabel: "Booking fee",
+    bookingFeeLabel: "AforAudience fee",
     bookingFeeHint: "Platform fee — keeps AforAudience running. Artists pay 0% commission. Optional, adjust it however you like.",
     totalLabel: "Total",
     seatSingular: "seat",
@@ -691,6 +691,8 @@ const en = {
     selectTicketsCta: "Select tickets",
     bookingOpensSoon: "Booking opens soon",
     venueChangePaused: "Venue change in progress. Ticket sales are paused.",
+    // B9-5 - under the paused message on a venue-lost event page
+    venueChangeHolders: "Already have a ticket? It stays valid. We'll tell you the new venue or refund you.",
   },
   checkoutPage: {
     loadingCheckout: "Loading your checkout…",
@@ -720,6 +722,8 @@ const en = {
     // BUG-2612-029 - companion tagging on You're going / My Tickets.
     whosComingWithYou: "Who's coming with you?",
     tagSkipForNow: "Skip for now",
+    // B7 item 5 - the same button once someone is tagged.
+    tagDone: "Done",
     tagFriendsCta: "Tag friends",
     bookingCancelledTitle: "This booking was cancelled",
     bookingCancelledBody: "If you still want to attend, head back to the event and book again.",
@@ -778,8 +782,16 @@ const en = {
     guestOfTemplate: "Guest of {name}",
     // B3 (23 Dec) - one person, one seat + guest tickets.
     acceptGoingTemplate: "Are you going to {target} with {name}?",
+    // B7 FIX-1 - pay at the door: guest card, guest PDF, accept question, buyer ticket.
+    dueAtDoorNote: "{amount} for {n} seats is due at the door. Whoever enters first pays for everyone.",
     alreadyHaveTicket: "You already have a ticket for this show.",
     guestRefLabel: "Guest ref",
+    // B7 FIX-2 (Hitesh, 23 Dec) - tap the ticket QR to open it full screen.
+    qrTapToEnlarge: "Tap to enlarge",
+    qrOpenLabel: "Open the ticket QR full screen",
+    qrCloseLabel: "Close",
+    qrAdmitN: "Admit {n}",
+    qrGuestAdmit: "Guest of {host}, Admit 1",
     buyWhileGuestTemplate: "{host} already has a seat for you. Buying your own ticket gives that seat back to {host}.",
     buyOwnTicketButton: "Buy my own ticket",
     companionConfirmedPill: "Confirmed",
@@ -813,7 +825,7 @@ const en = {
     cancelSheetTitle: "Cancel this ticket?",
     cancelSheetPaidLabel: "Paid",
     cancelSheetRefundLabel: "Refund",
-    cancelSheetFeeLineTemplate: "Booking fee ₹{amount}, not refundable",
+    cancelSheetFeeLineTemplate: "AforAudience fee ₹{amount}, not refundable",
     cancelSheetRule14Plus: "14+ days before the show",
     cancelSheetRule50: "50%, 7-14 days before the show",
     cancelSheetRuleUnder7: "Less than 7 days before the show",
@@ -830,6 +842,7 @@ const en = {
     sectionThisWeekend: "This weekend",
     sectionUpcoming: "Upcoming",
     sectionPast: "Past",
+    sectionCancelled: "Cancelled",
     attendedPill: "Attended",
     missedPill: "Missed",
     // GEN-2609-068 - v6 redesign additions. `scanAtDoor`/`scannedLabel`
@@ -1044,6 +1057,8 @@ const en = {
     statCities: "Cities",
     growthTagline: "Good things grow with time. Be part of the beginning.",
     happeningSoonEyebrow: "This week",
+    // B9-6 - the eyebrow when a listed show is more than 7 days away
+    comingUpEyebrow: "Coming up",
     happeningSoonTitle: "Happening soon",
     happeningSoonAll: "All →",
     bentoIllustrativeLabel: "Illustrative",
@@ -1053,7 +1068,7 @@ const en = {
     feeArtistVenueShareLabel: "Artist & venue share",
     feeCommissionLabel: "AFA commission",
     feeHiddenFeesLabel: "Hidden fees",
-    feeBookingFeeLabel: "Booking fee",
+    feeBookingFeeLabel: "AforAudience fee",
     feeYouPayLabel: "You pay",
     feeTaxDisclaimer: "AFA takes 0% commission. Government taxes, where applicable, are separate and shown before you pay.",
     // Events copy A (Hitesh, 14 Oct) - the hero tag counts the cities with an
@@ -1494,17 +1509,29 @@ const en = {
       commitVenuePending: "a venue booking",
       commitArtistsOne: "1 artist",
       commitArtistsMany: "{count} artists",
+      // B9-11 (23 Dec) - popup and venue-lost banner count bookings and seats the same way: "1 booking, 3 seats"
+      commitBookingsOne: "1 booking",
+      commitBookingsMany: "{count} bookings",
+      commitSeatsOne: "1 seat",
+      commitSeatsMany: "{count} seats",
       cancelEventInstead: "Cancel event instead",
       unpublishContactSupport: "To cancel it, contact us at {email}.",
       keepEvent: "Keep event",
       cancelEvent: "Cancel event",
       cancelEventTitle: "Cancel {title}?",
-      cancelEventBody: "{tickets} will be cancelled and their holders told. The venue owner and {artists} will be told too. This can't be undone.",
+      cancelEventBody: "{bookings} will be cancelled and the people who booked will be told.",
+      cancelEventBodyVenue: "The venue owner will be told.",
+      cancelEventBodyArtists: "{artists} in the lineup will be told.",
+      cancelEventUndone: "This can't be undone.",
       cancelEventReasonLabel: "Reason (10-300 characters, sent to everyone told)",
       cancelEventReasonError: "Please write a reason of 10 to 300 characters.",
       eventCancelledToast: "Event cancelled. Everyone attached is being told.",
+      refundSummaryTitle: "Refunds",
+      refundSummaryTickets: "Tickets cancelled with this event: {count}",
+      refundSummaryRefunded: "Refunded: {count} ticket(s), {amount}",
+      refundSummaryPending: "Still being refunded: {count}, {amount}. We retry every hour.",
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
-      cancelEventOnlineTicketsLine: "{count} ticket(s) paid online will be refunded in full ({amount}, including the AforAudience fee).",
+      cancelEventOnlineTicketsLine: "{bookings} paid online will be refunded in full ({amount}, including the AforAudience fee). The money goes back from your Razorpay account.",
       cancelEventOnlineVenueLine: "The venue booking paid online will be refunded in full ({amount}).",
       // 23 Dec B2-A5 / C4
       cancelEventOnlineArtistsLine: "{count} artist buy-in(s) paid online will be refunded in full ({amount}).",
@@ -1516,7 +1543,11 @@ const en = {
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
-      venueLostBanner: "The venue owner cancelled. {count} tickets are sold. Choose another venue or cancel the event.",
+      venueLostBanner: "The venue owner cancelled. Sold: {count}. Choose another venue or cancel the event.",
+      // B9-14 - venue card of a cancelled, paid booking
+      venueRefundedOn: "{amount} refunded on {date}",
+      venueRefunded: "{amount} refunded",
+      venueRefundInProgress: "{amount} refund in progress",
       editNote: "Edit note",
       noAccess: "You do not have access to this event",
       // After an overnight event's time range: "23:00 – 02:00 (next day)".
@@ -1525,6 +1556,8 @@ const en = {
       backToEvents: "Back to Events",
       sharePosterTitle: "Share Poster",
       posterAfterConfirm: "Available once the venue owner confirms your booking.",
+      // B9-15 - Share Poster while the venue is lost
+      posterAfterNewVenue: "Available once you have a new venue.",
       posterAfterBooking: "Available once you've booked a venue and it's confirmed.",
       seats: "Seats",
       // {available} / {total}: seat counts.
@@ -1565,6 +1598,8 @@ const en = {
       // {terms}: compFree / compPaid / compBuyIn, rendered in bold.
       termsIntro: "Artists apply under this event's declared compensation terms — {terms}. Approving locks this in for the artist; it's final.",
       buyInDirectNote: "A Buy-in amount is paid directly to you by the artist - not yet processed or confirmed by the platform.",
+      // B9-16 - when online payment is offered (Razorpay connected)
+      buyInOnlineNote: "The artist pays the Buy-in online into your Razorpay account, or directly to you.",
       compFree: "Free (no money either way)",
       compPaid: "Paid",
       compBuyIn: "Buy-in",
@@ -1868,6 +1903,16 @@ const en = {
       networkError: "Network error - try again.",
       cameraError: "Could not access the camera. Check browser permissions, or use manual entry below.",
       checkedIn: "✓ Checked in",
+      // B7 - door banner: "Admit N" (largest line) and what to collect.
+      admitN: "Admit {n}",
+      collectAtDoor: "Collect {amount} (cash or UPI)",
+      paymentWithHost: "Payment: with {host}",
+      // B7 FIX-1 - pay at the door: the first person in pays for all seats.
+      collectForAll: "Collect {amount} for all {n} seats",
+      firstInPaysAll: "Whoever enters first pays for everyone. Nobody is checked in until it is paid.",
+      paidLetIn: "Paid, let in",
+      notPaid: "Not paid",
+      alreadyPaidAt: "Already paid {amount} at {time}",
       alreadyCheckedIn: "Already checked in",
       notValid: "✗ Not valid",
       // Scan results, by the API's reason code; an unknown reason shows
@@ -1878,6 +1923,8 @@ const en = {
       // {status}: the booking's stored status (e.g. PENDING), kept as is.
       reasonNotConfirmed: "Booking status is {status}, not confirmed - can't check in.",
       reasonError: "Check-in failed.",
+      // B7 item 6 - a scan or guest Check in before the show day.
+      reasonCheckinNotOpen: "Check-in opens on the day of the show.",
       tapToDismiss: "Tap to dismiss",
       backToEvent: "Back to Event",
       title: "Check-In",
@@ -1886,6 +1933,8 @@ const en = {
       // BUG-2612-011 - the header counts people (seats), then tickets.
       // {n}: people checked in; {total}: all people; {tickets}: bookings.
       countPeopleCheckedIn: "{n} of {total} people checked in · {tickets} tickets",
+      countPeopleCheckedInOneTicket: "{n} of {total} people checked in · 1 ticket",
+      checkinOpensOn: "Check-in opens on the day of the show ({date}).",
       // Prefix for the Reserved · Attended · No-show line (counts are people).
       attendancePeopleLabel: "People",
       startCamera: "Start Camera Scan",
@@ -2115,6 +2164,7 @@ const en = {
       statusAccepted: "Accepted",
       statusDeclined: "Declined",
       statusExpired: "Expired",
+      pastHeading: "Past",
       loadFailed: "Failed to load requests",
       actionFailed: "Action failed",
       accepted: "Offer accepted.",

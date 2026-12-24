@@ -33,8 +33,23 @@ test('has a seat: own CONFIRMED booking, or ACCEPTED tag on a CONFIRMED booking'
 test('messages match the dispatch copy', () => {
   assert.equal(alreadyGoingMessage('Omkar'), 'Omkar is already going.')
   assert.equal(buyWhileGuestMessage('Atul'), 'Atul already has a seat for you. Buying your own ticket gives that seat back to Atul.')
-  assert.equal(seatCancelledPush('Atul', 'Jazz Night', '24 Dec'), 'Atul cancelled your seat for Jazz Night, 24 Dec.')
   assert.equal(CANCELLED_DO_NOT_ADMIT, 'Do not admit. This ticket was cancelled and refunded.')
+})
+
+// B9-9 (23 Dec) - replaces the single "Atul cancelled your seat" copy: an
+// organiser cancel named the host to the guest though the host did nothing.
+test('B9-9: host cancel names the host', () => {
+  assert.equal(seatCancelledPush('HOST', 'Atul', 'Jazz Night', '24 Dec'), 'Atul cancelled their booking for Jazz Night, 24 Dec, so your guest seat is cancelled too.')
+})
+test('B9-9: organiser cancel never names the host', () => {
+  const m = seatCancelledPush('ORGANISER', 'Atul', 'Mausami ki Masti', '24 Dec')
+  assert.equal(m, 'Mausami ki Masti (24 Dec) was cancelled by the organiser.')
+  assert.doesNotMatch(m, /Atul/)
+})
+test('B9-9: system / no-venue cancel never names the host', () => {
+  const m = seatCancelledPush('SYSTEM', 'Atul', 'Mausami ki Masti', '24 Dec')
+  assert.equal(m, 'Mausami ki Masti (24 Dec) was cancelled: no venue.')
+  assert.doesNotMatch(m, /Atul/)
 })
 
 test('guests follow the ticket: only CONFIRMED bookings', () => {

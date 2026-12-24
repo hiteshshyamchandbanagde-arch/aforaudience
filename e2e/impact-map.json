@@ -67,7 +67,7 @@
         "e2e/home-hero-live-cities.spec.ts",
         "e2e/homepage-hindi.spec.ts",
         "e2e/discover-carousels.mobile.spec.ts",
-        "e2e/zero-events-copy.spec.ts",
+        "e2e/public-pages-1223.spec.ts", "e2e/zero-events-copy.spec.ts",
         "e2e/intro-hydration.spec.ts",
         "e2e/help-faq.spec.ts"
       ]
@@ -86,7 +86,7 @@
         "e2e/competition-show.spec.ts",
         "e2e/filter-sheet-focus.mobile.spec.ts", "e2e/event-cancel.spec.ts",
         "e2e/companion-tagging-reach.spec.ts",
-        "e2e/event-price-pay-at-entry.spec.ts"
+        "e2e/public-pages-1223.spec.ts", "e2e/event-price-pay-at-entry.spec.ts"
       ]
     },
     {

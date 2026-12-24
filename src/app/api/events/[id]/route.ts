@@ -1,9 +1,11 @@
+import { isAlreadyDraft } from '@/lib/edit-save-publish'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import { checkEventLimits } from '@/lib/event-limits'
 import { loadVenueSeatCapacity } from '@/lib/event-limits.server'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
@@ -37,7 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         // Hitesh's explicit call, not a bare/anonymous event listing.
         tour: { select: { id: true, title: true, subject: true, slug: true } },
         lineup: {
-          where: { cancelledAt: null },
+          where: PUBLIC_LINEUP_WHERE,
           include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
           orderBy: { slot: 'asc' },
         },
@@ -50,7 +52,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    return NextResponse.json(event)
+    return NextResponse.json({ ...event, lineup: publicLineup(event.lineup) })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })
@@ -304,7 +306,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           }
         }
       }
-      if (!publish) {
+      if (!publish && isAlreadyDraft(event.status)) {
+        // B6 item 1 - "Save as Draft" on a draft is a plain save, not an
+        // unpublish: no blocker check, status stays DRAFT.
+        resolvedStatus = undefined
+      } else if (!publish) {
         // BUG-2612-054 A - Unpublish used to hide a sold event silently.
         // With live tickets, an active venue booking or approved artists,
         // refuse and say what is attached (the UI offers Cancel event or

@@ -1,9 +1,11 @@
+import { cityAliases } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
+import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, sendPushToRole, notifyAfterResponse } from '@/lib/push'
@@ -27,11 +29,13 @@ import { storedDurationHours } from '@/lib/venue-billing'
 import { venueHireSnapshot } from '@/lib/venue-hire-snapshot'
 import { pendingCardLine } from '@/lib/venue-pending-card'
 import { venueLostEventIds } from '@/lib/venue-lost.server'
+import { ALL_CITIES, publicVenueShape } from '@/lib/event-city'
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
-    const city = searchParams.get('city')?.trim() || null
+    const rawCity = searchParams.get('city')?.trim() || null
+    const city = rawCity === ALL_CITIES ? null : rawCity // B9-4
 
     const events = await prisma.event.findMany({
       // H3 - a suspended Organiser's future events drop out of public
@@ -52,9 +56,9 @@ export async function GET(req: Request) {
       where: {
         status: { in: ['APPROVED', 'COMPLETED'] },
         organiser: { user: { isSuspended: false } },
-        ...(city ? { venue: { city } } : {}),
+        ...(city ? { venue: { city: { in: cityAliases(city) } } } : {}),
       },
-      include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
+      include: { venue: true, ticketTiers: { select: { price: true } }, _count: { select: { lineup: { where: FILLED_SLOT_WHERE } } }, lineup: { where: PUBLIC_LINEUP_WHERE, orderBy: { slot: 'asc' }, include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },
     })
 
@@ -118,7 +122,11 @@ export async function GET(req: Request) {
     // B3 (23 Dec) - venue lost: the card shows "Venue change in progress",
     // never the cancelled venue's name.
     const lost = await venueLostEventIds(events.map((e: any) => e.id as string))
-    const listed = events.map((e: any) => withListingPrice(lost.has(e.id) ? { ...e, venue: null, venueLost: true } : e))
+    // B9-2 - the lost event keeps its city (never the venue name/address) so it stays in its city list.
+    // 24 Dec - filledSlots is the capacity count (every non-cancelled slot,
+    // unpaid buy-ins included) so "full" matches POST /api/applications; it is
+    // a bare number, so no unpaid artist's name or row leaves the server.
+    const listed = events.map(({ _count, ...e }: any) => withListingPrice({ ...publicVenueShape(e, lost.has(e.id)), lineup: publicLineup(e.lineup), filledSlots: _count?.lineup ?? 0 }))
 
     return NextResponse.json(listed)
   } catch (err) {

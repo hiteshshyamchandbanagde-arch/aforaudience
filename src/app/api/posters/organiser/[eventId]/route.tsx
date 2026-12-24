@@ -1,7 +1,9 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
+import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, isLineupFull, publicLineup } from '@/lib/public-lineup'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
+import { loadPosterText } from '@/lib/poster-shaped-text'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
 import { loadPosterLogoSrc, PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
 import { getSceneStatusBatch } from '@/lib/scene-status'
@@ -51,8 +53,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
     include: {
       venue: { select: { name: true, city: true } },
       organiser: { select: { orgName: true } },
+      _count: { select: { lineup: { where: FILLED_SLOT_WHERE } } },
       lineup: {
-        where: { cancelledAt: null },
+        where: PUBLIC_LINEUP_WHERE,
+        orderBy: { slot: 'asc' },
         include: { artist: { select: { id: true, user: { select: { displayName: true, name: true } } } } },
       },
     },
@@ -70,15 +74,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
     return new Response('Poster not available until the venue booking is confirmed', { status: 404 })
   }
 
-  const isFull = event.maxPerformers !== null && event.lineup.length >= event.maxPerformers
+  // B9 - one row per confirmed artist (cancelled and unpaid buy-ins never on a poster).
+  const lineup = publicLineup(event.lineup)
+  // 24 Dec - capacity counts every non-cancelled slot (unpaid buy-ins too), same as POST /api/applications.
+  const isFull = isLineupFull(event.maxPerformers, event._count.lineup)
 
   // Scene Status (reputation epic §1, amended session 55) - Featured and
   // Headliner performers render larger on the poster, reflecting their
   // live/current tier everywhere (not a per-event vouch state - an artist
   // Featured from past shows shows large here even if this organiser
   // personally never vouched for them on this event).
-  const sceneStatusByArtistId = await getSceneStatusBatch(event.lineup.map((p: { artist: { id: string } }) => p.artist.id))
-  const names = event.lineup.map((p: { artist: { id: string; user: { displayName: string | null; name: string } } }) => ({
+  const sceneStatusByArtistId = await getSceneStatusBatch(lineup.map((p: { artist: { id: string } }) => p.artist.id))
+  const names = lineup.map((p: { artist: { id: string; user: { displayName: string | null; name: string } } }) => ({
     name: p.artist.user.displayName || p.artist.user.name,
     sceneStatus: sceneStatusByArtistId.get(p.artist.id) || 'NEW_EMERGING',
   }))
@@ -90,6 +97,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
   const envLabel = process.env.NEXT_PUBLIC_ENV_LABEL
   const isQA = envLabel?.toLowerCase().includes('qa') ?? false
   const fonts = await loadPosterFonts()
+  // B6 item 4 - Devanagari shaped by fontkit (Satori can't reorder matras).
+  const posterText = await loadPosterText()
   // BUG-2612-051 - the current (arch-A) logo, as in the app header.
   const logoSrc = await loadPosterLogoSrc()
   // GEN-2609-119 - resolved once per request; see lib/poster-colors.ts.
@@ -129,12 +138,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
         </div>
 
         <div style={{ display: 'flex', fontSize: '84px', fontWeight: 900, color: c.text, lineHeight: 1.05, marginBottom: '40px', maxWidth: '900px' }}>
-          {event.title}
+          {posterText(event.title, { size: 84, weight: 900, color: c.text })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: '30px', fontWeight: 400, color: c.textSoft, marginBottom: '56px' }}>
           <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {event.startTime}</div>
-          {event.venue && <div style={{ display: 'flex' }}>{event.venue.name}, {event.venue.city}</div>}
+          {event.venue && <div style={{ display: 'flex' }}>{posterText(`${event.venue.name}, ${event.venue.city}`, { size: 30, weight: 400, color: c.textSoft })}</div>}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -156,7 +165,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
                       marginBottom: '20px',
                     }}
                   >
-                    {entry.name}
+                    {posterText(entry.name, { size: isBig ? 54 : 42, weight: 700, color: entry.sceneStatus === 'HEADLINER' ? c.amber : c.text })}
                   </div>
                 )
               })}

@@ -2,14 +2,16 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
 import { oauthCheckoutKey, refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { buyerCancelRefundPaise, oauthBuyerRefundPreview } from '@/lib/razorpay-oauth-payments'
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
-import { resolveSupportedArtistName, bookingSeatCount } from '@/lib/contribution-line'
+import { resolveSupportedArtistName, bookingSeatCount, paidSeatsBooked } from '@/lib/contribution-line'
 import { computeRefund, eventStartInstant, type RefundTier } from '@/lib/refund-policy'
 import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
+import { cancelBlockedAtDoor } from '@/lib/door-entry-payment'
 
 // GET /api/bookings/[id]
 //
@@ -47,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             // lineup slot names the show, same "headliner" read as
             // EventDetailClientPage.tsx. See resolveArtistName().
             lineup: {
-              where: { cancelledAt: null },
+              where: PUBLIC_LINEUP_WHERE,
               include: { artist: { include: { user: { select: { displayName: true, name: true } } } } },
               orderBy: { slot: 'asc' },
               take: 1,
@@ -129,6 +131,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const thisSeats = bookingSeatCount(numberedSeats.length, bookingSections({ status: booking.status, seats: booking.seats, plusOnes: booking.plusOnes.length }))
     const totalSeatsBooked = holding.reduce((sum: number, b: Parameters<typeof seatsOf>[0]) => sum + seatsOf(b), 0)
     const isFirstBooking = !holding.some((b: { id: string }) => b.id !== booking.id)
+    // B6 item 7 - the "seats booked so far" line counts paid seats only.
+    const paidSeats = paidSeatsBooked(holding.map((b: Parameters<typeof seatsOf>[0]) => ({
+      status: b.status,
+      numberedSeats: b._count.bookingSeats,
+      sections: bookingSections({ status: b.status, seats: b.seats, plusOnes: 0 }),
+    })))
     const seatsLeft = booking.event.totalSeats > 0 ? Math.max(0, booking.event.totalSeats - totalSeatsBooked) : null
     const organiserName =
       booking.event.organiser?.orgName?.trim() ||
@@ -178,7 +186,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             : null,
           supporterCount,
           // GEN-2612-016
-          seatsBooked: totalSeatsBooked,
+          seatsBooked: paidSeats,
           seatsLeft,
           artistName,
           organiserName,
@@ -255,6 +263,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     if (booking.status !== 'CONFIRMED') {
       return NextResponse.json({ error: `Can't cancel a booking that's already ${booking.status.toLowerCase()}` }, { status: 400 })
+    }
+
+    // B7 FIX-1 (Hitesh, 23 Dec) - once paid at the door, or once the buyer or
+    // any guest has entered, the buyer cannot cancel online.
+    if (user.role !== 'ADMIN') {
+      const guestsIn = await prisma.companionTag.count({ where: { bookingId: id, status: 'ACCEPTED', checkedInAt: { not: null } } })
+      const usedAtDoor = cancelBlockedAtDoor(booking, guestsIn)
+      if (usedAtDoor) return NextResponse.json({ error: usedAtDoor, reason: 'USED_AT_DOOR' }, { status: 400 })
     }
 
     const now = new Date()

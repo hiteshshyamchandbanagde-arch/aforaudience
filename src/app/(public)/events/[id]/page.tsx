@@ -3,6 +3,7 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import EventDetailClientPage from './EventDetailClientPage'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { publicVenueOrNull } from '@/lib/venue-lost'
@@ -41,6 +42,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
       venue: true,
       organiser: true,
       lineup: {
+        where: PUBLIC_LINEUP_WHERE,
         include: {
           artist: { include: { user: true } },
           reviews: {
@@ -146,7 +148,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // the client only renders the badge when it gets a number. Shared logic
   // now lives in src/lib/hype-score.ts (session 56) - also reused by the
   // admin artist roster.
-  const lineupWithHype = event.lineup.map((p: { reviews: { rating: number | null }[] }) => ({ ...p, hypeScore: computeHypeScore(event, p.reviews) }))
+  const lineupWithHype = publicLineup(event.lineup).map((p: { reviews: { rating: number | null }[] }) => ({ ...p, hypeScore: computeHypeScore(event, p.reviews) }))
   // B3 (23 Dec) - the confirmed venue was cancelled: no Select tickets, and
   // never the cancelled venue's name or address.
   const venueLost = await isEventVenueLost(id)

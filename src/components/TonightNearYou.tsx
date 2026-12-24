@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/lib/i18n/translate'
 import { formatDate } from '@/lib/format-date'
+import { eventCity } from '@/lib/event-city'
 
 // The dark "tonight, near you" rail for the Editorial Split homepage
 // hero (resumes BUG-2607-036 + FEAT-2607-028, FEAT-2608-030). Fetches
@@ -23,6 +24,7 @@ interface UpcomingEvent {
   date: string
   startTime: string
   venue: { name: string; city: string } | null
+  city?: string | null
 }
 
 const TYPE_LABEL: Record<EventType, string> = {
@@ -127,7 +129,7 @@ export default function TonightNearYou() {
             >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-ui)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ev.title}</div>
-                <div style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-secondary)', fontFamily: 'var(--font-sans)' }}>{TYPE_LABEL[ev.type]}{ev.venue ? ` · ${ev.venue.city}` : ''}</div>
+                <div style={{ fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-secondary)', fontFamily: 'var(--font-sans)' }}>{TYPE_LABEL[ev.type]}{eventCity(ev) ? ` · ${eventCity(ev)}` : ''}</div>
               </div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-fill-solid)', textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                 {formatEventDate(ev.date, ev.startTime, locale)}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { tagSkipLabel } from '@/lib/tag-skip-label'
 import { dueAtEntryLine } from '@/lib/pay-at-entry'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
@@ -84,6 +85,8 @@ function ContributionBody({
   onClose,
 }: Omit<ContributionMomentProps, 'onViewTicket'>) {
   const [tagSkipped, setTagSkipped] = useState(false)
+  // B7 item 5 - "Skip for now" becomes "Done" once someone is tagged.
+  const [taggedCount, setTaggedCount] = useState(0)
   const { t: tr } = useLocale()
   const copy = goingCopy(tr.checkoutPage, { seats: seatCount, totalSeatsBooked: seatsBooked, isFirstBooking, seatsLeft, eventTitle })
   const [shareNote, setShareNote] = useState<string | null>(null)
@@ -170,9 +173,9 @@ function ContributionBody({
           <div style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-2)' }}>
             {tr.checkoutPage.whosComingWithYou}
           </div>
-          <CompanionTagger bookingId={bookingId} />
+          <CompanionTagger bookingId={bookingId} onTagsChange={(tags) => setTaggedCount(tags.filter((t) => t.status !== 'DECLINED').length)} />
           <Button variant="secondary-reveal" onClick={() => setTagSkipped(true)} data-afa-going-tag-skip>
-            {tr.checkoutPage.tagSkipForNow}
+            {tagSkipLabel(taggedCount, tr.checkoutPage)}
           </Button>
         </div>
       )}

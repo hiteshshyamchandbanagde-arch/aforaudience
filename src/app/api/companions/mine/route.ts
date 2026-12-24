@@ -3,6 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { ensureGuestCode } from '@/lib/guest-seat.server'
+import { venueLostEventIds } from '@/lib/venue-lost.server'
+import { hideLostVenue } from '@/lib/venue-lost'
+import { dueAtDoor } from '@/lib/door-entry-payment'
+import { bookingPeople } from '@/lib/checkin-counts'
 
 // GET /api/companions/mine
 //
@@ -48,6 +52,11 @@ export async function GET(req: Request) {
       booking: {
         select: {
           id: true,
+          // B7 FIX-1 - "₹1,000 for 2 seats is due at the door" (rule 9).
+          paymentMethod: true,
+          totalAmount: true,
+          entryPaidAt: true,
+          seats: true,
           event: { select: { id: true, title: true, date: true, startTime: true, venue: { select: { name: true, city: true } } } },
         },
       },
@@ -62,5 +71,12 @@ export async function GET(req: Request) {
     )
   )
 
-  return NextResponse.json({ tags: out })
+  // B7 item 4 - a lost venue is hidden on the guest card and request card.
+  const lost = await venueLostEventIds(out.map((t: (typeof out)[number]) => t.booking.event.id))
+  // B7 FIX-1 - only the amount due at the door goes out, not the raw booking money fields.
+  const shaped = out.map((t: (typeof out)[number]) => {
+    const { paymentMethod, totalAmount, entryPaidAt, seats, ...booking } = t.booking
+    return { ...t, booking, dueAtDoor: dueAtDoor({ paymentMethod, totalAmount, entryPaidAt }, bookingPeople(seats)) }
+  })
+  return NextResponse.json({ tags: shaped.map((t: (typeof shaped)[number]) => hideLostVenue(t, lost)) })
 }

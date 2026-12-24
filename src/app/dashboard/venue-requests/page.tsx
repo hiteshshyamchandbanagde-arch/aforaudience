@@ -19,7 +19,7 @@ import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { formatINR } from '@/lib/money-display'
 import { formatHours } from '@/lib/venue-billing'
-import { splitNeedsResponse } from '@/lib/venue-pending-card'
+import { splitFinished, splitNeedsResponse } from '@/lib/venue-pending-card'
 
 interface Offer {
   id: string
@@ -291,6 +291,8 @@ export default function VenueRequestsPage() {
 
   // BUG-2612-019 - action first: requests waiting on the caller go above everything else.
   const { needsResponse, rest } = splitNeedsResponse(requests, callerSide)
+  // B6 item 6 - finished ones (accepted/declined/expired) under "Past".
+  const { open, past } = splitFinished(rest)
 
   return (
     <>
@@ -332,7 +334,15 @@ export default function VenueRequestsPage() {
           {showRequestsEmpty(requests.length, directPayCount) ? (
             <EmptyState icon={<IconTag size={56} strokeWidth={1} />} caption={v.empty} />
           ) : (
-            rest.map(renderRequest)
+            <>
+              {open.map(renderRequest)}
+              {past.length > 0 && (
+                <div data-afa-section="past">
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, color: 'var(--afa-text-primary)', margin: 'var(--afa-space-6) 0 var(--afa-space-3)' }}>{v.pastHeading}</h2>
+                  {past.map(renderRequest)}
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>

@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button"
 import Photo from "@/components/Photo"
 import VenueNoPhoto, { capacityTier } from "@/components/VenueNoPhoto"
 import { cityLabel } from "@/lib/country-codes"
+import { englishCityName, pickCity, sameCity } from "@/lib/city-english"
 import { isPlaceholderImageUrl } from "@/lib/placeholder-image"
 import { useLocale } from "@/lib/i18n/translate"
 import { ArrowUpRightIcon, ChevronDownIcon } from "@/components/icons/VenueIcons"
@@ -65,12 +66,12 @@ export default function VenuesGridClient({ venues, defaultCity }: { venues: Venu
   // .map() rather than as their own component, so failures are tracked
   // per venue id in one Set here instead of per-card local state.
   const [failedPhotoIds, setFailedPhotoIds] = useState<Set<string>>(new Set())
-  const cityOptions = Array.from(new Map(venues.map((v) => [v.city, v.country])).entries())
+  const cityOptions = Array.from(new Map(venues.map((v) => [englishCityName(v.city), v.country])).entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([city, country]) => ({ city, label: cityLabel(city, country) }))
   const cities = cityOptions.map((c) => c.city)
   const [selectedCity, setSelectedCity] = useState(
-    defaultCity && cities.includes(defaultCity) ? defaultCity : "All Cities"
+    pickCity(cities, defaultCity) ?? "All Cities"
   )
   const [cityOpen, setCityOpen] = useState(false)
   const cityRef = useRef<HTMLDivElement>(null)
@@ -82,7 +83,7 @@ export default function VenuesGridClient({ venues, defaultCity }: { venues: Venu
     const onLocationChanged = (e: Event) => {
       const city = (e as CustomEvent<LocationChangedDetail>).detail?.city
       if (!city) return
-      setSelectedCity(venues.some((v) => v.city === city) ? city : "All Cities")
+      setSelectedCity(pickCity(cities, city) ?? "All Cities")
       setCityOpen(false)
     }
     window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged)
@@ -108,7 +109,8 @@ export default function VenuesGridClient({ venues, defaultCity }: { venues: Venu
   const filtered = venues.filter((v) => {
     const matchSearch =
       v.name.toLowerCase().includes(search.toLowerCase()) || v.city.toLowerCase().includes(search.toLowerCase())
-    const matchCity = selectedCity === "All Cities" || v.city === selectedCity
+    // 24 Dec - "नई दिल्ली" venues list under "New Delhi": English name on both sides.
+    const matchCity = selectedCity === "All Cities" || sameCity(v.city, selectedCity)
     return matchSearch && matchCity
   })
 

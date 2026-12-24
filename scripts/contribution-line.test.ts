@@ -111,7 +111,8 @@ test("the You're going screen uses goingCopy + a Share button; the API sends sea
   assert.match(src, /shareLink\(/)
   assert.match(src, /data-afa-going-share/)
   const api = readFileSync('src/app/api/bookings/[id]/route.ts', 'utf8')
-  for (const k of ['seatCount: thisSeats', 'isFirstBooking,', 'seatsBooked: totalSeatsBooked', 'seatsLeft,']) assert.ok(api.includes(k), k)
+  // B6 item 7 (23 Dec) - "seats booked so far" now sends the paid count (paidSeats), not every held seat.
+  for (const k of ['seatCount: thisSeats', 'isFirstBooking,', 'seatsBooked: paidSeats', 'seatsLeft,']) assert.ok(api.includes(k), k)
 })
 
 console.log(`\n${passed} passed`)

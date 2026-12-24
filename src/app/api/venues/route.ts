@@ -1,3 +1,4 @@
+import { englishCityName } from '@/lib/city-english'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -71,9 +72,11 @@ export async function POST(req: Request) {
     }
     const body = await req.json()
     const {
-      name, address, city, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish,
+      name, address, city: rawCity, state, country, lat, lng, placeId, capacity, acousticRating, facilities, seatMap, publish,
       rateType, hourlyRate, dailyRate, minDurationHours, dayRates, mapsUrl, seatingMode, paymentDeadline,
     } = body
+    // B6 item 3 - store one English city name ("नई दिल्ली" -> "New Delhi").
+    const city = englishCityName(rawCity)
     // GEN-2612-023 - owner-set payment deadline; missing = the 48 h default.
     if (paymentDeadline !== undefined && paymentDeadline !== null && !isVenuePaymentDeadline(paymentDeadline)) {
       return NextResponse.json({ error: 'Invalid payment deadline' }, { status: 400 })

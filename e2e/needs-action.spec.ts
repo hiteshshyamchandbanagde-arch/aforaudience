@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * B5 (23 Dec 2026) - "Needs your action" at the top of every Overview.
@@ -81,7 +82,9 @@ test.describe("[B5] Needs your action", () => {
     }
 
     await hideFloatingOverlays(page);
-    await expect(panel).toHaveScreenshot(`needs-action-list-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+    // FIX-4 (24 Dec): shoot an isolated clone; the panel's place on the page moved
+    // the grey text antialiasing by a hair (run 51409588604). Checks above stay on the real panel.
+    await expectIsolatedShot(panel, `needs-action-list-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
   test("empty state reads You're all caught up.", async ({ page, isMobile }) => {
@@ -92,7 +95,9 @@ test.describe("[B5] Needs your action", () => {
     await expect(panel.locator("[data-afa-needs-action-count]")).toHaveCount(0);
     await expect(panel.locator("[data-afa-needs-action-waiting]")).toHaveCount(0);
     await hideFloatingOverlays(page);
-    await expect(panel).toHaveScreenshot(`needs-action-empty-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+    // FIX-4 (24 Dec): shoot an isolated clone; the panel's place on the page moved
+    // the grey text antialiasing by a hair (run 51409588604). Checks above stay on the real panel.
+    await expectIsolatedShot(panel, `needs-action-empty-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
   test("shows on the venue Overview too (several roles, one list)", async ({ page }) => {

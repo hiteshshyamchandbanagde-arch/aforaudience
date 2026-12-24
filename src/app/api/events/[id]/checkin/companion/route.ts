@@ -1,3 +1,4 @@
+import { CHECKIN_NOT_OPEN, checkInOpen } from '@/lib/checkin-window'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -5,6 +6,8 @@ import prisma from '@/lib/prisma'
 import { ensureFollowing } from '@/lib/follow'
 import { guestDoorDecision } from '@/lib/guest-seat'
 import { bookingPeople } from '@/lib/checkin-counts'
+import { entryPayStep, PAYMENT_DUE } from '@/lib/door-entry-payment'
+import { doorPayment } from '@/lib/door-banner'
 
 // POST /api/events/[id]/checkin/companion
 // body: { companionTagId }
@@ -42,8 +45,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
+    // B6 item 9 - the door opens on the show day (event time zone).
+    if (!checkInOpen(event.date)) {
+      return NextResponse.json({ ok: false, reason: CHECKIN_NOT_OPEN, message: 'Check-in opens on the day of the show.' }, { status: 409 })
+    }
+
     const body = await req.json().catch(() => ({}))
     const companionTagId = typeof body?.companionTagId === 'string' ? body.companionTagId : ''
+    // B7 FIX-1 - "Paid, let in" repeats the call with entryPaid: true.
+    const confirmPaid = body?.entryPaid === true
+    const now = new Date()
     if (!companionTagId) {
       return NextResponse.json({ ok: false, reason: 'EMPTY', message: 'companionTagId is required.' }, { status: 400 })
     }
@@ -76,13 +87,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const guestsIn = await tx.companionTag.count({ where: { bookingId: tag.bookingId, status: 'ACCEPTED', checkedInAt: { not: null } } })
       const acceptedGuests = await tx.companionTag.count({ where: { bookingId: tag.bookingId, status: 'ACCEPTED' } })
       const d = guestDoorDecision({ bookingStatus: b.status, seats: bookingPeople(b.seats), bookingCheckedInAt: b.checkedInAt, guestsIn, acceptedGuests, guestCheckedInAt: t.checkedInAt })
-      if (!d.ok) return { d, updated: null }
+      if (!d.ok) return { d, updated: null, step: null }
+      // B7 FIX-1 (Hitesh, 23 Dec) - after the refusals, under the same lock:
+      // the first person in on a pay-at-entry booking pays for all seats.
+      const pay = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { paymentMethod: true, totalAmount: true, entryPaidAt: true, checkedInAt: true } })
+      const inTags = await tx.companionTag.findMany({ where: { bookingId: tag.bookingId, status: 'ACCEPTED', checkedInAt: { not: null } }, select: { checkedInAt: true } })
+      const step = entryPayStep(pay, { guestsIn: inTags.length, guestInTimes: inTags.map((x: { checkedInAt: Date }) => x.checkedInAt), confirmPaid })
+      if (step.kind === 'due') return { d, updated: null, step }
+      if (step.kind === 'record') {
+        await tx.booking.update({ where: { id: tag.bookingId }, data: { entryPaidAt: now, entryPaidByUserId: user.id } })
+      }
       const updated = await tx.companionTag.update({
         where: { id: companionTagId },
-        data: { checkedInAt: new Date(), checkedInByUserId: user.id },
+        data: { checkedInAt: now, checkedInByUserId: user.id },
       })
-      return { d, updated }
+      return { d, updated, step }
     })
+    if (res.d.ok && res.step?.kind === 'due') {
+      const seats = bookingPeople(tag.booking.seats)
+      return NextResponse.json({ ok: false, reason: PAYMENT_DUE, amount: res.step.amount, seatCount: seats, attendeeName, message: `Collect ₹${Math.round(res.step.amount).toLocaleString('en-IN')} for all ${seats} seats.` }, { status: 409 })
+    }
     if (!res.d.ok) {
       return NextResponse.json({
         ok: false,
@@ -103,6 +127,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({
       ok: true,
       attendeeName: tag.taggedUser.displayName || tag.taggedUser.name,
+      payment: doorPayment(res.step ?? { kind: 'none' }, now),
       checkedInAt: updated.checkedInAt,
     })
   } catch (err) {
