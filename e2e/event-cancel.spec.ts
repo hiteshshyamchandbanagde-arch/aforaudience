@@ -124,7 +124,8 @@ test("[BUG-2612-053/054] pay-at-entry cancel sheet, Unpublish blocked with count
       await dialog.locator("[data-afa-confirm-ok]").click(); // Cancel event instead
       const cancelDialog = page.locator("[data-afa-confirm-dialog]");
       await expect(cancelDialog).toContainText(`Cancel ${title}?`);
-      await expect(cancelDialog.locator("[data-afa-cancel-event-dialog]")).toContainText("1 ticket will be cancelled");
+      // B9-11: the popup counts bookings and seats ("1 booking, 2 seats"), the venue-lost banner's words.
+      await expect(cancelDialog.locator("[data-afa-cancel-event-dialog]")).toContainText("1 booking, 2 seats will be cancelled");
       await cancelDialog.locator("input, textarea").first().fill("too short");
       await cancelDialog.locator("[data-afa-confirm-ok]").click();
       // Under 10 characters: asked again, with the error.

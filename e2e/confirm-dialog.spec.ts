@@ -9,8 +9,8 @@ import { withQaDb } from "./helpers/qa-db";
  * became the one in-app dialog (src/components/ConfirmDialog.tsx).
  *
  * My Tickets -> Cancel ticket (the money flow) shows Paid / Refund (with
- * its rule) / "Booking fee ₹20, not refundable" as separate lines, from
- * the server's own refund numbers. Esc, the backdrop and "Keep ticket"
+ * its rule) / "AforAudience fee ₹20, not refundable" (named so since B6
+ * item 7) as separate lines, from the server's own refund numbers. Esc, the backdrop and "Keep ticket"
  * all close it without cancelling anything. The booking is a fixture
  * this spec writes on Atul's account and deletes again (T6): Hitesh's
  * 7 Oct case, ₹1,020 paid with a ₹20 booking fee, on Jaipur Mic Gala 100
@@ -73,7 +73,7 @@ test.describe("My Tickets cancel sheet @needs-db", () => {
     await expect(sheet.locator('[data-afa-refund-line="paid"]')).toContainText("₹1,020");
     await expect(sheet.locator('[data-afa-refund-line="refund"]')).toContainText("₹1,000");
     await expect(sheet.locator('[data-afa-refund-line="refund"]')).toContainText("14+ days before the show");
-    await expect(sheet.locator('[data-afa-refund-line="fee"]')).toHaveText("Booking fee ₹20, not refundable");
+    await expect(sheet.locator('[data-afa-refund-line="fee"]')).toHaveText("AforAudience fee ₹20, not refundable"); // B6 item 7: the fee is named "AforAudience fee"
     await expect(sheet.getByRole("button", { name: "Cancel ticket" }), "destructive confirm").toBeVisible();
 
     // 390 is a bottom sheet (touches the bottom edge), 1440 a centred card.
