@@ -3,7 +3,8 @@
 // GET  -> what a cancel would do (counts for the confirm dialog).
 // POST -> { reason } (10-300 chars). ONE transaction: Event -> CANCELLED,
 //         active audience bookings -> CANCELLED, active venue bookings ->
-//         CANCELLED by ORGANISER (refund DUE where the organiser had paid),
+//         CANCELLED by ORGANISER (one 7-day rule: refund DUE where the
+//         organiser had paid 7+ India days before the date, else none),
 //         approved/pending/waitlisted applications -> REJECTED. Notices go
 //         out after the commit; a failed notice is logged, never rolled back.
 //         Cancelling twice is a no-op.
