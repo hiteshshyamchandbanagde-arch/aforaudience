@@ -81,7 +81,10 @@ export async function notifyScheduleChange(p: { eventId: string; eventTitle: str
     const fromCity = b.agreedStartAt ? b.agreedCity : p.plan.old.city
     // Already agreed to these values (kept earlier, or changed back): nothing to tell.
     if (scheduleChangeKind({ startAt: from, city: fromCity }, p.plan.next) === 'none' && p.plan.kind !== 'push_only') continue
-    const base = { eventTitle: p.eventTitle, from: p.plan.old.startAt, to: p.plan.next.startAt, fromCity: p.plan.old.city, toCity: p.plan.next.city, until: offer.open ? offer.until : null }
+    // Batch 2 (24 Dec) - "from" is what this holder agreed to, so a date move
+    // saved just before a city move (edit page: event first, then venue)
+    // still reads "moved from <old date> to <new date> to <new city>" in one push.
+    const base = { eventTitle: p.eventTitle, from, to: p.plan.next.startAt, fromCity, toCity: p.plan.next.city, until: offer.open ? offer.until : null }
     try {
       await sendPushToUser(b.userId, scheduleChangePush(base))
       sent++

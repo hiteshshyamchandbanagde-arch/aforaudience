@@ -205,3 +205,27 @@ export function holderRefundOffer(p: {
 export function holderRefundReason(o: HolderOffer): 'venue_changed' | 'schedule_changed' {
   return o.kind === 'schedule_changed' ? SCHEDULE_CHANGE_REFUND_REASON : VENUE_CHANGE_REFUND_REASON
 }
+
+/**
+ * Batch 2 (24 Dec 2026) - one gate for every save that can open the
+ * schedule-change offer (event PATCH, venue moved to another city): the
+ * organiser confirms first. Returns the 409 body to send, or null to go on.
+ * Call it BEFORE any write.
+ */
+export function scheduleRefundGate(
+  plan: { count: number; maxAmount: number } | null,
+  confirmed: unknown,
+  formatMoney: (n: number) => string,
+): { error: string; code: typeof SCHEDULE_REFUND_CONFIRM; count: number; maxAmount: number } | null {
+  if (!plan || plan.count <= 0 || confirmed === true) return null
+  return { error: scheduleRefundConfirmMessage(plan.count, plan.maxAmount, formatMoney), code: SCHEDULE_REFUND_CONFIRM, count: plan.count, maxAmount: plan.maxAmount }
+}
+
+/**
+ * Batch 2 - the event edit page saves the event first, then the new venue.
+ * When the save also moves the venue (nextVenueId differs, not a draft), the
+ * venue request sends the one push for both changes, so the PATCH does not.
+ */
+export function venueMovePending(ev: { status: string; venueId: string | null }, nextVenueId: unknown): nextVenueId is string {
+  return typeof nextVenueId === 'string' && nextVenueId !== '' && nextVenueId !== ev.venueId && ev.status !== 'DRAFT'
+}
