@@ -1,0 +1,10 @@
+# CC dispatch: URGENT part 2 - artists must still see the fee terms (private-fields fix)
+
+> Work on the two EXISTING branches **`fix/private-fields-1224`** (c3ce6c5a) and **`hotfix/private-fields-1224`** (ea08a4c4). **30-min limit.** No rebase, no force push, no PR, no merge, no workflow edits. Last commit of each branch without `[wip]`. Never print a real private value.
+
+1. **Regression found in review:** `PUBLIC_EVENT_OMIT` drops `defaultFeeAmount` and `defaultBuyInAmount` from `GET /api/events`, but the artist's Find Gigs page (`src/app/dashboard/artist/events/page.tsx`, lines 40-58) reads both from that list: artists would see "₹—" instead of the fee or buy-in they must know before applying. These are the event's published terms, not a person's private data. Send them again in `GET /api/events` (and saved events if the card shows them). Leave them out of the public event page and `GET /api/events/[id]` if nothing there reads them. `specialNotesRejectionReason` stays out.
+   Test: self-test that the list keeps both fields; e2e with mocked or fixture data that Find Gigs shows the real amount for a PAID and a BUY_IN event at 390 and 1440 (extend an existing Find Gigs spec if there is one).
+2. **Check every other field the new selects removed** the same way: for each client page or component that reads `/api/events`, `/api/events/[id]`, `/api/events/saved`, `/api/artists/[id]`, `/api/tours/[slug]`, `/api/venues/[id]`, `/api/artists/me`, or gets props from the event, artist and tour pages, list the fields it reads and confirm they still arrive (example: organiser id for Follow or Message, artist genre, venue maps link, review fields, panelists). tsc does not see `any`, so read the code. Fix what is missing, never by sending a private field.
+3. Both branches: tsc, all self-tests, checker, ratchet, `next build`, and `public-private-fields.spec.ts` at both sizes, retries 0.
+
+Status file: both heads; the list from step 2 (page, field, arrives yes/no); test counts per branch.
