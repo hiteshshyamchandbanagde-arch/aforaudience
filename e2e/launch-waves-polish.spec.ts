@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * S1b-c2 (Hitesh's phone check, 10 Nov) - launch waves polish:
@@ -104,7 +105,9 @@ test.describe("W2 profile", () => {
     await expect(card).not.toContainText("immediately");
     await card.scrollIntoViewIfNeeded();
     await hideFloatingOverlays(page);
-    await expect(card).toHaveScreenshot(`wave-w2-artist-card-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+    // Full test 24 Dec (run 51529529182): 31 px at 1440, same card, one glyph's
+    // antialiasing moved with the card's place on the page. Isolated clone, as FIX-4.
+    await expectIsolatedShot(card, `wave-w2-artist-card-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
   test("[S1b-c2] W2 open: Artist card keeps 'Goes live immediately'", async ({ page, isMobile }) => {
@@ -152,7 +155,13 @@ test.describe("paid slot options (W2)", () => {
     await hideFloatingOverlays(page);
     // Free is masked: its selected colour follows the theme's accent (not
     // what this check is about); the baseline is the two blocked options.
-    await expect(row).toHaveScreenshot(`wave-w4-comp-options-${isMobile ? 390 : 1440}.png`, { animations: "disabled", mask: [free] });
+    // Full test 24 Dec (run 51529529182): 142 px at 1440, same options; the row
+    // sat a fraction of a pixel lower (the mask's top edge and the text
+    // antialiasing moved). Isolated clone, as FIX-4; the mask is taken inside it.
+    await expectIsolatedShot(row, `wave-w4-comp-options-${isMobile ? 390 : 1440}.png`, {
+      animations: "disabled",
+      mask: (shot) => [shot.locator('[data-afa-comp-option="FREE"]')],
+    });
   });
 
   test("[S1b-c2] W2 open on create: Paid / Buy-in look normal", async ({ page, isMobile }) => {
