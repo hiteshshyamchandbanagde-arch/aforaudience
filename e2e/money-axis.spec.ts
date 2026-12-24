@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * BUG-2610-027 - venue Sales, "By venue": the revenue axis read
@@ -55,13 +56,36 @@ async function tickLabels(page: Page, heading: string, axis: "x" | "y") {
   return (await ticks.allTextContents()).map((t) => t.trim());
 }
 
+/**
+ * Recharts grows the bars in JS (not CSS, so `animations: "disabled"` does
+ * not stop it). The isolated clone is a still copy, so wait until the bar
+ * shapes stop changing before it is taken.
+ */
+async function untilBarsStill(chart: Locator) {
+  const bars = chart.locator(".recharts-bar-rectangle path");
+  await expect(bars.first()).toBeVisible();
+  let prev = "";
+  await expect
+    .poll(async () => {
+      const now = (await bars.evaluateAll((els) => els.map((e) => e.getAttribute("d")).join("|")));
+      const still = now === prev;
+      prev = now;
+      return still;
+    }, { intervals: [300] })
+    .toBe(true);
+}
+
 test("[BUG-2610-027] By venue: a ₹38,000 max reads ₹0 ₹10K ₹20K ₹30K ₹40K", async ({ page, isMobile }) => {
   await gotoDashboard(page, "/dashboard/venue/sales");
   await hideFloatingOverlays(page);
   expect(await tickLabels(page, "By venue", "x")).toEqual(["₹0", "₹10K", "₹20K", "₹30K", "₹40K"]);
   const chart = section(page, "By venue").locator(".recharts-wrapper");
   await chart.scrollIntoViewIfNeeded();
-  await expect(chart).toHaveScreenshot(`by-venue-axis-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+  // Full test 24 Dec (run 51529529182): 133 px at 1440, same chart and labels,
+  // only the axis text antialiasing moved with the chart's place on the page.
+  // Shoot an isolated clone, as FIX-4 did for Needs your action.
+  await untilBarsStill(chart);
+  await expectIsolatedShot(chart, `by-venue-axis-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
 });
 
 test("[BUG-2610-027] Revenue over time: the money axis is round too (₹18,000 peak -> ₹0 ... ₹20K)", async ({ page }) => {
