@@ -134,9 +134,10 @@ test("[D2] venue direct pay: request -> accept (UPI shown) -> I've paid -> owner
     await expect(payee.locator("[data-afa-payee-note]")).toHaveCount(0);
     // S1b-c1 - direct cash/UPI only: the pay step says AFA never collects.
     await expect(payee.locator("[data-afa-direct-pay-disclosure]")).toHaveText(/^Pay .+ directly by UPI or cash\. AFA doesn't collect this money\.$/);
-    // 12 Nov - the direct-pay 15-day standard term sits under the disclosure line.
+    // One 7-day rule (24 Dec 2026) - changed expectation: the 15-day "as you
+    // both agree" term became the pay line (full by a day, or none inside 7).
     await expect(payee.locator("[data-afa-direct-pay-refund-term]")).toHaveText(
-      `Cancel ${DIRECT_PAY_FULL_REFUND_MIN_DAYS}+ days before the date: full refund of any advance. Inside ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days: as you both agree.`,
+      /^(Full refund if you cancel by .+\. After that, no refund\.|No refund if you cancel: the show is less than 7 days away\.)$/,
     );
     await expect(payee.locator("[data-afa-payee-qr]")).toHaveAttribute("src", TEST_QR);
     await payee.scrollIntoViewIfNeeded();
@@ -203,8 +204,9 @@ test("[D2] venue direct pay: request -> accept (UPI shown) -> I've paid -> owner
 /**
  * 12 Nov (Hitesh) - cancel after CONFIRMED + refund tracking. AFA moves no
  * money: it records who cancelled, when, and whether the advance is due
- * back under the 15-day term (DUE) or left to the parties (AS_AGREED); the
- * organiser (the payer) then confirms receipt.
+ * back (DUE) or not (no refund) under the one 7-day rule (24 Dec 2026,
+ * it replaced the 15-day term and AS_AGREED); the organiser (the payer)
+ * then confirms receipt.
  *
  * Fixture: a CONFIRMED direct-pay booking (confirmedAt set = the owner
  * confirmed receipt of the advance) on Vinayak's venue for Omkar, inserted
@@ -260,14 +262,14 @@ async function dropBookings(ids: string[]) {
   await withQaDb((db) => db.query(`DELETE FROM "VenueBooking" WHERE id = ANY($1)`, [ids]));
 }
 
-test("[D2-refund] organiser cancels a CONFIRMED booking 15+ days out -> Refund due -> I've received the refund @needs-db", async ({ page, browser, isMobile }) => {
+test("[D2-refund] organiser cancels a CONFIRMED booking 7+ days out -> Refund due -> I've received the refund @needs-db", async ({ page, browser, isMobile }) => {
   test.setTimeout(120_000);
   const vp = isMobile ? 390 : 1440;
   const ids: string[] = [];
   const vinCtx = await browser.newContext({ storageState: authFile("vinayak") });
   const vin = await vinCtx.newPage();
   try {
-    // Far enough out that IST calendar days are >= 15 at any time of day.
+    // Far enough out that IST calendar days are >= 7 at any time of day.
     const id = await seedConfirmed(DIRECT_PAY_FULL_REFUND_MIN_DAYS + 10, `due-${vp}`);
     ids.push(id);
 
@@ -280,15 +282,16 @@ test("[D2-refund] organiser cancels a CONFIRMED booking 15+ days out -> Refund d
     // The dialog states the outcome before anything changes.
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Cancel this confirmed booking?");
+    // One 7-day rule - changed expectation: was "...due back in full under the 15-day term."
     await expect(dialog.locator('[data-afa-cancel-outcome="DUE"]')).toHaveText(
-      `You are cancelling ${DIRECT_PAY_FULL_REFUND_MIN_DAYS}+ days before the date, so the ₹4,500 advance is due back in full under the ${DIRECT_PAY_FULL_REFUND_MIN_DAYS}-day term.` +
-        "AforAudience does not hold this money. The venue owner refunds the organiser directly."
+      /^₹4,500 comes back in full\. Pay back by .+AforAudience does not hold this money\. The venue owner refunds the organiser directly\.$/
     );
     await dialog.screenshot({ path: `test-results/d2-refund-dialog-due-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel booking" }).click();
 
     await expect(card.locator('[data-afa-direct-pay-chip="cancelled"]')).toBeVisible();
     await expect(card.locator('[data-afa-refund-chip="DUE"]')).toHaveText("Refund due");
+    await expect(card.locator("[data-afa-refund-due-by]")).toHaveText(/^Pay back by .+$/);
     await expect(card.locator('[data-afa-cancelled-by="ORGANISER"]')).toContainText("Cancelled by the organiser on ");
     await card.screenshot({ path: `test-results/d2-refund-chip-due-${vp}.png` });
 
@@ -329,14 +332,17 @@ test("[D2-refund] organiser cancels a CONFIRMED booking 15+ days out -> Refund d
   }
 });
 
-test("[D2-refund] venue owner cancels a CONFIRMED booking inside 15 days -> Refund as agreed; started booking refused @needs-db", async ({ page, browser, isMobile }) => {
+// One 7-day rule (24 Dec 2026) - changed expectation: the owner cancelling
+// inside 15 days was "Refund as agreed" (AS_AGREED). The owner received the
+// money, so the owner cancelling is now always DUE, even 5 days out.
+test("[D2-refund] venue owner cancels a CONFIRMED booking 5 days out -> Refund due (receiver); started booking refused @needs-db", async ({ page, browser, isMobile }) => {
   test.setTimeout(120_000);
   const vp = isMobile ? 390 : 1440;
   const ids: string[] = [];
   const vinCtx = await browser.newContext({ storageState: authFile("vinayak") });
   const vin = await vinCtx.newPage();
   try {
-    const id = await seedConfirmed(5, `asagreed-${vp}`);
+    const id = await seedConfirmed(5, `owner5-${vp}`);
     const started = await seedConfirmed(-1, `started-${vp}`);
     ids.push(id, started);
 
@@ -346,25 +352,24 @@ test("[D2-refund] venue owner cancels a CONFIRMED booking inside 15 days -> Refu
     await expect(vCard.locator('[data-afa-direct-pay-chip="confirmed"]')).toBeVisible();
     await vCard.getByRole("button", { name: "Cancel booking" }).click();
     const dialog = vin.getByRole("dialog");
-    await expect(dialog.locator('[data-afa-cancel-outcome="AS_AGREED"]')).toContainText(
-      `You are cancelling inside ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days of the date, so any refund of the ₹4,500 advance is as you both agree.`
-    );
-    await dialog.screenshot({ path: `test-results/d2-refund-dialog-asagreed-${vp}.png` });
+    await expect(dialog.locator('[data-afa-cancel-outcome="DUE"]')).toContainText("₹4,500 comes back in full. Pay back by ");
+    await expect(dialog.getByText(/as you both agree|day term/)).toHaveCount(0);
+    await dialog.screenshot({ path: `test-results/d2-refund-dialog-owner5-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel booking" }).click();
-    await expect(vCard.locator('[data-afa-refund-chip="AS_AGREED"]')).toHaveText("Refund as agreed");
+    await expect(vCard.locator('[data-afa-refund-chip="DUE"]')).toHaveText("Refund due");
     await expect(vCard.locator('[data-afa-cancelled-by="VENUE_OWNER"]')).toContainText("Cancelled by the venue owner on ");
 
     const row = await readRefund(id);
-    expect(row.directRefundStatus).toBe("AS_AGREED");
+    expect(row.directRefundStatus).toBe("DUE");
     expect(row.cancelledBy).toBe("VENUE_OWNER");
 
     // The organiser sees it too, with the received button.
     await useRuleViewport(page, isMobile);
     await gotoDashboard(page, "/dashboard/venue-requests");
     const card = page.locator(`[data-afa-direct-pay-booking="${id}"]`);
-    await expect(card.locator('[data-afa-refund-chip="AS_AGREED"]')).toHaveText("Refund as agreed");
+    await expect(card.locator('[data-afa-refund-chip="DUE"]')).toHaveText("Refund due");
     await expect(card.getByRole("button", { name: "I've received the refund" })).toBeVisible();
-    await card.screenshot({ path: `test-results/d2-refund-chip-asagreed-${vp}.png` });
+    await card.screenshot({ path: `test-results/d2-refund-chip-owner5-${vp}.png` });
 
     // A booking that has already started can't be cancelled (no button, API 400).
     const sCard = page.locator(`[data-afa-direct-pay-booking="${started}"]`);
@@ -373,6 +378,51 @@ test("[D2-refund] venue owner cancels a CONFIRMED booking inside 15 days -> Refu
     const late = await page.request.post(`/api/venue-bookings/${started}/direct-pay`, { data: { action: "cancelConfirmed" } });
     expect(late.status()).toBe(400);
     expect((await readRefund(started)).directPayStatus).toBe("CONFIRMED");
+  } finally {
+    await vinCtx.close();
+    await dropBookings(ids);
+  }
+});
+
+// One 7-day rule (24 Dec 2026) - the organiser (payer) cancelling 5 days
+// out: no refund. Nothing is stored (null, never AS_AGREED) and both cards
+// show a clear "No refund" line. A stale popup answer gets 409.
+test("[refund-7] organiser cancels a CONFIRMED booking 5 days out -> No refund line, nothing due @needs-db", async ({ page, browser, isMobile }) => {
+  test.setTimeout(120_000);
+  const vp = isMobile ? 390 : 1440;
+  const ids: string[] = [];
+  const vinCtx = await browser.newContext({ storageState: authFile("vinayak") });
+  const vin = await vinCtx.newPage();
+  try {
+    const id = await seedConfirmed(5, `org5-${vp}`);
+    ids.push(id);
+
+    // A popup that showed DUE (opened before midnight) is refused: nothing cancelled.
+    const stale = await page.request.post(`/api/venue-bookings/${id}/direct-pay`, { data: { action: "cancelConfirmed", expectedOutcome: "DUE" } });
+    expect(stale.status()).toBe(409);
+    expect((await stale.json()).reason).toBe("REFUND_CHANGED");
+    expect((await readRefund(id)).directPayStatus).toBe("CONFIRMED");
+
+    await useRuleViewport(page, isMobile);
+    await gotoDashboard(page, "/dashboard/venue-requests");
+    const card = page.locator(`[data-afa-direct-pay-booking="${id}"]`);
+    await card.getByRole("button", { name: "Cancel booking" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator('[data-afa-cancel-outcome="NO_REFUND"]')).toHaveText("No refund: the show is less than 7 days away.");
+    await dialog.screenshot({ path: `test-results/refund7-venue-dialog-none-${vp}.png` });
+    await dialog.getByRole("button", { name: "Cancel booking" }).click();
+    await expect(card.locator('[data-afa-direct-pay-chip="cancelled"]')).toBeVisible();
+    await expect(card.locator("[data-afa-refund-chip]")).toHaveCount(0);
+    await expect(card.locator("[data-afa-no-refund-rule]")).toHaveText("No refund: cancelled less than 7 days before the show");
+
+    const row = await readRefund(id);
+    expect(row.directRefundStatus).toBeNull();
+    expect(row.cancelledBy).toBe("ORGANISER");
+
+    await useRuleViewport(vin, isMobile);
+    await gotoDashboard(vin, "/dashboard/venue/bookings");
+    const vCard = vin.locator(`[data-afa-direct-pay-booking="${id}"]`);
+    await expect(vCard.locator("[data-afa-no-refund-rule]")).toHaveText("No refund: cancelled less than 7 days before the show");
   } finally {
     await vinCtx.close();
     await dropBookings(ids);
