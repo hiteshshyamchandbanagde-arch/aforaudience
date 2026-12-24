@@ -2,6 +2,7 @@ import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
 import { serverFlags } from "./helpers/flags";
+import { withQaDb } from "./helpers/qa-db";
 import type { Page } from "@playwright/test";
 
 /**
@@ -99,7 +100,7 @@ test.describe("artist", () => {
     }
   });
 
-  test("[R4] real flag: the real direct-pay list - OFF no Pay online anywhere; ON only on unpaid slots this side pays", async ({ request }) => {
+  test("[R4] real flag: the real direct-pay list - OFF no Pay online anywhere; ON only on unpaid slots this side pays @needs-db", async ({ request }) => {
     const { razorpayConnect } = await serverFlags(request);
     const res = await request.get("/api/performances/direct-pay/");
     expect(res.status()).toBe(200);
@@ -119,11 +120,27 @@ test.describe("artist", () => {
       ["ARTIST", body.asArtist],
       ["ORGANISER", body.asOrganiser],
     ];
+    // 24 Dec (run 51506911693): paidOnline is history, not an offer - Hrithik
+    // has real online payments on QA (phone tests of 23 Dec), so with the
+    // flag OFF a row may still read paidOnline true. OFF contract: payOnline
+    // null everywhere; paidOnline true exactly for rows that have a recorded
+    // online payment in the QA database (read only, rows untouched).
+    let paidInDb = new Set<string>();
+    if (!razorpayConnect) {
+      const ids = [...body.asArtist, ...body.asOrganiser].map((p: Row) => p.id);
+      paidInDb = await withQaDb(async (db) => {
+        const { rows } = await db.query<{ id: string }>(
+          `SELECT id FROM "Performance" WHERE id = ANY($1) AND "onlinePaidAt" IS NOT NULL AND "onlinePaymentId" IS NOT NULL`,
+          [ids]
+        );
+        return new Set(rows.map((r) => r.id));
+      });
+    }
     for (const [viewer, list] of sides) {
       for (const p of list) {
         if (!razorpayConnect) {
-          expect(p.payOnline ?? null).toBeNull();
-          expect(p.paidOnline ?? false).toBe(false);
+          expect(p.payOnline ?? null, `${p.id} offers no Pay online with the flag OFF`).toBeNull();
+          expect(p.paidOnline ?? false, `${p.id} paidOnline matches its recorded online payment`).toBe(paidInDb.has(p.id));
           continue;
         }
         // ON: paidOnline is a boolean; nothing already paid (online or
