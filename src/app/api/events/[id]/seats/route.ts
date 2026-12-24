@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       include: {
         venue: { include: { seats: true } },
         ticketTiers: true,
-        organiser: { include: { user: { select: { isSuspended: true } } } },
+        organiser: { select: { user: { select: { isSuspended: true } } } },
       },
     })
 
