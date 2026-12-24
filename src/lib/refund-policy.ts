@@ -21,6 +21,8 @@
 // refunds with it, and GET /api/bookings/[id] returns its preview so the
 // My Tickets confirm sheet shows the exact numbers the refund will use
 // (it used to keep a hand-synced copy in the page).
+import { istInstant } from './event-instant'
+
 export const TAX_DEDUCTION_PLACEHOLDER = 0
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -47,14 +49,11 @@ export type RefundPreview = {
   feeWithheld: boolean
 }
 
-// Combines Event.date + startTime into a real instant - same pattern
-// already used in POST /api/events (backdated-event validation) and
-// POST /api/performances/[id]/cancel (artist 24h cutoff).
+// Combines Event.date + startTime into a real instant, read in India time
+// (FIX-1, 24 Dec 2026: it used setHours, the machine's zone - 5.5 h late on
+// Vercel). The shared helper is lib/event-instant.ts.
 export function eventStartInstant(date: Date | string, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
+  return istInstant(date, startTime)
 }
 
 export function computeRefund(

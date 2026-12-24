@@ -1,4 +1,4 @@
-import { istDayKey } from './format-date'
+import { istInstant } from './event-instant'
 
 // BUG-2610-022 - an artist's application for an event that has already
 // happened can no longer be decided. Its stored status stays as it is (no
@@ -23,9 +23,7 @@ export const EVENT_CANCELLED_STATUS = 'EVENT_CANCELLED'
  * the browser, whatever their time zones. No startTime: the end of that day.
  */
 export function eventStartsAt(event: ApplicationEventLike): Date {
-  const day = istDayKey(event.date)
-  const time = event.startTime && /^\d{1,2}:\d{2}$/.test(event.startTime) ? event.startTime.padStart(5, '0') : '23:59'
-  return new Date(`${day}T${time}:00+05:30`)
+  return istInstant(event.date, event.startTime, '23:59')
 }
 
 export function isPastEvent(event: ApplicationEventLike, now: Date = new Date()): boolean {

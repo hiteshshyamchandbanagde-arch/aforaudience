@@ -76,10 +76,12 @@ test('the refund is never negative', () => {
   assert.equal(computeRefund({ totalAmount: 10, bookingFeeAmount: 20 }, daysOut(30), NOW).refund, 0)
 })
 
-test('eventStartInstant puts the start time on the event date', () => {
+// FIX-1 (24 Dec 2026) - changed expectation: this read getHours() in the
+// machine's zone, so it baked in the setHours bug (passed only under IST).
+// The start is 18:30 India time on the event's India day, in any zone.
+test('eventStartInstant puts the start time on the event date, in India time', () => {
   const s = eventStartInstant('2026-12-04T13:00:00.000Z', '18:30')
-  assert.equal(s.getHours(), 18)
-  assert.equal(s.getMinutes(), 30)
+  assert.equal(s.toISOString(), '2026-12-04T13:00:00.000Z')
 })
 
 // BUG-2612-053 - a pay-at-entry reservation of 2 x ₹99 (totalAmount 198)
