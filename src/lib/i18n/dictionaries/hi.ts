@@ -41,6 +41,7 @@ const hi: Dictionary = {
     venues: "स्थल",
     wallOfFame: "वॉल ऑफ़ फ़ेम",
     back: "← वापस",
+    goBack: "वापस जाएँ",
     dashboard: "डैशबोर्ड",
     messages: "संदेश",
     myTickets: "मेरे टिकट",

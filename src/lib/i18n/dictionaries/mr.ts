@@ -42,6 +42,7 @@ const mr: Dictionary = {
     venues: "ठिकाणे",
     wallOfFame: "वॉल ऑफ फेम",
     back: "← मागे",
+    goBack: "मागे जा",
     dashboard: "डॅशबोर्ड",
     messages: "मेसेज",
     myTickets: "माझी तिकिटे",

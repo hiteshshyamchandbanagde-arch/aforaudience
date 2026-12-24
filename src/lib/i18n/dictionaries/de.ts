@@ -51,6 +51,7 @@ const de: Dictionary = {
     venues: "Veranstaltungsorte",
     wallOfFame: "Wall of Fame",
     back: "← Zurück",
+    goBack: "Zurück",
     dashboard: "Dashboard",
     messages: "Nachrichten",
     myTickets: "Meine Tickets",

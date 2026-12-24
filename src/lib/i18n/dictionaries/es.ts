@@ -46,6 +46,7 @@ const es: Dictionary = {
     venues: "Recintos",
     wallOfFame: "Muro de la fama",
     back: "← Atrás",
+    goBack: "Volver",
     dashboard: "Panel",
     messages: "Mensajes",
     myTickets: "Mis entradas",

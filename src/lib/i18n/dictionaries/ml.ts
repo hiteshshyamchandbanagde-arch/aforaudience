@@ -42,6 +42,7 @@ const ml: Dictionary = {
     venues: "വേദികൾ",
     wallOfFame: "വാൾ ഓഫ് ഫെയിം",
     back: "← തിരികെ",
+    goBack: "തിരികെ പോകുക",
     dashboard: "ഡാഷ്‌ബോർഡ്",
     messages: "സന്ദേശങ്ങൾ",
     myTickets: "എന്റെ ടിക്കറ്റുകൾ",

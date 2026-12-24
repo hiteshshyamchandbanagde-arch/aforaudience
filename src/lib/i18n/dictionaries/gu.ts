@@ -42,6 +42,7 @@ const gu: Dictionary = {
     venues: "સ્થળો",
     wallOfFame: "વોલ ઓફ ફેમ",
     back: "← પાછળ",
+    goBack: "પાછા જાઓ",
     dashboard: "ડેશબોર્ડ",
     messages: "સંદેશા",
     myTickets: "મારી ટિકિટો",

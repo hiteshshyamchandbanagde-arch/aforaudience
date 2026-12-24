@@ -42,6 +42,7 @@ const ta: Dictionary = {
     venues: "இடங்கள்",
     wallOfFame: "வால் ஆஃப் ஃபேம்",
     back: "← பின்செல்",
+    goBack: "பின்செல்லவும்",
     dashboard: "டாஷ்போர்டு",
     messages: "செய்திகள்",
     myTickets: "எனது டிக்கெட்டுகள்",

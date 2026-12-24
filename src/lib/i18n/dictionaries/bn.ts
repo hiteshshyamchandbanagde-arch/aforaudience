@@ -42,6 +42,7 @@ const bn: Dictionary = {
     venues: "ভেন্যু",
     wallOfFame: "ওয়াল অফ ফেম",
     back: "← পিছনে",
+    goBack: "পিছনে যান",
     dashboard: "ড্যাশবোর্ড",
     messages: "বার্তা",
     myTickets: "আমার টিকিট",

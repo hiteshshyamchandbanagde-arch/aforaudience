@@ -42,6 +42,7 @@ const kn: Dictionary = {
     venues: "ಸ್ಥಳಗಳು",
     wallOfFame: "ವಾಲ್ ಆಫ್ ಫೇಮ್",
     back: "← ಹಿಂದೆ",
+    goBack: "ಹಿಂದೆ ಹೋಗಿ",
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
     messages: "ಸಂದೇಶಗಳು",
     myTickets: "ನನ್ನ ಟಿಕೆಟ್‌ಗಳು",

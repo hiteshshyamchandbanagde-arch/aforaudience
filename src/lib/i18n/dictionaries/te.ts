@@ -42,6 +42,7 @@ const te: Dictionary = {
     venues: "వేదికలు",
     wallOfFame: "వాల్ ఆఫ్ ఫేమ్",
     back: "← వెనుకకు",
+    goBack: "వెనుకకు వెళ్ళు",
     dashboard: "డాష్‌బోర్డ్",
     messages: "సందేశాలు",
     myTickets: "నా టికెట్లు",

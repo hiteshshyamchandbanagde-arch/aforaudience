@@ -43,6 +43,7 @@ const en = {
     venues: "Venues",
     wallOfFame: "Wall of Fame",
     back: "← Back",
+    goBack: "Go back",
     dashboard: "Dashboard",
     messages: "Messages",
     myTickets: "My Tickets",

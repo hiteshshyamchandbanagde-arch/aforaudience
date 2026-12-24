@@ -47,6 +47,7 @@ const fr: Dictionary = {
     venues: "Lieux",
     wallOfFame: "Mur de la renommée",
     back: "← Retour",
+    goBack: "Retour",
     dashboard: "Tableau de bord",
     messages: "Messages",
     myTickets: "Mes billets",

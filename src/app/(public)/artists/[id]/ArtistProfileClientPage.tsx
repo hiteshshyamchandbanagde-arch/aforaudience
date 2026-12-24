@@ -21,6 +21,7 @@ import type { JourneyChapters } from "@/lib/journey-chapters"
 import { paymentTypeBlocked, waveErrorMessage } from "@/lib/launch-waves-ui"
 import { useLaunchWaves } from "@/hooks/useLaunchWaves"
 import { istInstant } from "@/lib/event-instant"
+import { startsAtLeftEdge } from '@/lib/ios-back'
 
 interface Performance {
   id: string
@@ -279,6 +280,8 @@ export default function ArtistProfilePage({
   const [touchStartPos, setTouchStartPos] = useState<{ x: number; y: number } | null>(null)
   const SWIPE_THRESHOLD_PX = 60
   const handleProfileTouchStart = (e: TouchEvent) => {
+    // Batch 3 item 7 - leave iOS's left-edge back swipe to the system.
+    if (startsAtLeftEdge(e.touches[0].clientX)) { setTouchStartPos(null); return }
     setTouchStartPos({ x: e.touches[0].clientX, y: e.touches[0].clientY })
   }
   const handleProfileTouchEnd = (e: TouchEvent) => {

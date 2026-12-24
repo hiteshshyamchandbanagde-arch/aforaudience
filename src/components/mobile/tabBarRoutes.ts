@@ -26,6 +26,32 @@ export type BarState =
 // falls through to 'hidden', as before.
 export function deriveBarState(pathname: string | null, role: string | undefined): BarState {
   const p = pathname && pathname !== '/' ? pathname.replace(/\/$/, '') : pathname
+  const exact = exactBarState(p, role)
+  if (exact) return exact
+
+  if (p) {
+    // An organiser's event (detail, edit, lineup, check-in, sales) is
+    // reached from My Events; a tour (detail, create) from Tours; a
+    // venue (detail, edit, seat map, sales) from My Venues.
+    if (p.startsWith('/dashboard/organiser/events/')) return { kind: 'role', role: 'ORGANISER', active: 'my-events' }
+    if (p.startsWith('/dashboard/organiser/tours/')) return { kind: 'role', role: 'ORGANISER', active: 'tours' }
+    if (p.startsWith('/dashboard/venue/')) return { kind: 'role', role: 'VENUE_OWNER', active: 'my-venues' }
+  }
+
+  return { kind: 'hidden' }
+}
+
+/**
+ * Batch 3 item 7 - a tab-bar root page: one of the exact routes a bottom
+ * bar lists (not a page reached from one, like an event detail). The iOS
+ * installed-app back arrow never shows on these.
+ */
+export function isTabRootPage(pathname: string | null, role: string | undefined): boolean {
+  const p = pathname && pathname !== '/' ? pathname.replace(/\/$/, '') : pathname
+  return exactBarState(p, role) !== null
+}
+
+function exactBarState(p: string | null, role: string | undefined): BarState | null {
   switch (p) {
     case '/':
       return { kind: 'primary', active: null }
@@ -123,17 +149,7 @@ export function deriveBarState(pathname: string | null, role: string | undefined
     case '/dashboard/admin/design-system':
       return { kind: 'role', role: 'ADMIN', active: null }
   }
-
-  if (p) {
-    // An organiser's event (detail, edit, lineup, check-in, sales) is
-    // reached from My Events; a tour (detail, create) from Tours; a
-    // venue (detail, edit, seat map, sales) from My Venues.
-    if (p.startsWith('/dashboard/organiser/events/')) return { kind: 'role', role: 'ORGANISER', active: 'my-events' }
-    if (p.startsWith('/dashboard/organiser/tours/')) return { kind: 'role', role: 'ORGANISER', active: 'tours' }
-    if (p.startsWith('/dashboard/venue/')) return { kind: 'role', role: 'VENUE_OWNER', active: 'my-venues' }
-  }
-
-  return { kind: 'hidden' }
+  return null
 }
 
 /** True when MobileTabBar shows a bar on this route, so no other bottom bar should. */

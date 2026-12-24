@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import Button from '@/components/ui/Button'
 import { useModalSheet } from '@/lib/use-modal-sheet'
 import { formatDate } from '@/lib/format-date'
+import { startsAtLeftEdge } from '@/lib/ios-back'
 
 // Admin Dashboard v1 detail panel (design.md §9.1).
 //
@@ -163,6 +164,8 @@ export default function FeedbackDetailPanel({
   const [touchStartPos, setTouchStartPos] = useState<{ x: number; y: number } | null>(null)
   const SWIPE_THRESHOLD_PX = 60
   const handleTouchStart = (e: TouchEvent) => {
+    // Batch 3 item 7 - leave iOS's left-edge back swipe to the system.
+    if (startsAtLeftEdge(e.touches[0].clientX)) { setTouchStartPos(null); return }
     setTouchStartPos({ x: e.touches[0].clientX, y: e.touches[0].clientY })
   }
   const handleTouchEnd = (e: TouchEvent) => {

@@ -17,6 +17,7 @@ import NewLogoMark from '@/components/brand/NewLogoMark'
 import BrandWordmark from '@/components/brand/BrandWordmark'
 import { useNewLogo } from '@/components/brand/NewLogoProvider'
 import { headerSearchScope, headerSearchHref, isScopeListRoute } from '@/lib/header-search-scope'
+import IosBackArrow from '@/components/mobile/IosBackArrow'
 
 // Mobile Nav v3, Phase A (GEN-2609-019) - global mobile top bar, ported
 // from the Figma Make "AFA Mobile App v3" export's TopBar.tsx (structure,
@@ -161,6 +162,8 @@ export default function MobileTopBar() {
         borderBottom: '1px solid var(--afa-tint-08)',
       }}
     >
+      {/* Batch 3 item 7 - iOS installed app only (renders nothing elsewhere). */}
+      <IosBackArrow />
       {/* BUG-2609-078 - the chip sits under the logo, not inside its link:
           as a child of the <Link> every tap on the chip (and on a city in
           its list) also followed the link to the homepage. */}
