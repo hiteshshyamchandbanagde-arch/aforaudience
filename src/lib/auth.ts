@@ -34,7 +34,7 @@ const DUMMY_HASH = bcrypt.hashSync("aforaudience-timing-guard", 12)
 // pre-approved, phone unverified" shape as /api/auth/register. The random
 // password hash is intentionally never returned to the user anywhere -
 // only "Forgot password" can ever produce a usable one for this account.
-const prismaAdapter = PrismaAdapter(prisma) as any
+const prismaAdapter = PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]) as any
 const adapter = {
   ...prismaAdapter,
   createUser: async (data: { email: string; name?: string | null; image?: string | null }) => {
@@ -96,7 +96,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("SUSPENDED")
         }
 
-        const isValid = await bcrypt.compare(credentials.password, user.password)
+        // P0 (24 Dec) - the client omits User.password by default; login is
+        // one of the few places that asks for the hash by name.
+        const cred = await prisma.user.findUnique({ where: { id: user.id }, select: { password: true } })
+        const isValid = !!cred && (await bcrypt.compare(credentials.password, cred.password))
 
         if (!isValid) {
           const attempts = user.failedLoginAttempts + 1
