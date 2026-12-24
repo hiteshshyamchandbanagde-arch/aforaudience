@@ -1,3 +1,5 @@
+import { istEndInstant } from './event-instant'
+
 // Overnight shows (e.g. 9:09 PM - 11:01 AM) store startTime > endTime and
 // wrap past midnight by design (see the events API route's +24h duration
 // calc for FLEXIBLE venues) - shown plainly, that reads as a backwards or
@@ -16,15 +18,9 @@ export function formatEventTimeRange(startTime: string, endTime: string): string
 // prompt (§5), Hype Score's 2hr window (§4), and Audience Choice voting
 // (§6) all anchor to this same instant, deliberately, for consistency
 // across the whole system.
-export function getEventEndDateTime(event: { date: Date; startTime: string; endTime: string }): Date {
-  const [sh, sm] = event.startTime.split(':').map(Number)
-  const [eh, em] = event.endTime.split(':').map(Number)
-  const crossesMidnight = eh * 60 + em <= sh * 60 + sm
-
-  const end = new Date(event.date)
-  end.setHours(eh, em, 0, 0)
-  if (crossesMidnight) end.setDate(end.getDate() + 1)
-  return end
+// Read in India time (FIX-1, 24 Dec 2026) - lib/event-instant.ts.
+export function getEventEndDateTime(event: { date: Date | string; startTime: string; endTime: string }): Date {
+  return istEndInstant(event.date, event.startTime, event.endTime)
 }
 
 // Feedback cms9z2k6c (2 Aug) - Hitesh: a night-event indicator so users

@@ -58,8 +58,12 @@ test('every locale: both forms translated, placeholders kept, digits as digits',
   }
 })
 
-const now = new Date(2026, 9, 16, 12, 0, 0)
-const day = (offset: number) => new Date(2026, 9, 16 + offset)
+// FIX-1 (24 Dec 2026) - changed setup, same expectations: now and the
+// event days were built in the machine's zone, which only matched while the
+// code used setHours. Now: 16 Oct 12:00 India time, and Event.date as UTC
+// midnight of the day (as the form stores it).
+const now = new Date(Date.UTC(2026, 9, 16, 12, 0, 0) - 330 * 60_000)
+const day = (offset: number) => new Date(Date.UTC(2026, 9, 16 + offset))
 
 test('liveCityNames: only upcoming shows count', () => {
   assert.deepEqual(

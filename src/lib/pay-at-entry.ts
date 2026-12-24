@@ -8,6 +8,7 @@
 // money only; PAY_AT_ENTRY is never blocked by it.
 
 import { paidBookingBlock, PAID_BOOKINGS_DISABLED, PAID_BOOKINGS_DISABLED_MESSAGE } from './paid-bookings'
+import { istInstant, istEndInstant } from './event-instant'
 
 // UPI_DIRECT (GEN-2612-022, src/lib/audience-upi.ts) is in the type but
 // deliberately NOT in PAYMENT_MODES: resolveEventPaymentMode refuses it, and
@@ -98,25 +99,15 @@ export function resolveEventPaymentMode(
   return { ok: true, mode: paidEnabled ? 'ONLINE' : 'PAY_AT_ENTRY' }
 }
 
-function atTime(date: Date | string, hhmm: string | null | undefined): Date {
-  const d = new Date(date)
-  const [h, m] = String(hhmm || '00:00').split(':').map(Number)
-  d.setHours(Number.isFinite(h) ? h : 0, Number.isFinite(m) ? m : 0, 0, 0)
-  return d
-}
-
-/** Event start instant (same date+startTime pattern as POST /api/bookings). */
+/** Event start instant, India time (FIX-1: lib/event-instant.ts). */
 export function eventStartAt(ev: { date: Date | string; startTime: string }): Date {
-  return atTime(ev.date, ev.startTime)
+  return istInstant(ev.date, ev.startTime, '00:00')
 }
 
 /** Event end instant; an endTime at/before startTime runs past midnight. */
 export function eventEndAt(ev: { date: Date | string; startTime: string; endTime?: string | null }): Date {
-  const start = eventStartAt(ev)
-  if (!ev.endTime) return start
-  const end = atTime(ev.date, ev.endTime)
-  if (end.getTime() <= start.getTime()) end.setDate(end.getDate() + 1)
-  return end
+  if (!ev.endTime) return eventStartAt(ev)
+  return istEndInstant(ev.date, ev.startTime, ev.endTime)
 }
 
 /** Organiser "Mark no-show": from event start until 48 h after it ends. */
