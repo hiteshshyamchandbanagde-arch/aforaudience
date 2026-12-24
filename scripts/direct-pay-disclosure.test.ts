@@ -74,8 +74,9 @@ test('the three pay screens render the disclosure line', () => {
 
 // 12 Nov (Hitesh) - the direct-pay 15-day standard term, shown under the
 // disclosure line on both direct-pay screens.
-test('standard term is 15 days', () => {
-  assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 15)
+// One 7-day rule (24 Dec 2026) - changed expectation: was 15.
+test('standard term is 7 days', () => {
+  assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 7)
 })
 
 test('en refundTermLine is the agreed wording', () => {
@@ -101,10 +102,17 @@ test('hi + mr: no English in refundTermLine', () => {
   }
 })
 
-test('both direct-pay screens render the refund term from the constant', () => {
+// One 7-day rule (24 Dec 2026) - changed expectation: the term line used
+// to be refundTermLine with the 15-day constant ("as you both agree"). Both
+// screens now show the item-7 pay line from src/lib/refund-rule.ts.
+test('both direct-pay screens render the 7-day pay line from refund-rule', () => {
   const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
-  assert.match(read('src/components/dashboard/DirectPayBookings.tsx'), /data-afa-direct-pay-refund-term[^\n]*s\.refundTermLine\.replaceAll\('\{days\}', String\(DIRECT_PAY_FULL_REFUND_MIN_DAYS\)\)/)
-  assert.match(read('src/components/dashboard/PerformanceDirectPay.tsx'), /data-afa-direct-pay-refund-term[^\n]*v\.refundTermLine\.replaceAll\('\{days\}', String\(DIRECT_PAY_FULL_REFUND_MIN_DAYS\)\)/)
+  const venue = read('src/components/dashboard/DirectPayBookings.tsx')
+  const perf = read('src/components/dashboard/PerformanceDirectPay.tsx')
+  assert.match(venue, /data-afa-direct-pay-refund-term data-afa-pay-refund-line=\{payerGetsFullRefund\(b\.fromDate\)/)
+  assert.match(venue, /t\.refundRule\.payLineFull\.replace\('\{date\}', lastFullRefundLabel\(b\.fromDate, locale\)\) : t\.refundRule\.payLineNone/)
+  assert.match(perf, /data-afa-direct-pay-refund-term data-afa-pay-refund-line=\{payerGetsFullRefund\(p\.event\.date\)[^\n]*\{payRefundLine\}/)
+  for (const src of [venue, perf]) assert.doesNotMatch(src, /refundTermLine/)
 })
 
 console.log(`\n${passed} passed`)

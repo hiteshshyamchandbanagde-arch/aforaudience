@@ -24,7 +24,7 @@ export async function loadCommitmentRows(
     db.venueBooking.findMany({
       where: { eventId, status: { in: ['PENDING', 'CONFIRMED'] } },
       select: {
-        id: true, status: true, directPayStatus: true, paidMarkedAt: true, confirmedAt: true, amount: true,
+        id: true, status: true, directPayStatus: true, paidMarkedAt: true, confirmedAt: true, amount: true, fromDate: true,
         venue: { select: { name: true, owner: { select: { userId: true } } } },
       },
     }),
@@ -49,7 +49,7 @@ export async function loadPerformanceRows(eventId: string, db: Pick<typeof prism
   return db.performance.findMany({
     where: { eventId },
     select: {
-      id: true, cancelledAt: true, cancelledBy: true, directPayStatus: true, compensationType: true, buyInAmount: true,
+      id: true, cancelledAt: true, cancelledBy: true, directPayStatus: true, compensationType: true, buyInAmount: true, feeAmount: true,
       onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true,
       buyInCarriedFromId: true, onlineRefundOwedPaise: true, paidMarkedAt: true,
     },

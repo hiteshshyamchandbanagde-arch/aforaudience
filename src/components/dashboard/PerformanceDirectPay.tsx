@@ -15,18 +15,17 @@ import UtrField from '@/components/dashboard/UtrField'
 import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
-import { performanceCancelOutcomeBody } from '@/components/dashboard/performance-cancel-outcome'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { performanceCancelOutcomeBody, performancePopupOutcome } from '@/components/dashboard/performance-cancel-outcome'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
-import { hasBookingStarted, payeeQrToShow, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
+import { directPayNoRefund, hasBookingStarted, payeeQrToShow, type CancelConfirmedOutcome, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
 import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
 import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistCancelOutcome, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
-import { dayKeyToDate, refundDueByDay } from '@/lib/refund-rule'
+import { REFUND_CHANGED_REASON, dayKeyToDate, lastFullRefundLabel, payerGetsFullRefund, refundDueByDay, refundDueByLabel } from '@/lib/refund-rule'
 import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
 import { artistMayPayDirect } from '@/lib/artist-payment-mode'
 import { carryDayLabel } from '@/lib/buyin-carry'
@@ -120,16 +119,17 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
     }
   }, [side, eventId, tick, refreshKey])
 
-  const act = async (id: string, action: DirectPayAction) => {
+  const act = async (id: string, action: DirectPayAction, expected?: { expectedOutcome: CancelConfirmedOutcome }) => {
     setBusy(id)
     try {
       const res = await fetch(`/api/performances/${id}/direct-pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, reference: refs[id] }),
+        body: JSON.stringify({ action, reference: refs[id], ...(expected ?? {}) }),
       })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) showToast(body.error || 'Failed', 'error')
+      // Item 6 - the refund changed since the popup opened: nothing was cancelled.
+      if (!res.ok) showToast(body.reason === REFUND_CHANGED_REASON ? t.refundRule.refundChanged : body.error || 'Failed', 'error')
       setTick((n) => n + 1)
       onChanged?.()
     } finally {
@@ -141,24 +141,31 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
   // (same helper the API uses) before anything changes.
   const cancelConfirmed = async (p: Item) => {
     const payerIsArtist = p.payer === 'ARTIST'
+    const rule = {
+      eventDate: p.event.date,
+      confirmedAt: p.confirmedAt,
+      onlineBuyIn: !!p.paidOnline && p.compensationType === 'BUY_IN',
+      onlineFee: !!p.paidOnline && p.compensationType === 'PAID',
+      actor: side,
+      kind: (p.compensationType === 'PAID' ? 'PAID' : 'BUY_IN') as 'BUY_IN' | 'PAID',
+    }
     const ok = await confirm({
       title: s.cancelConfirmedTitle,
       body: performanceCancelOutcomeBody({
-        eventDate: p.event.date,
-        confirmedAt: p.confirmedAt,
+        ...rule,
         amount: p.amount,
         payeeName: p.payeeBlock.name,
         payerName: payerIsArtist ? p.artistName : p.orgName,
         v,
         s,
-        onlineBuyIn: !!p.paidOnline && p.compensationType === 'BUY_IN',
-        actor: side,
+        r: t.refundRule,
+        locale,
       }),
       confirmLabel: s.cancel,
       cancelLabel: s.keepSlot,
       destructive: true,
     })
-    if (ok) await act(p.id, 'cancelConfirmed')
+    if (ok) await act(p.id, 'cancelConfirmed', { expectedOutcome: performancePopupOutcome(rule) })
   }
 
   // R4 / GEN-2612-025 - "Pay buy-in online ₹X" / "Pay artist online ₹X":
@@ -248,9 +255,11 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
           // 23 Dec B2-B - online buy-in: the exact outcome for THIS show (same rule as the refund).
           const onlineBuyIn = p.compensationType === 'BUY_IN' && (!!p.payOnline || !!p.paidOnline)
           const terms = artistWithdrawRefundTerms(p.event.date)
-          const onlineTermsLine = terms.full
-            ? s.onlineWithdrawBy.replace('{date}', formatDate(terms.deadline, 'medium', locale))
-            : s.onlineWithdrawNone.replaceAll('{days}', String(ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS))
+          // Item 7 (one 7-day rule) - the same pay line wherever money is paid.
+          const payRefundLine = payerGetsFullRefund(p.event.date)
+            ? t.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(p.event.date, locale))
+            : t.refundRule.payLineNone
+          const onlineTermsLine = terms.full ? payRefundLine : t.refundRule.payLineNone
           const noRefundWithdrew = !!p.paidOnline && p.compensationType === 'BUY_IN' && p.cancelledBy === 'ARTIST' && !p.onlineRefundStatus
           const canCancelConfirmed =
             !eventCancelled &&
@@ -307,8 +316,8 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
             {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
             {/* 23 Dec B2-B - with online payment available, no "Cash only" / "AFA doesn't collect" here. */}
             {!p.payOnline && <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>}
-            {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
-            <div data-afa-direct-pay-refund-term style={muted}>{v.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
+            {/* Item 7 (one 7-day rule, 24 Dec 2026) - last full-refund day, or no refund inside 7 days. */}
+            <div data-afa-direct-pay-refund-term data-afa-pay-refund-line={payerGetsFullRefund(p.event.date) ? 'full' : 'none'} style={muted}>{payRefundLine}</div>
             {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
             {/* B8 - with Pay online, "Pay by" sits beside the button instead. */}
             {p.expiresAt && !p.payOnline && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
@@ -371,6 +380,15 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                 </div>
               )}
 
+              {/* Item 5 (one 7-day rule) - DUE names its pay-back day; "no refund" is a clear line, never nothing. */}
+              {p.cancelledAt && p.directRefundStatus === 'DUE' && !p.paidOnline && (
+                <div data-afa-refund-due-by style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {t.refundRule.payBackBy.replace('{date}', refundDueByLabel(p.cancelledAt, locale))}
+                </div>
+              )}
+              {!eventCancelled && directPayNoRefund(p) && (
+                <div data-afa-no-refund-rule style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>{t.refundRule.noRefundLine}</div>
+              )}
               {noRefundWithdrew && (
                 <div data-afa-no-refund-withdrew style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
                   {s.cancelledNoRefundOnline.replaceAll('{days}', String(ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS))}

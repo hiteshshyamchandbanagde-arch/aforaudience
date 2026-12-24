@@ -10,7 +10,7 @@
 // date of the cancel (exactly 7 = full, whatever the clock time).
 //
 // Pure (no server imports): safe in Client Components and tsx tests.
-import { istDayKey } from './format-date'
+import { formatDate, istDayKey } from './format-date'
 
 export const REFUND_FULL_MIN_DAYS = 7
 
@@ -80,4 +80,25 @@ export const REFUND_CHANGED_ERROR = 'The refund changed since you opened this. C
 export function refundAnswerChanged(expected: unknown, actual: number): boolean {
   if (typeof expected !== 'number' || !Number.isFinite(expected)) return false
   return Math.round(expected * 100) !== Math.round(actual * 100)
+}
+
+/** The pay-back day for DUE money, formatted ("3 Jan 2027"), for pushes and cards. */
+export function refundDueByLabel(cancelledAt: Date | string | number, locale: string | null = 'en'): string {
+  return formatDate(dayKeyToDate(refundDueByDay(cancelledAt)), 'medium', locale)
+}
+
+/** The last full-refund day, formatted, for the pay lines and popups. */
+export function lastFullRefundLabel(showDate: Date | string | number, locale: string | null = 'en'): string {
+  return formatDate(dayKeyToDate(lastFullRefundDay(showDate)), 'medium', locale)
+}
+
+/**
+ * Item 6 for cash / UPI / online venue and artist cancels: the popup sends
+ * `expectedOutcome` ('DUE' | 'NO_REFUND' | null). True when it was sent and
+ * differs from the server's answer now. Not sent -> never blocks.
+ */
+export function outcomeChanged(body: unknown, actual: 'DUE' | 'NO_REFUND' | null): boolean {
+  if (!body || typeof body !== 'object' || !('expectedOutcome' in body)) return false
+  const expected = (body as { expectedOutcome?: unknown }).expectedOutcome ?? null
+  return expected !== actual
 }

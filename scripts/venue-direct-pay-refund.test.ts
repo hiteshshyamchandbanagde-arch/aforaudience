@@ -7,6 +7,8 @@
 import assert from 'node:assert/strict'
 import {
   cancelConfirmedOutcome,
+  directPayNoRefund,
+  storedRefundStatus,
   directPayTransition,
   directRefundTransition,
   hasBookingStarted,
@@ -27,7 +29,8 @@ const D = 24 * H
 const NOW = Date.UTC(2026, 9, 31, 19, 0, 0)
 const IST = (y: number, m: number, d: number, h = 0, min = 0) => Date.UTC(y, m, d, h, min) - 330 * 60 * 1000
 
-test('term is 15 days', () => assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 15))
+// One 7-day rule (24 Dec 2026) - changed expectation: was 15.
+test('term is 7 days', () => assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 7))
 
 // --- IST calendar-day maths ---
 test('same IST day = 0 even across UTC midnight', () => {
@@ -40,17 +43,34 @@ test('next IST day = 1 even when < 24 h away', () => {
 test('past date is negative', () => assert.equal(istCalendarDaysUntil(NOW - 2 * D, NOW), -2))
 
 // --- outcome boundaries ---
-test('exactly 15 days -> DUE', () => assert.equal(cancelConfirmedOutcome(NOW + 15 * D, NOW, true), 'DUE'))
-test('16 days -> DUE', () => assert.equal(cancelConfirmedOutcome(NOW + 16 * D, NOW, true), 'DUE'))
-test('14 days 23 h (same clock alignment) -> AS_AGREED', () => {
-  // now 1 Nov 00:30 IST, booked 15 Nov 23:30 IST = 14 calendar days
-  assert.equal(cancelConfirmedOutcome(NOW + 14 * D + 23 * H, NOW, true), 'AS_AGREED')
+// One 7-day rule (24 Dec 2026) - changed expectations: the 15-day term and
+// AS_AGREED are gone. The payer (default) cancelling: DUE at 7+ India
+// calendar days, NO_REFUND under 7. The receiver: DUE any time.
+test('exactly 7 days -> DUE', () => assert.equal(cancelConfirmedOutcome(NOW + 7 * D, NOW, true), 'DUE'))
+test('8 days -> DUE', () => assert.equal(cancelConfirmedOutcome(NOW + 8 * D, NOW, true), 'DUE'))
+test('6 days 23 h (same clock alignment) -> NO_REFUND', () => {
+  // now 1 Nov 00:30 IST, booked 7 Nov 23:30 IST = 6 calendar days
+  assert.equal(cancelConfirmedOutcome(NOW + 6 * D + 23 * H, NOW, true), 'NO_REFUND')
 })
-test('15 IST calendar days counts even if a few hours short of 15x24 h', () => {
-  // now 1 Nov 23:30 IST, booked 16 Nov 00:30 IST: 14 d 1 h, but 15 calendar days
-  assert.equal(cancelConfirmedOutcome(IST(2026, 10, 16, 0, 30), IST(2026, 10, 1, 23, 30), true), 'DUE')
+test('7 IST calendar days counts even if a few hours short of 7x24 h', () => {
+  // now 1 Nov 23:30 IST, booked 8 Nov 00:30 IST: 6 d 1 h, but 7 calendar days
+  assert.equal(cancelConfirmedOutcome(IST(2026, 10, 8, 0, 30), IST(2026, 10, 1, 23, 30), true), 'DUE')
 })
-test('booked tomorrow -> AS_AGREED', () => assert.equal(cancelConfirmedOutcome(NOW + D, NOW, true), 'AS_AGREED'))
+test('booked tomorrow -> NO_REFUND (payer); DUE (receiver)', () => {
+  assert.equal(cancelConfirmedOutcome(NOW + D, NOW, true), 'NO_REFUND')
+  assert.equal(cancelConfirmedOutcome(NOW + D, NOW, true, 'RECEIVER'), 'DUE')
+})
+test('NO_REFUND is stored as null; AS_AGREED is never returned', () => {
+  assert.equal(storedRefundStatus('NO_REFUND'), null)
+  assert.equal(storedRefundStatus('DUE'), 'DUE')
+  for (const d of [1, 6, 7, 8, 30]) assert.notEqual(cancelConfirmedOutcome(NOW + d * D, NOW, true) as string, 'AS_AGREED')
+})
+test('directPayNoRefund: cancelled + confirmed + no status + not online', () => {
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null }), true)
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: 'DUE' }), false)
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: null, directRefundStatus: null }), false)
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null, paidOnline: true }), false)
+})
 test('nothing paid -> null, far out', () => assert.equal(cancelConfirmedOutcome(NOW + 30 * D, NOW, false), null))
 test('nothing paid -> null, inside window', () => assert.equal(cancelConfirmedOutcome(NOW + D, NOW, false), null))
 test('accepts ISO strings', () => {

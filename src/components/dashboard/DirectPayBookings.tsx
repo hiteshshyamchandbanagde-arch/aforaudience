@@ -14,7 +14,7 @@ import UtrField from '@/components/dashboard/UtrField'
 import DirectPayPayeeProof from '@/components/dashboard/DirectPayPayeeProof'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { REFUND_CHANGED_REASON, lastFullRefundLabel, payerGetsFullRefund, refundDueByLabel } from '@/lib/refund-rule'
 import { formatDate } from '@/lib/format-date'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
@@ -27,6 +27,8 @@ import { cardSettled, CARD_POLL_MS, CARD_POLL_TRIES } from '@/lib/venue-slot'
 import {
   venueBookingChip,
   cancelConfirmedOutcome,
+  directPayNoRefund,
+  type CancelConfirmedOutcome,
   hasBookingStarted,
   payeeQrToShow,
   type VenueBookingChip,
@@ -140,16 +142,17 @@ export default function DirectPayBookings({
     }
   }, [side, tick])
 
-  const act = async (id: string, action: DirectPayAction) => {
+  const act = async (id: string, action: DirectPayAction, expected?: { expectedOutcome: CancelConfirmedOutcome }) => {
     setBusy(id)
     try {
       const res = await fetch(`/api/venue-bookings/${id}/direct-pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, reference: refs[id] }),
+        body: JSON.stringify({ action, reference: refs[id], ...(expected ?? {}) }),
       })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) showToast(body.error || 'Failed', 'error')
+      // Item 6 - the refund changed since the popup opened (midnight passed): nothing was cancelled.
+      if (!res.ok) showToast(body.reason === REFUND_CHANGED_REASON ? t.refundRule.refundChanged : body.error || 'Failed', 'error')
       setTick((n) => n + 1)
       refreshBadgeCounts()
       if (res.ok) onChange?.()
@@ -164,16 +167,21 @@ export default function DirectPayBookings({
     // Part C (23 Dec) - paid online: refunded in full from the owner's
     // Razorpay account. Never "AforAudience does not hold this money" /
     // "refunds directly" / the 15-day term (the owner would pay twice).
+    // One 7-day rule (24 Dec 2026): the owner (receiver) cancelling = full;
+    // the organiser (payer) = full at 7+ India days, else no refund.
+    const ruleSide = side === 'ORGANISER' ? 'PAYER' : 'RECEIVER'
     if (b.paidOnline) {
       const amount = formatINR(b.amount)
-      const line =
-        side === 'VENUE_OWNER'
+      const onlineOutcome = cancelConfirmedOutcome(b.fromDate, Date.now(), true, ruleSide)
+      const line = onlineOutcome === 'NO_REFUND'
+        ? t.refundRule.popupNone
+        : side === 'VENUE_OWNER'
           ? s.cancelOnlineOwnerLine.replace('{amount}', amount).replace('{organiser}', b.organiser.orgName)
           : s.cancelOnlineOrganiserLine.replace('{amount}', amount).replace('{venue}', b.venue.name)
       const okOnline = await confirm({
         title: s.cancelConfirmedTitle,
         body: (
-          <span data-afa-cancel-outcome="ONLINE">
+          <span data-afa-cancel-outcome={onlineOutcome === 'NO_REFUND' ? 'ONLINE_NONE' : 'ONLINE'}>
             {line}
             {(b.ticketsSold ?? 0) > 0 && (
               <>
@@ -187,19 +195,22 @@ export default function DirectPayBookings({
         cancelLabel: s.keepBooking,
         destructive: true,
       })
-      if (okOnline) await act(b.id, 'cancelConfirmed')
+      if (okOnline) await act(b.id, 'cancelConfirmed', { expectedOutcome: onlineOutcome })
       return
     }
-    const outcome = cancelConfirmedOutcome(b.fromDate, Date.now(), b.confirmedAt != null)
-    const days = String(DIRECT_PAY_FULL_REFUND_MIN_DAYS)
+    const outcome = cancelConfirmedOutcome(b.fromDate, Date.now(), b.confirmedAt != null, ruleSide)
     const line =
-      outcome === 'DUE' ? s.cancelOutcomeDue : outcome === 'AS_AGREED' ? s.cancelOutcomeAsAgreed : s.cancelOutcomeNone
+      outcome === 'DUE'
+        ? `${t.refundRule.popupFull.replace('{amount}', formatINR(b.amount))} ${t.refundRule.payBackBy.replace('{date}', refundDueByLabel(Date.now(), locale))}`
+        : outcome === 'NO_REFUND'
+          ? t.refundRule.popupNone
+          : s.cancelOutcomeNone
     const ok = await confirm({
       title: s.cancelConfirmedTitle,
       body: (
         <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
-          {line.replaceAll('{days}', days).replaceAll('{amount}', formatINR(b.amount))}
-          {outcome && (
+          {line}
+          {outcome === 'DUE' && (
             <>
               <br />
               {s.cancelOutcomeNote}
@@ -211,7 +222,7 @@ export default function DirectPayBookings({
       cancelLabel: s.keepBooking,
       destructive: true,
     })
-    if (ok) await act(b.id, 'cancelConfirmed')
+    if (ok) await act(b.id, 'cancelConfirmed', { expectedOutcome: outcome })
   }
 
   // R3 / GEN-2612-024 - "Pay online ₹X": order on the venue owner's own
@@ -358,8 +369,10 @@ export default function DirectPayBookings({
             {/* 30 Nov 2026 - the separate 'does not collect or hold' note was dropped: the line below says the same. */}
             {/* S1b-c1 - all payments are direct cash/UPI; AFA never collects. */}
             <div data-afa-direct-pay-disclosure style={muted}>{mode.payLine === 'payDirectCashLine' ? s.payDirectCashLine.replace('{name}', b.payee.venueName) : s.payDirectLine.replace('{name}', b.payee.venueName)}</div>
-            {/* 12 Nov - the 15-day direct-pay standard term, from direct-pay-terms.ts. */}
-            <div data-afa-direct-pay-refund-term style={muted}>{s.refundTermLine.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS))}</div>
+            {/* Item 7 (one 7-day rule, 24 Dec 2026) - where money is paid: the last full-refund day, or no refund inside 7 days. */}
+            <div data-afa-direct-pay-refund-term data-afa-pay-refund-line={payerGetsFullRefund(b.fromDate) ? 'full' : 'none'} style={muted}>
+              {payerGetsFullRefund(b.fromDate) ? t.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(b.fromDate, locale)) : t.refundRule.payLineNone}
+            </div>
             {b.payerReference && <div style={muted}>{s.reference.replace('{ref}', b.payerReference)}</div>}
             {b.expiresAt && mode.showExpires && <div data-afa-direct-pay-expires style={muted}>{s.expires.replace('{date}', formatDate(b.expiresAt, 'medium', locale))}</div>}
           </div>
@@ -384,6 +397,16 @@ export default function DirectPayBookings({
                   )}
                 </span>
               </div>
+
+              {/* Item 5 (one 7-day rule) - DUE names its pay-back day; "no refund" is a clear line, never nothing. */}
+              {b.cancelledAt && b.directRefundStatus === 'DUE' && !b.paidOnline && (
+                <div data-afa-refund-due-by style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {t.refundRule.payBackBy.replace('{date}', refundDueByLabel(b.cancelledAt, locale))}
+                </div>
+              )}
+              {directPayNoRefund(b) && (
+                <div data-afa-no-refund-rule style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>{t.refundRule.noRefundLine}</div>
+              )}
 
               {b.onlineRefundReason === 'slot_conflict' && b.onlineRefundStatus && b.onlineRefundStatus !== 'PROCESSED' && (
                 <div data-afa-refund-slot-conflict style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>

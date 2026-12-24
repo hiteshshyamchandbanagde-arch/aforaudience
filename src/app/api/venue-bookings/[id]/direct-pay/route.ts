@@ -6,6 +6,8 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import {
   type DirectPayAction,
   cancelConfirmedOutcome,
+  storedRefundStatus,
+  type CancelConfirmedOutcome,
   directRefundTransition,
   type DirectPaySide,
   directPayExpiresAt,
@@ -14,7 +16,7 @@ import {
   normalisePayerReference,
 } from '@/lib/venue-direct-pay'
 import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, outcomeChanged, refundDueByLabel } from '@/lib/refund-rule'
 import { directPayPaidMarkedPush, directPayConfirmedPush, directPayCancelledPush, directPayCancelledOnlinePush, onlineCancelRefundLine } from '@/lib/direct-pay-honesty'
 import { publicName } from '@/lib/public-name'
 import { bookingPeople } from '@/lib/checkin-counts'
@@ -119,7 +121,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
-    let refundOutcome: 'DUE' | 'AS_AGREED' | null = null
+    let refundOutcome: CancelConfirmedOutcome = null
     let data: Parameters<typeof prisma.venueBooking.updateMany>[0]['data']
     if (t.next === 'PAID_MARKED') {
       // A new waiting step: the owner gets a fresh 48 h to confirm.
@@ -141,15 +143,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       data = { status: 'CONFIRMED', directPayStatus: 'CONFIRMED', confirmedAt: now }
     } else if (action === 'cancelConfirmed') {
       // CONFIRMED means the owner confirmed receipt: that is the advance.
-      // R3 / GEN-2612-024 - paid online: a full refund from the owner's
-      // Razorpay account whoever cancels, so the refund is always DUE.
-      refundOutcome = isPaidOnline(booking) ? 'DUE' : cancelConfirmedOutcome(booking.fromDate, now, booking.confirmedAt != null)
+      // One 7-day rule (24 Dec 2026): the owner (receiver) cancelling ->
+      // DUE; the organiser (payer) -> DUE at 7+ India days, else no refund.
+      // Paid online: the same rule decides the refund from the owner's
+      // Razorpay account (refundVenueBooking); DUE stays as the marker the
+      // refund.processed webhook turns into RECEIVED.
+      const cancelSide = side === 'ORGANISER' ? 'PAYER' : 'RECEIVER'
+      refundOutcome = cancelConfirmedOutcome(booking.fromDate, now, isPaidOnline(booking) || booking.confirmedAt != null, cancelSide)
+      // Item 6 - the popup sends what it showed; if the answer changed since
+      // (midnight passed), nothing is cancelled and the popup asks again.
+      if (outcomeChanged(body, refundOutcome)) {
+        return NextResponse.json({ error: REFUND_CHANGED_ERROR, reason: REFUND_CHANGED_REASON, outcome: refundOutcome }, { status: 409 })
+      }
       data = {
         status: 'CANCELLED',
         directPayStatus: 'CANCELLED',
         cancelledBy: side,
         cancelledAt: now,
-        directRefundStatus: refundOutcome,
+        directRefundStatus: storedRefundStatus(refundOutcome),
       }
     } else {
       // Pre-confirm cancel: nothing was paid, so no refund status.
@@ -202,13 +213,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // (and the online refund), and ticket holders / artists get one push each.
     const venueLostNow = action === 'cancelConfirmed' && side === 'VENUE_OWNER' && booking.eventId ? await isEventVenueLost(booking.eventId) : false
     if (venueLostNow) {
-      const refundLine = paidOnlineCancel ? onlineCancelRefundLine({ to: 'ORGANISER', amount: booking.amount, organiserName, venueName }) : null
+      const refundLine = paidOnlineCancel ? onlineCancelRefundLine({ to: 'ORGANISER', amount: booking.amount, organiserName, venueName, refund: refundOutcome === 'DUE' }) : null
       notifyAfterResponse(() => notifyVenueLost(booking.eventId as string, { refundLine }), 'venue-lost')
     }
     const push = paidOnlineCancel
       ? {
           // Part C - online-paid: refunded from the owner's Razorpay account; never the 15-day term.
-          ...directPayCancelledOnlinePush({ to: side === 'ORGANISER' ? 'VENUE_OWNER' : 'ORGANISER', venueName, amount: booking.amount, organiserName, eventTitle: booking.eventId ? (await prisma.event.findUnique({ where: { id: booking.eventId }, select: { title: true } }))?.title : null, ticketsSold }),
+          ...directPayCancelledOnlinePush({ to: side === 'ORGANISER' ? 'VENUE_OWNER' : 'ORGANISER', venueName, amount: booking.amount, organiserName, eventTitle: booking.eventId ? (await prisma.event.findUnique({ where: { id: booking.eventId }, select: { title: true } }))?.title : null, ticketsSold, refund: refundOutcome === 'DUE' }),
           url: side === 'ORGANISER' ? '/dashboard/venue/bookings' : '/dashboard/venue-requests',
         }
       :
@@ -218,7 +229,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           ? { ...directPayConfirmedPush(venueName, booking.amount), url: '/dashboard/venue-requests' }
           : {
               // BUG-2612-025 - every amount through formatINR (₹7,500).
-              ...directPayCancelledPush(venueName, booking.amount, refundOutcome, DIRECT_PAY_FULL_REFUND_MIN_DAYS),
+              ...directPayCancelledPush(venueName, booking.amount, refundOutcome, refundDueByLabel(now)),
               url: side === 'ORGANISER' ? '/dashboard/venue/bookings' : '/dashboard/venue-requests',
             }
     if (otherUserId !== userId && !venueLostNow) {

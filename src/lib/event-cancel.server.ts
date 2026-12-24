@@ -83,7 +83,7 @@ export async function cancelEvent(p: {
     }
     // 23 Dec B2-A1 - the lineup rows go too (cancelled by the ORGANISER),
     // so no artist sees CONFIRMED / Pay buy-in on a cancelled event.
-    const perf = planPerformanceCancellations(await loadPerformanceRows(id, tx))
+    const perf = planPerformanceCancellations(await loadPerformanceRows(id, tx), { eventDate: event.date, now })
     for (const u of perf.updates) {
       await tx.performance.updateMany({
         where: { id: u.id, cancelledAt: null },

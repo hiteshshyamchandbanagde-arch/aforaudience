@@ -12,10 +12,13 @@
 // Pure helpers only (no Prisma import) so unit self-tests and client
 // components can use them. Reuses D2's state machine, expiry and chips.
 import { formatINR } from './money-display'
+import { REFUND_FULL_MIN_DAYS } from './refund-rule'
 import {
   type DirectPayAction,
   type DirectPayStatus,
   cancelConfirmedOutcome,
+  type CancelConfirmedOutcome,
+  storedRefundStatus,
   directPayExpiresAt,
   directPayTransition,
   directRefundTransition,
@@ -143,15 +146,43 @@ export function performanceRefundTransition(
   return { ...t, error: t.error.replace('booking', 'performance') }
 }
 
+type CancelRow = Partial<PerformanceTerms> & { confirmedAt: Date | string | null | undefined; onlinePaymentId?: string | null; buyInCarriedFromId?: string | null; paidMarkedAt?: Date | string | null }
+
+/**
+ * Cash / UPI outcome for a CONFIRMED direct-pay performance cancelled by
+ * `actor` - the one 7-day rule (24 Dec 2026): the payee (receiver)
+ * cancelling -> DUE; the payer cancelling -> DUE at 7+ India days, else
+ * NO_REFUND. PAID: the organiser pays; BUY_IN: the artist pays. Paid online
+ * (or covered by a carried online buy-in): null, the online rule decides.
+ */
+export function performanceCancelOutcome(
+  p: CancelRow,
+  eventDate: Date | string | number,
+  actor: PerformanceParty,
+  now: Date,
+  opts: { onlineFee?: boolean } = {},
+): CancelConfirmedOutcome {
+  const payer = performanceDirection({ ...p, compensationType: p.compensationType ?? null })?.payer
+  const side = payer && actor !== payer ? 'RECEIVER' : 'PAYER'
+  // Item 4 - an artist fee paid online is repaid by hand (no automatic
+  // refund): for the texts it reads DUE / no refund by the same rule.
+  if (opts.onlineFee && p.onlinePaymentId && p.compensationType === 'PAID') return cancelConfirmedOutcome(eventDate, now, true, side)
+  // 23 Dec B2-B - paid online: the online rule decides (refunded
+  // automatically or not at all), so never a cash/UPI outcome on it.
+  // B8 - a slot confirmed by a carried online buy-in (nothing marked paid
+  // in cash/UPI on it) follows the online rule too.
+  if (p.onlinePaymentId || (p.buyInCarriedFromId && !p.paidMarkedAt)) return null
+  return cancelConfirmedOutcome(eventDate, now, p.confirmedAt != null, side)
+}
+
 /**
  * The update for a CONFIRMED direct-pay performance cancelled by `actor`
  * (the direct-pay cancelConfirmed action and the artist's own /cancel
- * share it). Refund outcome from D2's 15-day helper, counted against the
- * event date; "advance paid" = the payee confirmed receipt (confirmedAt).
- * Never sets buyInRefundStatus: AFA holds no direct money to refund.
+ * share it). Never sets buyInRefundStatus: AFA holds no direct money to
+ * refund. NO_REFUND has no enum value, so it is stored as null.
  */
 export function performanceCancelConfirmedData(
-  p: { confirmedAt: Date | string | null | undefined; onlinePaymentId?: string | null; buyInCarriedFromId?: string | null; paidMarkedAt?: Date | string | null },
+  p: CancelRow,
   eventDate: Date | string | number,
   actor: PerformanceParty,
   now: Date
@@ -159,33 +190,28 @@ export function performanceCancelConfirmedData(
   cancelledAt: Date
   cancelledBy: PerformanceParty
   directPayStatus: 'CANCELLED'
-  directRefundStatus: 'DUE' | 'AS_AGREED' | null
+  directRefundStatus: 'DUE' | null
 } {
   return {
     cancelledAt: now,
     cancelledBy: actor,
     directPayStatus: 'CANCELLED',
-    // 23 Dec B2-B - paid online: the online rule decides (refunded
-    // automatically or not at all), so never store the cash/UPI 15-day
-    // DUE / AS_AGREED outcome on it.
-    // B8 - a slot confirmed by a carried online buy-in (nothing marked paid
-    // in cash/UPI on it) follows the online rule too.
-    directRefundStatus: p.onlinePaymentId || (p.buyInCarriedFromId && !p.paidMarkedAt) ? null : cancelConfirmedOutcome(eventDate, now, p.confirmedAt != null),
+    directRefundStatus: storedRefundStatus(performanceCancelOutcome(p, eventDate, actor, now)),
   }
 }
 
-/** Push body to the other party after a confirmed slot is cancelled (same copy pattern as D2). */
+/** Push body to the other party after a confirmed slot is cancelled (one 7-day rule, 24 Dec 2026). */
 export function performanceCancelledPushBody(
   eventTitle: string,
   amount: number,
-  outcome: 'DUE' | 'AS_AGREED' | null,
-  days: number
+  outcome: 'DUE' | 'NO_REFUND' | null,
+  dueBy?: string
 ): string {
   if (outcome === 'DUE') {
-    return `The confirmed slot at "${eventTitle}" was cancelled. Refund of the ${formatINR(amount)} paid is due under the ${days}-day term.`
+    return `The confirmed slot at "${eventTitle}" was cancelled. The ${formatINR(amount)} paid is due back in full${dueBy ? `. Pay back by ${dueBy}` : ''}.`
   }
-  if (outcome === 'AS_AGREED') {
-    return `The confirmed slot at "${eventTitle}" was cancelled. Cancelled inside ${days} days: any refund is as you both agree.`
+  if (outcome === 'NO_REFUND') {
+    return `The confirmed slot at "${eventTitle}" was cancelled. No refund: cancelled less than ${REFUND_FULL_MIN_DAYS} days before the show.`
   }
   return `The confirmed slot at "${eventTitle}" was cancelled.`
 }

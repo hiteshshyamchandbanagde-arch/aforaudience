@@ -16,7 +16,8 @@ import { countText } from '@/lib/i18n/plural'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
-import { performanceCancelOutcomeBody } from '@/components/dashboard/performance-cancel-outcome'
+import { performanceCancelOutcomeBody, performancePopupOutcome } from '@/components/dashboard/performance-cancel-outcome'
+import { REFUND_CHANGED_REASON } from '@/lib/refund-rule'
 import { performanceDirection } from '@/lib/performance-direct-pay'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import PerformanceDirectPay from '@/components/dashboard/PerformanceDirectPay'
@@ -267,27 +268,39 @@ export default function ArtistDashboard() {
     const dir = p.directPayStatus === 'CONFIRMED' ? performanceDirection(p) : null
     const me = profile?.displayName || profile?.name || ''
     const org = p.event.organiser?.orgName || ''
+    // 23 Dec B2-B / one 7-day rule - same popup + rule as the payment card's Cancel slot.
+    const rule = {
+      eventDate: p.event.date,
+      confirmedAt: p.confirmedAt,
+      onlineBuyIn: !!p.onlinePaymentId && p.compensationType === 'BUY_IN',
+      onlineFee: !!p.onlinePaymentId && p.compensationType === 'PAID',
+      actor: 'ARTIST' as const,
+      kind: (p.compensationType === 'PAID' ? 'PAID' : 'BUY_IN') as 'BUY_IN' | 'PAID',
+    }
     const body = dir
       ? performanceCancelOutcomeBody({
-          eventDate: p.event.date,
-          confirmedAt: p.confirmedAt,
+          ...rule,
           amount: dir.amount,
           payeeName: dir.payee === 'ARTIST' ? me : org,
           payerName: dir.payer === 'ARTIST' ? me : org,
           v: tr.venueDirectPay,
           s: tr.performanceDirectPay,
-          // 23 Dec B2-B - same popup + rule as the payment card's Cancel slot.
-          onlineBuyIn: !!p.onlinePaymentId && p.compensationType === 'BUY_IN',
-          actor: 'ARTIST',
+          r: tr.refundRule,
+          locale,
         })
       : a.cancelConfirmBody
     const title = dir ? tr.performanceDirectPay.cancelConfirmedTitle : a.cancelConfirmTitle
     if (!(await confirm({ title, body, confirmLabel: a.cancelConfirmLabel, cancelLabel: a.keepIt, destructive: true }))) return
     setCancelling(performanceId)
     try {
-      const res = await fetch(`/api/performances/${performanceId}/cancel`, { method: 'POST' })
+      // Item 6 - send what the popup showed; 409 REFUND_CHANGED cancels nothing.
+      const res = await fetch(`/api/performances/${performanceId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dir ? { expectedOutcome: performancePopupOutcome(rule) } : {}),
+      })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || a.cancelFailed)
+      if (!res.ok) throw new Error(data.reason === REFUND_CHANGED_REASON ? tr.refundRule.refundChanged : data.error || a.cancelFailed)
       const refreshed = await fetch('/api/artists/me')
       if (refreshed.ok) setProfile(await refreshed.json())
       // 23 Dec B2-B - the payment card reloads too (no manual reload).

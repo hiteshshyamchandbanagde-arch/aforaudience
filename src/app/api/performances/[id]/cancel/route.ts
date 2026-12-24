@@ -6,10 +6,10 @@ import { eventStartInstant } from '@/lib/refund-policy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { cancelConfirmedPerformanceSlot, promoteNextWaitlisted } from '@/lib/performance-direct-pay.server'
 import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
-import { performanceCancelConfirmedData, performanceCancelledPushBody, performanceDirection } from '@/lib/performance-direct-pay'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { performanceCancelConfirmedData, performanceCancelOutcome, performanceCancelledPushBody, performanceDirection } from '@/lib/performance-direct-pay'
+import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, outcomeChanged, refundDueByLabel } from '@/lib/refund-rule'
 import { refundArtistPayment } from '@/lib/artist-online-pay.server'
-import { artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
+import { artistCancelOutcome, artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
 import { publicName } from '@/lib/public-name'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
@@ -63,9 +63,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // 12 Nov - a CONFIRMED direct-pay slot: AFA holds none of that money, so
   // never claim buyInRefundStatus REFUNDED. Same outcome as the direct-pay
   // cancelConfirmed action (cancelledBy ARTIST, refund status from the
-  // 15-day term vs the event date, directPayStatus CANCELLED).
+  // one 7-day rule vs the event date, directPayStatus CANCELLED).
   if (performance.directPayStatus === 'CONFIRMED') {
-    const data = performanceCancelConfirmedData(performance, performance.event.date, 'ARTIST', new Date())
+    const cancelNow = new Date()
+    // Item 6 - the popup sends what it showed; if the answer changed since
+    // (midnight passed), nothing is cancelled and the popup asks again.
+    const body = await req.json().catch(() => ({}))
+    const popupAnswer = performance.onlinePaymentId && performance.compensationType === 'BUY_IN'
+      ? (artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: 'ARTIST', eventDate: performance.event.date, now: cancelNow }) === 'FULL' ? 'DUE' : 'NO_REFUND')
+      : performanceCancelOutcome(performance, performance.event.date, 'ARTIST', cancelNow, { onlineFee: true })
+    if (outcomeChanged(body, popupAnswer)) {
+      return NextResponse.json({ error: REFUND_CHANGED_ERROR, reason: REFUND_CHANGED_REASON, outcome: popupAnswer }, { status: 409 })
+    }
+    const data = performanceCancelConfirmedData(performance, performance.event.date, 'ARTIST', cancelNow)
     const { released, promoted } = await cancelConfirmedPerformanceSlot(performance.id, data)
     if (!released) {
       return NextResponse.json({ error: 'This slot just changed - refresh and try again.' }, { status: 409 })
@@ -90,8 +100,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           body: `${promoted ? 'A spot was filled from the waitlist. ' : ''}${performanceCancelledPushBody(
             performance.event.title,
             amount,
-            data.directRefundStatus,
-            DIRECT_PAY_FULL_REFUND_MIN_DAYS
+            performanceCancelOutcome(performance, performance.event.date, 'ARTIST', data.cancelledAt, { onlineFee: true }),
+            refundDueByLabel(data.cancelledAt)
           )}`,
         }
     notifyAfterResponse(async () => {

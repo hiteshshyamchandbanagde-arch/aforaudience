@@ -3,6 +3,7 @@
 //
 // Pure helpers so the copy choice is self-tested
 // (scripts/direct-pay-honesty.test.ts); the pages and API routes only call them.
+import { REFUND_FULL_MIN_DAYS } from './refund-rule'
 import { formatINR } from './money-display'
 
 /** The bit of an accept/reject API response the toast depends on. */
@@ -134,20 +135,24 @@ export function directPayConfirmedPush(venueName: string, amount: number): PushC
   return { title: 'Venue booking confirmed!', body: `${venueName} confirmed your payment of ${formatINR(amount)}.` }
 }
 
-/** A direct-pay venue booking was cancelled (to the other side). */
+/**
+ * A direct-pay venue booking was cancelled (to the other side). One 7-day
+ * rule (24 Dec 2026): DUE names the pay-back day (7 days after the cancel);
+ * NO_REFUND says so plainly. `dueBy` is a formatted day ("3 Jan 2027").
+ */
 export function directPayCancelledPush(
   venueName: string,
   amount: number,
-  outcome: 'DUE' | 'AS_AGREED' | null | undefined,
-  days: number
+  outcome: 'DUE' | 'NO_REFUND' | null | undefined,
+  dueBy?: string
 ): PushCopy {
   return {
     title: 'Venue booking cancelled',
     body:
       outcome === 'DUE'
-        ? `The booking at ${venueName} was cancelled. Refund of the ${formatINR(amount)} advance is due under the ${days}-day term.`
-        : outcome === 'AS_AGREED'
-          ? `The booking at ${venueName} was cancelled. Cancelled inside ${days} days: any refund is as you both agree.`
+        ? `The booking at ${venueName} was cancelled. The ${formatINR(amount)} advance is due back in full${dueBy ? `. Pay back by ${dueBy}` : ''}.`
+        : outcome === 'NO_REFUND'
+          ? `The booking at ${venueName} was cancelled. No refund: cancelled less than ${REFUND_FULL_MIN_DAYS} days before the date.`
           : `The booking at ${venueName} was cancelled.`,
   }
 }
@@ -161,7 +166,9 @@ export function directPayCancelledPush(
  *   to ORGANISER:   "₹X will be refunded to you in full from <venue>'s Razorpay account."
  * Tickets sold are mentioned when there are any.
  */
-export function onlineCancelRefundLine(p: { to: 'VENUE_OWNER' | 'ORGANISER'; amount: number; organiserName: string; venueName: string }): string {
+export function onlineCancelRefundLine(p: { to: 'VENUE_OWNER' | 'ORGANISER'; amount: number; organiserName: string; venueName: string; refund?: boolean }): string {
+  // One 7-day rule (24 Dec 2026) - the organiser cancelling under 7 days: no refund.
+  if (p.refund === false) return `No refund of the ${formatINR(p.amount)}: cancelled less than ${REFUND_FULL_MIN_DAYS} days before the show.`
   return p.to === 'VENUE_OWNER'
     ? `${formatINR(p.amount)} will be refunded to ${p.organiserName} from your Razorpay account.`
     : `${formatINR(p.amount)} will be refunded to you in full from ${p.venueName}'s Razorpay account.`
@@ -179,6 +186,7 @@ export function directPayCancelledOnlinePush(p: {
   organiserName: string
   eventTitle?: string | null
   ticketsSold?: number
+  refund?: boolean
 }): PushCopy {
   const what = p.eventTitle ? `The venue booking for ${p.eventTitle} at ${p.venueName}` : `The booking at ${p.venueName}`
   const sold = ticketsSoldLine(p.ticketsSold ?? 0)

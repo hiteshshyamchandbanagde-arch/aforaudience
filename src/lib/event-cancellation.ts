@@ -10,6 +10,7 @@
 //    the API refuses with EVENT_HAS_COMMITMENTS when any count is > 0.
 // B. planEventCancellation() is the one-transaction plan for "Cancel event"
 //    (behind FLAG_CANCEL_EVENT): which rows change and who is told.
+import { payerGetsFullRefund } from './refund-rule'
 import { carryRefundTargets } from '@/lib/buyin-carry'
 
 import { bookingPeople } from './checkin-counts'
@@ -38,6 +39,8 @@ export type VenueBookingRow = {
   paidMarkedAt?: Date | string | null
   confirmedAt?: Date | string | null
   amount: number
+  /** The booked date (one 7-day rule: the organiser cancelling is the payer). */
+  fromDate?: Date | string | null
   /** The venue owner's User id (who gets told). */
   ownerUserId?: string | null
   venueName?: string | null
@@ -108,8 +111,14 @@ export type CancellationNotice =
 
 export type VenueBookingCancelUpdate = {
   id: string
-  /** 'DUE' when the organiser had paid: organiser cancels = full refund. */
+  /**
+   * One 7-day rule (24 Dec 2026): the organiser paid, so cancelling the
+   * event = the payer cancelling. 'DUE' at 7+ India days before the booked
+   * date; under 7 null (no refund, `noRefund` true). Not paid: null.
+   */
   directRefundStatus: 'DUE' | null
+  /** Paid, but no refund by the rule (under 7 days). */
+  noRefund?: boolean
   refundDue: number
 }
 
@@ -151,7 +160,9 @@ export function planEventCancellation(
   const activeVenue = venueBookings.filter(isActiveVenueBooking)
   const venueUpdates: VenueBookingCancelUpdate[] = activeVenue.map((vb) => {
     const paid = venueMoneyPaid(vb)
-    return { id: vb.id, directRefundStatus: paid ? 'DUE' : null, refundDue: paid ? vb.amount : 0 }
+    // No date on the row (older callers): the stricter old reading, DUE.
+    const due = paid && (vb.fromDate == null || payerGetsFullRefund(vb.fromDate, now))
+    return { id: vb.id, directRefundStatus: due ? 'DUE' : null, refundDue: due ? vb.amount : 0, ...(paid && !due ? { noRefund: true } : {}) }
   })
   const apps = applications.filter((a) => (CANCELLABLE_APPLICATION_STATUSES as readonly string[]).includes(a.status))
 
@@ -258,7 +269,11 @@ export type PerformanceCancelUpdate = {
   id: string
   /** Set only where the row had a direct-pay step. */
   directPayStatus: 'CANCELLED' | null
-  /** 'DUE' for a buy-in the artist paid directly (cash/UPI): organiser cancels = full refund. */
+  /**
+   * Cash / UPI, one 7-day rule: a buy-in the artist paid -> 'DUE' (the
+   * organiser, the receiver, cancels). An artist fee the organiser paid ->
+   * 'DUE' at 7+ India days (the artist repays), under 7 null.
+   */
   directRefundStatus: 'DUE' | null
 }
 
@@ -276,7 +291,7 @@ export type PerformanceCancelPlan = {
  * outcome (e.g. withdrew under 7 days = no refund) and is never refunded
  * later because the event was cancelled.
  */
-export function planPerformanceCancellations(rows: PerformanceCancelRow[]): PerformanceCancelPlan {
+export function planPerformanceCancellations(rows: PerformanceCancelRow[], when: { eventDate?: Date | string | null; now?: Date } = {}): PerformanceCancelPlan {
   const active = rows.filter((p) => !p.cancelledAt)
   const chainRows = rows.map((r) => ({ ...r, buyInCarriedFromId: r.buyInCarriedFromId ?? null, onlinePaymentId: r.onlinePaymentId ?? null, onlineAmountPaise: r.onlineAmountPaise ?? null, onlineRefundStatus: r.onlineRefundStatus ?? null }))
   const byId = new Map(rows.map((r) => [r.id, r]))
@@ -284,8 +299,10 @@ export function planPerformanceCancellations(rows: PerformanceCancelRow[]): Perf
     // B8 - a row confirmed by a carried online credit (nothing marked paid
     // on it) is not a cash/UPI payment: the online refund covers it.
     const coveredByCarry = !!p.buyInCarriedFromId && !p.paidMarkedAt
-    const paidDirect = !p.onlinePaymentId && !coveredByCarry && p.compensationType === 'BUY_IN' && (p.directPayStatus === 'CONFIRMED' || p.directPayStatus === 'PAID_MARKED')
-    return { id: p.id, directPayStatus: p.directPayStatus ? 'CANCELLED' : null, directRefundStatus: paidDirect ? 'DUE' : null }
+    const paidStep = !p.onlinePaymentId && !coveredByCarry && (p.directPayStatus === 'CONFIRMED' || p.directPayStatus === 'PAID_MARKED')
+    const buyInDue = paidStep && p.compensationType === 'BUY_IN'
+    const feeDue = paidStep && p.compensationType === 'PAID' && when.eventDate != null && payerGetsFullRefund(when.eventDate, when.now ?? new Date())
+    return { id: p.id, directPayStatus: p.directPayStatus ? 'CANCELLED' : null, directRefundStatus: buyInDue || feeDue ? 'DUE' : null }
   })
   const ownsMoney = (p: PerformanceCancelRow) => !!p.onlinePaymentId && !p.onlineRefundStatus && (p.onlineAmountPaise ?? 0) > 0
   // B8 rule 5 - an active row that carries an earlier payment refunds that
