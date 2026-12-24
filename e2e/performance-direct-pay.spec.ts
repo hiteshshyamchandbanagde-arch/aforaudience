@@ -341,7 +341,7 @@ test("[D3-refund] PAID: organiser cancels a CONFIRMED slot 7+ days out -> Refund
     await expect(dialog).toContainText("Cancel this confirmed slot?");
     const outcome = dialog.locator('[data-afa-cancel-outcome="DUE"]');
     // One 7-day rule - changed expectation: was "...due back in full under the 15-day term."
-    await expect(outcome).toContainText("₹1,500 comes back in full. Pay back by ")
+    await expect(outcome).toContainText("₹1,500 comes back in full. Due back by ")
     await expect(outcome).toContainText(/AforAudience does not hold this money\. .+ refunds .+ directly\./);
     await dialog.screenshot({ path: `test-results/d3-refund-dialog-due-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel slot" }).click();
@@ -418,7 +418,7 @@ test("[D3-refund] BUY_IN: artist self-cancels a CONFIRMED direct buy-in via /can
     // One 7-day rule - changed expectation: was /^(DUE|AS_AGREED)$/ and "₹200 advance";
     // the event is 22 days out, so the artist (payer) gets it back in full.
     await expect(outcome).toHaveAttribute("data-afa-cancel-outcome", "DUE");
-    await expect(outcome).toContainText("₹200 comes back in full. Pay back by ");
+    await expect(outcome).toContainText("₹200 comes back in full. Due back by ");
     await expect(dialog).not.toContainText("recorded as refunded");
     await dialog.screenshot({ path: `test-results/d3-refund-artist-cancel-dialog-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel performance" }).click();

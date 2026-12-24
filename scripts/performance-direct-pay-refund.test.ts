@@ -152,7 +152,7 @@ test('no confirmed receipt -> no refund status', () => {
 })
 
 test('push copy states the outcome and the pay-back day', () => {
-  assert.match(performanceCancelledPushBody('Open Mic', 200, 'DUE', '8 Nov 2026'), /₹200 paid is due back in full\. Pay back by 8 Nov 2026\./)
+  assert.match(performanceCancelledPushBody('Open Mic', 200, 'DUE', '8 Nov 2026'), /₹200 paid comes back in full\. Due back by 8 Nov 2026\./)
   assert.match(performanceCancelledPushBody('Open Mic', 200, 'NO_REFUND'), /No refund: cancelled less than 7 days before the show\./)
   assert.equal(performanceCancelledPushBody('Open Mic', 200, null), 'The confirmed slot at "Open Mic" was cancelled.')
   assert.doesNotMatch(performanceCancelledPushBody('Open Mic', 200, 'NO_REFUND'), /as you both agree/)

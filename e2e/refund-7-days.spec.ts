@@ -15,7 +15,7 @@ import { computeRefund, eventStartInstant } from "../src/lib/refund-policy";
  *     ("7 or more days before the show"), "No refund" at 6. The refund
  *     preview is the real computeRefund for that date.
  *   - Venue booking cancel popup, organiser side (payer, cash/UPI): "₹X comes
- *     back in full. Pay back by ..." at 8 and 7, "No refund" at 6; owner side
+ *     back in full. Due back by ..." at 8 and 7, "No refund" at 6; owner side
  *     (receiver): full at 6 too.
  *   - Artist card Cancel slot (buy-in, artist = payer): same. The organiser
  *     side (receiver, full at 6) is unit-tested (performance-direct-pay-refund).
@@ -197,7 +197,7 @@ test.describe("venue organiser", () => {
       await card.locator("[data-afa-cancel-confirmed-btn]").click();
       if (n >= 7) {
         const o = page.locator('[data-afa-cancel-outcome="DUE"]');
-        await expect(o).toContainText(/^₹4,500 comes back in full\. Pay back by .+/);
+        await expect(o).toContainText(/^₹4,500 comes back in full\. Due back by .+/);
       } else {
         await expect(page.locator('[data-afa-cancel-outcome="NO_REFUND"]')).toHaveText(POPUP_NONE);
       }
@@ -235,7 +235,7 @@ test.describe("venue owner", () => {
     // Cold dashboards can be slow (DB-backed shell); the card itself is mocked.
     await expect(card).toBeVisible({ timeout: 45_000 });
     await card.locator("[data-afa-cancel-confirmed-btn]").click();
-    await expect(page.locator('[data-afa-cancel-outcome="DUE"]')).toContainText("₹4,500 comes back in full. Pay back by ");
+    await expect(page.locator('[data-afa-cancel-outcome="DUE"]')).toContainText("₹4,500 comes back in full. Due back by ");
     await page.getByRole("button", { name: "Keep booking" }).click();
     expect(posts).toEqual([]);
   });
@@ -260,7 +260,7 @@ test.describe("venue owner", () => {
     const card = page.locator(`[data-afa-direct-pay-booking="${VB}"]`);
     // Cold dashboards can be slow (DB-backed shell); the card itself is mocked.
     await expect(card).toBeVisible({ timeout: 45_000 });
-    await expect(card.locator("[data-afa-refund-due-by]")).toHaveText(/^Pay back by .+$/);
+    await expect(card.locator("[data-afa-refund-due-by]")).toHaveText(/^Due back by .+$/);
   });
 });
 
@@ -317,7 +317,7 @@ test.describe("artist", () => {
       // Cold dashboards can be slow (DB-backed shell); the card itself is mocked.
       await expect(card).toBeVisible({ timeout: 45_000 });
       await card.locator("[data-afa-cancel-confirmed-btn]").click();
-      if (n >= 7) await expect(page.locator('[data-afa-cancel-outcome="DUE"]')).toContainText(/^₹500 comes back in full\. Pay back by .+/);
+      if (n >= 7) await expect(page.locator('[data-afa-cancel-outcome="DUE"]')).toContainText(/^₹500 comes back in full\. Due back by .+/);
       else await expect(page.locator('[data-afa-cancel-outcome="NO_REFUND"]')).toHaveText(POPUP_NONE);
       await expect(page.getByText(/as you both agree|day term|agree with the artist/)).toHaveCount(0);
       await page.getByRole("button", { name: "Keep slot" }).click();

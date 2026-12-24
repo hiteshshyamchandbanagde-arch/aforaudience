@@ -284,14 +284,14 @@ test("[D2-refund] organiser cancels a CONFIRMED booking 7+ days out -> Refund du
     await expect(dialog).toContainText("Cancel this confirmed booking?");
     // One 7-day rule - changed expectation: was "...due back in full under the 15-day term."
     await expect(dialog.locator('[data-afa-cancel-outcome="DUE"]')).toHaveText(
-      /^₹4,500 comes back in full\. Pay back by .+AforAudience does not hold this money\. The venue owner refunds the organiser directly\.$/
+      /^₹4,500 comes back in full\. Due back by .+AforAudience does not hold this money\. The venue owner refunds the organiser directly\.$/
     );
     await dialog.screenshot({ path: `test-results/d2-refund-dialog-due-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel booking" }).click();
 
     await expect(card.locator('[data-afa-direct-pay-chip="cancelled"]')).toBeVisible();
     await expect(card.locator('[data-afa-refund-chip="DUE"]')).toHaveText("Refund due");
-    await expect(card.locator("[data-afa-refund-due-by]")).toHaveText(/^Pay back by .+$/);
+    await expect(card.locator("[data-afa-refund-due-by]")).toHaveText(/^Due back by .+$/);
     await expect(card.locator('[data-afa-cancelled-by="ORGANISER"]')).toContainText("Cancelled by the organiser on ");
     await card.screenshot({ path: `test-results/d2-refund-chip-due-${vp}.png` });
 
@@ -352,7 +352,7 @@ test("[D2-refund] venue owner cancels a CONFIRMED booking 5 days out -> Refund d
     await expect(vCard.locator('[data-afa-direct-pay-chip="confirmed"]')).toBeVisible();
     await vCard.getByRole("button", { name: "Cancel booking" }).click();
     const dialog = vin.getByRole("dialog");
-    await expect(dialog.locator('[data-afa-cancel-outcome="DUE"]')).toContainText("₹4,500 comes back in full. Pay back by ");
+    await expect(dialog.locator('[data-afa-cancel-outcome="DUE"]')).toContainText("₹4,500 comes back in full. Due back by ");
     await expect(dialog.getByText(/as you both agree|day term/)).toHaveCount(0);
     await dialog.screenshot({ path: `test-results/d2-refund-dialog-owner5-${vp}.png` });
     await dialog.getByRole("button", { name: "Cancel booking" }).click();

@@ -2935,7 +2935,7 @@ const en = {
     ticketFullTemplate: "₹{amount} refund (7+ days before the show)",
     ruleFull: "7 or more days before the show",
     noRefundLine: "No refund: cancelled less than 7 days before the show",
-    payBackBy: "Pay back by {date}",
+    payBackBy: "Due back by {date}",
     payLineFull: "Full refund if you cancel by {date}. After that, no refund.",
     payLineNone: "No refund if you cancel: the show is less than 7 days away.",
     refundChanged: "The refund changed since you opened this. Check the new amount and confirm again.",

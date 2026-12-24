@@ -2679,7 +2679,7 @@ const de: Dictionary = {
     ticketFullTemplate: "₹{amount} Erstattung (7+ Tage vor der Show)",
     ruleFull: "7 oder mehr Tage vor der Show",
     noRefundLine: "Keine Erstattung: weniger als 7 Tage vor der Show storniert",
-    payBackBy: "Zurückzahlen bis {date}",
+    payBackBy: "Rückzahlung fällig bis {date}",
     payLineFull: "Volle Erstattung, wenn du bis {date} stornierst. Danach keine Erstattung.",
     payLineNone: "Keine Erstattung bei Stornierung: Die Show ist weniger als 7 Tage entfernt.",
     refundChanged: "Die Erstattung hat sich geändert, seit du dies geöffnet hast. Prüfe den neuen Betrag und bestätige erneut.",

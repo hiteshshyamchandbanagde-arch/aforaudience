@@ -2676,7 +2676,7 @@ const fr: Dictionary = {
     ticketFullTemplate: "Remboursement de ₹{amount} (7+ jours avant le spectacle)",
     ruleFull: "7 jours ou plus avant le spectacle",
     noRefundLine: "Aucun remboursement : annulé moins de 7 jours avant le spectacle",
-    payBackBy: "À rembourser avant le {date}",
+    payBackBy: "Remboursement dû au plus tard le {date}",
     payLineFull: "Remboursement intégral si vous annulez avant le {date}. Ensuite, aucun remboursement.",
     payLineNone: "Aucun remboursement en cas d’annulation : le spectacle a lieu dans moins de 7 jours.",
     refundChanged: "Le remboursement a changé depuis l’ouverture. Vérifiez le nouveau montant et confirmez à nouveau.",

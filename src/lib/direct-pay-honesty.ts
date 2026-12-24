@@ -150,7 +150,7 @@ export function directPayCancelledPush(
     title: 'Venue booking cancelled',
     body:
       outcome === 'DUE'
-        ? `The booking at ${venueName} was cancelled. The ${formatINR(amount)} advance is due back in full${dueBy ? `. Pay back by ${dueBy}` : ''}.`
+        ? `The booking at ${venueName} was cancelled. The ${formatINR(amount)} advance ${dueBy ? `comes back in full. Due back by ${dueBy}` : 'is due back in full'}.`
         : outcome === 'NO_REFUND'
           ? `The booking at ${venueName} was cancelled. No refund: cancelled less than ${REFUND_FULL_MIN_DAYS} days before the date.`
           : `The booking at ${venueName} was cancelled.`,

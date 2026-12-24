@@ -208,7 +208,7 @@ export function performanceCancelledPushBody(
   dueBy?: string
 ): string {
   if (outcome === 'DUE') {
-    return `The confirmed slot at "${eventTitle}" was cancelled. The ${formatINR(amount)} paid is due back in full${dueBy ? `. Pay back by ${dueBy}` : ''}.`
+    return `The confirmed slot at "${eventTitle}" was cancelled. The ${formatINR(amount)} paid ${dueBy ? `comes back in full. Due back by ${dueBy}` : 'is due back in full'}.`
   }
   if (outcome === 'NO_REFUND') {
     return `The confirmed slot at "${eventTitle}" was cancelled. No refund: cancelled less than ${REFUND_FULL_MIN_DAYS} days before the show.`
