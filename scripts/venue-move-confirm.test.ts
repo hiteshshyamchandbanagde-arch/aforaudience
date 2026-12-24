@@ -104,8 +104,14 @@ test('event PATCH: a pending venue move is planned with the new city, in one con
   assert.ok(g > 0 && g < patch.indexOf('prisma.$transaction(async (tx: any) => {\n    if (schedulePlan'), 'gate before the write')
 })
 
-test('event PATCH: with a venue move pending it sends no push (the venue request sends the one push)', () => {
-  assert.match(patch, /schedulePlan\.kind !== 'none' && !venueMove\) \{\n\s+const plan = schedulePlan/)
+// Batch 3 item 1 (24 Dec 2026) - changed on purpose: the dispatch closes the
+// batch 2 gap ("every saved change must send its push exactly once, whatever
+// happens to the venue step"). The PATCH now pushes its own date/time change
+// even with a venue move pending (city as it is now); the venue request
+// pushes only the city move. Before, this asserted the PATCH sent no push.
+test('event PATCH: pushes its own date/time change even with a venue move pending, never the pending city', () => {
+  assert.match(patch, /if \(schedulePlan && ownScheduleKind !== 'none'\) \{\n\s+const plan = \{ \.\.\.schedulePlan, kind: ownScheduleKind, next: \{ \.\.\.schedulePlan\.next, city: schedulePlan\.old\.city \} \}/)
+  assert.doesNotMatch(patch, /!venueMove\) \{/)
 })
 
 test('event PATCH: stamps scheduleChangedAt only for its own date/time change, not the pending city', () => {

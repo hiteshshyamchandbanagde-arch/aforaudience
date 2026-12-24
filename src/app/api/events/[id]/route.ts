@@ -579,8 +579,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       })
     }
 
-    if (schedulePlan && schedulePlan.kind !== 'none' && !venueMove) {
-      const plan = schedulePlan
+    // Batch 3 item 1 - every saved change sends its push exactly once,
+    // whatever happens to the venue step: this save pushes its OWN date/time
+    // change (city as it is now), and POST /api/venue-bookings pushes only
+    // the city move if it succeeds. Before, a pending venue move left the
+    // date/time push to the venue request, so a failed or declined venue
+    // step (or a same-city venue) meant holders were never told.
+    if (schedulePlan && ownScheduleKind !== 'none') {
+      const plan = { ...schedulePlan, kind: ownScheduleKind, next: { ...schedulePlan.next, city: schedulePlan.old.city } }
       notifyAfterResponse(async () => {
         await notifyScheduleChange({ eventId: id, eventTitle: updated.title, plan, changedAt: changeAt })
       }, 'schedule-change')
