@@ -34,6 +34,9 @@ test("[BUG-2612-032] saving an event shows exactly one 'Event saved.' toast", as
   });
 
   await gotoDashboard(page, EDIT_URL);
+  // The fixture is APPROVED, so this is "Save Changes"; on a DRAFT the same
+  // button is "Save & Publish" and publishes (B6 item 1).
+  await expect(page.locator("[data-afa-save-event]")).toHaveText(en.organiserDashboard.editEvent.saveChanges);
   await page.locator("[data-afa-save-event]").click();
 
   const toasts = page.locator("[data-afa-toast]").filter({ hasText: SAVED });

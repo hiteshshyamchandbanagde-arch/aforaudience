@@ -55,6 +55,9 @@ function competitionCheckbox(page: Page) {
 }
 
 async function saveEvent(page: Page) {
+  // The fixture is APPROVED, so this is "Save Changes"; on a DRAFT the same
+  // button is "Save & Publish" and publishes (B6 item 1).
+  await expect(page.locator("[data-afa-save-event]")).toHaveText("Save Changes");
   await page.locator("[data-afa-save-event]").click();
   // A successful save leaves the edit page for the organiser's event page.
   await expect(page).toHaveURL(new RegExp(`/dashboard/organiser/events/${FIXTURE_EVENT_ID}/?$`), { timeout: 20_000 });
