@@ -1,5 +1,6 @@
 'use client'
 
+import { lastFullRefundLabel, payerGetsFullRefund } from '@/lib/refund-rule'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -561,6 +562,17 @@ export default function CheckoutPage() {
           </div>
         )}
 
+        {/* Item 7 (one 7-day rule, 24 Dec 2026) - before paying online: the last full-refund day, or no refund inside 7 days. */}
+        {state.booking.totalAmount > 0 && (
+          <p
+            data-afa-pay-refund-line={payerGetsFullRefund(state.booking.event.date) ? 'full' : 'none'}
+            style={{ margin: '0 0 var(--afa-space-3)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', textAlign: 'center' }}
+          >
+            {payerGetsFullRefund(state.booking.event.date)
+              ? tr.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(state.booking.event.date, locale))
+              : tr.refundRule.payLineNone}
+          </p>
+        )}
         <Button data-afa-action-row variant="primary" onClick={handlePay} disabled={paying || confirming}>
           {confirming
             ? tr.checkoutPage.confirmingYourBooking

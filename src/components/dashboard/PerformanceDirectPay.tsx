@@ -431,9 +431,8 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                     // B8 - the deadline right beside the Pay button.
                     <span data-afa-pay-by style={{ color: 'var(--afa-text-primary)', fontWeight: 600 }}>{s.payBy.replace('{date}', formatDate(p.expiresAt, 'dateTime', locale))}</span>
                   )}
-                  {onlineBuyIn && (
-                    <span data-afa-online-withdraw-terms={terms.full ? 'full' : 'none'} style={muted}>{onlineTermsLine}</span>
-                  )}
+                  {/* Item 7 - the same pay line for a buy-in and an artist fee. */}
+                  <span {...(onlineBuyIn ? { 'data-afa-online-withdraw-terms': terms.full ? 'full' : 'none' } : {})} data-afa-pay-refund-line={payerGetsFullRefund(p.event.date) ? 'full' : 'none'} style={muted}>{onlineBuyIn ? onlineTermsLine : payRefundLine}</span>
                 </div>
               )}
               {waiting && iPay && p.payOnline && directShown && (

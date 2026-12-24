@@ -489,6 +489,12 @@ export default function DirectPayBookings({
                       {s.payOnline.replace('{amount}', formatINR(b.payOnline.amountPaise / 100))}
                     </Button>
                   )}
+                  {/* Item 7 (one 7-day rule) - beside Pay: the last full-refund day, or no refund inside 7 days. */}
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && b.payOnline && (
+                    <span data-afa-pay-refund-line={payerGetsFullRefund(b.fromDate) ? 'full' : 'none'} style={muted}>
+                      {payerGetsFullRefund(b.fromDate) ? t.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(b.fromDate, locale)) : t.refundRule.payLineNone}
+                    </span>
+                  )}
                   {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && mode.cash && (
                     <Button type="button" data-afa-paid-cash-btn disabled={busy === b.id} onClick={() => markPaidCash(b)}>
                       {s.iPaidCash}
