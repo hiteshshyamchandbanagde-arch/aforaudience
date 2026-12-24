@@ -112,4 +112,5 @@ test("[B4 part 2] Cancel opens the offer instead of the refund tiers", async ({ 
   await expect(dialog).toContainText("Get a full refund (₹520)");
   await expect(dialog).not.toContainText("Cancel this ticket?");
   await expect(dialog).not.toContainText("Less than 7 days before the show");
+  await expect(dialog).not.toContainText("No refund: cancelled less than 7 days"); // refund-7: the new no-refund line
 });
