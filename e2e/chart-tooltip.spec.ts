@@ -3,6 +3,7 @@ import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
 import { contrastOf } from "./helpers/contrast";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * BUG-2610-026 - venue Sales, "By venue": the tapped bar's tooltip showed
@@ -82,7 +83,10 @@ test("[BUG-2610-026] By venue: the bar tooltip's value line is readable (AA) on 
   // The first bar's row: a little right of the 140px name axis, 10px + half a 44px row down.
   const tooltip = await openTooltip(chart, isMobile, { x: 170, y: 30 });
   await expectReadable(tooltip);
-  await expect(tooltip).toHaveScreenshot(`by-venue-tooltip-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+  // Full test 24 Dec (run 51529529182): 207 px at 1440, same tooltip text,
+  // only its antialiasing moved with where the tooltip lands on the page.
+  // Shoot an isolated clone, as FIX-4 did for Needs your action.
+  await expectIsolatedShot(tooltip, `by-venue-tooltip-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
 });
 
 test("[BUG-2610-026] Revenue over time: the area chart's tooltip is readable (AA) too", async ({ page, isMobile }) => {
