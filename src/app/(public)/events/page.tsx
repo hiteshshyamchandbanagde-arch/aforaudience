@@ -14,6 +14,7 @@ import { useLocale } from "@/lib/i18n/translate"
 import { countText } from "@/lib/i18n/plural"
 import { formatDate } from "@/lib/format-date"
 import HeroEmphasis from "@/components/HeroEmphasis"
+import { istInstant } from '@/lib/event-instant'
 
 // Mirrors OrganiserItem in OrganisersGridEmbed.tsx - duplicated locally
 // so the hero search (lifted up here, session 65) can type its dropdown
@@ -31,11 +32,9 @@ const TYPE_OPTIONS = Object.keys(TYPE_META)
 // Same date+startTime instant-comparison pattern as the booking guard
 // (POST /api/bookings) and cancellation routes - kept consistent so
 // "past" means the same thing everywhere in the app.
+// FIX-1 (24 Dec 2026): read in India time, whatever the device's zone.
 function isPastEvent(e: { date: string; startTime: string }): boolean {
-  const [h, m] = e.startTime.split(':').map(Number)
-  const eventStart = new Date(e.date)
-  eventStart.setHours(h, m, 0, 0)
-  return eventStart.getTime() <= Date.now()
+  return istInstant(e.date, e.startTime, '00:00').getTime() <= Date.now()
 }
 
 // GEN-2609-012 - "this weekend" range: today through the end of the
