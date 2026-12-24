@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import en from '../src/lib/i18n/dictionaries/en'
+import { organiserEventView } from '../src/lib/organiser-event-view'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 let passed = 0
@@ -34,7 +35,14 @@ test('B9-8: card price and spots labels are kept clear of the chat button (data-
 })
 
 test('B9-13: a cancelled event shows no Edit Event, Lineup or Check-In; Sales stays', () => {
-  assert.match(orgPage, /event\.status !== 'CANCELLED' && \(<>\s*<Link\s*data-afa-edit-event/)
+  // 24 Dec - Edit and Lineup now have separate gates (combined branch): Edit
+  // under view.showEdit (false when CANCELLED), Lineup under its own
+  // status check. Both must still be hidden on a cancelled event.
+  assert.match(orgPage, /const view = organiserEventView\(event\.status\)/)
+  assert.match(orgPage, /\{view\.showEdit && \(\s*<Link\s*data-afa-edit-event/)
+  assert.equal(organiserEventView('CANCELLED').showEdit, false)
+  assert.equal(organiserEventView('APPROVED').showEdit, true)
+  assert.match(orgPage, /\{event\.status !== 'CANCELLED' && \(\s*<Link\s*href=\{`\/dashboard\/organiser\/events\/\$\{event\.id\}\/lineup`\}/)
   assert.match(orgPage, /\{event\.status !== 'CANCELLED' && <Link\s*data-afa-checkin-link/)
   assert.match(orgPage, /\/sales`\}/)
 })
