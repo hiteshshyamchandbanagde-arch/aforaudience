@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
+import { PUBLIC_ARTIST_SELECT, PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 
 // GET /api/tours/[slug] - public Tour landing page. Deliberately only
 // ever returns APPROVED/COMPLETED stops (same visibility rule as the
@@ -19,11 +20,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
         organiser: { select: { orgName: true, id: true } },
         stops: {
           where: { status: { in: ['APPROVED', 'COMPLETED'] } },
+          omit: PUBLIC_EVENT_OMIT,
           include: {
             venue: { select: { name: true, city: true } },
             lineup: {
               where: PUBLIC_LINEUP_WHERE,
-              include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
+              select: { ...PUBLIC_LINEUP_SELECT, artist: { select: PUBLIC_ARTIST_SELECT } },
               orderBy: { slot: 'asc' },
             },
           },
@@ -36,7 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       return NextResponse.json({ error: 'Tour not found' }, { status: 404 })
     }
 
-    return NextResponse.json({ tour })
+    return NextResponse.json({ tour: { ...tour, stops: tour.stops.map((st) => ({ ...st, lineup: st.lineup.map(toPublicLineupRow) })) } })
   } catch (err) {
     console.error('[tours/[slug] GET] error:', err)
     return NextResponse.json({ error: 'Failed to load Tour' }, { status: 500 })
