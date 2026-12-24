@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import ArtistProfileClientPage from './ArtistProfileClientPage'
 import { getSceneStatus } from '@/lib/scene-status'
 import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
@@ -9,6 +10,8 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
 
   const artist = await prisma.artist.findUnique({
     where: { id },
+    // P0 (24 Dec) - an artist's UPI is only shown to the payer, never here.
+    omit: { upiId: true, upiQrUrl: true },
     include: {
       // Bug: this select omitted displayName, so ArtistProfileClientPage's
       // `displayName || name` fallback always resolved to the username
@@ -17,7 +20,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
       // correctly on the /artists listing card, which fetches it
       // correctly elsewhere - just not here).
       user: { select: { name: true, displayName: true, avatar: true } },
-      performances: { include: { event: { include: { venue: true } } } },
+      performances: { select: { ...PUBLIC_LINEUP_SELECT, event: { select: { id: true, title: true, date: true, startTime: true, endTime: true, status: true, posterImage: true, venue: { select: { id: true, name: true, city: true } } } } } },
       _count: { select: { performances: true } },
       // FEAT-2608-047 - self-managed tour highlight
       tourStops: { orderBy: { date: 'asc' } },
@@ -115,7 +118,7 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
           journeyTermsVersion: _jt,
           ...rest
         } = artist
-        return { ...rest, _count: { ...artist._count, followers: followerCount }, verifiedAttendees, repeatAttendees }
+        return { ...rest, performances: rest.performances.map(toPublicLineupRow), _count: { ...artist._count, followers: followerCount }, verifiedAttendees, repeatAttendees }
       })()
     : null
 
