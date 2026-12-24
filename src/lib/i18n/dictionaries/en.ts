@@ -1754,7 +1754,7 @@ const en = {
       plusOneAudienceOnly: "Artists can't be a +1 (audience only)",
       plusOneAudienceOnlyHint: "Artists can still buy tickets.",
       paymentTerms: "Artist Payment Terms",
-      paymentTermsHint: "Shown to Artists before they apply, so it's clear upfront - you can still negotiate a different amount with a specific artist when approving their application.",
+      paymentTermsHint: "Shown to Artists before they apply, so it's clear upfront.",
       compFree: "Free / Exposure",
       compPaid: "Paid",
       compBuyIn: "Buy-in (pay to play)",

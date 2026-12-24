@@ -1632,7 +1632,7 @@ const fr: Dictionary = {
       plusOneAudienceOnly: "Les artistes ne peuvent pas être un +1 (public uniquement)",
       plusOneAudienceOnlyHint: "Les artistes peuvent toujours acheter des billets.",
       paymentTerms: "Conditions de rémunération des artistes",
-      paymentTermsHint: "Affichées aux artistes avant qu'ils postulent, pour que tout soit clair dès le départ - vous pouvez toujours négocier un autre montant avec un artiste en approuvant sa candidature.",
+      paymentTermsHint: "Affichées aux artistes avant qu'ils postulent, pour que tout soit clair dès le départ.",
       compFree: "Gratuit / Visibilité",
       compPaid: "Rémunéré",
       compBuyIn: "Buy-in (payer pour jouer)",
