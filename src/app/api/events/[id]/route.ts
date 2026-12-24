@@ -23,7 +23,7 @@ import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
-import { SCHEDULE_REFUND_CONFIRM, scheduleRefundConfirmMessage } from '@/lib/venue-change-refund'
+import { SCHEDULE_REFUND_CONFIRM, scheduleChangedAtData, scheduleRefundConfirmMessage } from '@/lib/venue-change-refund'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
 
@@ -420,6 +420,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return tx.event.update({
       where: { id },
       data: {
+        // FIX-1 B (24 Dec 2026): stamp only a change that opens the offer.
+        ...scheduleChangedAtData(schedulePlan?.kind ?? 'none', changeAt),
         ...(title && { title }),
         ...(description && { description }),
         ...(type && { type }),

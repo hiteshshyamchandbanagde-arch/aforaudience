@@ -17,7 +17,7 @@ import { SCHEDULE_CHANGE_REFUND_REASON, VENUE_CHANGE_OFFER_CLOSED, VENUE_CHANGE_
 // B4 (23 Dec 2026) - the full-refund offer for one booking: venue lost or
 // moved, else (B4 part 2) the date, time or city changed.
 async function loadVenueChangeOffer(
-  b: { status: string; createdAt: Date; checkedInAt?: Date | null; agreedStartAt?: Date | null; agreedCity?: string | null; eventId: string; event: { date: Date; startTime: string; updatedAt?: Date; venueId?: string | null } },
+  b: { status: string; createdAt: Date; checkedInAt?: Date | null; agreedStartAt?: Date | null; agreedCity?: string | null; eventId: string; event: { date: Date; startTime: string; scheduleChangedAt?: Date | null; venueId?: string | null } },
   now: Date,
 ): Promise<HolderOffer> {
   const venueBookings = await prisma.venueBooking.findMany({ where: { eventId: b.eventId }, select: { status: true, confirmedAt: true, venueId: true } })

@@ -164,14 +164,23 @@ export type HolderOffer =
   | { open: true; kind: 'schedule_changed'; until: Date }
 
 /**
+ * FIX-1 B (24 Dec 2026) - what to write on the event when a change is
+ * saved: Event.scheduleChangedAt only for a change that opens the offer
+ * (a 30+ min move or another city), never for a push-only move or none.
+ */
+export function scheduleChangedAtData(kind: 'offer' | 'push_only' | 'none', at: Date): { scheduleChangedAt?: Date } {
+  return kind === 'offer' ? { scheduleChangedAt: at } : {}
+}
+
+/**
  * The one offer a ticket card shows: a venue change first, else a date /
- * time / city change. `lastChangeAt` = the event's updatedAt (no change
- * timestamp column: a later unrelated edit inside the last 24 h can only
- * extend the offer to the start, never shorten it).
+ * time / city change. `lastChangeAt` = Event.scheduleChangedAt (FIX-1 B:
+ * it was updatedAt, so any unrelated save inside the last 24 h reopened a
+ * closed offer). Null = never changed late: the normal 24 h cutoff.
  */
 export function holderRefundOffer(p: {
   booking: { status: string; createdAt: Date | string; checkedInAt?: Date | string | null; agreedStartAt?: Date | string | null; agreedCity?: string | null }
-  event: { date: Date | string; startTime: string; updatedAt?: Date | string | null; venue?: { city?: string | null } | null }
+  event: { date: Date | string; startTime: string; scheduleChangedAt?: Date | string | null; venue?: { city?: string | null } | null }
   venueBookings: VenueChangeRow[] | null | undefined
   now: Date
 }): HolderOffer {
@@ -186,7 +195,7 @@ export function holderRefundOffer(p: {
     agreedCity: p.booking.agreedCity,
     eventStart,
     eventCity: p.event.venue?.city ?? null,
-    lastChangeAt: p.event.updatedAt,
+    lastChangeAt: p.event.scheduleChangedAt,
     now: p.now,
   })
   return s.open ? s : { open: false, kind: null }
