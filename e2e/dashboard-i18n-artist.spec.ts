@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect, gotoDashboard, hideFloatingOverlays } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 import en from "../src/lib/i18n/dictionaries/en";
 import hi from "../src/lib/i18n/dictionaries/hi";
 import mr from "../src/lib/i18n/dictionaries/mr";
@@ -190,10 +191,12 @@ test.describe("Hrithik (Artist)", () => {
       if (locale === "hi") {
         await hideFloatingOverlays(page);
         // At 1440 the sidebar's Artist section only: the whole sidebar is as tall as the page.
-        const shot = isMobile ? chrome : chrome.locator('[data-afa-role-section="artist"]');
-        await expect(shot).toHaveScreenshot(`artist-${isMobile ? "role-bar" : "sidebar"}-hi-${isMobile ? 390 : 1440}.png`, {
-          animations: "disabled",
-        });
+        // 24 Dec (run 51506911693): B6 made the sidebar sticky with its own
+        // scroll, and the same Artist section shot 236 px different - glyph
+        // antialiasing only (text, position and colour unchanged), as in
+        // FIX-4/FIX-5. 1440 is shot isolated; the 390 role bar as before.
+        if (isMobile) await expect(chrome).toHaveScreenshot("artist-role-bar-hi-390.png", { animations: "disabled" });
+        else await expectIsolatedShot(chrome.locator('[data-afa-role-section="artist"]'), "artist-sidebar-hi-1440.png", { animations: "disabled" });
       }
     });
 

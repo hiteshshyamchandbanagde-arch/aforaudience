@@ -185,6 +185,10 @@ test.describe("Hrithik", () => {
     await expect(stars.locator(':scope > svg[data-afa-icon="star"]'), "four whole stars").toHaveCount(4);
     await expect(stars.locator('[data-afa-half-star] > svg[data-afa-icon="star"]')).toHaveCount(1);
     await expect(summary).toContainText("4.5");
-    await expect(summary).toHaveScreenshot(`reviews-summary-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+    // 24 Dec (run 51506911693): at 1440 the same summary shot 5 px different
+    // after B6's sticky sidebar - glyph antialiasing only (text, position and
+    // colour unchanged), as in FIX-4/FIX-5. 1440 is shot isolated; 390 as before.
+    if (isMobile) await expect(summary).toHaveScreenshot("reviews-summary-390.png", { animations: "disabled" });
+    else await expectIsolatedShot(summary, "reviews-summary-1440.png", { animations: "disabled" });
   });
 });
