@@ -17,6 +17,9 @@ import {
 // "reminded at" column. Nothing runs while the AUDIENCE_UPI flag is OFF.
 const DAY_MS = 24 * 60 * 60 * 1000
 
+// Batch 3 item 3 - each query is capped so one cron run stays small.
+const UPI_REMINDER_BATCH = 200
+
 export async function sendAudienceUpiReminders(now: Date = new Date()): Promise<{ audience: number; organisers: number }> {
   if (!isFlagOn('AUDIENCE_UPI')) return { audience: 0, organisers: 0 }
   const t = now.getTime()
@@ -42,6 +45,8 @@ export async function sendAudienceUpiReminders(now: Date = new Date()): Promise<
       totalAmount: true,
       event: { select: { organiser: { select: { orgName: true } } } },
     },
+    orderBy: { expiresAt: 'asc' },
+    take: UPI_REMINDER_BATCH,
   })
   let audience = 0
   for (const b of held) {
@@ -75,6 +80,7 @@ export async function sendAudienceUpiReminders(now: Date = new Date()): Promise<
       upiConfirmedAt: true,
       event: { select: { id: true, title: true, date: true, startTime: true, organiser: { select: { userId: true } } } },
     },
+    take: UPI_REMINDER_BATCH * 5,
   })
   const byEvent = new Map<string, { count: number; event: (typeof awaiting)[number]['event'] }>()
   for (const b of awaiting) {

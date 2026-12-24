@@ -17,6 +17,11 @@ import { venueLostAutoCancelPass } from '@/lib/venue-lost-auto-cancel.server'
 // run never shows a stale "Reserved".
 const NO_SHOW_LOOKBACK_DAYS = 14
 
+// Batch 3 item 3 (24 Dec 2026) - every pass reads at most CRON_BATCH rows per
+// run (the job runs every 15 min, so a backlog drains over a few runs), and
+// every pass has its own try/catch so one failing pass never stops the others.
+const CRON_BATCH = 200
+
 async function autoNoShowPass(now: Date): Promise<number> {
   const floor = new Date(now.getTime() - NO_SHOW_LOOKBACK_DAYS * 24 * 60 * 60 * 1000)
   const candidates = await prisma.booking.findMany({
@@ -26,6 +31,8 @@ async function autoNoShowPass(now: Date): Promise<number> {
       checkedInAt: null,
       event: { date: { gte: floor, lte: now } },
     },
+    orderBy: { createdAt: 'asc' },
+    take: CRON_BATCH,
     select: {
       id: true,
       status: true,
@@ -56,6 +63,53 @@ async function autoNoShowPass(now: Date): Promise<number> {
 // gets a stale "how was the show" push if this job was down for a while.
 const CATCH_UP_HOURS = 6
 
+async function ratingPromptPass(now: Date): Promise<{ checked: number; sent: number }> {
+  const catchUpFloor = new Date(now.getTime() - CATCH_UP_HOURS * 60 * 60 * 1000)
+
+  // Can't filter "event has ended" directly in SQL since end time is
+  // derived from date + endTime string, not a stored DateTime - so pull
+  // candidates by a loose date bound, then filter precisely in code.
+  const candidates = await prisma.booking.findMany({
+    where: {
+      status: 'CONFIRMED',
+      checkedInAt: { not: null },
+      ratingPromptSentAt: null,
+      event: { date: { gte: new Date(catchUpFloor.getTime() - 24 * 60 * 60 * 1000), lte: now } },
+    },
+    orderBy: { createdAt: 'asc' },
+    take: CRON_BATCH,
+    select: {
+      id: true,
+      userId: true,
+      event: { select: { id: true, title: true, date: true, startTime: true, endTime: true } },
+    },
+  })
+
+  let sent = 0
+  const sentIds: string[] = []
+
+  for (const booking of candidates) {
+    const endsAt = getEventEndDateTime(booking.event)
+    if (endsAt > now || endsAt < catchUpFloor) continue
+
+    await sendPushToUser(booking.userId, {
+      title: 'How was the show?',
+      body: `Rate ${booking.event.title} - rating a performer gets you early word on their next show.`,
+      url: `/events/${booking.event.id}/rate`,
+    })
+    sentIds.push(booking.id)
+    sent++
+  }
+
+  if (sentIds.length > 0) {
+    await prisma.booking.updateMany({
+      where: { id: { in: sentIds } },
+      data: { ratingPromptSentAt: now },
+    })
+  }
+  return { checked: candidates.length, sent }
+}
+
 export async function GET(req: Request) {
   // Batch 1 item 3 - refused when CRON_SECRET is missing or wrong (local dev excepted).
   if (!isCronAuthorized(req.headers.get('authorization'))) {
@@ -64,46 +118,13 @@ export async function GET(req: Request) {
 
   try {
     const now = new Date()
-    const catchUpFloor = new Date(now.getTime() - CATCH_UP_HOURS * 60 * 60 * 1000)
-
-    // Can't filter "event has ended" directly in SQL since end time is
-    // derived from date + endTime string, not a stored DateTime - so pull
-    // candidates by a loose date bound, then filter precisely in code.
-    const candidates = await prisma.booking.findMany({
-      where: {
-        status: 'CONFIRMED',
-        checkedInAt: { not: null },
-        ratingPromptSentAt: null,
-        event: { date: { gte: new Date(catchUpFloor.getTime() - 24 * 60 * 60 * 1000), lte: now } },
-      },
-      select: {
-        id: true,
-        userId: true,
-        event: { select: { id: true, title: true, date: true, startTime: true, endTime: true } },
-      },
-    })
-
+    // Batch 3 item 3 - the rating pass has its own failure domain too.
+    let checked = 0
     let sent = 0
-    const sentIds: string[] = []
-
-    for (const booking of candidates) {
-      const endsAt = getEventEndDateTime(booking.event)
-      if (endsAt > now || endsAt < catchUpFloor) continue
-
-      await sendPushToUser(booking.userId, {
-        title: 'How was the show?',
-        body: `Rate ${booking.event.title} - rating a performer gets you early word on their next show.`,
-        url: `/events/${booking.event.id}/rate`,
-      })
-      sentIds.push(booking.id)
-      sent++
-    }
-
-    if (sentIds.length > 0) {
-      await prisma.booking.updateMany({
-        where: { id: { in: sentIds } },
-        data: { ratingPromptSentAt: now },
-      })
+    try {
+      ;({ checked, sent } = await ratingPromptPass(now))
+    } catch (err) {
+      console.error('[cron] rating prompt pass failed', err)
     }
 
     // D1 - separate failure domain: a no-show pass error never hides the
@@ -118,7 +139,7 @@ export async function GET(req: Request) {
     // D2 - direct-payment venue bookings waiting > 48 h expire (slot released).
     let directPayExpired = 0
     try {
-      directPayExpired = await expireDirectPayBookings({}, now)
+      directPayExpired = await expireDirectPayBookings({}, now, CRON_BATCH)
     } catch (err) {
       console.error('[cron] direct-pay expiry pass failed', err)
     }
@@ -127,7 +148,7 @@ export async function GET(req: Request) {
     // (lineup slot released the same way an artist cancel releases it).
     let performanceDirectPayExpired = 0
     try {
-      performanceDirectPayExpired = await expireDirectPayPerformances({}, now)
+      performanceDirectPayExpired = await expireDirectPayPerformances({}, now, CRON_BATCH)
     } catch (err) {
       console.error('[cron] performance direct-pay expiry pass failed', err)
     }
@@ -160,7 +181,7 @@ export async function GET(req: Request) {
       console.error('[cron] venue-lost auto-cancel pass failed', err)
     }
 
-    return NextResponse.json({ checked: candidates.length, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries, venueLostAutoCancel })
+    return NextResponse.json({ checked, sent, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries, venueLostAutoCancel })
   } catch (err) {
     console.error('[cron] post-show-rating-prompts failed', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
