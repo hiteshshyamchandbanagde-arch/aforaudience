@@ -135,6 +135,8 @@ test("[GEN-2609-006] My Tickets: each confirmed card's QR encodes its bookingId;
   const expected = new Map<string, number>();
   for (const b of bookings) if (effective(b) !== "EXPIRED") expected.set(effective(b), (expected.get(effective(b)) ?? 0) + 1);
   test.info().annotations.push({ type: "statuses", description: JSON.stringify(Object.fromEntries(expected)) });
+  const confirmed = bookings.filter((b) => b.status === "CONFIRMED");
+  test.info().annotations.push({ type: "confirmed used at the door", description: `${confirmed.filter(usedAtDoor).length} of ${confirmed.length}` });
   expect(expected.get("CONFIRMED"), "confirmed bookings").toBeGreaterThan(0);
   expect(livePendingId, "a pending booking to show as live").not.toBe("");
 
