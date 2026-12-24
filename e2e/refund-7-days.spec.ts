@@ -125,8 +125,12 @@ test.describe("tickets", () => {
       const id = TICKET(n);
       const b = { ...booking(n), status: "PENDING", expiresAt: inDays(0.01), numberedSeats: [], event: { ...booking(n).event, endTime: "21:00", supporterCount: 0, artistName: null } };
       await page.route(new RegExp(`/api/bookings/${id}/?$`), (route) =>
-        route.request().method() === "GET" ? route.fulfill({ json: { booking: b, payment: null } }) : route.abort()
+        route.request().method() === "GET"
+          ? route.fulfill({ json: { booking: b, payment: { razorpayOrderId: "order_e2e_refund7", amount: 52000, currency: "INR", status: "CREATED", keyId: "rzp_test_e2e" } } })
+          : route.abort()
       );
+      // Pay is never tapped: the Razorpay script may load, no order is used.
+      await page.route(/checkout\.razorpay\.com/, (route) => route.abort());
       await page.goto(`/checkout/${id}/`);
       const line = page.locator("[data-afa-pay-refund-line]");
       await expect(line).toBeVisible({ timeout: 45_000 });
