@@ -101,7 +101,7 @@ jobs:
             5. LAST ACTION, always, even on failure: write cc-autopilot-status.md in the repo root (do not commit it), with:
                line 1: RESULT: PUSHED <branch> <short-sha> | PARTIAL <branch> <short-sha> | FAILED
                line 2: one-sentence summary
-               then up to 15 short lines: test results, what's not done, what needs Hitesh or chat.
+               then up to 60 short lines: test results, what's not done, what needs Hitesh or chat.
 
       - name: Report status to chat (annotations)
         if: always()

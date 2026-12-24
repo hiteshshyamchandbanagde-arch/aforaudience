@@ -1,0 +1,18 @@
+# CC dispatch: batch 2 - refund gap on a venue move, live proof of refund rules and returning artist
+
+> Work on the EXISTING branch **`batch/1225`** (chat already put the refund rules B4 and the returning artist B8 on current qa there). `git fetch`, check it out, rebase on `origin/qa` if behind. **90-min limit.** One item at a time, commit and push after each (`[wip]` on all but the LAST commit). No PR, no merge, no new migration, no edits under .github/workflows/. docs/testing-rules.md applies. If an item proves bigger than described, finish the others and report it.
+> Browser tests: only the specs named here, one file at a time, never the suite.
+
+1. **Moving to a venue in another city: warn the organiser, tell the holders.** `POST /api/venue-bookings` changes `Event.venueId` and opens the full refund offer, but the organiser gets no warning and holders get no push. A date or time change already does both (`PATCH /api/events/[id]`).
+   - Use `planScheduleChange` with the new venue's city. Holders with an offer and no `confirmScheduleRefund: true` in the body: answer 409 `SCHEDULE_REFUND_CONFIRM` with `count` and `maxAmount`, BEFORE any write (today the old venue requests are deleted first; nothing may be deleted or created on this 409).
+   - After the change commits: `notifyScheduleChange`, once per holder and guest. Drafts: no warning, no push. Same city: no warning, unchanged behaviour.
+   - Edit page (`src/app/dashboard/organiser/events/[id]/edit/page.tsx`): show the same confirm popup. The event PATCH is sent before the venue request, so a "no" must not leave a half-saved change or a success message without saying what was saved. Date/time AND city changed in one save: one popup and one push, not two. Choose the simplest safe order and explain it in the status file.
+   - Popup copy must fit a city change; reuse existing strings if they already do. Any new string: all 12 dictionaries, one file per edit.
+   - Self-tests for the 409 before any write, confirm, same city, draft, and one push; an e2e check of the popup at 390 and 1440 with mocked responses.
+2. **Read-through of the merged result.** `src/lib/event-cancel.server.ts` (shared cancel) now carries qa's newer rules: seat counts, lineup artist count, refund amount first in the push, and guests told who cancelled (`SYSTEM` for the automatic cancel). Check that no old behaviour from qa's cancel route was lost, and that both guards on a used ticket (`isCheckedIn`, `cancelBlockedAtDoor`) hold for every cancel path, also when only a guest entered. Hide "Cancel ticket" for a ticket paid at the door too, if the API refuses it. Fix what is wrong, each with a test.
+3. **Focused browser tests**, both sizes, retries 0, against a local build of the branch or its preview: `ticket-schedule-change-refund`, `ticket-venue-change-refund`, `ticket-checked-in-cancel`, `ticket-pay-by`, `refund-pending`, `buyin-carry-1223`, and any existing spec whose expected text these changes alter (grep for the changed strings). An outdated test is corrected with a reason; an app bug is fixed in the app.
+
+Database: migration 20261224100000 (`Event.scheduleChangedAt`) was applied to QA by chat on 24 Dec (after the rebase); check the column exists before any live test.
+Before the last commit: `prisma generate`, tsc, ALL self-tests, design-token checker and ratchet.
+Known traps from today's full test: on a DRAFT `[data-afa-save-event]` publishes; new pictures use `expectIsolatedShot`; QA has the Razorpay and UPI flags ON, so mock a flag whenever a test depends on it.
+Status file (up to 60 lines, all of it now reaches chat): head; per item cause, fix, before/after; tests per file and size; anything not run; Human check list.
