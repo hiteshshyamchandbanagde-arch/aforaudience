@@ -130,6 +130,7 @@ export const PUBLIC_VENUE_SELECT = {
 /**
  * Event columns a visitor must not get. Everything else on Event is what
  * the public event page renders (title, date, prices, terms, notes...).
+ * The events list uses PUBLIC_EVENT_LIST_OMIT instead (keeps fee / buy-in).
  */
 export const PUBLIC_EVENT_OMIT = {
   specialNotesRejectionReason: true,
