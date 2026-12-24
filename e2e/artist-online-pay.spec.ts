@@ -1,6 +1,7 @@
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
+import { serverFlags } from "./helpers/flags";
 import type { Page } from "@playwright/test";
 
 /**
@@ -11,7 +12,8 @@ import type { Page } from "@playwright/test";
  * scripts/artist-online-pay.test.ts (no Razorpay call from CI). This spec:
  *   - flag OFF (the real preview): pay-online + confirm are 404, the artist
  *     status reads { enabled: false }, the real direct-pay list offers no
- *     payOnline, the artist settings page shows no Connect card, and an
+ *     payOnline (24 Dec: status + list follow the target's real flag, so on
+ *     QA with the flag ON they assert the ON contract instead), the artist settings page shows no Connect card, and an
  *     approved buy-in card is unchanged (I've paid, no Pay online);
  *   - the client states with the list / status answered by page.route:
  *     payOnline set -> "Pay buy-in online ₹500" next to the direct option;
@@ -72,21 +74,72 @@ test.describe("artist", () => {
     ).toBe(404);
   });
 
-  test("[R4] flag OFF: artist status is { enabled: false }; start / disconnect ?as=artist are 404", async ({ request }) => {
+  // Nightly 24 Dec (run 51484292434): QA has RAZORPAY_CONNECT ON (previews
+  // OFF), so the target's real flag decides which contract is asserted
+  // (helpers/flags.ts). Each branch is a real assertion, never a skip. The
+  // OFF rules also always run in scripts/artist-online-pay-flag-off.test.ts.
+  test("[R4] real flag: artist status follows RAZORPAY_CONNECT (OFF: { enabled: false }, start / disconnect 404)", async ({ request }) => {
+    const { razorpayConnect } = await serverFlags(request);
     const status = await request.get("/api/razorpay/oauth/status/?as=artist");
     expect(status.status()).toBe(200);
-    expect(await status.json()).toEqual({ enabled: false });
-    expect((await request.get("/api/razorpay/oauth/start/?as=artist", { maxRedirects: 0 })).status()).toBe(404);
-    expect((await request.post("/api/razorpay/oauth/disconnect/?as=artist")).status()).toBe(404);
+    const body = await status.json();
+    if (!razorpayConnect) {
+      expect(body).toEqual({ enabled: false });
+      expect((await request.get("/api/razorpay/oauth/start/?as=artist", { maxRedirects: 0 })).status()).toBe(404);
+      expect((await request.post("/api/razorpay/oauth/disconnect/?as=artist")).status()).toBe(404);
+    } else {
+      // ON: Hrithik is a signed-in artist, so 200 (not 401 / 403) with his
+      // real artist connection state. start / disconnect are never called
+      // here: they would change his saved connection (T6).
+      expect(body.enabled).toBe(true);
+      expect(["NOT_CONNECTED", "CONNECTED", "NEEDS_RECONNECT"]).toContain(body.status);
+      expect(typeof body.mode).toBe("string");
+      expect(body.accountId === null || typeof body.accountId === "string").toBe(true);
+      if (body.status === "NOT_CONNECTED") expect(body.accountId).toBeNull();
+    }
   });
 
-  test("[R4] flag OFF: the real direct-pay list offers no Pay online on any slot", async ({ request }) => {
+  test("[R4] real flag: the real direct-pay list - OFF no Pay online anywhere; ON only on unpaid slots this side pays", async ({ request }) => {
+    const { razorpayConnect } = await serverFlags(request);
     const res = await request.get("/api/performances/direct-pay/");
     expect(res.status()).toBe(200);
     const body = await res.json();
-    for (const p of [...(body.asArtist ?? []), ...(body.asOrganiser ?? [])]) {
-      expect(p.payOnline ?? null).toBeNull();
-      expect(p.paidOnline ?? false).toBe(false);
+    expect(Array.isArray(body.asArtist)).toBe(true);
+    expect(Array.isArray(body.asOrganiser)).toBe(true);
+    type Row = {
+      id: string;
+      amount: number;
+      payer: string | null;
+      directPayStatus: string | null;
+      cancelledAt?: string | null;
+      paidOnline?: boolean;
+      payOnline?: { amountPaise: number; kind: string } | null;
+    };
+    const sides: Array<["ARTIST" | "ORGANISER", Row[]]> = [
+      ["ARTIST", body.asArtist],
+      ["ORGANISER", body.asOrganiser],
+    ];
+    for (const [viewer, list] of sides) {
+      for (const p of list) {
+        if (!razorpayConnect) {
+          expect(p.payOnline ?? null).toBeNull();
+          expect(p.paidOnline ?? false).toBe(false);
+          continue;
+        }
+        // ON: paidOnline is a boolean; nothing already paid (online or
+        // confirmed) offers Pay online; an offer is this side's own payment.
+        expect(typeof p.paidOnline, `${p.id} paidOnline`).toBe("boolean");
+        if (p.paidOnline) expect(p.payOnline ?? null, `${p.id} is paid online`).toBeNull();
+        if (p.payOnline) {
+          expect(p.payer, `${p.id} offer goes to the payer`).toBe(viewer);
+          expect(p.directPayStatus, `${p.id} offer only while awaiting payment`).toBe("AWAITING_PAYMENT");
+          expect(p.cancelledAt ?? null).toBeNull();
+          expect(["BUY_IN", "PAID"]).toContain(p.payOnline.kind);
+          expect(Number.isInteger(p.payOnline.amountPaise)).toBe(true);
+          expect(p.payOnline.amountPaise).toBeGreaterThanOrEqual(100);
+          expect(p.payOnline.amountPaise).toBe(Math.round(p.amount * 100));
+        }
+      }
     }
   });
 
