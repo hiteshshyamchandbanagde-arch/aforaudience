@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
@@ -43,7 +44,8 @@ export async function GET(req: Request) {
         organiser: { user: { isSuspended: false } },
         ...(city ? { venue: { city } } : {}),
       },
-      include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
+      omit: PUBLIC_EVENT_OMIT,
+      include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { select: { ...PUBLIC_LINEUP_SELECT, artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },
     })
 
@@ -104,7 +106,7 @@ export async function GET(req: Request) {
 
     // BUG-2610-003 - a tiered event (e.g. a numbered-seat one) leaves
     // ticketPrice null; the cards and the price sort read the cheapest tier.
-    const listed = events.map((e: any) => withListingPrice(e))
+    const listed = events.map((e: any) => withListingPrice({ ...e, lineup: e.lineup.map(toPublicLineupRow) }))
 
     return NextResponse.json(listed)
   } catch (err) {

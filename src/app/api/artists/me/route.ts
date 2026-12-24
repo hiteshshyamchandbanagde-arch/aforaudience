@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_ORGANISER_SELECT } from '@/lib/public-select'
 import { logNewGenreRequests } from '@/lib/genre-requests'
 import { parseUpiId, parseUpiQrUrl } from '@/lib/venue-direct-pay'
 import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
@@ -42,7 +43,7 @@ export async function GET() {
       where: { userId: user.id },
       include: {
         applications: {
-          include: { event: { include: { venue: true, organiser: true } } },
+          include: { event: { include: { venue: true, organiser: { select: PUBLIC_ORGANISER_SELECT } } } },
           orderBy: { createdAt: 'desc' },
         },
         performances: {

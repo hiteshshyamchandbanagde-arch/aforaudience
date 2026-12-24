@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import { withListingPrice } from '@/lib/booking-tiers'
 
 // Mobile Redesign Phase 4b (GEN-2609-007) - the current user's saved
@@ -33,10 +34,11 @@ export async function GET() {
 
   const events = await prisma.event.findMany({
     where: { id: { in: eventIds } },
-    include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
+    omit: PUBLIC_EVENT_OMIT,
+    include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { select: { ...PUBLIC_LINEUP_SELECT, artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
     orderBy: { date: 'asc' },
   })
 
   // BUG-2609-079 - a tiered event's card shows "From ₹<cheapest tier>".
-  return NextResponse.json(events.map((e) => withListingPrice(e)))
+  return NextResponse.json(events.map((e) => withListingPrice({ ...e, lineup: e.lineup.map(toPublicLineupRow) })))
 }
