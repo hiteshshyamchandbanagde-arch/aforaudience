@@ -217,13 +217,27 @@ test.describe("artist", () => {
     await card.screenshot({ path: `test-results/r4-artist-card-paid-online-${vp}.png` });
   });
 
-  test("[R4] flag OFF: artist settings show no Payments / Connect card", async ({ page, isMobile }) => {
+  // Nightly 24 Dec: follows the real flag too. The card renders only after
+  // the status read, so wait for it before asserting either state (a bare
+  // toHaveCount(0) passed on QA, flag ON, only when it ran too early).
+  test("[R4] real flag: artist settings Connect card follows RAZORPAY_CONNECT (OFF: none)", async ({ page, request, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
+    const { razorpayConnect } = await serverFlags(request);
+    const statusRead = page.waitForResponse((r) => r.url().includes("/api/razorpay/oauth/status") && r.request().method() === "GET");
     await gotoDashboard(page, "/dashboard/artist/edit");
     await expect(page.locator("[data-afa-upi-setting]")).toBeVisible();
-    await expect(page.locator("[data-afa-artist-rzp-connect]")).toHaveCount(0);
-    await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
-    await page.screenshot({ path: `test-results/r4-artist-settings-flag-off-${vp}.png` });
+    await statusRead;
+    if (!razorpayConnect) {
+      await expect(page.locator("[data-afa-artist-rzp-connect]")).toHaveCount(0);
+      await expect(page.getByTestId("rzp-connect-card")).toHaveCount(0);
+    } else {
+      // ON: Hrithik's real artist connection state (never changed here).
+      await expect(page.locator("[data-afa-artist-rzp-connect]")).toBeVisible();
+      const card = page.getByTestId("rzp-connect-card");
+      await expect(card).toHaveAttribute("data-role", "artist");
+      await expect(card).toHaveAttribute("data-state", /^(not-connected|connected|needs-reconnect)$/);
+    }
+    await page.screenshot({ path: `test-results/r4-artist-settings-real-${razorpayConnect ? "on" : "off"}-${vp}.png` });
   });
 
   test("[R4] status enabled (mocked), not connected: Payments heading + artist Connect Razorpay card", async ({ page, isMobile }) => {
