@@ -48,6 +48,28 @@ export const PUBLIC_USER_SELECT = {
   avatar: true,
 } as const
 
+/**
+ * Batch 3 item 6 - Artist columns the public artist page leaves out: the
+ * payment details (P0, 24 Dec), the internal artist code and the admin's
+ * headliner note.
+ */
+export const PUBLIC_ARTIST_PAGE_OMIT = {
+  upiId: true,
+  upiQrUrl: true,
+  code: true,
+  headlinerNote: true,
+} as const
+
+/** Event columns an artist page tour-stop card needs, nothing else. */
+export const PUBLIC_TOUR_STOP_SELECT = {
+  id: true,
+  title: true,
+  date: true,
+  startTime: true,
+  venue: { select: { name: true, city: true } },
+  tour: { select: { title: true, slug: true } },
+} as const
+
 export const PUBLIC_ARTIST_SELECT = {
   id: true,
   userId: true,
@@ -120,12 +142,15 @@ export const PUBLIC_VENUE_SELECT = {
   acousticRating: true,
   isApproved: true,
   createdAt: true,
-  rateType: true,
-  hourlyRate: true,
-  dailyRate: true,
-  minDurationHours: true,
+  // Batch 3 item 6 - no rental rates (rateType, hourlyRate, dailyRate,
+  // minDurationHours) in public event data: they are for organisers only
+  // (GEN-2612-010), and no public event page uses them. Organisers get
+  // them from /api/events/[id]/owner and the venue API's own rate gate.
   seatingMode: true,
 } as const
+
+/** Rate columns that never go out in public event data (see above). */
+export const VENUE_RATE_KEYS = ['rateType', 'hourlyRate', 'dailyRate', 'minDurationHours'] as const
 
 /**
  * Event columns a visitor must not get. Everything else on Event is what
