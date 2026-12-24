@@ -202,14 +202,18 @@ export function storedRefundStatus(o: CancelConfirmedOutcome): 'DUE' | null {
  * A cancelled row with a confirmed advance, nothing refunding online and no
  * refund status: the rule said no refund (or an old row cancelled before
  * the rule). Shown as "No refund: cancelled less than 7 days before the show".
+ * Part B item 0: a row paid ONLINE counts too when no online refund was
+ * started (the payer cancelled late, alone or by cancelling the whole event).
  */
 export function directPayNoRefund(b: {
   cancelledAt?: Date | string | null
   confirmedAt?: Date | string | null
   directRefundStatus?: string | null
   paidOnline?: boolean | null
+  onlineRefundStatus?: string | null
 }): boolean {
-  return !!b.cancelledAt && !!b.confirmedAt && !b.directRefundStatus && !b.paidOnline
+  if (b.paidOnline && b.onlineRefundStatus) return false
+  return !!b.cancelledAt && !!b.confirmedAt && !b.directRefundStatus
 }
 
 /** Has the booked date started (or passed)? Measured in real time against fromDate. */

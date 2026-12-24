@@ -386,7 +386,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   {t.refundRule.payBackBy.replace('{date}', refundDueByLabel(p.cancelledAt, locale))}
                 </div>
               )}
-              {!eventCancelled && directPayNoRefund(p) && (
+              {!eventCancelled && !noRefundWithdrew && directPayNoRefund(p) && (
                 <div data-afa-no-refund-rule style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>{t.refundRule.noRefundLine}</div>
               )}
               {noRefundWithdrew && (

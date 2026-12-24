@@ -69,7 +69,15 @@ test('directPayNoRefund: cancelled + confirmed + no status + not online', () => 
   assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null }), true)
   assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: 'DUE' }), false)
   assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: null, directRefundStatus: null }), false)
-  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null, paidOnline: true }), false)
+  // Part B item 0 - paid online and no online refund started (organiser
+  // cancelled late, alone or with the whole event): the line shows too.
+  // (Changed from `false`: that pinned the gap the review found.)
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null, paidOnline: true }), true)
+  assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null, paidOnline: true, onlineRefundStatus: null }), true)
+  for (const st of ['PENDING', 'PROCESSED', 'FAILED']) {
+    assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: 'DUE', paidOnline: true, onlineRefundStatus: st }), false)
+    assert.equal(directPayNoRefund({ cancelledAt: new Date(NOW), confirmedAt: new Date(NOW - D), directRefundStatus: null, paidOnline: true, onlineRefundStatus: st }), false)
+  }
 })
 test('nothing paid -> null, far out', () => assert.equal(cancelConfirmedOutcome(NOW + 30 * D, NOW, false), null))
 test('nothing paid -> null, inside window', () => assert.equal(cancelConfirmedOutcome(NOW + D, NOW, false), null))

@@ -340,3 +340,73 @@ test.describe("artist", () => {
     });
   }
 });
+
+// ---------------------------------------------------------------------------
+// Part B item 0 - paid ONLINE, the payer cancelled under 7 days: no online
+// refund was started, and both cards still say "No refund". Also when the
+// whole event was cancelled, and for an online buy-in the artist withdrew
+// late (organiser side; the artist side is in artist-cancel-1223.spec.ts).
+// Mocked lists only, nothing written.
+// ---------------------------------------------------------------------------
+const NO_REFUND_LINE = "No refund: cancelled less than 7 days before the show";
+const onlineLateCancel = (over: Record<string, unknown> = {}) =>
+  venueItem(3, {
+    status: "CANCELLED",
+    directPayStatus: "CANCELLED",
+    cancelledAt: inDays(-0.1),
+    cancelledBy: "ORGANISER",
+    directRefundStatus: null,
+    paidOnline: true,
+    onlineRefundStatus: null,
+    ...over,
+  });
+
+for (const who of [
+  { side: "asOrganiser" as const, persona: "omkar", path: "/dashboard/venue-requests" },
+  { side: "asOwner" as const, persona: "vinayak", path: "/dashboard/venue/bookings" },
+]) {
+  test.describe(`venue paid online, late cancel (${who.persona})`, () => {
+    test.use({ storageState: authFile(who.persona) });
+
+    for (const wholeEvent of [false, true]) {
+      test(`[refund-7] ${who.side}: paid online, organiser ${wholeEvent ? "cancelled the whole event" : "cancelled"} 3 days out -> No refund line`, async ({ page }) => {
+        // Cancelling the whole event leaves the same row: cancelled by the organiser, nothing refunding online.
+        await mockVenue(page, who.side, [onlineLateCancel(wholeEvent ? { event: { title: "E2E Refund7 Night (event cancelled)" } } : {})]);
+        await gotoDashboard(page, who.path);
+        const card = page.locator(`[data-afa-direct-pay-booking="${VB}"]`);
+        // Cold dashboards can be slow (DB-backed shell); the card itself is mocked.
+        await expect(card).toBeVisible({ timeout: 45_000 });
+        await expect(card.locator("[data-afa-no-refund-rule]")).toHaveText(NO_REFUND_LINE);
+        await expect(card.locator("[data-afa-online-refund-line]")).toHaveCount(0);
+      });
+    }
+
+    test(`[refund-7] ${who.side}: paid online and refunding -> no No refund line`, async ({ page }) => {
+      await mockVenue(page, who.side, [venueItem(20, { status: "CANCELLED", directPayStatus: "CANCELLED", cancelledAt: inDays(-0.1), cancelledBy: "ORGANISER", directRefundStatus: "DUE", paidOnline: true, onlineRefundStatus: "PENDING" })]);
+      await gotoDashboard(page, who.path);
+      const card = page.locator(`[data-afa-direct-pay-booking="${VB}"]`);
+      await expect(card).toBeVisible({ timeout: 45_000 });
+      await expect(card.locator("[data-afa-online-refund-line]")).toBeVisible();
+      await expect(card.locator("[data-afa-no-refund-rule]")).toHaveCount(0);
+    });
+  });
+}
+
+test.describe("organiser lineup, online buy-in withdrawn late", () => {
+  test.use({ storageState: authFile("omkar") });
+
+  test("[refund-7] organiser card: artist withdrew an online buy-in 3 days out -> No refund line", async ({ page }) => {
+    await mockPerf(page, "asOrganiser", [
+      perfItem(3, { directPayStatus: "CANCELLED", cancelledAt: inDays(-0.1), cancelledBy: "ARTIST", paidOnline: true, onlineRefundStatus: null }),
+    ]);
+    await page.route("**/api/events/e2e-refund7-event/lineup", (route) =>
+      route.fulfill({ json: { event: { id: "e2e-refund7-event", title: "E2E Refund7 Mic", startTime: "19:00", endTime: "21:00", maxPerformers: null }, lineup: [] } })
+    );
+    await gotoDashboard(page, "/dashboard/organiser/events/e2e-refund7-event/lineup");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF}"]`);
+    await expect(card).toBeVisible({ timeout: 45_000 });
+    await expect(card.locator("[data-afa-no-refund-withdrew]")).toHaveText("No refund: withdrew less than 7 days before the show");
+    // One line, not two.
+    await expect(card.locator("[data-afa-no-refund-rule]")).toHaveCount(0);
+  });
+});
