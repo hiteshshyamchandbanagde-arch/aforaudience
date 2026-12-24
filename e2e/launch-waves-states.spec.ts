@@ -4,6 +4,7 @@ import { authFile } from "./helpers/personas";
 import { pickAvailableSeat } from "./helpers/events";
 import { PAE_SEATS_EVENT_ID } from "./helpers/pay-at-entry-fixture";
 import { useRuleViewport } from "./helpers/viewports";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * S1b-b2 (Hitesh, 9 Nov) - launch waves UI part 2: the W2 / W3 / W4
@@ -167,7 +168,10 @@ test.describe("paid direct bookings (W2)", () => {
     await expect(note).toHaveText(PAID_SLOTS_SOON.en);
     await note.scrollIntoViewIfNeeded();
     await hideFloatingOverlays(page);
-    await expect(note).toHaveScreenshot(`wave-w4-paid-slots-soon-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+    // Full test 24 Dec (run 51529529182): 1440 expected 36 px high, received 37,
+    // same note and text: its height is fractional and rounds by its place on
+    // the page. Isolated clone at a whole-pixel origin, as FIX-4.
+    await expectIsolatedShot(note, `wave-w4-paid-slots-soon-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
   });
 
   test("[S1b-b2] W2 open: PAID / BUY_IN stay selectable and no paid-booking note shows", async ({ page, isMobile }) => {
