@@ -266,4 +266,32 @@ test('B8: earlier payment already refunding -> not counted again', () => {
   assert.deepEqual(r.buyInRefunds, { count: 0, paise: 0 })
 })
 
+// One 7-day rule (24 Dec 2026) - cancelling the whole event: the organiser
+// paid the venue and the artist fees, so it is the payer cancelling.
+test('refund-7: venue paid by the organiser -> DUE at 8 and 7 India days, no refund at 6 (noRefund, owner told)', () => {
+  const at = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000)
+  for (const [days, due] of [[8, true], [7, true], [6, false]] as const) {
+    const plan = planEventCancellation({ status: 'APPROVED' }, [], [vb('v', { directPayStatus: 'CONFIRMED', fromDate: at(days) })], [], { now: NOW })
+    assert.ok(plan.ok && !plan.noop)
+    if (!plan.ok || plan.noop) return
+    assert.equal(plan.venueBookings[0].directRefundStatus, due ? 'DUE' : null, `${days} days`)
+    assert.equal(plan.venueBookings[0].refundDue, due ? 7500 : 0)
+    assert.equal(!!plan.venueBookings[0].noRefund, !due)
+    const notice = plan.notices.find((n) => n.kind === 'venueOwner')!
+    const msg = cancellationMessage(notice, { id: 'e', title: 'Gig', dateLabel: '1 Jan', reason: 'Weather is bad today' }, (n: number) => `₹${n}`, 'organiser')
+    if (due) assert.match(msg.body, /A full refund of ₹7500 is due/)
+    else assert.match(msg.body, /No refund is due: the organiser cancelled less than 7 days before the date\./)
+  }
+})
+
+test('refund-7: artist fee paid in cash/UPI -> DUE at 7+ days, nothing at 6; buy-in always DUE', () => {
+  const at = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000)
+  const row = (id: string, compensationType: string) => ({ id, cancelledAt: null, cancelledBy: null, directPayStatus: 'CONFIRMED', compensationType, buyInAmount: compensationType === 'BUY_IN' ? 500 : null })
+  for (const [days, feeDue] of [[8, true], [7, true], [6, false]] as const) {
+    const r = planPerformanceCancellations([row('fee', 'PAID'), row('buy', 'BUY_IN')], { eventDate: at(days), now: NOW })
+    assert.equal(r.updates.find((u) => u.id === 'fee')!.directRefundStatus, feeDue ? 'DUE' : null, `fee ${days}`)
+    assert.equal(r.updates.find((u) => u.id === 'buy')!.directRefundStatus, 'DUE', `buy-in ${days}`)
+  }
+})
+
 console.log(`\n${passed} passed`)

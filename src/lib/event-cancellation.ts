@@ -106,7 +106,7 @@ export const CANCELLABLE_APPLICATION_STATUSES = ['APPROVED', 'PENDING', 'WAITLIS
 export type CancellationNotice =
   /** B9-10 - `refund` (rupees) is what goes back online in full; absent = nothing paid online. */
   | { kind: 'audience'; userId: string; bookingId: string; refund?: number }
-  | { kind: 'venueOwner'; userId: string; venueBookingId: string; refundDue: number; venueName: string | null }
+  | { kind: 'venueOwner'; userId: string; venueBookingId: string; refundDue: number; venueName: string | null; noRefund?: boolean }
   | { kind: 'artist'; userId: string; applicationId: string }
 
 export type VenueBookingCancelUpdate = {
@@ -176,7 +176,7 @@ export function planEventCancellation(
   }
   for (const vb of activeVenue) {
     const u = venueUpdates.find((x) => x.id === vb.id)!
-    if (vb.ownerUserId) notices.push({ kind: 'venueOwner', userId: vb.ownerUserId, venueBookingId: vb.id, refundDue: u.refundDue, venueName: vb.venueName ?? null })
+    if (vb.ownerUserId) notices.push({ kind: 'venueOwner', userId: vb.ownerUserId, venueBookingId: vb.id, refundDue: u.refundDue, venueName: vb.venueName ?? null, ...(u.noRefund ? { noRefund: true } : {}) })
   }
   for (const a of apps) {
     if (a.artistUserId) notices.push({ kind: 'artist', userId: a.artistUserId, applicationId: a.id })
@@ -235,9 +235,12 @@ export function cancellationMessage(
     return { title: `Cancelled: ${ev.title}`, body: `${money}${head} Your seats are released. ${reason}`, url: '/tickets' }
   }
   if (notice.kind === 'venueOwner') {
+    // One 7-day rule (24 Dec 2026) - paid but cancelled under 7 days: said plainly.
     const refund = notice.refundDue > 0
       ? `A full refund of ${formatMoney(notice.refundDue)} is due to the organiser for the venue. `
-      : ''
+      : notice.noRefund
+        ? 'No refund is due: the organiser cancelled less than 7 days before the date. '
+        : ''
     return { title: `Venue booking cancelled: ${ev.title}`, body: `${refund}${head} Your venue booking for it is cancelled. ${reason}`, url: '/dashboard/venue/bookings' }
   }
   return { title: `Show cancelled: ${ev.title}`, body: `${head} Your slot is released. ${reason}`, url: '/dashboard/artist' }
