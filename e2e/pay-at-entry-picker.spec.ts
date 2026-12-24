@@ -115,7 +115,9 @@ test("[D1b] create a Pay at entry event through the form -> event page says pay 
     try {
       await useRuleViewport(atul, isMobile);
       await atul.goto(`/events/${eventId}`);
-      await expect(atul.getByText(`₹300 · pay ${orgName} at entry (cash/UPI)`).first()).toBeVisible();
+      // #844 (BUG-2612-044/050): short headline + "who to pay" line below it.
+      await expect(atul.locator("[data-afa-price-headline]").filter({ hasText: "₹300 · Pay at entry" }).first()).toBeVisible();
+      await expect(atul.locator("[data-afa-pay-organiser-line]").filter({ hasText: `Pay ${orgName} at the venue (cash/UPI)` }).first()).toBeVisible();
       await expect(atul.getByRole("link", { name: "Reserve", exact: true }).first()).toBeVisible();
       await atul.screenshot({ path: `test-results/d1b-event-page-${vp}.png`, fullPage: false });
     } finally {

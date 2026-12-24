@@ -74,7 +74,9 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     try {
       await useRuleViewport(atul, isMobile);
       await atul.goto(`/events/${eventId}`);
-      await expect(atul.getByText(`₹300 · pay ${orgName} at entry (cash/UPI)`).first()).toBeVisible();
+      // #844 (BUG-2612-044/050): short headline + "who to pay" line below it.
+      await expect(atul.locator("[data-afa-price-headline]").filter({ hasText: "₹300 · Pay at entry" }).first()).toBeVisible();
+      await expect(atul.locator("[data-afa-pay-organiser-line]").filter({ hasText: `Pay ${orgName} at the venue (cash/UPI)` }).first()).toBeVisible();
       await expect(atul.getByText("AforAudience does not collect this payment.").first()).toBeVisible();
       await expect(atul.getByRole("link", { name: "Reserve", exact: true }).first()).toBeVisible();
       await expect(atul.getByText("Booking opens soon")).toHaveCount(0);
