@@ -36,7 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         booking: {
           eventId: id,
           OR: [
-            { status: 'CONFIRMED' },
+            { status: 'CONFIRMED', doorReleasedAt: null }, // batch 3: released door seats are free
             { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
           ],
         },

@@ -13,7 +13,8 @@ import type { Prisma } from '@prisma/client'
  */
 export async function expireDirectPayBookings(
   where: Prisma.VenueBookingWhereInput = {},
-  now: Date = new Date()
+  now: Date = new Date(),
+  take?: number
 ): Promise<number> {
   const due = await prisma.venueBooking.findMany({
     where: {
@@ -22,6 +23,8 @@ export async function expireDirectPayBookings(
       expiresAt: { lt: now },
     },
     select: { id: true, eventId: true },
+    // Batch 3 item 3 - the cron passes a cap so one run stays small.
+    ...(take ? { take, orderBy: { expiresAt: 'asc' as const } } : {}),
   })
   if (due.length === 0) return 0
   const res = await prisma.venueBooking.updateMany({

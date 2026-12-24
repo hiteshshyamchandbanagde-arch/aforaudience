@@ -1495,6 +1495,10 @@ model Event {
   // enough to open the holders' full-refund offer (event edit, venue moved
   // to another city). The offer reads this, not updatedAt. Null = never.
   scheduleChangedAt DateTime?
+  // Batch 3 item 2 (23 Dec 2026) - pay at the door: unpaid seats are
+  // released 30 min before the start; the organiser can add 15 min once
+  // from the door screen. 0 or 15.
+  doorReleaseExtraMin Int @default(0)
 
   // §4.5 - ticketPrice above stays for backward compat with existing
   // Organiser dashboard pages until they're migrated to per-section
@@ -1907,6 +1911,10 @@ model Booking {
   // lock, with the door staff user who took the money.
   entryPaidAt       DateTime?
   entryPaidByUserId String?
+  // Batch 3 item 2 (23 Dec 2026) - unpaid pay-at-door seats released
+  // before the start (attendance NO_SHOW, status stays CONFIRMED). Cleared
+  // when a late arrival is let in after paying and the seats are re-claimed.
+  doorReleasedAt    DateTime?
 
   // B4 part 2 (23 Dec) - the start and city the holder agreed to. Set at
   // booking; back-filled with the OLD values when the organiser changes the

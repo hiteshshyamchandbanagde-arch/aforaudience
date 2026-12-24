@@ -3,6 +3,7 @@
 import { CHECKIN_NOT_OPEN, checkinPeopleLine } from '@/lib/checkin-window'
 import { admitLine, collectForAllLine, doorBannerStyle, doorPaymentLine, type DoorPayment } from '@/lib/door-banner'
 import { formatDate } from '@/lib/format-date'
+import { canExtendDoorRelease, doorReleaseAt, istClock, DOOR_RELEASED_FULL } from '@/lib/door-release'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, use, useCallback } from 'react'
@@ -29,11 +30,13 @@ type ScanResult = {
   // B7 FIX-1 - reason PAYMENT_DUE: the full booking amount and its seats.
   amount?: number
   seatCount?: number
+  // Batch 3 item 2 - a released pay-at-door ticket ("Released at 18:30. Seats left: N").
+  released?: { at: string; seatsLeft: number }
 }
 
 // B7 FIX-1 (Hitesh, 23 Dec) - pay at the door: the first person in pays for
 // all seats. Which check-in to repeat with entryPaid: true on "Paid, let in".
-type PaymentDue = { amount: number; seats: number; name?: string; target: { kind: 'code'; code: string } | { kind: 'row'; code: string } | { kind: 'guest'; id: string } }
+type PaymentDue = { amount: number; seats: number; name?: string; released?: { at: string; seatsLeft: number }; target: { kind: 'code'; code: string } | { kind: 'row'; code: string } | { kind: 'guest'; id: string } }
 
 /** "18:05" in IST, like the server's door messages. */
 function doorClock(at: string) {
@@ -85,6 +88,9 @@ function resultMessage(r: ScanResult, c: Dictionary['organiserDashboard']['check
     case 'ERROR': return c.reasonError
     // B7 item 6 - the plain "opens on the day" line is the banner title; no second line.
     case CHECKIN_NOT_OPEN: return undefined
+    // Batch 3 item 2 - released pay-at-door ticket and not enough seats left.
+    case DOOR_RELEASED_FULL:
+      return r.released ? c.reasonReleasedFull.replace('{time}', doorClock(r.released.at)).replace('{n}', String(r.released.seatsLeft)) : r.message
     default: return r.message
   }
 }
@@ -97,6 +103,11 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const c = tr.organiserDashboard.checkin
 
   const [eventTitle, setEventTitle] = useState('')
+  // Batch 3 item 2 - pay at the door: when unpaid seats are released, and the
+  // organiser's one "Wait 15 more minutes".
+  const [doorInfo, setDoorInfo] = useState<{ paymentMode?: string | null; date: string; startTime: string; doorReleaseExtraMin?: number | null } | null>(null)
+  const [waitMoreBusy, setWaitMoreBusy] = useState(false)
+  const [waitMoreError, setWaitMoreError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   // BUG-2612-011 - total/checkedIn are tickets; people/checkedInPeople what the header shows.
@@ -171,7 +182,9 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       })
       const data = await res.json().catch(() => null)
       if (data?.reason === 'PAYMENT_DUE') {
-        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, target: { kind: 'row', code: bookingId } })
+        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, released: data.released, target: { kind: 'row', code: bookingId } })
+      } else if (data?.reason === DOOR_RELEASED_FULL) {
+        setLastResult(data)
       }
     } catch {
       // the refreshed list below shows the real state either way
@@ -201,7 +214,11 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
         return
       }
       if (data?.reason === 'PAYMENT_DUE') {
-        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, target: { kind: 'guest', id: companionTagId } })
+        setPaymentDue({ amount: data.amount, seats: data.seatCount, name: data.attendeeName, released: data.released, target: { kind: 'guest', id: companionTagId } })
+        return
+      }
+      if (data?.reason === DOOR_RELEASED_FULL) {
+        setLastResult(data)
         return
       }
       const at: string | null = data?.checkedInAt ?? null
@@ -224,6 +241,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
         }
         const data = await res.json()
         setEventTitle(data.title)
+        if (data.date && data.startTime) setDoorInfo({ paymentMode: data.paymentMode, date: data.date, startTime: data.startTime, doorReleaseExtraMin: data.doorReleaseExtraMin })
         await refreshCounts()
       } catch (err: any) {
         setLoadError(err.message)
@@ -249,7 +267,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
         // Nobody is in yet: ask the door to collect for all seats first.
         if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current)
         setLastResult(null)
-        setPaymentDue({ amount: data.amount ?? 0, seats: data.seatCount ?? 1, name: data.attendeeName, target: { kind: 'code', code: code.trim() } })
+        setPaymentDue({ amount: data.amount ?? 0, seats: data.seatCount ?? 1, name: data.attendeeName, released: data.released, target: { kind: 'code', code: code.trim() } })
         return
       }
       setLastResult(data)
@@ -344,6 +362,11 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           <p data-afa-door-collect style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>
             {collectForAllLine(paymentDue.amount, paymentDue.seats, c)}
           </p>
+          {paymentDue.released && (
+            <p data-afa-door-released style={{ fontSize: 'var(--afa-text-body-lg)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>
+              {c.releasedLine.replace('{time}', doorClock(paymentDue.released.at)).replace('{n}', String(paymentDue.released.seatsLeft))}
+            </p>
+          )}
           {paymentDue.name && <p style={{ fontSize: 'var(--afa-text-body-lg)', marginBottom: 'var(--afa-space-1)' }}>{paymentDue.name}</p>}
           <p style={{ fontSize: 'var(--afa-text-ui)', marginBottom: 'var(--afa-space-3)' }}>{c.firstInPaysAll}</p>
           <div style={{ display: 'flex', gap: 'var(--afa-space-2)' }}>
@@ -448,6 +471,41 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                 ? checkinPeopleLine(c, { checkedInPeople: counts.checkedInPeople ?? 0, people: counts.people, tickets: counts.total })
                 : c.countCheckedIn.replace('{n}', String(counts.checkedIn)).replace('{total}', String(counts.total))}
             </p>
+          )}
+
+          {/* Batch 3 item 2 - pay at the door: release time and "Wait 15 more minutes". */}
+          {doorInfo?.paymentMode === 'PAY_AT_ENTRY' && (
+            <div data-afa-door-release style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--afa-space-2)', marginBottom: 'var(--afa-space-5)' }}>
+              <p data-afa-door-release-at style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', margin: 0 }}>
+                {c.releaseAtLine.replace('{time}', istClock(doorReleaseAt(doorInfo)))}
+              </p>
+              {canExtendDoorRelease(doorInfo) && (
+                <Button
+                  variant="outline-neutral"
+                  size="sm"
+                  data-afa-door-wait-more
+                  disabled={waitMoreBusy}
+                  onClick={async () => {
+                    setWaitMoreBusy(true)
+                    setWaitMoreError(false)
+                    try {
+                      const res = await fetch(`/api/events/${eventId}/door-release`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'extend' }) })
+                      const data = await res.json().catch(() => null)
+                      if (res.ok && data?.doorReleaseExtraMin) setDoorInfo((d) => (d ? { ...d, doorReleaseExtraMin: data.doorReleaseExtraMin } : d))
+                      else setWaitMoreError(true)
+                    } catch {
+                      setWaitMoreError(true)
+                    } finally {
+                      setWaitMoreBusy(false)
+                    }
+                  }}
+                  style={{ minHeight: 44 }}
+                >
+                  {c.waitMore}
+                </Button>
+              )}
+              {waitMoreError && <p role="alert" data-afa-door-wait-more-error style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', margin: 0, width: '100%' }}>{c.waitMoreFailed}</p>}
+            </div>
           )}
 
           {/* B6 item 9 - before the show day: say when the door opens, no scanner. */}

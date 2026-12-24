@@ -11,6 +11,7 @@ import { useLocale } from '@/lib/i18n/translate'
 import type { Dictionary } from '@/lib/i18n/translate'
 import { STATUS_TONE, type StatusToneStyle } from '@/lib/statusStyle'
 import { formatDate } from '@/lib/format-date'
+import { startsAtLeftEdge } from '@/lib/ios-back'
 
 type FeedbackCategory = 'BUG' | 'FEATURE_IDEA' | 'QUESTION' | 'GENERAL' | 'OTHER'
 type FeedbackStatus =
@@ -148,6 +149,8 @@ function FeedbackDetailOverlay({
   const [touchStartPos, setTouchStartPos] = useState<{ x: number; y: number } | null>(null)
   const SWIPE_THRESHOLD_PX = 60
   const handleTouchStart = (e: TouchEvent) => {
+    // Batch 3 item 7 - leave iOS's left-edge back swipe to the system.
+    if (startsAtLeftEdge(e.touches[0].clientX)) { setTouchStartPos(null); return }
     setTouchStartPos({ x: e.touches[0].clientX, y: e.touches[0].clientY })
   }
   const handleTouchEnd = (e: TouchEvent) => {

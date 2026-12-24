@@ -9,15 +9,24 @@ import { ensureFollowing } from '@/lib/follow'
 import { normalizeTicketCode } from '@/lib/ticket-code'
 import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
 import { doorPayment } from '@/lib/door-banner'
-import { entryPayStep, PAYMENT_DUE } from '@/lib/door-entry-payment'
+import { entryPayStep, entryAmount, PAYMENT_DUE } from '@/lib/door-entry-payment'
+import { doorReleaseStep, releasedFullBody, doorReleaseNotice, notifyDoorReleased, type DoorReleaseStep } from '@/lib/door-release.server'
+import { releasedDoorMessage } from '@/lib/door-release'
 import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, buyerAdmitMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
+
+// Batch 3 item 2 - lock order for every door check-in: the event row first,
+// then the booking row. POST /api/bookings takes the event lock before it
+// writes booking rows (door release), so the same order never deadlocks, and
+// a late arrival re-claiming released seats never races a new booking.
+async function lockEventThenBooking(tx: any, eventId: string, bookingId: string) {
+  await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId} FOR UPDATE`
+  await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`
+}
 
 // B3 C3 (23 Dec) - lock the booking row so two scans at the same moment
 // (buyer QR + guest QR, or the same QR twice) are decided one after the
-// other: people let in never exceed the seats bought.
-async function lockBooking(tx: any, bookingId: string) {
-  await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`
-}
+// other: people let in never exceed the seats bought. Batch 3 item 2: the
+// lock is lockEventThenBooking (above).
 // B7 FIX-1 (Hitesh, 23 Dec) - pay at the door, decided AFTER the door
 // refusals and under the same row lock: the first person in (buyer or
 // guest) pays for all seats. 'due' -> nobody is let in; 'record' -> paid
@@ -32,8 +41,19 @@ async function entryStep(tx: any, bookingId: string, confirmPaid: boolean, userI
   return step
 }
 /** The PAYMENT_DUE answer: nobody is checked in yet. */
-function paymentDue(amount: number, seats: number, attendeeName: string | null) {
-  return NextResponse.json({ ok: false, reason: PAYMENT_DUE, amount, seatCount: seats, attendeeName, message: `Collect ₹${Math.round(amount).toLocaleString('en-IN')} for all ${seats} seats.` }, { status: 409 })
+function paymentDue(amount: number, seats: number, attendeeName: string | null, released?: { releasedAt: Date; seatsLeft: number }) {
+  const collect = `Collect ₹${Math.round(amount).toLocaleString('en-IN')} for all ${seats} seats.`
+  // Batch 3 item 2 - a released pay-at-door ticket whose seats are still
+  // free: "Released at 18:30. Seats left: N" first, then the usual collect.
+  if (released) {
+    return NextResponse.json({ ok: false, reason: PAYMENT_DUE, amount, seatCount: seats, attendeeName, released: { at: released.releasedAt, seatsLeft: released.seatsLeft }, message: `${releasedDoorMessage(released.releasedAt, released.seatsLeft)}. ${collect}` }, { status: 409 })
+  }
+  return NextResponse.json({ ok: false, reason: PAYMENT_DUE, amount, seatCount: seats, attendeeName, message: collect }, { status: 409 })
+}
+/** Batch 3 item 2 - answer for a released booking (re-claimable or full). */
+function releasedAnswer(rel: Extract<DoorReleaseStep, { kind: 'released' }>, b: { paymentMethod: string | null; totalAmount: number | null }, seats: number, attendeeName: string | null) {
+  if (rel.canReadmit) return paymentDue(entryAmount(b), seats, attendeeName, rel)
+  return NextResponse.json(releasedFullBody(rel, attendeeName), { status: 409 })
 }
 
 // B3 FIX-1 - a seat with an ACCEPTED guest belongs to that guest.
@@ -120,18 +140,33 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return NextResponse.json({ ok: false, reason: 'NOT_ACCEPTED', message: 'This guest ticket is no longer valid.' }, { status: 409 })
       }
       const result = await prisma.$transaction(async (tx: any) => {
-        await lockBooking(tx, tag.bookingId)
+        // Batch 3 item 2 - event row first, then the booking (same order as POST /api/bookings).
+        await lockEventThenBooking(tx, eventId, tag.bookingId)
         const b = await tx.booking.findUnique({ where: { id: tag.bookingId }, select: { status: true, seats: true, checkedInAt: true } })
         const t = await tx.companionTag.findUnique({ where: { id: tag.id }, select: { checkedInAt: true } })
         const seats = bookingPeople(b.seats)
         const d = guestDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, tag.bookingId)), guestCheckedInAt: t.checkedInAt })
-        if (!d.ok) return { d, seats, step: null }
+        if (!d.ok) return { d, seats, step: null, rel: null }
+        // Batch 3 item 2 - a released pay-at-door booking: let in after
+        // payment only while its seats are still free.
+        const rel = await doorReleaseStep(tx, eventId, tag.bookingId, confirmPaid, now)
+        if (rel.kind === 'released') return { d, seats, step: null, rel }
         const step = await entryStep(tx, tag.bookingId, confirmPaid, user.id, now)
-        if (step.kind === 'due') return { d, seats, step }
+        if (step.kind === 'due') return { d, seats, step, rel }
         await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: now, checkedInByUserId: user.id } })
-        return { d, seats, step }
+        return { d, seats, step, rel }
       })
+      // Batch 3 part C - this scan may have released other due bookings of
+      // the show: push them once, after the commit (a rollback pushes nothing).
+      if (result.rel) {
+        const notice = doorReleaseNotice(result.rel, { bookingId: tag.bookingId, userId: tag.taggedUserId })
+        notifyDoorReleased(notice.ids, notice.skip)
+      }
       const d = result.d
+      if (d.ok && result.rel?.kind === 'released') {
+        const pb = await prisma.booking.findUnique({ where: { id: tag.bookingId }, select: { paymentMethod: true, totalAmount: true } })
+        return releasedAnswer(result.rel, pb ?? { paymentMethod: null, totalAmount: 0 }, result.seats, guestName)
+      }
       if (d.ok && result.step?.kind === 'due') return paymentDue(result.step.amount, result.seats, guestName)
       if (!d.ok) {
         return NextResponse.json({ ok: false, reason: d.reason, message: d.message, attendeeName: guestName, checkedInAt: d.at ?? null }, { status: 409 })
@@ -189,19 +224,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // accepted guest; accepted guests stay expected. Under the row lock.
     const seats = bookingPeople(booking.seats)
     const door = await prisma.$transaction(async (tx: any) => {
-      await lockBooking(tx, booking.id)
+      // Batch 3 item 2 - event row first, then the booking (same order as POST /api/bookings).
+      await lockEventThenBooking(tx, eventId, booking.id)
       const b = await tx.booking.findUnique({ where: { id: booking.id }, select: { status: true, checkedInAt: true } })
       const d = buyerDoorDecision({ bookingStatus: b.status, seats, bookingCheckedInAt: b.checkedInAt, ...(await guestSeats(tx, booking.id)) })
-      if (!d.ok) return { d, updated: null, step: null }
+      if (!d.ok) return { d, updated: null, step: null, rel: null }
+      // Batch 3 item 2 - a released pay-at-door booking: let in after
+      // payment only while its seats are still free.
+      const rel = await doorReleaseStep(tx, eventId, booking.id, confirmPaid, now)
+      if (rel.kind === 'released') return { d, updated: null, step: null, rel }
       const step = await entryStep(tx, booking.id, confirmPaid, user.id, now)
-      if (step.kind === 'due') return { d, updated: null, step }
+      if (step.kind === 'due') return { d, updated: null, step, rel }
       // D1 - checking in marks the booking Attended.
       const updated = await tx.booking.update({
         where: { id: booking.id },
         data: { checkedInAt: now, checkedInByUserId: user.id, attendance: 'ATTENDED' },
       })
-      return { d, updated, step }
+      return { d, updated, step, rel }
     })
+    // Batch 3 part C - push the bookings this scan released, after the commit.
+    if (door.rel) {
+      const notice = doorReleaseNotice(door.rel, { bookingId: booking.id, userId: booking.userId })
+      notifyDoorReleased(notice.ids, notice.skip)
+    }
+    if (door.d.ok && door.rel?.kind === 'released') {
+      return releasedAnswer(door.rel, booking, seats, booking.user.displayName || booking.user.name)
+    }
     if (door.d.ok && door.step?.kind === 'due') {
       return paymentDue(door.step.amount, seats, booking.user.displayName || booking.user.name)
     }

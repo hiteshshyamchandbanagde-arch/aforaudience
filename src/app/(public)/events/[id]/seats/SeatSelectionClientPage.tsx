@@ -17,6 +17,7 @@ import { useFlag } from "@/lib/use-flags"
 import { FAQ_LINKS } from "@/lib/faq-content"
 import { waveErrorMessage } from "@/lib/launch-waves-ui"
 import { dueAtEntryAmount } from "@/lib/pay-at-entry"
+import { bookedLate, doorReleaseAt, istClock } from "@/lib/door-release"
 import { istInstant } from '@/lib/event-instant'
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the interactive booking panel
@@ -48,6 +49,8 @@ interface EventData {
   ticketPrice: number | null
   // D1 - FREE | PAY_AT_ENTRY | ONLINE
   paymentMode?: string
+  // Batch 3 item 2 - 0, or 15 after the organiser's "Wait 15 more minutes".
+  doorReleaseExtraMin?: number | null
   totalSeats: number
   availableSeats: number
   maxSeatsPerBooking: number
@@ -491,6 +494,12 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
                 <div style={{ marginTop: "var(--afa-space-3)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", textAlign: "center" }}>
                   {event.isFree ? tr.eventDetailPage.freeEntryFooter : event.paymentMode === "PAY_AT_ENTRY" ? tr.payAtEntry.noCollect : event.paymentMode === "UPI_DIRECT" ? tr.audienceUpi.noCollect : tr.eventDetailPage.securePaymentFooter}
                 </div>
+                {/* Batch 3 item 2 - pay at the door: the exact time unpaid seats are released (India time). */}
+                {!event.isFree && event.paymentMode === "PAY_AT_ENTRY" && (
+                  <p data-afa-door-release-note style={{ marginTop: "var(--afa-space-2)", fontSize: "var(--afa-text-small)", fontWeight: 600, color: "var(--afa-text-primary)", textAlign: "center" }}>
+                    {(bookedLate(event, new Date()) ? tr.payAtEntry.doorReleaseLateNote : tr.payAtEntry.doorReleaseNote).replace("{time}", istClock(doorReleaseAt(event, new Date())))}
+                  </p>
+                )}
                 {/* GEN-2612-009 - "Cancellation & payment rules" -> /help#booking (flag FAQ). */}
                 {faqOn && (
                   <div style={{ marginTop: "var(--afa-space-2)", textAlign: "center" }}>

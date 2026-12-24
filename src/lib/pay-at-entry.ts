@@ -9,6 +9,7 @@
 
 import { paidBookingBlock, PAID_BOOKINGS_DISABLED, PAID_BOOKINGS_DISABLED_MESSAGE } from './paid-bookings'
 import { istInstant, istEndInstant } from './event-instant'
+import { isDoorReleased } from './door-release'
 
 // UPI_DIRECT (GEN-2612-022, src/lib/audience-upi.ts) is in the type but
 // deliberately NOT in PAYMENT_MODES: resolveEventPaymentMode refuses it, and
@@ -133,12 +134,28 @@ export function shouldAutoNoShow(
 
 /** The attendance a booking should show now (lazy auto no-show on read). */
 export function effectiveAttendance(
-  booking: { status: string; attendance: AttendanceStatus | string; checkedInAt?: Date | string | null },
-  ev: { date: Date | string; startTime: string; endTime?: string | null },
+  booking: {
+    status: string
+    attendance: AttendanceStatus | string
+    checkedInAt?: Date | string | null
+    // Batch 3 item 2 - with these, a pay-at-door booking due for release
+    // (30 min before the start) reads as NO_SHOW before the cron writes it.
+    paymentMethod?: string | null
+    totalAmount?: number | string | null
+    entryPaidAt?: Date | string | null
+    doorReleasedAt?: Date | string | null
+    createdAt?: Date | string | null
+    companionTags?: { checkedInAt?: Date | string | null }[] | null
+  },
+  ev: { date: Date | string; startTime: string; endTime?: string | null; doorReleaseExtraMin?: number | null },
   now: Date = new Date()
 ): AttendanceStatus {
   if (booking.checkedInAt) return 'ATTENDED'
   if (shouldAutoNoShow(booking, ev, now)) return 'NO_SHOW'
+  if (booking.createdAt) {
+    const guestsIn = (booking.companionTags ?? []).filter((t) => !!t.checkedInAt).length
+    if (isDoorReleased({ ...booking, paymentMethod: booking.paymentMethod ?? null, totalAmount: booking.totalAmount ?? 0, createdAt: booking.createdAt }, ev, now, guestsIn)) return 'NO_SHOW'
+  }
   return (booking.attendance as AttendanceStatus) || 'RESERVED'
 }
 

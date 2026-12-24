@@ -31,6 +31,7 @@ import { acceptPromptKind } from '@/lib/guest-seat'
 import { dueAtDoor, rupees } from '@/lib/door-entry-payment'
 import { bookingPeople } from '@/lib/checkin-counts'
 import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
+import { istClock } from '@/lib/door-release'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -112,6 +113,8 @@ interface BookingItem {
   entryPaidAt?: string | null
   // Batch 2 (24 Dec) - paid at the door, or the buyer / a guest already in.
   usedAtDoor?: boolean
+  // Batch 3 item 2 - when unpaid pay-at-door seats are released (null = not this booking).
+  doorRelease?: { at: string; late: boolean } | null
   seatLabels?: string[]
   tierNames?: string[]
   totalAmount: number
@@ -1092,6 +1095,12 @@ export default function MyTicketsPage() {
                                 </Badge>
                                 {/* 30 Nov 2026 - the separate "does not collect this payment" line was dropped: the line below says the same. */}
                                 <p data-afa-direct-pay-disclosure style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-muted)' }}>{tr.payAtEntry.payAtVenueLine}</p>
+                                {/* Batch 3 item 2 - unpaid seats are released 30 min before the start. */}
+                                {b.doorRelease && (
+                                  <p data-afa-door-release-note style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>
+                                    {(b.doorRelease.late ? tr.payAtEntry.doorReleaseLateNote : tr.payAtEntry.doorReleaseNote).replace('{time}', istClock(new Date(b.doorRelease.at)))}
+                                  </p>
+                                )}
                                 {/* B7 FIX-1 - whoever enters first pays for everyone. */}
                                 {!b.entryPaidAt && bookingPeople(b.seats) > 1 && (
                                   <p data-afa-buyer-due-at-door style={{ margin: 'var(--afa-space-2px) 0 0', fontSize: 'var(--afa-text-caption)', color: 'var(--afa-text-primary)' }}>

@@ -120,6 +120,8 @@ export type TicketData = {
   // B7 FIX-1 (23 Dec) - pay at the door: "₹1,000 for 2 seats is due at the
   // door. Whoever enters first pays for everyone." (guest and buyer PDF).
   doorNote?: string | null
+  // Batch 3 item 2 - "Reach the door and pay by 6:30 pm. After that your seats are released."
+  doorReleaseNote?: string | null
 }
 
 // `colors` is for callers that already hold a resolved palette; left
@@ -355,6 +357,16 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
       ny -= 14
     }
     cursorY -= 14
+  }
+
+  if (t.doorReleaseNote) {
+    cursorY -= t.doorNote ? 20 : 34
+    let ny = cursorY
+    for (const line of wrap(t.doorReleaseNote, sansBold, 10, PAGE_W - marginX * 2, 3)) {
+      sansBold.draw(page, line, { x: col1X, y: ny, size: 10, ...COLOR.ink })
+      ny -= 14
+    }
+    cursorY = ny
   }
 
   // ── Going with (companion tags), if any ─────────────────────────────

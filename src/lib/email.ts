@@ -4,6 +4,7 @@ import { textSafeColor } from "@/lib/design-tokens"
 import { isSuppressedTestRecipient, recipientDomain } from "@/lib/email-suppress"
 import { ticketAmountLabel } from "@/lib/ticket-amount-label"
 import { renderNoteRejectedEmailHtml, type NoteRejectedMessage } from "@/lib/event-note-review"
+import { corporateInquirySubject, escapeHtml, oneLineSubject, renderCorporateInquiryEmailHtml, type CorporateInquiry } from "@/lib/corporate-inquiry-email"
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 const FROM = process.env.EMAIL_FROM || "AforAudience <no-reply@aforaudience.com>"
@@ -33,7 +34,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
     subject: "Reset your AforAudience password",
     html: `
       <p>We received a request to reset your AforAudience password.</p>
-      <p><a href="${resetUrl}">Reset your password</a></p>
+      <p><a href="${escapeHtml(resetUrl)}">Reset your password</a></p>
       <p>This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
     `,
   })
@@ -56,7 +57,7 @@ export async function sendEmailVerificationEmail(to: string, verifyUrl: string) 
     subject: "Verify your AforAudience email",
     html: `
       <p>Welcome to AforAudience! Confirm this is your email address.</p>
-      <p><a href="${verifyUrl}">Verify your email</a></p>
+      <p><a href="${escapeHtml(verifyUrl)}">Verify your email</a></p>
       <p>This link expires in 24 hours. You can keep using your account either way - this is just a confirmation.</p>
     `,
   })
@@ -70,7 +71,7 @@ export async function sendEmailVerificationEmail(to: string, verifyUrl: string) 
 export async function sendCorporateInquiryEmail(
   to: string,
   artistName: string,
-  inquiry: { companyName: string; contactName: string; contactEmail: string; contactPhone: string | null; eventType: string | null; city: string | null; message: string | null }
+  inquiry: CorporateInquiry
 ) {
   if (suppressTestRecipient("corporate-inquiry", to)) return
   if (!resend) {
@@ -78,22 +79,13 @@ export async function sendCorporateInquiryEmail(
     return
   }
 
+  // Batch 3 item 5 - every form value escaped, subject on one line.
   await resend.emails.send({
     from: FROM,
     to,
-    replyTo: inquiry.contactEmail,
-    subject: `New corporate booking inquiry from ${inquiry.companyName}`,
-    html: `
-      <p>Hi ${artistName},</p>
-      <p><strong>${inquiry.companyName}</strong> is interested in booking you for a private/corporate event.</p>
-      <ul>
-        <li><strong>Contact:</strong> ${inquiry.contactName} (${inquiry.contactEmail}${inquiry.contactPhone ? `, ${inquiry.contactPhone}` : ""})</li>
-        ${inquiry.eventType ? `<li><strong>Event type:</strong> ${inquiry.eventType}</li>` : ""}
-        ${inquiry.city ? `<li><strong>City:</strong> ${inquiry.city}</li>` : ""}
-        ${inquiry.message ? `<li><strong>Message:</strong> ${inquiry.message}</li>` : ""}
-      </ul>
-      <p>This is a direct lead, not a platform booking - reach out to them directly to discuss and confirm. You can also view all your inquiries from your AforAudience dashboard.</p>
-    `,
+    replyTo: oneLineSubject(inquiry.contactEmail),
+    subject: corporateInquirySubject(inquiry),
+    html: renderCorporateInquiryEmailHtml(artistName, inquiry),
   })
 }
 
@@ -110,7 +102,7 @@ export async function sendNoteRejectedEmail(to: string, msg: NoteRejectedMessage
     from: FROM,
     to,
     replyTo: "info@aforaudience.com",
-    subject: msg.title,
+    subject: oneLineSubject(msg.title),
     html: renderNoteRejectedEmailHtml(msg, absoluteUrl),
   })
 }
@@ -147,6 +139,8 @@ export type TicketEmailInput = {
   // QA walkthrough 30 Nov 2026 - a pay-at-entry booking has not been paid:
   // the amount row says "Due at entry", never "Amount paid".
   payAtEntry?: boolean
+  // Batch 3 item 2 - "Reach the door and pay by 6:30 pm. After that your seats are released."
+  doorReleaseNote?: string | null
 }
 
 // GEN-2609-119 - email clients can't read CSS custom properties, so the
@@ -212,7 +206,7 @@ export async function sendTicketEmail(input: TicketEmailInput): Promise<boolean 
     from: TICKETS_FROM,
     to: input.to,
     replyTo: "info@aforaudience.com",
-    subject: `You're in! ${input.eventTitle}`,
+    subject: oneLineSubject(`You're in! ${input.eventTitle}`),
     html: renderTicketEmailHtml(input, await emailColors()),
     attachments,
   })
@@ -328,6 +322,7 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
           ${hasPdf ? "Show the QR on the attached PDF at the door — screen or print is fine." : `Show this QR, or the one in ${ticketsLink}, at the door — screen or print is fine.`}
           Doors typically open 15 minutes before showtime.
         </p>
+        ${input.doorReleaseNote ? `<p data-afa-door-release-note style="font-size: 14px; font-weight: 700; color: ${c.ink}; line-height: 1.6; margin: 0 0 8px;">${escapeHtml(input.doorReleaseNote)}</p>` : ""}
         <p style="font-size: 13px; color: ${c.muted}; line-height: 1.6; margin: 0 0 24px;">
           Non-transferable. One entry per booking, up to the seat count shown above.
         </p>
@@ -339,14 +334,6 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
     `
 }
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
-}
 
 // BUG-2612-054 - an organiser cancelled an event: ticket holders and the
 // venue owner get the same words as their push. Same suppression + no-key
@@ -362,7 +349,7 @@ export async function sendEventCancelledEmail(to: string, msg: { title: string; 
     from: FROM,
     to,
     replyTo: "info@aforaudience.com",
-    subject: msg.title,
+    subject: oneLineSubject(msg.title),
     html: `<p>${escapeHtml(msg.body)}</p><p><a href="${escapeHtml(absoluteUrl)}">Open AforAudience</a></p>`,
   })
 }

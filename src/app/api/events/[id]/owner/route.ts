@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getPayeeConnection } from '@/lib/artist-online-pay.server'
 import { getGaAvailable } from '@/lib/event-occupancy'
+import { venueEditLockState } from '@/lib/venue-edit-lock'
 import { isFlagOn } from '@/lib/feature-flags'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { bookingPeople } from '@/lib/checkin-counts'
@@ -75,7 +76,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             booking: {
               eventId: id,
               OR: [
-                { status: 'CONFIRMED' },
+                { status: 'CONFIRMED', doorReleasedAt: null }, // batch 3: released door seats are free
                 { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
               ],
             },
@@ -125,7 +126,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         )
       : null
 
-    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, bookingsSold, buyInOnlineOffered, cancellationSummary, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // Batch 3 item 1 - the edit form locks date/time/venue when the venue is paid.
+    const venueEditLock = venueEditLockState(
+      await prisma.venueBooking.findMany({ where: { eventId: event.id }, select: { status: true, directPayStatus: true, cancelledBy: true, confirmedAt: true, onlineRefundStatus: true, onlinePaidAt: true } })
+    )
+    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueEditLock, venueLost, ticketsSold, bookingsSold, buyInOnlineOffered, cancellationSummary, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

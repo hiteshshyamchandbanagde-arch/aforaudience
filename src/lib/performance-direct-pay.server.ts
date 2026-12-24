@@ -83,7 +83,8 @@ export async function promoteNextWaitlisted(event: {
  */
 export async function expireDirectPayPerformances(
   where: Prisma.PerformanceWhereInput = {},
-  now: Date = new Date()
+  now: Date = new Date(),
+  take?: number
 ): Promise<number> {
   const due = await prisma.performance.findMany({
     where: {
@@ -93,6 +94,8 @@ export async function expireDirectPayPerformances(
       expiresAt: { lt: now },
     },
     select: { id: true, directPayStatus: true },
+    // Batch 3 item 3 - the cron passes a cap so one run stays small.
+    ...(take ? { take, orderBy: { expiresAt: 'asc' as const } } : {}),
   })
   let count = 0
   for (const p of due) {

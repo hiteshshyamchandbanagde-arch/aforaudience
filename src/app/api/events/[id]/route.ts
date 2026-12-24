@@ -27,6 +27,9 @@ import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
 import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
+import { changedScheduleFields, venueEditDecision, venueEditLockState, reapprovalFields, reapprovalConfirmBody } from '@/lib/venue-edit-lock'
+import { loadReapprovalRows, reapprovalSlotConflict, applyReapproval, notifyReapproval, assertVenueStillUnpaid, assertAllReapproved, VenuePaidLockedError, VENUE_LOCK_SELECT, type ReapprovalRow } from '@/lib/venue-reapproval.server'
+import { SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
 
@@ -119,6 +122,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       termsChecklist, specialNotes, ageLimit, paymentMode,
       openSlotCount, slotDuration, applicationDeadline,
     } = body
+
+    // Batch 3 item 1 (decided 23 Dec) - a paid venue booking (confirmed,
+    // paid online, or marked as paid) locks date, start, end and venue:
+    // 409 VENUE_PAID_LOCKED before anything is written. A re-sent unchanged
+    // value is not a change; a cancelled booking never locks. Accepted but
+    // not paid: confirm first (below, with the refund offer in one popup),
+    // then the booking goes back to the owner in the same transaction.
+    const venueLockRows = await prisma.venueBooking.findMany({
+      where: { eventId: id },
+      select: VENUE_LOCK_SELECT,
+    })
+    const scheduleFields = changedScheduleFields(event, { date, startTime, endTime, nextVenueId: body?.nextVenueId })
+    const venueLock = venueEditDecision(venueEditLockState(venueLockRows), scheduleFields, body?.confirmVenueReapproval === true)
+    if (venueLock.kind === 'locked') return NextResponse.json(venueLock.body, { status: venueLock.status })
 
     // Competition show - prize fields only kept when isCompetitionShow is
     // (or remains) true, same as before. Panelists/celebrity (§8, session
@@ -425,13 +442,33 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         })()
       : null
     const scheduleGate = scheduleRefundGate(schedulePlan, body?.confirmScheduleRefund, formatINR)
+    // Batch 3 item 1 - accepted, not paid: one popup says both things (the
+    // re-approval warning and, if any, the holders' refund offer); nothing
+    // is saved until the organiser says yes to it.
+    const reapproveFields = venueLock.kind === 'confirm' || venueLock.kind === 'reapprove' ? reapprovalFields(venueLock.fields) : []
+    if (venueLock.kind === 'confirm' && reapproveFields.length > 0) {
+      return NextResponse.json(reapprovalConfirmBody(reapproveFields, scheduleGate), { status: 409 })
+    }
     if (scheduleGate) return NextResponse.json(scheduleGate, { status: 409 })
+    // The new slot must not overlap a confirmed booking at the same venue.
+    const newEndTime = endTime || event.endTime
+    let reapprovalRows: ReapprovalRow[] = []
+    if (venueLock.kind === 'reapprove' && reapproveFields.length > 0) {
+      reapprovalRows = await loadReapprovalRows(id)
+      const clash = await reapprovalSlotConflict(reapprovalRows, { date: newDate, startTime: newStartTime, endTime: newEndTime })
+      if (clash) return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
+    }
     // What THIS save changes (date/time only; the city moves with the venue request).
     const ownScheduleKind = schedulePlan ? scheduleChangeKind(schedulePlan.old, { ...schedulePlan.next, city: schedulePlan.old.city }) : 'none'
 
+    let reapprovedIds: string[] = []
     const updated = await prisma.$transaction(async (tx: any) => {
     if (schedulePlan && schedulePlan.kind !== 'none') await backfillAgreedSchedule(tx, id, schedulePlan.old)
-    return tx.event.update({
+    // Batch 3 part C item 2 - a venue paid (or accepted and paid) since the
+    // check above wins: re-read under the row lock, refuse the whole save
+    // (the throw rolls the backfill above back too).
+    await assertVenueStillUnpaid(tx, id, scheduleFields)
+    const saved = await tx.event.update({
       where: { id },
       data: {
         // FIX-1 B (24 Dec 2026): stamp only a change that opens the offer.
@@ -528,10 +565,30 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         // POST/DELETE /api/events/[id]/panelists(/invite) and /celebrities(/invite).
       },
     })
+    // Batch 3 item 1 - same transaction: the accepted venue booking goes back
+    // to awaiting acceptance with the new dates, hours, rate and amount.
+    if (reapprovalRows.length > 0) {
+      reapprovedIds = await applyReapproval(tx, reapprovalRows, { date: saved.date, startTime: saved.startTime, endTime: saved.endTime })
+      assertAllReapproved(reapprovalRows, reapprovedIds, scheduleFields)
+    }
+    return saved
     })
+    if (reapprovedIds.length > 0) {
+      notifyReapproval(reapprovalRows, reapprovedIds, {
+        eventTitle: updated.title,
+        old: { date: event.date, startTime: event.startTime, endTime: event.endTime },
+        next: { date: updated.date, startTime: updated.startTime, endTime: updated.endTime },
+      })
+    }
 
-    if (schedulePlan && schedulePlan.kind !== 'none' && !venueMove) {
-      const plan = schedulePlan
+    // Batch 3 item 1 - every saved change sends its push exactly once,
+    // whatever happens to the venue step: this save pushes its OWN date/time
+    // change (city as it is now), and POST /api/venue-bookings pushes only
+    // the city move if it succeeds. Before, a pending venue move left the
+    // date/time push to the venue request, so a failed or declined venue
+    // step (or a same-city venue) meant holders were never told.
+    if (schedulePlan && ownScheduleKind !== 'none') {
+      const plan = { ...schedulePlan, kind: ownScheduleKind, next: { ...schedulePlan.next, city: schedulePlan.old.city } }
       notifyAfterResponse(async () => {
         await notifyScheduleChange({ eventId: id, eventTitle: updated.title, plan, changedAt: changeAt })
       }, 'schedule-change')
@@ -572,6 +629,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json(updated)
   } catch (err) {
+    // Batch 3 part C item 2 - the save was refused inside its transaction.
+    if (err instanceof VenuePaidLockedError) return NextResponse.json(err.body, { status: 409 })
     console.error('Error updating event:', err)
     return NextResponse.json({ error: 'Failed to update event' }, { status: 500 })
   }

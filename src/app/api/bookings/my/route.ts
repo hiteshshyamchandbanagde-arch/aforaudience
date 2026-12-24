@@ -9,6 +9,7 @@ import { venueLostEventIds } from '@/lib/venue-lost.server'
 import { holderRefundOffer, venueChangeRefundAmount, type VenueChangeRow } from '@/lib/venue-change-refund'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { bookingUsedAtDoor } from '@/lib/door-entry-payment'
+import { ticketDoorRelease } from '@/lib/door-release'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -84,7 +85,9 @@ export async function GET() {
     // Batch 2 (24 Dec) - used at the door (paid there, buyer or a guest in):
     // no Cancel, no refund offer; PATCH /api/bookings/[id] refuses both.
     const usedAtDoor = bookingUsedAtDoor(b as Parameters<typeof bookingUsedAtDoor>[0])
-    b = { ...b, usedAtDoor, companionTags: (b.companionTags ?? []).map(({ checkedInAt: _in, ...t }: Record<string, unknown>) => t) }
+    // Batch 3 item 2 - "Reach the door and pay by 6:30 pm..." (null when it does not apply).
+    const doorRelease = ticketDoorRelease(b as Parameters<typeof ticketDoorRelease>[0], b.event, usedAtDoor)
+    b = { ...b, usedAtDoor, doorRelease, companionTags: (b.companionTags ?? []).map(({ checkedInAt: _in, ...t }: Record<string, unknown>) => t) }
     if (b.status !== 'CONFIRMED' || usedAtDoor) return b
     // B4 part 2 - a venue change, else a date / time / city change.
     const offer = holderRefundOffer({

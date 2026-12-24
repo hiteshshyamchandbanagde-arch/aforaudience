@@ -1,4 +1,5 @@
 import { test, expect } from "./helpers/test";
+import { PNG } from "pngjs";
 import { isolateForShot } from "./helpers/isolated-shot";
 
 /**
@@ -44,4 +45,27 @@ test("[FIX-5] isolated shot: the same card under 0, 1 and 2 fractional rows shoo
   expect(new Set(tops.map((t) => t % 1)).size, `card tops ${tops.join(", ")}`).toBeGreaterThan(1);
   expect(shots[1].equals(shots[0]), "1 row above: same bytes as 0 rows").toBe(true);
   expect(shots[2].equals(shots[0]), "2 rows above: same bytes as 0 rows").toBe(true);
+});
+
+/**
+ * door-release at 1440 (25 Dec 2026, short test 51667794060): the same clone
+ * came out with LCD (coloured subpixel) text on the first page of a fresh
+ * browser and with grayscale text ~3 s later (170 px / 1158 px different).
+ * `grayscaleText` puts `will-change: transform` on the layer, where Chromium
+ * never draws LCD text: grey text on a grey card must give only grey pixels
+ * (R = G = B), whatever state the page is in, at both sizes.
+ */
+test("[door-release 1440] isolated shot with grayscaleText: grey text gives only grey pixels (no LCD colour fringes)", async ({ page }) => {
+  await page.setContent(page_(1));
+  const card = page.locator("[data-card]");
+  const { shot, remove } = await isolateForShot(card, { grayscaleText: true });
+  await expect(page.locator("[data-afa-isolated-shot]")).toHaveCSS("will-change", "transform");
+  const png = PNG.sync.read(await shot.screenshot({ animations: "disabled", caret: "hide", scale: "css" }));
+  await remove();
+  let coloured = 0;
+  for (let i = 0; i < png.data.length; i += 4) {
+    const [r, g, b] = [png.data[i], png.data[i + 1], png.data[i + 2]];
+    if (r !== g || g !== b) coloured++;
+  }
+  expect(coloured, "pixels with colour (LCD text) in a grey-only card").toBe(0);
 });

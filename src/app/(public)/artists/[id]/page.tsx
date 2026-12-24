@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
-import { PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
+import { PUBLIC_ARTIST_PAGE_OMIT, PUBLIC_LINEUP_SELECT, PUBLIC_TOUR_STOP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import ArtistProfileClientPage from './ArtistProfileClientPage'
 import { getSceneStatus } from '@/lib/scene-status'
 import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
@@ -12,7 +12,8 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
   const artist = await prisma.artist.findUnique({
     where: { id },
     // P0 (24 Dec) - an artist's UPI is only shown to the payer, never here.
-    omit: { upiId: true, upiQrUrl: true },
+    // Batch 3 item 6 - nor the internal code or the admin's headliner note.
+    omit: PUBLIC_ARTIST_PAGE_OMIT,
     include: {
       // Bug: this select omitted displayName, so ArtistProfileClientPage's
       // `displayName || name` fallback always resolved to the username
@@ -40,7 +41,9 @@ export default async function ArtistProfilePage({ params }: { params: Promise<{ 
           status: { in: ['APPROVED', 'COMPLETED'] },
           lineup: { some: { artistId: artist.id, ...PUBLIC_LINEUP_WHERE } },
         },
-        include: { venue: { select: { name: true, city: true } }, tour: { select: { title: true, slug: true } } },
+        // Batch 3 item 6 - only what the card shows (the whole event row
+        // carried the organiser's note rejection reason and default fees).
+        select: PUBLIC_TOUR_STOP_SELECT,
         orderBy: { date: 'asc' },
       })
     : []

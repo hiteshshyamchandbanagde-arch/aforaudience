@@ -19,18 +19,32 @@ import { expect, type Locator, type PageAssertionsToHaveScreenshotOptions } from
  * assertion stays on the real element; the clone is only shot.
  *
  * `mask` gets the clone, so masks are taken inside it.
+ *
+ * `grayscaleText` (door-release at 1440, 25 Dec 2026): at a whole-number
+ * device scale (desktop, 1x) Chromium may draw the clone's text with LCD
+ * (coloured subpixel) antialiasing or with grayscale antialiasing, and which
+ * one depends on the page's state, not on the content: on the first page of
+ * a fresh browser the clone came out LCD for about 3 s, then grayscale (same
+ * clone, nothing in the DOM or styles changed; 170 px / 1158 px different in
+ * short test 51667794060). `will-change: transform` on the layer gives the
+ * layer its own compositing layer where Chromium never uses LCD text, so the
+ * picture is the same cold or warm. Opt-in, so baselines made without it
+ * stay as they are. Phones (fractional scale) never get LCD text and their
+ * pictures are already stable, but the layer still changes their pixels:
+ * pass it only at desktop size (door-release.spec.ts: `!isMobile`).
  */
 export type IsolatedShotOptions = Omit<PageAssertionsToHaveScreenshotOptions, "mask"> & {
   mask?: (shot: Locator) => Locator[];
+  grayscaleText?: boolean;
 };
 
 /** Extra rows above the element, only for the 0/1/2-row proof (FIX-5). */
 const PROOF_ROWS = Number(process.env.AFA_SHOT_PROOF_ROWS ?? 0);
 
 export async function expectIsolatedShot(el: Locator, name: string, options: IsolatedShotOptions = {}): Promise<void> {
-  const { mask, ...rest } = options;
+  const { mask, grayscaleText, ...rest } = options;
   if (PROOF_ROWS > 0) await addProofRows(el, PROOF_ROWS);
-  const { shot, remove } = await isolateForShot(el);
+  const { shot, remove } = await isolateForShot(el, { grayscaleText });
   try {
     if (process.env.AFA_SHOT_PROOF_DIR) {
       const dir = process.env.AFA_SHOT_PROOF_DIR;
@@ -47,8 +61,8 @@ export async function expectIsolatedShot(el: Locator, name: string, options: Iso
  * shoot) and `remove` (takes the layer away). expectIsolatedShot uses it;
  * isolated-shot.spec.ts tests it.
  */
-export async function isolateForShot(el: Locator): Promise<{ shot: Locator; remove: () => Promise<void> }> {
-  await el.evaluate(async (node) => {
+export async function isolateForShot(el: Locator, opts: { grayscaleText?: boolean } = {}): Promise<{ shot: Locator; remove: () => Promise<void> }> {
+  await el.evaluate(async (node, grayscaleText) => {
     const src = node as HTMLElement;
     document.querySelector("[data-afa-isolated-shot]")?.remove();
     const rect = src.getBoundingClientRect();
@@ -100,6 +114,7 @@ export async function isolateForShot(el: Locator): Promise<{ shot: Locator; remo
       background,
       overflow: "hidden",
     });
+    if (grayscaleText) layer.style.willChange = "transform";
 
     const clone = src.cloneNode(true) as HTMLElement;
     Object.assign(clone.style, {
@@ -119,7 +134,7 @@ export async function isolateForShot(el: Locator): Promise<{ shot: Locator; remo
     if (clone.getBoundingClientRect().height > window.innerHeight) {
       throw new Error(`isolateForShot: element is taller than the viewport (${clone.getBoundingClientRect().height}px)`);
     }
-  });
+  }, opts.grayscaleText ?? false);
   const layer = el.page().locator("[data-afa-isolated-shot]");
   return {
     shot: layer.locator(":scope > *"),

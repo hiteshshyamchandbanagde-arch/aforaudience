@@ -12,6 +12,7 @@ import { OCCUPANCY_BOOKING_SELECT, getGaAvailable, holdingBookingWhere, toOccupa
 import { personSeatsHeld, remainingForPerson } from '@/lib/seat-rule'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { PUBLIC_EVENT_OMIT, PUBLIC_VENUE_SELECT } from '@/lib/public-select'
 
 // GEN-2609-004 (Mobile Redesign Phase 2) - the seat/ticket-tier picker,
 // relocated out of EventDetailClientPage.tsx into its own real,
@@ -24,7 +25,10 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
 
   const event = await prisma.event.findUnique({
     where: { id },
-    include: { venue: true, ticketTiers: true },
+    // Batch 3 item 6 - public fields only: no note rejection reason or
+    // default fees on the event, no rates or owner payment data on the venue.
+    omit: PUBLIC_EVENT_OMIT,
+    include: { venue: { select: PUBLIC_VENUE_SELECT }, ticketTiers: true },
   })
 
   if (!event || !['APPROVED', 'COMPLETED'].includes(event.status)) {
@@ -69,7 +73,7 @@ export default async function SeatSelectionPage({ params }: { params: Promise<{ 
           booking: {
             eventId: id,
             OR: [
-              { status: 'CONFIRMED' },
+              { status: 'CONFIRMED', doorReleasedAt: null }, // batch 3: released door seats are free
               { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
             ],
           },
