@@ -6,9 +6,9 @@
  * the model to answer using nothing else and to say "I don't know"
  * (triggering the feedback-form handoff) for anything not covered here.
  *
- * Content is drawn from `docs/design.md`. The refund policy entry is
- * deliberately honest that it's undecided (§9.5) rather than inventing
- * an answer — a wrong refund-policy answer from a bot is the single
+ * Content is drawn from `docs/design.md`. The refund policy entry states
+ * the one 7-day rule (src/lib/refund-rule.ts, /refund-policy, 25 Dec
+ * 2026) and nothing else — a wrong refund-policy answer from a bot is the single
  * worst thing this feature could produce on a platform handling real
  * ticket payments.
  *
@@ -47,7 +47,7 @@ export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
   {
     topic: 'Refund policy',
     content:
-      "The refund policy is still being finalized and is not yet published. If you need to cancel a booking, you can do so from the My Tickets page — your seat is released immediately — but whether a refund is issued, and on what timeline, has not yet been decided by the platform. Please use the feedback form below to ask about a specific booking, and check back here soon — this answer will update the moment the policy ships.",
+      "One 7-day rule for tickets, venue hire, artist fees and buy-ins. If you cancel 7 days or more before the show, you get a full refund; if you cancel later, there is no refund; if the other side cancels, you always get a full refund. For tickets, the AforAudience fee is not refunded when you cancel; if the show is cancelled, everything comes back, fee included. Days are calendar days in India time, and exactly 7 days before counts as full. AforAudience never holds the money: the person who received it pays it back (cash or UPI within 7 days of the cancellation; online refunds start automatically and usually take 5 to 7 working days). Cancel from My Tickets or the booking in your dashboard. Full policy: /refund-policy.",
   },
   {
     topic: 'How to become an Artist',

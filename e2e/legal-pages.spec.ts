@@ -135,13 +135,16 @@ test("terms links its refund section to /refund-policy/", async ({ page, isMobil
   await expect(page.locator('main a[href="/refund-policy/"]')).toBeVisible();
 });
 
-test("terms refund bullet states the direct-pay standard term, not the online tiers", async ({ page, isMobile }) => {
+test("terms refund bullet states the one 7-day rule, not the online tiers", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
   await page.goto("/terms/");
   const bullet = page.locator("main li").filter({ hasText: "Refunds and cancellations:" });
+  // Part B (25 Dec 2026) - changed expectation: the one 7-day rule replaces
+  // "cancelled 7 days or more before the booked date, any advance is refunded in full ... as agreed".
   await expect(bullet).toContainText(
-    `cancelled ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more before the booked date, any advance is refunded in full`,
+    `if you cancel ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more before the show, you get a full refund; if you cancel later, there is no refund; if the other side cancels, you always get a full refund.`,
   );
+  await expect(bullet).not.toContainText("as agreed");
   await expect(bullet).not.toContainText("how far ahead of the show");
 });
 

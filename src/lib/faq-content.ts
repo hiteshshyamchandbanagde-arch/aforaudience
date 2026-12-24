@@ -97,7 +97,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'booking-cancel',
         q: 'How do I cancel?',
         a: [
-          "Each organiser sets the cancellation rules for their show — you'll find them on the event page. If the show allows it, open the booking in **Tickets** → Cancel. For pay-at-entry bookings you haven't paid anything. General terms: [Refund & Cancellation policy](/refund-policy).",
+          "Open the booking in **Tickets** → Cancel. One rule for every show: cancel 7 days or more before the show and a ticket paid online is refunded; later, it is not. The AforAudience fee is not refunded when you cancel. For free or pay-at-entry bookings you haven't paid anything. Full policy: [Refund & Cancellation policy](/refund-policy).",
         ],
       },
       // B4 part 2 (23 Dec 2026, Hitesh) - date, time, city or venue changed.
@@ -165,7 +165,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'organisers-deadline',
         q: 'Who decides the payment deadline and cancellation rules?',
         a: [
-          "Whoever receives the money. For venue bookings, the venue's payment deadline is shown on the request once it is accepted, along with the venue's cancellation rules. For shows, the organiser sets the audience cancellation rules.",
+          "The payment deadline: whoever receives the money. For venue bookings, the venue's payment deadline is shown on the request once it is accepted. Cancellations follow one rule for everyone: the one who paid gets a full refund when cancelling 7 days or more before the show, none later; if the one who was paid cancels, the refund is always full. See the [Refund & Cancellation policy](/refund-policy).",
         ],
       },
     ],
