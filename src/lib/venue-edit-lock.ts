@@ -77,3 +77,25 @@ export function venueEditDecision(state: VenueEditLockState, fields: string[], c
   if (state === 'paid') return { kind: 'locked', status: 409, body: { error: VENUE_PAID_LOCKED_MESSAGE, code: VENUE_PAID_LOCKED, fields } }
   return confirmed ? { kind: 'reapprove', fields } : { kind: 'confirm', fields }
 }
+
+/** Only date / start / end send the booking back to the owner (a venue move is a new request). */
+export function reapprovalFields(fields: string[]): string[] {
+  return fields.filter((f) => f === 'date' || f === 'startTime' || f === 'endTime')
+}
+
+/** Back to awaiting acceptance: the payment deadline restarts only when the owner accepts again. */
+export const REAPPROVAL_RESET = { status: 'PENDING' as const, directPayStatus: null, expiresAt: null }
+
+/** The 409 body asking the organiser to confirm (with the batch 2 refund offer, if any, in the same popup). */
+export function reapprovalConfirmBody(fields: string[], scheduleRefund: unknown) {
+  return { error: VENUE_REAPPROVAL_WARNING, code: VENUE_REAPPROVAL_CONFIRM, fields, scheduleRefund: scheduleRefund ?? null }
+}
+
+/** Push to the venue owner with the old and the new date and time. */
+export function reapprovalPush(p: { eventTitle: string; oldWhen: string; newWhen: string }) {
+  return {
+    title: 'Booking needs your approval again',
+    body: `${p.eventTitle} moved from ${p.oldWhen} to ${p.newWhen}. Accept or decline the new date and time.`,
+    url: '/dashboard/venue/bookings',
+  }
+}

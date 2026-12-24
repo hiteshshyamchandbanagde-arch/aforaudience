@@ -12,7 +12,14 @@ import {
   venueEditDecision,
   VENUE_PAID_LOCKED,
   VENUE_PAID_LOCKED_MESSAGE,
+  VENUE_REAPPROVAL_CONFIRM,
+  VENUE_REAPPROVAL_WARNING,
+  reapprovalFields,
+  reapprovalConfirmBody,
+  reapprovalPush,
+  REAPPROVAL_RESET,
 } from '../src/lib/venue-edit-lock'
+import { pendingHireUpdate, isAwaitingAcceptance } from '../src/lib/venue-hire-snapshot'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -90,6 +97,48 @@ test('PATCH /api/events/[id]: the paid lock answers 409 before any write', () =>
     const at = patch.indexOf(write)
     if (at >= 0) assert.ok(lock < at, `lock before the first ${write}`)
   }
+})
+
+test('re-approval: only date / times send it back; one popup carries the refund offer too', () => {
+  assert.deepEqual(reapprovalFields(['date', 'venue', 'endTime']), ['date', 'endTime'])
+  assert.deepEqual(reapprovalFields(['venue']), [])
+  const offer = { code: 'SCHEDULE_REFUND_CONFIRM', count: 3 }
+  assert.deepEqual(reapprovalConfirmBody(['date'], offer), { error: VENUE_REAPPROVAL_WARNING, code: VENUE_REAPPROVAL_CONFIRM, fields: ['date'], scheduleRefund: offer })
+  assert.equal(reapprovalConfirmBody(['date'], null).scheduleRefund, null)
+  assert.equal(VENUE_REAPPROVAL_WARNING, 'This sends the booking back to the venue owner for approval.')
+})
+
+test('re-approval reset = awaiting acceptance (deadline cleared), re-priced by the new-request code', () => {
+  assert.deepEqual(REAPPROVAL_RESET, { status: 'PENDING', directPayStatus: null, expiresAt: null })
+  const accepted = { status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT', agreedRateType: 'HOURLY' as const, durationHours: 2, snapshotHourlyRate: 1000, amount: 2000 }
+  const venue = { rateType: 'HOURLY' as const, hourlyRate: 1000, dailyRate: null, minDurationHours: null }
+  assert.equal(pendingHireUpdate(accepted, venue, '19:00', '22:00'), null, 'while accepted the request code does not touch it')
+  const reset = { ...accepted, ...REAPPROVAL_RESET }
+  assert.equal(isAwaitingAcceptance(reset), true)
+  assert.deepEqual(pendingHireUpdate(reset, venue, '19:00', '22:00'), { durationHours: 3, snapshotHourlyRate: 1000, agreedRateType: 'HOURLY', amount: 3000 })
+})
+
+test('owner push names the old and the new date and time', () => {
+  const p = reapprovalPush({ eventTitle: 'Mic Night', oldWhen: '30 Dec 2026, 19:00-21:00', newWhen: '31 Dec 2026, 20:00-22:00' })
+  assert.match(p.body, /Mic Night moved from 30 Dec 2026, 19:00-21:00 to 31 Dec 2026, 20:00-22:00/)
+  assert.equal(p.url, '/dashboard/venue/bookings')
+})
+
+test('PATCH: confirm 409 and slot check before any write; re-approval inside the event transaction; owner push after', () => {
+  const src = readFileSync(new URL('../src/app/api/events/[id]/route.ts', import.meta.url), 'utf8')
+  const patch = src.slice(src.indexOf('export async function PATCH'))
+  const tx = patch.indexOf('prisma.$transaction(')
+  const confirm = patch.indexOf('reapprovalConfirmBody(reapproveFields, scheduleGate)')
+  const gate = patch.indexOf('if (scheduleGate) return')
+  const slot = patch.indexOf('reapprovalSlotConflict(')
+  assert.ok(confirm > 0 && confirm < gate, 'one popup: re-approval answer (with the offer) comes before the refund-only answer')
+  assert.ok(slot > 0 && slot < tx, 'slot check before the transaction')
+  const apply = patch.indexOf('applyReapproval(tx,')
+  const txEnd = patch.indexOf('return saved')
+  assert.ok(apply > tx && apply < txEnd, 're-approval inside the event transaction')
+  assert.ok(patch.indexOf('notifyReapproval(') > txEnd, 'push after the commit')
+  const server = readFileSync(new URL('../src/lib/venue-reapproval.server.ts', import.meta.url), 'utf8')
+  assert.match(server, /where: \{ id: r\.id, status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' \}/)
 })
 
 console.log(`\n${passed} passed`)

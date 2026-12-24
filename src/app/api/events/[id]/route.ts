@@ -27,7 +27,9 @@ import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
 import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
-import { changedScheduleFields, venueEditDecision, venueEditLockState } from '@/lib/venue-edit-lock'
+import { changedScheduleFields, venueEditDecision, venueEditLockState, reapprovalFields, reapprovalConfirmBody } from '@/lib/venue-edit-lock'
+import { loadReapprovalRows, reapprovalSlotConflict, applyReapproval, notifyReapproval, type ReapprovalRow } from '@/lib/venue-reapproval.server'
+import { SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
 
@@ -124,8 +126,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // Batch 3 item 1 (decided 23 Dec) - a paid venue booking (confirmed,
     // paid online, or marked as paid) locks date, start, end and venue:
     // 409 VENUE_PAID_LOCKED before anything is written. A re-sent unchanged
-    // value is not a change; a cancelled booking never locks. (Accepted but
-    // not paid: the re-approval flow is a follow-up; until then as today.)
+    // value is not a change; a cancelled booking never locks. Accepted but
+    // not paid: confirm first (below, with the refund offer in one popup),
+    // then the booking goes back to the owner in the same transaction.
     const venueLockRows = await prisma.venueBooking.findMany({
       where: { eventId: id },
       select: { status: true, directPayStatus: true, cancelledBy: true, confirmedAt: true, onlineRefundStatus: true, onlinePaidAt: true },
@@ -442,13 +445,29 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         })()
       : null
     const scheduleGate = scheduleRefundGate(schedulePlan, body?.confirmScheduleRefund, formatINR)
+    // Batch 3 item 1 - accepted, not paid: one popup says both things (the
+    // re-approval warning and, if any, the holders' refund offer); nothing
+    // is saved until the organiser says yes to it.
+    const reapproveFields = venueLock.kind === 'confirm' || venueLock.kind === 'reapprove' ? reapprovalFields(venueLock.fields) : []
+    if (venueLock.kind === 'confirm' && reapproveFields.length > 0) {
+      return NextResponse.json(reapprovalConfirmBody(reapproveFields, scheduleGate), { status: 409 })
+    }
     if (scheduleGate) return NextResponse.json(scheduleGate, { status: 409 })
+    // The new slot must not overlap a confirmed booking at the same venue.
+    const newEndTime = endTime || event.endTime
+    let reapprovalRows: ReapprovalRow[] = []
+    if (venueLock.kind === 'reapprove' && reapproveFields.length > 0) {
+      reapprovalRows = await loadReapprovalRows(id)
+      const clash = await reapprovalSlotConflict(reapprovalRows, { date: newDate, startTime: newStartTime, endTime: newEndTime })
+      if (clash) return NextResponse.json({ error: SLOT_TAKEN_MESSAGE, code: 'SLOT_TAKEN' }, { status: 409 })
+    }
     // What THIS save changes (date/time only; the city moves with the venue request).
     const ownScheduleKind = schedulePlan ? scheduleChangeKind(schedulePlan.old, { ...schedulePlan.next, city: schedulePlan.old.city }) : 'none'
 
+    let reapprovedIds: string[] = []
     const updated = await prisma.$transaction(async (tx: any) => {
     if (schedulePlan && schedulePlan.kind !== 'none') await backfillAgreedSchedule(tx, id, schedulePlan.old)
-    return tx.event.update({
+    const saved = await tx.event.update({
       where: { id },
       data: {
         // FIX-1 B (24 Dec 2026): stamp only a change that opens the offer.
@@ -545,7 +564,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         // POST/DELETE /api/events/[id]/panelists(/invite) and /celebrities(/invite).
       },
     })
+    // Batch 3 item 1 - same transaction: the accepted venue booking goes back
+    // to awaiting acceptance with the new dates, hours, rate and amount.
+    if (reapprovalRows.length > 0) {
+      reapprovedIds = await applyReapproval(tx, reapprovalRows, { date: saved.date, startTime: saved.startTime, endTime: saved.endTime })
+    }
+    return saved
     })
+    if (reapprovedIds.length > 0) {
+      notifyReapproval(reapprovalRows, reapprovedIds, {
+        eventTitle: updated.title,
+        old: { date: event.date, startTime: event.startTime, endTime: event.endTime },
+        next: { date: updated.date, startTime: updated.startTime, endTime: updated.endTime },
+      })
+    }
 
     if (schedulePlan && schedulePlan.kind !== 'none' && !venueMove) {
       const plan = schedulePlan
