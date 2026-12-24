@@ -10,7 +10,7 @@ import { normalizeTicketCode } from '@/lib/ticket-code'
 import { checkinCounts, bookingPeople } from '@/lib/checkin-counts'
 import { doorPayment } from '@/lib/door-banner'
 import { entryPayStep, entryAmount, PAYMENT_DUE } from '@/lib/door-entry-payment'
-import { doorReleaseStep, releasedFullBody, type DoorReleaseStep } from '@/lib/door-release.server'
+import { doorReleaseStep, releasedFullBody, doorReleaseNotice, notifyDoorReleased, type DoorReleaseStep } from '@/lib/door-release.server'
 import { releasedDoorMessage } from '@/lib/door-release'
 import { normalizeGuestCode, buyerDoorDecision, guestDoorDecision, guestInMessage, buyerAdmitMessage, CANCELLED_DO_NOT_ADMIT } from '@/lib/guest-seat'
 
@@ -156,6 +156,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         await tx.companionTag.update({ where: { id: tag.id }, data: { checkedInAt: now, checkedInByUserId: user.id } })
         return { d, seats, step, rel }
       })
+      // Batch 3 part C - this scan may have released other due bookings of
+      // the show: push them once, after the commit (a rollback pushes nothing).
+      if (result.rel) {
+        const notice = doorReleaseNotice(result.rel, { bookingId: tag.bookingId, userId: tag.taggedUserId })
+        notifyDoorReleased(notice.ids, notice.skip)
+      }
       const d = result.d
       if (d.ok && result.rel?.kind === 'released') {
         const pb = await prisma.booking.findUnique({ where: { id: tag.bookingId }, select: { paymentMethod: true, totalAmount: true } })
@@ -236,6 +242,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       })
       return { d, updated, step, rel }
     })
+    // Batch 3 part C - push the bookings this scan released, after the commit.
+    if (door.rel) {
+      const notice = doorReleaseNotice(door.rel, { bookingId: booking.id, userId: booking.userId })
+      notifyDoorReleased(notice.ids, notice.skip)
+    }
     if (door.d.ok && door.rel?.kind === 'released') {
       return releasedAnswer(door.rel, booking, seats, booking.user.displayName || booking.user.name)
     }

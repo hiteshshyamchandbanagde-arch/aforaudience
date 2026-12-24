@@ -7,7 +7,7 @@ import { ensureFollowing } from '@/lib/follow'
 import { guestDoorDecision } from '@/lib/guest-seat'
 import { bookingPeople } from '@/lib/checkin-counts'
 import { entryPayStep, entryAmount, PAYMENT_DUE } from '@/lib/door-entry-payment'
-import { doorReleaseStep, releasedFullBody } from '@/lib/door-release.server'
+import { doorReleaseStep, releasedFullBody, doorReleaseNotice, notifyDoorReleased } from '@/lib/door-release.server'
 import { releasedDoorMessage } from '@/lib/door-release'
 import { doorPayment } from '@/lib/door-banner'
 
@@ -119,6 +119,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       })
       return { d, updated, step, rel }
     })
+    // Batch 3 part C - push the bookings this scan released, after the commit.
+    if (res.rel) {
+      const notice = doorReleaseNotice(res.rel, { bookingId: tag.bookingId, userId: tag.taggedUserId })
+      notifyDoorReleased(notice.ids, notice.skip)
+    }
     if (res.d.ok && res.rel?.kind === 'released') {
       const seats = bookingPeople(tag.booking.seats)
       const rel = res.rel

@@ -100,12 +100,23 @@ export function doorReleasedPush(title: string, releasedAtLabel: string, eventId
   }
 }
 
-/** One push per holder and per accepted guest of each released booking. */
-export async function sendDoorReleasedPushes(ids: string[]): Promise<number> {
+/** Who sends the release pushes; the self-test swaps in fakes. */
+export type DoorReleaseDeps = { client: any; send: (userId: string, payload: ReturnType<typeof doorReleasedPush>) => Promise<unknown> }
+const defaultDeps = (): DoorReleaseDeps => ({ client: prisma, send: sendPushToUser })
+
+/** Per released booking, people not to push (somebody standing at the door). */
+export type DoorReleaseSkip = Record<string, string[]>
+
+/**
+ * One push per holder and per accepted guest of each released booking,
+ * minus the people in skip (bookingId -> userIds).
+ */
+export async function sendDoorReleasedPushes(ids: string[], skip: DoorReleaseSkip = {}, deps: DoorReleaseDeps = defaultDeps()): Promise<number> {
   if (ids.length === 0) return 0
-  const rows = await prisma.booking.findMany({
+  const rows = await deps.client.booking.findMany({
     where: { id: { in: ids } },
     select: {
+      id: true,
       userId: true,
       createdAt: true,
       companionTags: { where: { status: 'ACCEPTED' }, select: { taggedUserId: true } },
@@ -116,10 +127,11 @@ export async function sendDoorReleasedPushes(ids: string[]): Promise<number> {
   for (const b of rows) {
     const label = istClock(doorReleaseAt(b.event, b.createdAt))
     const payload = doorReleasedPush(b.event.title, label, b.event.id)
-    const people = new Set([b.userId, ...b.companionTags.map((t: { taggedUserId: string }) => t.taggedUserId)])
+    const people = new Set<string>([b.userId, ...b.companionTags.map((t: { taggedUserId: string }) => t.taggedUserId)])
+    for (const userId of skip[b.id] ?? []) people.delete(userId)
     for (const userId of people) {
       try {
-        await sendPushToUser(userId, payload)
+        await deps.send(userId, payload)
         sent++
       } catch (err) {
         console.error('[door-release] push failed', err)
@@ -129,35 +141,48 @@ export async function sendDoorReleasedPushes(ids: string[]): Promise<number> {
   return sent
 }
 
-/** After the booking response: push for the bookings the booking API released. */
-export function notifyDoorReleased(ids: string[]): void {
+/** After the response: push for the bookings this request released. */
+export function notifyDoorReleased(ids: string[], skip: DoorReleaseSkip = {}): void {
   if (ids.length === 0) return
-  notifyAfterResponse(() => sendDoorReleasedPushes(ids).then(() => undefined), 'door-release')
+  notifyAfterResponse(() => sendDoorReleasedPushes(ids, skip).then(() => undefined), 'door-release')
+}
+
+/**
+ * Batch 3 part C (24 Dec 2026) - a door scan releases every due booking of
+ * the show, so it must push like the cron would. The scanned booking is
+ * left out where its people are at the door: the scanned person always;
+ * when the booking is re-admitted in this request, the whole booking.
+ */
+export function doorReleaseNotice(step: DoorReleaseStep, scanned: { bookingId: string; userId: string }): { ids: string[]; skip: DoorReleaseSkip } {
+  if (step.kind === 'readmitted') return { ids: step.releasedIds.filter((id) => id !== scanned.bookingId), skip: {} }
+  return { ids: step.releasedIds, skip: { [scanned.bookingId]: [scanned.userId] } }
 }
 
 /** Cron pass: writes down every due release (capped) and pushes once. */
-export async function doorReleasePass(now: Date = new Date(), take = 200): Promise<{ released: number; pushes: number }> {
+export async function doorReleasePass(now: Date = new Date(), take = 200, deps: DoorReleaseDeps = defaultDeps()): Promise<{ released: number; pushes: number }> {
   // Releases fall between (start - 30 min) and start + 15; the event date is
   // the India day, so a +-1 day bound is enough and the exact check is in code.
-  const rows = (await prisma.booking.findMany({
+  const rows = (await deps.client.booking.findMany({
     where: { ...candidateWhere, event: { date: { gte: new Date(now.getTime() - DAY_MS), lte: new Date(now.getTime() + DAY_MS) } } },
     select: CANDIDATE_SELECT,
     // Earliest shows first, so tomorrow's bookings never crowd out today's.
     orderBy: [{ event: { date: 'asc' } }, { createdAt: 'asc' }],
     take,
   })) as Candidate[]
-  const released = await writeRelease(prisma, dueIds(rows, now, true), now)
-  const pushes = await sendDoorReleasedPushes(released)
+  const released = await writeRelease(deps.client, dueIds(rows, now, true), now)
+  const pushes = await sendDoorReleasedPushes(released, {}, deps)
   return { released: released.length, pushes }
 }
 
 // ---------------------------------------------------------------------------
 // Late arrival at the door (scan of a released ticket).
 
+// releasedIds: every booking this scan released (scanned one included);
+// the route pushes them after its transaction (doorReleaseNotice).
 export type DoorReleaseStep =
-  | { kind: 'none' }
-  | { kind: 'released'; releasedAt: Date; seatsLeft: number; canReadmit: boolean }
-  | { kind: 'readmitted'; releasedAt: Date; seatsLeft: number }
+  | { kind: 'none'; releasedIds: string[] }
+  | { kind: 'released'; releasedIds: string[]; releasedAt: Date; seatsLeft: number; canReadmit: boolean }
+  | { kind: 'readmitted'; releasedIds: string[]; releasedAt: Date; seatsLeft: number }
 
 /**
  * Under the door's event-then-booking row locks (checkin routes): writes down any due release of this event,
@@ -168,21 +193,21 @@ export type DoorReleaseStep =
  * event lock that every booking takes too.
  */
 export async function doorReleaseStep(tx: any, eventId: string, bookingId: string, confirmPaid: boolean, now: Date = new Date()): Promise<DoorReleaseStep> {
-  await releaseDueForEvent(tx, eventId, now)
+  const releasedIds = await releaseDueForEvent(tx, eventId, now)
   const b = await tx.booking.findUnique({
     where: { id: bookingId },
     select: { id: true, status: true, seats: true, doorReleasedAt: true, entryPaidAt: true, checkedInAt: true, bookingSeats: { select: { seatId: true } }, _count: { select: { plusOnes: true } } },
   })
-  if (!b || b.status !== 'CONFIRMED' || !b.doorReleasedAt || b.entryPaidAt || b.checkedInAt) return { kind: 'none' }
+  if (!b || b.status !== 'CONFIRMED' || !b.doorReleasedAt || b.entryPaidAt || b.checkedInAt) return { kind: 'none', releasedIds }
   const event = await tx.event.findUnique({ where: { id: eventId }, select: { totalSeats: true, venueId: true, venue: { select: { seatingMode: true } }, ticketTiers: { select: { sectionName: true, totalSeats: true } } } })
   const { seatsLeft, canReadmit } = await freeSeatsFor(tx, eventId, b, event, now)
-  if (!confirmPaid || !canReadmit) return { kind: 'released', releasedAt: b.doorReleasedAt, seatsLeft, canReadmit }
+  if (!confirmPaid || !canReadmit) return { kind: 'released', releasedIds, releasedAt: b.doorReleasedAt, seatsLeft, canReadmit }
   const res = await tx.booking.updateMany({
     where: { id: bookingId, doorReleasedAt: { not: null }, entryPaidAt: null, checkedInAt: null },
     data: { doorReleasedAt: null, attendance: 'RESERVED' },
   })
-  if (res.count === 0) return { kind: 'none' }
-  return { kind: 'readmitted', releasedAt: b.doorReleasedAt, seatsLeft: seatsLeft - seatsNeededOf(b) }
+  if (res.count === 0) return { kind: 'none', releasedIds }
+  return { kind: 'readmitted', releasedIds, releasedAt: b.doorReleasedAt, seatsLeft: seatsLeft - seatsNeededOf(b) }
 }
 
 function seatsNeededOf(b: { seats: unknown; bookingSeats: { seatId: string }[]; _count: { plusOnes: number } }): number {
