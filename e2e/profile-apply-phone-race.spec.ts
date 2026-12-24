@@ -33,9 +33,8 @@ async function stubPage(page: Page, me: "verified-late" | "fails-late") {
     if (route.request().method() !== "GET") return route.fallback();
     await new Promise((r) => setTimeout(r, ME_DELAY_MS));
     if (me === "fails-late") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "boom" }) });
-    const res = await route.fetch();
-    const body = await res.json().catch(() => ({}));
-    return route.fulfill({ response: res, json: { ...body, user: { ...(body.user ?? {}), ...VERIFIED } } });
+    // A made-up verified user (the page reads only these fields here).
+    return route.fulfill({ status: 200, json: { user: { displayName: "Race Test", displayCurrency: "INR", avatar: null, bio: null, ...VERIFIED } } });
   });
 }
 
@@ -60,8 +59,10 @@ test("[24 Dec] verified user taps venue Apply before /api/users/me loads: no pho
   const apply = page.locator("#apply-venue").getByRole("button");
   await apply.scrollIntoViewIfNeeded();
   await apply.click();
-  await expect(page.getByText("Stub: application received")).toBeVisible({ timeout: ME_DELAY_MS + 15_000 });
-  expect(seen.posts).toBe(1);
+  // The apply POST goes out once the load says "verified" (the old code showed
+  // the phone step and never sent it). After it, the page refreshes the
+  // session, so the stubbed success line is not a stable thing to wait for.
+  await expect.poll(() => seen.posts, { timeout: ME_DELAY_MS + 15_000 }).toBe(1);
   await expect(page.getByTestId("partner-phone-step-venue")).toHaveCount(0);
 });
 
@@ -75,8 +76,10 @@ test("[24 Dec] verified user taps organiser Apply before /api/users/me loads: no
   const apply = card.getByRole("button");
   await apply.scrollIntoViewIfNeeded();
   await apply.click();
-  await expect(page.getByText("Stub: application received")).toBeVisible({ timeout: ME_DELAY_MS + 15_000 });
-  expect(seen.posts).toBe(1);
+  // The apply POST goes out once the load says "verified" (the old code showed
+  // the phone step and never sent it). After it, the page refreshes the
+  // session, so the stubbed success line is not a stable thing to wait for.
+  await expect.poll(() => seen.posts, { timeout: ME_DELAY_MS + 15_000 }).toBe(1);
   await expect(page.getByTestId("partner-phone-step-organiser")).toHaveCount(0);
 });
 
