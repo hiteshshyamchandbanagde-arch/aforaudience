@@ -194,7 +194,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     let onlineRefundFailed = false
     if (action === 'cancelConfirmed' && isPaidOnline(booking)) {
       try {
-        await refundVenueBooking(booking.id, side === 'ORGANISER' ? 'organiser_cancelled' : 'owner_cancelled')
+        // One clock per cancel (part B item 0): the refund step uses the same
+        // `now` that decided the outcome, so midnight can't split them.
+        await refundVenueBooking(booking.id, side === 'ORGANISER' ? 'organiser_cancelled' : 'owner_cancelled', undefined, now)
       } catch (err) {
         onlineRefundFailed = true
         console.error('[venue-direct-pay] online refund failed', { venueBookingId: booking.id }, err)

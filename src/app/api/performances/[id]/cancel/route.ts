@@ -85,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // none; fee: none). Failure stays owed (cron retries); never blocks the cancel.
     // B8 - a row carrying an earlier online buy-in goes through the same rule.
     if (performance.onlinePaymentId || performance.buyInCarriedFromId) {
-      await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date }).catch((err: unknown) =>
+      await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date, now: cancelNow }).catch((err: unknown) =>
         console.error('[performance-cancel] artist online refund failed (kept owed)', { performanceId: performance.id }, err))
     }
     const amount = performanceDirection(performance)?.amount ?? 0
@@ -115,10 +115,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const directWaiting = isWaitingDirectPay(performance.directPayStatus)
   const isBuyIn = performance.compensationType === 'BUY_IN' && !!performance.buyInAmount && !directWaiting
 
+  // One clock per cancel (part B item 0): the same `now` for the row and its refund.
+  const withdrawNow = new Date()
   const cancelled = await prisma.performance.update({
     where: { id },
     data: {
-      cancelledAt: new Date(),
+      cancelledAt: withdrawNow,
       // 23 Dec B2-C2 - recorded so "You withdrew on <date>" / Apply again can tell.
       cancelledBy: 'ARTIST',
       ...(isBuyIn && { buyInRefundStatus: 'REFUNDED' }),
@@ -130,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // 7+ days before = the earlier online buy-in comes back; under 7 it stays
   // as credit for a later return to this show.
   if (directWaiting && performance.buyInCarriedFromId) {
-    await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date }).catch((err: unknown) =>
+    await refundArtistPayment(performance.id, 'artist_withdrew', { eventDate: performance.event.date, now: withdrawNow }).catch((err: unknown) =>
       console.error('[performance-cancel] carried buy-in refund failed (kept owed)', { performanceId: performance.id }, err))
   }
 

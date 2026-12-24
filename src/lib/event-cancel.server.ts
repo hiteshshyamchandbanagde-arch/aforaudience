@@ -125,7 +125,7 @@ export async function cancelEvent(p: {
   // nothing for direct-pay bookings. refund.processed marks it RECEIVED.
   for (const u of outcome.venueBookings) {
     try {
-      await refundVenueBooking(u.id, 'event_cancelled')
+      await refundVenueBooking(u.id, 'event_cancelled', undefined, now)
     } catch (err) {
       refundsFailed++
       console.error('[event-cancel] venue online refund failed', { eventId: id, venueBookingId: u.id }, err)
@@ -140,7 +140,7 @@ export async function cancelEvent(p: {
   // artist who withdrew earlier (e.g. under 7 days = no refund) keeps it.
   for (const apId of outcome.artistRefundIds) {
     try {
-      await refundArtistPayment(apId, 'event_cancelled')
+      await refundArtistPayment(apId, 'event_cancelled', { now })
     } catch (err) {
       refundsFailed++
       console.error('[event-cancel] artist online refund failed', { eventId: id, performanceId: apId }, err)

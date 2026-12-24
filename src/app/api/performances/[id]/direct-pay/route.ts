@@ -132,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // (organiser cancels a buy-in slot = full; artist withdraws = the
       // window rule; fees: none). Failure stays owed; never blocks the cancel.
       if (moved && (perf.onlinePaymentId || perf.buyInCarriedFromId)) {
-        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date }).catch((err: unknown) =>
+        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date, now }).catch((err: unknown) =>
           console.error('[performance-direct-pay] artist online refund failed (kept owed)', { performanceId: perf.id }, err))
       }
     } else if (t.next === 'CANCELLED') {
@@ -141,7 +141,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // declines = the earlier online buy-in comes back in full; the artist
       // cancelling = the 7-day withdraw rule (under 7 it stays as credit).
       if (moved && perf.buyInCarriedFromId) {
-        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date }).catch((err: unknown) =>
+        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date, now }).catch((err: unknown) =>
           console.error('[performance-direct-pay] carried buy-in refund failed (kept owed)', { performanceId: perf.id }, err))
       }
     } else {
