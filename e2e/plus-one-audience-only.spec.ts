@@ -48,6 +48,12 @@ async function audienceOnlyInDb(eventId: string): Promise<boolean> {
   });
 }
 
+// B6 item 1 (src/lib/edit-save-publish.ts): on a DRAFT the primary
+// [data-afa-save-event] button is "Save & Publish" and publishes, which a
+// draft with no venue cannot pass, so it stays on the edit page. This draft
+// is saved as a draft, as an organiser would keep it.
+const saveDraft = (page: Page) => page.getByRole("button", { name: "Save as Draft", exact: true }).click();
+
 const toggle = (page: Page) => page.locator('input[type="checkbox"][data-afa-plus-one-audience-only]');
 
 test.describe("organiser switch", () => {
@@ -91,7 +97,7 @@ test.describe("organiser switch", () => {
       await expect(toggle(page)).toBeChecked({ timeout: 20_000 });
       await expect(page.getByText(/Turning this on later keeps existing \+1s/)).toBeVisible();
       await toggle(page).uncheck();
-      await page.locator("[data-afa-save-event]").click();
+      await saveDraft(page);
       await expect(page).toHaveURL(new RegExp(`/dashboard/organiser/events/${eventId}/?$`), { timeout: 20_000 });
       expect(await audienceOnlyInDb(eventId!)).toBe(false);
 
@@ -100,7 +106,7 @@ test.describe("organiser switch", () => {
       await toggle(page).check();
       await toggle(page).scrollIntoViewIfNeeded();
       await page.screenshot({ path: `test-results/plus-one-audience-only-edit-${vp}.png`, fullPage: false });
-      await page.locator("[data-afa-save-event]").click();
+      await saveDraft(page);
       await expect(page).toHaveURL(new RegExp(`/dashboard/organiser/events/${eventId}/?$`), { timeout: 20_000 });
       expect(await audienceOnlyInDb(eventId!)).toBe(true);
 
