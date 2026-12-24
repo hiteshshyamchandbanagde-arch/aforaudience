@@ -13,10 +13,10 @@ import type { Page } from "@playwright/test";
  *   A3  payment card of a cancelled event: "Event cancelled", no Pay /
  *       I've paid / Cancel slot; the slot is not in Upcoming Performances.
  *   A4  the application reads "Cancelled - event cancelled", not Rejected.
- *   B   online buy-in: "Withdraw by <date> for a full refund..." / "No refund
- *       if you withdraw..." next to Pay; cash/UPI under "Other ways to pay"
- *       with no "AFA doesn't collect"; the Cancel slot popup says "Your ₹500
- *       will not be refunded." inside 7 days; a withdrawn paid-online slot
+ *   B   online buy-in: "Full refund if you cancel by <date>..." / "No refund
+ *       if you cancel..." next to Pay (one 7-day rule, 24 Dec 2026); cash/UPI
+ *       under "Other ways to pay" with no "AFA doesn't collect"; the Cancel
+ *       slot popup says "No refund: ..." inside 7 days; a withdrawn paid-online slot
  *       says "No refund: withdrew less than 7 days before the show" and
  *       shows no refund chip.
  *   C2  Find gigs: approved + unpaid = "Approved. Pay ₹500 by ..." + Go to
@@ -138,7 +138,7 @@ test.describe("artist", () => {
     await app.screenshot({ path: `test-results/b2-1223-app-event-cancelled-${vp}.png` });
   });
 
-  test("[B2-B] online buy-in 30 days out: Withdraw by <date> for a full refund; cash/UPI under Other ways to pay", async ({ page, isMobile }) => {
+  test("[B2-B] online buy-in 30 days out: Full refund if you cancel by <date>; cash/UPI under Other ways to pay", async ({ page, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
     await mockArtistList(page, [item({ payOnline: { amountPaise: 50000, kind: "BUY_IN" } })]);
     await gotoDashboard(page, "/dashboard/artist");
@@ -146,7 +146,8 @@ test.describe("artist", () => {
     await expect(card.locator("[data-afa-pay-online-btn]")).toHaveText("Pay buy-in online ₹500");
     const terms = card.locator("[data-afa-online-withdraw-terms]");
     await expect(terms).toHaveAttribute("data-afa-online-withdraw-terms", "full");
-    await expect(terms).toHaveText(/^Withdraw by .+ for a full refund\. No refund after that\.$/);
+    // One 7-day rule (24 Dec 2026, item 7) - changed expectation: was "Withdraw by <date> for a full refund. No refund after that."
+    await expect(terms).toHaveText(/^Full refund if you cancel by .+\. After that, no refund\.$/);
     await expect(card.locator("[data-afa-other-ways-to-pay]")).toHaveText("Other ways to pay");
     await expect(card.locator("[data-afa-direct-pay-disclosure]")).toHaveCount(0);
     await expect(card.getByText("AFA doesn't collect this money")).toHaveCount(0);
@@ -158,25 +159,27 @@ test.describe("artist", () => {
     await card.screenshot({ path: `test-results/b2-1223-online-terms-full-${vp}.png` });
   });
 
-  test("[B2-B] online buy-in 3 days out: No refund if you withdraw", async ({ page }) => {
+  test("[B2-B] online buy-in 3 days out: No refund if you cancel", async ({ page }) => {
     await mockArtistList(page, [item({ payOnline: { amountPaise: 50000, kind: "BUY_IN" } }, { date: inDays(3) })]);
     await gotoDashboard(page, "/dashboard/artist");
     const terms = page.locator(`[data-afa-direct-pay-performance="${PERF}"] [data-afa-online-withdraw-terms]`);
     await expect(terms).toHaveAttribute("data-afa-online-withdraw-terms", "none");
-    await expect(terms).toHaveText("No refund if you withdraw: the show is less than 7 days away.");
+    // One 7-day rule (item 7) - changed expectation: was "No refund if you withdraw: ...".
+    await expect(terms).toHaveText("No refund if you cancel: the show is less than 7 days away.");
   });
 
-  test("[B2-B] paid online, 3 days out: Cancel slot popup says Your ₹500 will not be refunded (dismissed)", async ({ page, isMobile }) => {
+  test("[B2-B] paid online, 3 days out: Cancel slot popup says No refund (dismissed)", async ({ page, isMobile }) => {
     const vp = isMobile ? 390 : 1440;
     await mockArtistList(page, [
       item({ directPayStatus: "CONFIRMED", confirmedAt: inDays(-1), paidOnline: true, expiresAt: null }, { date: inDays(3) }),
     ]);
     await gotoDashboard(page, "/dashboard/artist");
     const card = page.locator(`[data-afa-direct-pay-performance="${PERF}"]`);
-    await expect(card.locator("[data-afa-online-withdraw-terms]")).toHaveText("No refund if you withdraw: the show is less than 7 days away.");
+    // One 7-day rule (items 6, 7) - changed expectations: was "No refund if you withdraw: ..." and "Your ₹500 will not be refunded."
+    await expect(card.locator("[data-afa-online-withdraw-terms]")).toHaveText("No refund if you cancel: the show is less than 7 days away.");
     await card.locator("[data-afa-cancel-confirmed-btn]").click();
     const outcome = page.locator('[data-afa-cancel-outcome="ONLINE_NONE"]');
-    await expect(outcome).toHaveText("Your ₹500 will not be refunded.");
+    await expect(outcome).toHaveText("No refund: the show is less than 7 days away.");
     await expect(page.getByText(/15-day term|as you both agree/i)).toHaveCount(0);
     await page.screenshot({ path: `test-results/b2-1223-cancel-popup-no-refund-${vp}.png` });
     await page.getByRole("button", { name: "Keep slot" }).click();
