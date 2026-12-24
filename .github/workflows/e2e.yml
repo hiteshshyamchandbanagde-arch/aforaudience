@@ -4,7 +4,7 @@ name: E2E (QA)
 #
 #   - nightly: QA as it is after the day's merges. Skipped (gate job) when
 #     this exact qa commit already passed here, or when its code is
-#     identical to a merged PR head that passed e2e-preview - that is the
+#     identical to a merged PR head that passed a FULL (Tier 2) e2e-preview - the
 #     same code, already tested. Free Actions minutes since the repo went
 #     private (Hitesh, 5 Dec 2026): the per-merge push run was dropped for
 #     the same reason; a PR's head is tested before it merges.
@@ -65,7 +65,8 @@ jobs:
           # 1) This qa commit already passed here (e.g. the backup slot after the first).
           # Any API error leaves a value that is not a positive number, and
           # the run goes ahead: when in doubt, test.
-          done_here=$(gh api "repos/$repo/actions/workflows/e2e.yml/runs?head_sha=$sha&status=success&per_page=1" --jq '.total_count' 2>/dev/null || echo 0)
+          # Counts the suite job itself: a run whose gate skipped it is green too.
+          done_here=$(gh api "repos/$repo/commits/$sha/check-runs?check_name=e2e-qa" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
           case "$done_here" in ''|*[!0-9]*) done_here=0 ;; esac
           if [ "$done_here" -gt 0 ]; then
             echo "::notice title=e2e-qa::$sha already passed e2e-qa - skipped."
@@ -92,7 +93,18 @@ jobs:
             [ "$(code_fp "$head")" = "$fp" ] || continue
             ok=$(gh api "repos/$repo/commits/$head/check-runs?check_name=e2e-preview" --jq '[.check_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
             case "$ok" in ''|*[!0-9]*) ok=0 ;; esac
+            # Only a FULL preview run (Tier 2) counts. A short run (Tier 1) also
+            # ends green but covers a part only (24 Dec 2026: the nightly skipped
+            # itself after #862's short run). Unknown tier = run the suite.
+            full=0
             if [ "$ok" -gt 0 ]; then
+              for cid in $(gh api "repos/$repo/commits/$head/check-runs?check_name=e2e-preview" --jq '.check_runs[] | select(.conclusion == "success") | .id' 2>/dev/null); do
+                n=$(gh api "repos/$repo/check-runs/$cid/annotations?per_page=100" --jq '[.[] | select(.message | startswith("Tier 2 - "))] | length' 2>/dev/null || echo 0)
+                case "$n" in ''|*[!0-9]*) n=0 ;; esac
+                [ "$n" -gt 0 ] && full=1
+              done
+            fi
+            if [ "$full" = "1" ]; then
               echo "::notice title=e2e-qa::qa $sha has the same code (docs aside) as PR head $head, which passed e2e-preview - skipped."
               echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
             fi
