@@ -21,7 +21,7 @@ export function pushDeliveryLog(input: {
   label: string
   userId: string
   subscriptions: number
-  results: { ok: boolean; statusCode?: number | null; removed?: boolean }[]
+  results: { ok: boolean; statusCode?: number | string | null; removed?: boolean }[]
 }): PushDeliveryLog {
   const failures = input.results.filter((r) => !r.ok)
   return {

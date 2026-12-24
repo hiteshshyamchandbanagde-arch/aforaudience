@@ -14,6 +14,7 @@ if (configured) {
 
 import type { PushPayload } from "@/lib/push-types"
 import { pushDeliveryLog } from "@/lib/push-log"
+import { sendWithRetry, type SendFn } from "@/lib/push-send"
 export type { PushPayload }
 
 /**
@@ -61,29 +62,20 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
     TTL: 60 * 60,
   }
 
+  // Each device runs on its own (sendWithRetry never throws), so one bad
+  // device cannot delay or stop the others beyond its own retry.
   const results = await Promise.all(
-    subs.map(async (sub): Promise<{ ok: boolean; statusCode?: number | null; removed?: boolean }> => {
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth },
-          },
-          body,
-          pushOptions
-        )
-        return { ok: true }
-      } catch (err: any) {
-        if (err?.statusCode === 404 || err?.statusCode === 410) {
-          const removed = await prisma.pushSubscription
-            .delete({ where: { id: sub.id } })
-            .then(() => true)
-            .catch(() => false)
-          return { ok: false, statusCode: err.statusCode, removed }
-        }
-        console.error("[push] send failed for", sub.id, err?.statusCode, err?.message)
-        return { ok: false, statusCode: err?.statusCode ?? null }
+    subs.map(async (sub): Promise<{ ok: boolean; statusCode?: number | string | null; removed?: boolean }> => {
+      const r = await sendWithRetry(webpush.sendNotification as unknown as SendFn, sub, body, { ...pushOptions })
+      if (r.ok) return { ok: true }
+      if (r.statusCode === 404 || r.statusCode === 410) {
+        const removed = await prisma.pushSubscription
+          .delete({ where: { id: sub.id } })
+          .then(() => true)
+          .catch(() => false)
+        return { ok: false, statusCode: r.statusCode, removed }
       }
+      return { ok: false, statusCode: r.statusCode }
     })
   )
 
