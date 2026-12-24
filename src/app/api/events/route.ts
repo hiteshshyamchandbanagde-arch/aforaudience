@@ -6,7 +6,7 @@ import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
 import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
-import { PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
+import { PUBLIC_EVENT_LIST_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
@@ -60,7 +60,8 @@ export async function GET(req: Request) {
         organiser: { user: { isSuspended: false } },
         ...(city ? { venue: { city: { in: cityAliases(city) } } } : {}),
       },
-      omit: PUBLIC_EVENT_OMIT,
+      // 24 Dec part 2 - keeps defaultFeeAmount / defaultBuyInAmount (Find Gigs card).
+      omit: PUBLIC_EVENT_LIST_OMIT,
       include: { venue: true, ticketTiers: { select: { price: true } }, _count: { select: { lineup: { where: FILLED_SLOT_WHERE } } }, lineup: { where: PUBLIC_LINEUP_WHERE, orderBy: { slot: 'asc' }, select: { ...PUBLIC_LINEUP_SELECT, artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },
     })
