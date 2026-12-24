@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { resolveArtistPaymentMode } from '@/lib/artist-payment-mode'
 import { getConnectionView } from '@/lib/razorpay-oauth.server'
 import prisma from '@/lib/prisma'
-import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
+import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, sendPushToRole, notifyAfterResponse } from '@/lib/push'
@@ -58,7 +58,7 @@ export async function GET(req: Request) {
         organiser: { user: { isSuspended: false } },
         ...(city ? { venue: { city: { in: cityAliases(city) } } } : {}),
       },
-      include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { where: PUBLIC_LINEUP_WHERE, orderBy: { slot: 'asc' }, include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
+      include: { venue: true, ticketTiers: { select: { price: true } }, _count: { select: { lineup: { where: FILLED_SLOT_WHERE } } }, lineup: { where: PUBLIC_LINEUP_WHERE, orderBy: { slot: 'asc' }, include: { artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },
     })
 
@@ -123,7 +123,10 @@ export async function GET(req: Request) {
     // never the cancelled venue's name.
     const lost = await venueLostEventIds(events.map((e: any) => e.id as string))
     // B9-2 - the lost event keeps its city (never the venue name/address) so it stays in its city list.
-    const listed = events.map((e: any) => withListingPrice({ ...publicVenueShape(e, lost.has(e.id)), lineup: publicLineup(e.lineup) }))
+    // 24 Dec - filledSlots is the capacity count (every non-cancelled slot,
+    // unpaid buy-ins included) so "full" matches POST /api/applications; it is
+    // a bare number, so no unpaid artist's name or row leaves the server.
+    const listed = events.map(({ _count, ...e }: any) => withListingPrice({ ...publicVenueShape(e, lost.has(e.id)), lineup: publicLineup(e.lineup), filledSlots: _count?.lineup ?? 0 }))
 
     return NextResponse.json(listed)
   } catch (err) {

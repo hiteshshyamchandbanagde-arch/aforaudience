@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 import prisma from '@/lib/prisma'
-import { PUBLIC_LINEUP_WHERE, publicLineup } from '@/lib/public-lineup'
+import { FILLED_SLOT_WHERE, PUBLIC_LINEUP_WHERE, isLineupFull, publicLineup } from '@/lib/public-lineup'
 import { publicEventUrl } from '@/lib/poster-url'
 import { loadPosterFonts } from '@/lib/poster-fonts'
 import { loadPosterText } from '@/lib/poster-shaped-text'
@@ -53,6 +53,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
     include: {
       venue: { select: { name: true, city: true } },
       organiser: { select: { orgName: true } },
+      _count: { select: { lineup: { where: FILLED_SLOT_WHERE } } },
       lineup: {
         where: PUBLIC_LINEUP_WHERE,
         orderBy: { slot: 'asc' },
@@ -75,7 +76,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
 
   // B9 - one row per confirmed artist (cancelled and unpaid buy-ins never on a poster).
   const lineup = publicLineup(event.lineup)
-  const isFull = event.maxPerformers !== null && lineup.length >= event.maxPerformers
+  // 24 Dec - capacity counts every non-cancelled slot (unpaid buy-ins too), same as POST /api/applications.
+  const isFull = isLineupFull(event.maxPerformers, event._count.lineup)
 
   // Scene Status (reputation epic §1, amended session 55) - Featured and
   // Headliner performers render larger on the poster, reflecting their

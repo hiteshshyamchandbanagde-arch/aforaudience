@@ -67,3 +67,23 @@ export function publicLineup<T extends PublicLineupRow>(rows: readonly T[] | nul
   }
   return out
 }
+
+// 24 Dec - CAPACITY is not the public lineup. Every non-cancelled
+// Performance row holds a slot, paid or not: the same rule as
+// POST /api/applications (prisma.performance.count({ cancelledAt: null })).
+// Readers that decide "full" (artist Find gigs, organiser poster) use this
+// count, never publicLineup(...).length, which hides unpaid buy-ins.
+
+/** Prisma `where` for Performance rows that occupy a slot. */
+export const FILLED_SLOT_WHERE = { cancelledAt: null }
+
+/** Number of rows holding a slot (pure twin of FILLED_SLOT_WHERE). */
+export function countFilledSlots(rows: readonly { cancelledAt?: Date | string | null }[] | null | undefined): number {
+  return (rows ?? []).filter((r) => !r.cancelledAt).length
+}
+
+/** Is the lineup full? No cap (null) is never full. */
+export function isLineupFull(maxPerformers: number | null | undefined, filledSlots: number | null | undefined): boolean {
+  if (maxPerformers === null || maxPerformers === undefined) return false
+  return (filledSlots ?? 0) >= maxPerformers
+}

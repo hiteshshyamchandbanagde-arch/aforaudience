@@ -22,6 +22,7 @@ import Link from 'next/link'
 import { gigState, type GigPerformance, type GigState } from '@/lib/artist-gig-state'
 import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { formatINR } from '@/lib/money-display'
+import { isLineupFull } from '@/lib/public-lineup'
 
 interface EventItem {
   id: string
@@ -40,6 +41,8 @@ interface EventItem {
   // 30 Nov 2026 - the +1 ask is shown on the card before the artist applies.
   plusOnesRequired?: number | null
   lineup: { id: string }[]
+  // 24 Dec - capacity count from GET /api/events (non-cancelled slots, unpaid buy-ins included).
+  filledSlots: number
   venue: { name: string; city: string } | null
 }
 
@@ -58,7 +61,8 @@ function compensationBadge(event: EventItem, a: Dictionary['artistDashboard']): 
 // the Organiser for now - no auto-cancellation-triggered promotion exists
 // yet, that's a separate gap (see design.md 9.4).
 function isEventFull(event: EventItem): boolean {
-  return event.maxPerformers !== null && event.lineup.length >= event.maxPerformers
+  // 24 Dec - the public lineup hides unpaid buy-ins, so its length is not capacity.
+  return isLineupFull(event.maxPerformers, event.filledSlots)
 }
 
 // GEN-2610-007 - labels from t.artistDashboard; the stored status stays English.
