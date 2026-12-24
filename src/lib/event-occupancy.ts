@@ -15,6 +15,8 @@ async function db() {
 export type OccupancyBooking = {
   status: string
   expiresAt?: Date | string | null
+  // Batch 3 item 2 - unpaid pay-at-door seats released before the start.
+  doorReleasedAt?: Date | string | null
   seats: unknown
   // number of PlusOne rows linked to this booking (or the rows themselves)
   plusOnes?: number | unknown[]
@@ -23,7 +25,9 @@ export type OccupancyBooking = {
 export const PLUS_ONE_SECTION = 'General'
 
 export function holdsCapacity(b: OccupancyBooking, now: Date = new Date()): boolean {
-  if (b.status === 'CONFIRMED') return true
+  // Batch 3 item 2 - released pay-at-door seats are back on sale (status
+  // stays CONFIRMED for history and sales splits).
+  if (b.status === 'CONFIRMED') return !b.doorReleasedAt
   if (b.status !== 'PENDING') return false
   if (b.expiresAt == null) return true
   return new Date(b.expiresAt).getTime() > now.getTime()
@@ -64,7 +68,7 @@ export function gaAvailable(event: { totalSeats: number }, bookings: OccupancyBo
 export function holdingBookingWhere(now: Date = new Date()) {
   return {
     OR: [
-      { status: 'CONFIRMED' as const },
+      { status: 'CONFIRMED' as const, doorReleasedAt: null },
       { status: 'PENDING' as const, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
     ],
   }
@@ -75,6 +79,7 @@ export const OCCUPANCY_BOOKING_SELECT = {
   eventId: true,
   status: true,
   expiresAt: true,
+  doorReleasedAt: true,
   seats: true,
   _count: { select: { plusOnes: true } },
 } as const
@@ -83,12 +88,13 @@ type OccupancyRow = {
   eventId: string
   status: string
   expiresAt: Date | null
+  doorReleasedAt?: Date | null
   seats: unknown
   _count: { plusOnes: number }
 }
 
 export function toOccupancyBooking(r: OccupancyRow): OccupancyBooking {
-  return { status: r.status, expiresAt: r.expiresAt, seats: r.seats, plusOnes: r._count.plusOnes }
+  return { status: r.status, expiresAt: r.expiresAt, doorReleasedAt: r.doorReleasedAt ?? null, seats: r.seats, plusOnes: r._count.plusOnes }
 }
 
 // Live GA seats held per event id (one query for a whole listing).

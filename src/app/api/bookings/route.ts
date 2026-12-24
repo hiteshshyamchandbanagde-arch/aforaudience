@@ -22,6 +22,7 @@ import {
 import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { payAtEntrySeatCapError } from '@/lib/pay-at-entry'
+import { releaseDueForEvent, notifyDoorReleased } from '@/lib/door-release.server'
 import { audienceUpiHoldExpiresAt } from '@/lib/audience-upi'
 import { isFlagOn } from '@/lib/feature-flags'
 import { onlineCheckoutTotal, onlineFeePaise } from '@/lib/razorpay-oauth-payments'
@@ -204,6 +205,8 @@ export async function POST(req: Request) {
     // CONNECTED Razorpay account and FLAG_RAZORPAY_CONNECT is on: the order
     // is created on the organiser's own account, with the flat buyer fee.
     let oauthOrganiserId: string | null = null
+    // Batch 3 item 2 - pay-at-door bookings this transaction released.
+    let doorReleasedIds: string[] = []
 
     const booking = await prisma.$transaction(async (tx: any) => {
       const event = await tx.event.findUnique({
@@ -224,6 +227,11 @@ export async function POST(req: Request) {
       if (eventStart.getTime() <= Date.now()) {
         throw new Error('This event has already happened and can no longer be booked')
       }
+      // Batch 3 item 2 (23 Dec) - unpaid pay-at-door seats due for release
+      // (30 min before the start) go back on sale now, before any count,
+      // under the event row lock (a late arrival re-claiming seats at the
+      // door takes the same lock, so the two never oversell).
+      doorReleasedIds = await releaseDueForEvent(tx, eventId, now)
       if (event.organiser?.razorpayAccountId && event.organiser.razorpayAccountStatus === 'activated') {
         payoutAccountId = event.organiser.razorpayAccountId
       }
@@ -298,7 +306,7 @@ export async function POST(req: Request) {
             booking: {
               eventId,
               OR: [
-                { status: 'CONFIRMED' },
+                { status: 'CONFIRMED', doorReleasedAt: null }, // batch 3: released door seats are free
                 { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
               ],
             },
@@ -377,7 +385,7 @@ export async function POST(req: Request) {
         where: {
           eventId,
           OR: [
-            { status: 'CONFIRMED' },
+            { status: 'CONFIRMED', doorReleasedAt: null },
             {
               status: 'PENDING',
               OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
@@ -466,6 +474,8 @@ export async function POST(req: Request) {
         },
       })
     })
+    // Batch 3 item 2 - one push per holder and guest of each released booking.
+    notifyDoorReleased(doorReleasedIds)
 
     // D1 - pay-at-entry: already CONFIRMED in the tx. Ticket issued like a
     // free ticket; the amount is paid to the organiser at the venue.

@@ -49,6 +49,7 @@ const PASSES = [
   'sendAudienceUpiReminders(now)',
   'retryOwedRefunds(now)',
   'venueLostAutoCancelPass(now)',
+  'doorReleasePass(now, CRON_BATCH)',
 ]
 
 test('route: every pass runs inside its own try/catch', () => {
