@@ -108,11 +108,14 @@ jobs:
         run: |
           if [ -f cc-autopilot-status.md ]; then
             first=$(head -n1 cc-autopilot-status.md)
-            body=$(tail -n +2 cc-autopilot-status.md | head -n 16 | tr '\n' ' / ' | cut -c1-900)
+            # 24 Dec 2026: the whole report, in parts. It was cut at 900 characters,
+            # so test counts never reached chat. GitHub keeps 10 notices per step.
+            body=$(tail -n +2 cc-autopilot-status.md | head -n 1 | cut -c1-900)
             case "$first" in
               "RESULT: PUSHED"*) echo "::notice::$first — $body" ;;
               *)                 echo "::error::$first — $body" ;;
             esac
+            tail -n +3 cc-autopilot-status.md | tr '\r\n' '  ' | tr -s ' ' | fold -s -w 2500 | head -n 8 | awk '{printf "::notice title=report part %d::%s\n", NR, $0}'
           else
             echo "::error::RESULT: FAILED — CC ended without writing cc-autopilot-status.md (step outcome: ${{ steps.cc.outcome }}). Likely a usage limit, auth problem or timeout."
           fi
