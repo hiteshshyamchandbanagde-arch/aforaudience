@@ -27,6 +27,7 @@ import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
 import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
+import { changedScheduleFields, venueEditDecision, venueEditLockState } from '@/lib/venue-edit-lock'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
 
@@ -119,6 +120,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       termsChecklist, specialNotes, ageLimit, paymentMode,
       openSlotCount, slotDuration, applicationDeadline,
     } = body
+
+    // Batch 3 item 1 (decided 23 Dec) - a paid venue booking (confirmed,
+    // paid online, or marked as paid) locks date, start, end and venue:
+    // 409 VENUE_PAID_LOCKED before anything is written. A re-sent unchanged
+    // value is not a change; a cancelled booking never locks. (Accepted but
+    // not paid: the re-approval flow is a follow-up; until then as today.)
+    const venueLockRows = await prisma.venueBooking.findMany({
+      where: { eventId: id },
+      select: { status: true, directPayStatus: true, cancelledBy: true, confirmedAt: true, onlineRefundStatus: true, onlinePaidAt: true },
+    })
+    const venueLock = venueEditDecision(
+      venueEditLockState(venueLockRows),
+      changedScheduleFields(event, { date, startTime, endTime, nextVenueId: body?.nextVenueId }),
+      body?.confirmVenueReapproval === true
+    )
+    if (venueLock.kind === 'locked') return NextResponse.json(venueLock.body, { status: venueLock.status })
 
     // Competition show - prize fields only kept when isCompetitionShow is
     // (or remains) true, same as before. Panelists/celebrity (§8, session
