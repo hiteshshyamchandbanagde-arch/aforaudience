@@ -7,6 +7,9 @@
 // and spread into a response. `scripts/public-select.test.ts` fails if a
 // forbidden key appears here or a public source goes back to a whole-row
 // include.
+//
+// Hotfix on main (hotfix/private-fields-1224): main has no PUBLIC_LINEUP_WHERE,
+// so its lineup queries keep their own `where` and only gain these selects.
 
 /** Keys that must never reach a visitor (or another logged-in user). */
 export const FORBIDDEN_PUBLIC_KEYS = [
