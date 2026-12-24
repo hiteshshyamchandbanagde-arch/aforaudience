@@ -31,7 +31,9 @@ export const MIN_ORDER_PAISE = 100
  * IST calendar days before the event; under that, no refund. The cash/UPI
  * direct-pay term stays DIRECT_PAY_FULL_REFUND_MIN_DAYS (15) and its wording.
  */
-export const ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS = 7
+// One 7-day refund rule (24 Dec 2026): reads src/lib/refund-rule.ts.
+export { REFUND_FULL_MIN_DAYS as ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS } from './refund-rule'
+import { REFUND_FULL_MIN_DAYS as ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS } from './refund-rule'
 
 /** DEFAULT (confirm): no AforAudience fee on artist payments. */
 export const ARTIST_PAYMENT_PLATFORM_FEE_PAISE = 0
