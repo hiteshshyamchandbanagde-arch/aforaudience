@@ -1491,6 +1491,10 @@ model Event {
   posterImage    String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+  // FIX-1 B (24 Dec 2026) - set only when the date, time or city changes
+  // enough to open the holders' full-refund offer (event edit, venue moved
+  // to another city). The offer reads this, not updatedAt. Null = never.
+  scheduleChangedAt DateTime?
 
   // §4.5 - ticketPrice above stays for backward compat with existing
   // Organiser dashboard pages until they're migrated to per-section
