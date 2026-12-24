@@ -1783,6 +1783,12 @@ const bn: Dictionary = {
       collectForAll: "সব {n}টি আসনের জন্য {amount} নিন",
       firstInPaysAll: "যিনি প্রথমে ঢুকবেন, তিনি সবার টাকা দেবেন। টাকা না দেওয়া পর্যন্ত কারও চেক-ইন হবে না।",
       paidLetIn: "টাকা পেয়েছি, ঢুকতে দিন",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "{time}-এ ছেড়ে দেওয়া হয়েছে। বাকি আসন: {n}",
+      reasonReleasedFull: "{time}-এ ছেড়ে দেওয়া হয়েছে। বাকি আসন: {n}। এই বুকিংয়ের জন্য যথেষ্ট আসন নেই: ঢুকতে দেবেন না।",
+      releaseAtLine: "টাকা না দেওয়া আসন {time}-এ ছেড়ে দেওয়া হবে।",
+      waitMore: "আরও ১৫ মিনিট অপেক্ষা করুন",
+      waitMoreFailed: "অতিরিক্ত ১৫ মিনিট একবারই যোগ করা যায়, টাকা না দেওয়া আসন ছাড়ার আগে।",
       notPaid: "টাকা দেওয়া হয়নি",
       alreadyPaidAt: "{amount} ইতিমধ্যে {time}-এ দেওয়া হয়েছে",
       reasonCheckinNotOpen: "চেক-ইন শো-এর দিন খুলবে।",
@@ -2417,6 +2423,9 @@ const bn: Dictionary = {
     noCollect: "AforAudience এই পেমেন্ট নেয় না।",
     payAtVenueLine: "ভেন্যুতে আয়োজককে টাকা দিন। AFA এই টাকা নেয় না।",
     reserveCta: "রিজার্ভ করুন",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "{time}-এর মধ্যে দরজায় পৌঁছে টাকা দিন। তার পরে আপনার আসনগুলি ছেড়ে দেওয়া হবে।",
+    doorReleaseLateNote: "আপনি শো শুরুর ৩০ মিনিটেরও কম আগে বুক করেছেন: {time}-এর মধ্যে, যখন শো শুরু হবে, দরজায় পৌঁছে টাকা দিন। তার পরে আপনার আসনগুলি ছেড়ে দেওয়া হবে।",
     badge: "প্রবেশে পেমেন্ট · ₹{amount}",
     attended: "উপস্থিত",
     noShow: "আসেননি",

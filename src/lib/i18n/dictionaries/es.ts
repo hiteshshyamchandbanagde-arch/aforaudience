@@ -1787,6 +1787,12 @@ const es: Dictionary = {
       collectForAll: "Cobrar {amount} por los {n} asientos",
       firstInPaysAll: "Quien entre primero paga por todos. Nadie entra hasta que esté pagado.",
       paidLetIn: "Pagado, dejar pasar",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "Liberados a las {time}. Asientos libres: {n}",
+      reasonReleasedFull: "Liberados a las {time}. Asientos libres: {n}. No quedan asientos suficientes para esta reserva: no dejar entrar.",
+      releaseAtLine: "Los asientos sin pagar se liberan a las {time}.",
+      waitMore: "Esperar 15 minutos más",
+      waitMoreFailed: "Los 15 minutos extra se pueden añadir una vez, antes de que se liberen los asientos sin pagar.",
       notPaid: "No pagado",
       alreadyPaidAt: "Ya pagado {amount} a las {time}",
       reasonCheckinNotOpen: "El check-in abre el día del show.",
@@ -2421,6 +2427,9 @@ const es: Dictionary = {
     noCollect: "AforAudience no cobra este pago.",
     payAtVenueLine: "Paga al organizador en el recinto. AFA no cobra este dinero.",
     reserveCta: "Reservar",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "Llega a la puerta y paga antes de las {time}. Después, tus asientos se liberan.",
+    doorReleaseLateNote: "Reservaste menos de 30 minutos antes del inicio: llega a la puerta y paga antes de las {time}, cuando empieza el show. Después, tus asientos se liberan.",
     badge: "Pago en la entrada · ₹{amount}",
     attended: "Asistió",
     noShow: "No asistió",

@@ -140,9 +140,10 @@ test('late arrival: let in only when enough seats are left', () => {
   assert.equal(canReadmitReleased(0, 5), false)
 })
 
-test('"Wait 15 more minutes": once, and only before the start', () => {
+test('"Wait 15 more minutes": once, and only before the release time', () => {
   assert.equal(canExtendDoorRelease(ev, before(40 * MIN)), true)
-  assert.equal(canExtendDoorRelease(ev, before(SEC)), true)
+  assert.equal(canExtendDoorRelease(ev, before(30 * MIN + SEC)), true)
+  assert.equal(canExtendDoorRelease(ev, before(30 * MIN)), false)
   assert.equal(canExtendDoorRelease(ev, start), false)
   assert.equal(canExtendDoorRelease({ ...ev, doorReleaseExtraMin: 15 }, before(40 * MIN)), false)
 })

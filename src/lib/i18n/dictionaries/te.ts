@@ -1783,6 +1783,12 @@ const te: Dictionary = {
       collectForAll: "మొత్తం {n} సీట్లకు {amount} వసూలు చేయండి",
       firstInPaysAll: "ముందుగా ప్రవేశించేవారు అందరి కోసం చెల్లిస్తారు. చెల్లించే వరకు ఎవరినీ చెక్-ఇన్ చేయరు.",
       paidLetIn: "చెల్లించారు, లోపలికి పంపండి",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "{time}కి విడుదలయ్యాయి. మిగిలిన సీట్లు: {n}",
+      reasonReleasedFull: "{time}కి విడుదలయ్యాయి. మిగిలిన సీట్లు: {n}. ఈ బుకింగ్‌కు సరిపడా సీట్లు లేవు: లోపలికి అనుమతించవద్దు.",
+      releaseAtLine: "చెల్లించని సీట్లు {time}కి విడుదల చేయబడతాయి.",
+      waitMore: "మరో 15 నిమిషాలు వేచి ఉండండి",
+      waitMoreFailed: "అదనపు 15 నిమిషాలను ఒక్కసారి మాత్రమే, చెల్లించని సీట్లు విడుదలయ్యే ముందు జోడించవచ్చు.",
       notPaid: "చెల్లించలేదు",
       alreadyPaidAt: "{amount} ఇప్పటికే {time}కి చెల్లించారు",
       reasonCheckinNotOpen: "చెక్-ఇన్ షో రోజున తెరుచుకుంటుంది.",
@@ -2417,6 +2423,9 @@ const te: Dictionary = {
     noCollect: "AforAudience ఈ చెల్లింపును వసూలు చేయదు.",
     payAtVenueLine: "నిర్వాహకుడికి వేదిక వద్దే చెల్లించండి. AFA ఈ డబ్బును వసూలు చేయదు.",
     reserveCta: "రిజర్వ్ చేయండి",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "{time} లోపు గేటు వద్దకు వచ్చి చెల్లించండి. ఆ తర్వాత మీ సీట్లు విడుదల చేయబడతాయి.",
+    doorReleaseLateNote: "మీరు షో ప్రారంభానికి 30 నిమిషాల కంటే తక్కువ ముందు బుక్ చేశారు: షో ప్రారంభమయ్యే {time} లోపు గేటు వద్దకు వచ్చి చెల్లించండి. ఆ తర్వాత మీ సీట్లు విడుదల చేయబడతాయి.",
     badge: "ప్రవేశం వద్ద చెల్లింపు · ₹{amount}",
     attended: "హాజరయ్యారు",
     noShow: "రాలేదు",

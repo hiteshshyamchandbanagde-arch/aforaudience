@@ -1782,6 +1782,12 @@ const hi: Dictionary = {
       collectForAll: "सभी {n} सीटों के लिए {amount} लें",
       firstInPaysAll: "जो पहले आएगा, वही सबका भुगतान करेगा। भुगतान होने तक किसी की चेक-इन नहीं होगी।",
       paidLetIn: "भुगतान हुआ, अंदर जाने दें",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "{time} पर छोड़ी गईं। बची सीटें: {n}",
+      reasonReleasedFull: "{time} पर छोड़ी गईं। बची सीटें: {n}। इस बुकिंग के लिए पर्याप्त सीटें नहीं बचीं: अंदर न जाने दें।",
+      releaseAtLine: "बिना भुगतान वाली सीटें {time} पर छोड़ दी जाएँगी।",
+      waitMore: "15 मिनट और रुकें",
+      waitMoreFailed: "15 अतिरिक्त मिनट केवल एक बार, बिना भुगतान वाली सीटें छोड़े जाने से पहले जोड़े जा सकते हैं।",
       notPaid: "भुगतान नहीं हुआ",
       alreadyPaidAt: "{amount} पहले ही {time} पर चुकाया गया",
       reasonCheckinNotOpen: "चेक-इन शो के दिन खुलेगा।",
@@ -2416,6 +2422,9 @@ const hi: Dictionary = {
     noCollect: "AforAudience यह भुगतान नहीं लेता।",
     payAtVenueLine: "आयोजक को वेन्यू पर भुगतान करें। AFA यह पैसा नहीं लेता।",
     reserveCta: "रिज़र्व करें",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "{time} तक दरवाज़े पर पहुँचकर भुगतान करें। उसके बाद आपकी सीटें छोड़ दी जाएँगी।",
+    doorReleaseLateNote: "आपने शो शुरू होने से 30 मिनट से कम पहले बुक किया है: {time} तक, जब शो शुरू होगा, दरवाज़े पर पहुँचकर भुगतान करें। उसके बाद आपकी सीटें छोड़ दी जाएँगी।",
     badge: "प्रवेश पर भुगतान · ₹{amount}",
     attended: "उपस्थित",
     noShow: "नहीं आए",

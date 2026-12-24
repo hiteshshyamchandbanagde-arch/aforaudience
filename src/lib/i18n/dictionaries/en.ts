@@ -1932,6 +1932,12 @@ const en = {
       collectForAll: "Collect {amount} for all {n} seats",
       firstInPaysAll: "Whoever enters first pays for everyone. Nobody is checked in until it is paid.",
       paidLetIn: "Paid, let in",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "Released at {time}. Seats left: {n}",
+      reasonReleasedFull: "Released at {time}. Seats left: {n}. Not enough seats left for this booking: do not admit.",
+      releaseAtLine: "Unpaid seats are released at {time}.",
+      waitMore: "Wait 15 more minutes",
+      waitMoreFailed: "The 15 extra minutes can be added once, before unpaid seats are released.",
       notPaid: "Not paid",
       alreadyPaidAt: "Already paid {amount} at {time}",
       alreadyCheckedIn: "Already checked in",
@@ -2661,6 +2667,9 @@ const en = {
     noCollect: "AforAudience does not collect this payment.",
     payAtVenueLine: "Pay the organiser at the venue. AFA doesn't collect this money.",
     reserveCta: "Reserve",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "Reach the door and pay by {time}. After that your seats are released.",
+    doorReleaseLateNote: "You booked less than 30 minutes before the start: reach the door and pay by {time}, when the show starts. After that your seats are released.",
     badge: "Pay at entry · ₹{amount}",
     attended: "Attended",
     noShow: "No-show",

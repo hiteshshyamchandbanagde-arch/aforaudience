@@ -1783,6 +1783,12 @@ const gu: Dictionary = {
       collectForAll: "બધી {n} સીટો માટે {amount} લો",
       firstInPaysAll: "જે પહેલા પ્રવેશે તે બધાની ચુકવણી કરે. ચુકવણી થાય ત્યાં સુધી કોઈનું ચેક-ઇન નહીં થાય.",
       paidLetIn: "ચૂકવ્યું, અંદર જવા દો",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "{time} વાગ્યે છોડી દીધી. બાકી સીટો: {n}",
+      reasonReleasedFull: "{time} વાગ્યે છોડી દીધી. બાકી સીટો: {n}. આ બુકિંગ માટે પૂરતી સીટો નથી: અંદર ન જવા દો.",
+      releaseAtLine: "ચૂકવણી વગરની સીટો {time} વાગ્યે છોડી દેવામાં આવશે.",
+      waitMore: "વધુ 15 મિનિટ રાહ જુઓ",
+      waitMoreFailed: "વધારાની 15 મિનિટ એક જ વાર, ચૂકવણી વગરની સીટો છોડાય તે પહેલાં ઉમેરી શકાય છે.",
       notPaid: "ચૂકવ્યું નથી",
       alreadyPaidAt: "{amount} પહેલેથી {time} વાગ્યે ચૂકવાયું",
       reasonCheckinNotOpen: "ચેક-ઇન શોના દિવસે ખુલશે.",
@@ -2417,6 +2423,9 @@ const gu: Dictionary = {
     noCollect: "AforAudience આ ચુકવણી લેતું નથી.",
     payAtVenueLine: "આયોજકને સ્થળ પર ચૂકવો. AFA આ પૈસા લેતું નથી.",
     reserveCta: "રિઝર્વ કરો",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "{time} સુધીમાં દરવાજે પહોંચીને ચૂકવણી કરો. તે પછી તમારી સીટો છોડી દેવામાં આવશે.",
+    doorReleaseLateNote: "તમે શો શરૂ થવાના 30 મિનિટથી ઓછા સમય પહેલાં બુક કર્યું છે: {time} સુધીમાં, જ્યારે શો શરૂ થાય, દરવાજે પહોંચીને ચૂકવણી કરો. તે પછી તમારી સીટો છોડી દેવામાં આવશે.",
     badge: "પ્રવેશ પર ચુકવણી · ₹{amount}",
     attended: "હાજર",
     noShow: "ગેરહાજર",

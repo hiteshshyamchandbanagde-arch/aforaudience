@@ -1783,6 +1783,12 @@ const kn: Dictionary = {
       collectForAll: "ಎಲ್ಲಾ {n} ಸೀಟುಗಳಿಗೆ {amount} ಸಂಗ್ರಹಿಸಿ",
       firstInPaysAll: "ಮೊದಲು ಪ್ರವೇಶಿಸುವವರು ಎಲ್ಲರ ಪರವಾಗಿ ಪಾವತಿಸುತ್ತಾರೆ. ಪಾವತಿ ಆಗುವವರೆಗೆ ಯಾರನ್ನೂ ಚೆಕ್-ಇನ್ ಮಾಡುವುದಿಲ್ಲ.",
       paidLetIn: "ಪಾವತಿಸಲಾಗಿದೆ, ಒಳಗೆ ಬಿಡಿ",
+      // Batch 3 item 2 - released pay-at-door seats at the door.
+      releasedLine: "{time} ಕ್ಕೆ ಬಿಡುಗಡೆಯಾಗಿದೆ. ಉಳಿದ ಸೀಟುಗಳು: {n}",
+      reasonReleasedFull: "{time} ಕ್ಕೆ ಬಿಡುಗಡೆಯಾಗಿದೆ. ಉಳಿದ ಸೀಟುಗಳು: {n}. ಈ ಬುಕಿಂಗ್‌ಗೆ ಸಾಕಷ್ಟು ಸೀಟುಗಳಿಲ್ಲ: ಒಳಗೆ ಬಿಡಬೇಡಿ.",
+      releaseAtLine: "ಪಾವತಿಸದ ಸೀಟುಗಳನ್ನು {time} ಕ್ಕೆ ಬಿಡುಗಡೆ ಮಾಡಲಾಗುತ್ತದೆ.",
+      waitMore: "ಇನ್ನೂ 15 ನಿಮಿಷ ಕಾಯಿರಿ",
+      waitMoreFailed: "ಹೆಚ್ಚುವರಿ 15 ನಿಮಿಷಗಳನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ, ಪಾವತಿಸದ ಸೀಟುಗಳು ಬಿಡುಗಡೆಯಾಗುವ ಮೊದಲು ಸೇರಿಸಬಹುದು.",
       notPaid: "ಪಾವತಿಸಿಲ್ಲ",
       alreadyPaidAt: "{amount} ಈಗಾಗಲೇ {time}ಕ್ಕೆ ಪಾವತಿಸಲಾಗಿದೆ",
       reasonCheckinNotOpen: "ಚೆಕ್-ಇನ್ ಪ್ರದರ್ಶನದ ದಿನ ತೆರೆಯುತ್ತದೆ.",
@@ -2417,6 +2423,9 @@ const kn: Dictionary = {
     noCollect: "AforAudience ಈ ಪಾವತಿಯನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ.",
     payAtVenueLine: "ಆಯೋಜಕರಿಗೆ ಸ್ಥಳದಲ್ಲೇ ಪಾವತಿಸಿ. AFA ಈ ಹಣವನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ.",
     reserveCta: "ಕಾಯ್ದಿರಿಸಿ",
+    // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+    doorReleaseNote: "{time} ರೊಳಗೆ ಬಾಗಿಲಿಗೆ ಬಂದು ಪಾವತಿಸಿ. ಅದರ ನಂತರ ನಿಮ್ಮ ಸೀಟುಗಳನ್ನು ಬಿಡುಗಡೆ ಮಾಡಲಾಗುತ್ತದೆ.",
+    doorReleaseLateNote: "ನೀವು ಶೋ ಆರಂಭಕ್ಕೆ 30 ನಿಮಿಷಕ್ಕಿಂತ ಕಡಿಮೆ ಮೊದಲು ಬುಕ್ ಮಾಡಿದ್ದೀರಿ: {time} ರೊಳಗೆ, ಶೋ ಆರಂಭವಾಗುವಾಗ, ಬಾಗಿಲಿಗೆ ಬಂದು ಪಾವತಿಸಿ. ಅದರ ನಂತರ ನಿಮ್ಮ ಸೀಟುಗಳನ್ನು ಬಿಡುಗಡೆ ಮಾಡಲಾಗುತ್ತದೆ.",
     badge: "ಪ್ರವೇಶದಲ್ಲಿ ಪಾವತಿ · ₹{amount}",
     attended: "ಹಾಜರಾಗಿದ್ದಾರೆ",
     noShow: "ಬರಲಿಲ್ಲ",

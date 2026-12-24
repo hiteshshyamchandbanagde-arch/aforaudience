@@ -131,6 +131,8 @@ export function releasedDoorMessage(releasedAt: Date, seatsLeft: number): string
 
 /** Door reasons: PAYMENT_DUE (with `released`) when the seats can be re-claimed, else this. */
 export const DOOR_RELEASED_FULL = 'DOOR_RELEASED_FULL'
+/** 409 code of POST /api/events/[id]/door-release when the extra 15 min is no longer allowed. */
+export const DOOR_EXTEND_NOT_ALLOWED = 'DOOR_EXTEND_NOT_ALLOWED'
 
 /** Late arrival: let in after payment only when the booking's seats are still free. */
 export function canReadmitReleased(seatsNeeded: number, seatsLeft: number): boolean {
@@ -174,8 +176,12 @@ export function readmitFit(input: ReadmitInput): { seatsLeft: number; canReadmit
   return { seatsLeft, canReadmit: canReadmitReleased(needCount, seatsLeft) }
 }
 
-/** The organiser's one "Wait 15 more minutes": allowed once, before the release time passes too far (until the start). */
+/**
+ * The organiser's one "Wait 15 more minutes": once, and only before the
+ * release time (after it, written-down releases may already be resold, so
+ * un-releasing them could oversell).
+ */
 export function canExtendDoorRelease(ev: DoorReleaseEvent, now: Date = new Date()): boolean {
   if (extraMinutes(ev) !== 0) return false
-  return now.getTime() < startAt(ev).getTime()
+  return now.getTime() < startAt(ev).getTime() - DOOR_RELEASE_LEAD_MIN * MIN_MS
 }
