@@ -25,7 +25,8 @@ import { eventStartInstant } from '@/lib/refund-policy'
 import { performanceChip, type PerformanceParty } from '@/lib/performance-direct-pay'
 import { loadRazorpayCheckoutScript, openRazorpayCheckout } from '@/lib/razorpay-checkout'
 import { buildRazorpayPrefill, prefillUserFromSession } from '@/lib/razorpay-prefill'
-import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
+import { ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, artistCancelOutcome, artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
+import { dayKeyToDate, refundDueByDay } from '@/lib/refund-rule'
 import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
 import { artistMayPayDirect } from '@/lib/artist-payment-mode'
 import { carryDayLabel } from '@/lib/buyin-carry'
@@ -351,7 +352,15 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   {p.onlineRefundStatus === 'PROCESSED'
                     ? v.paidOnlineRefunded.replace('{amount}', formatINR(p.amount))
                     : v.paidOnlineLine.replace('{amount}', formatINR(p.amount))}
-                  {p.cancelledAt && p.compensationType === 'PAID' && !p.onlineRefundStatus && <> · {s.paidOnlineAgreeRefund}</>}
+                  {/* One 7-day rule (24 Dec 2026) - a cancelled fee paid online is repaid by
+                      hand: DUE (with its pay-back day) or no refund, never "agree with the artist". */}
+                  {p.cancelledAt && p.compensationType === 'PAID' && !p.onlineRefundStatus && (
+                    <> · <span data-afa-fee-repay={artistCancelOutcome({ kind: 'PAID', cancelledBy: p.cancelledBy === 'ARTIST' ? 'ARTIST' : 'ORGANISER', eventDate: p.event.date, now: p.cancelledAt }) === 'FULL' ? 'due' : 'none'}>
+                      {artistCancelOutcome({ kind: 'PAID', cancelledBy: p.cancelledBy === 'ARTIST' ? 'ARTIST' : 'ORGANISER', eventDate: p.event.date, now: p.cancelledAt }) === 'FULL'
+                        ? `${t.refundRule.popupFull.replace('{amount}', formatINR(p.amount))} ${t.refundRule.payBackBy.replace('{date}', formatDate(dayKeyToDate(refundDueByDay(p.cancelledAt)), 'medium', locale))}`
+                        : t.refundRule.noRefundLine}
+                    </span></>
+                  )}
                   {eventCancelled && p.compensationType === 'BUY_IN' && p.onlineRefundStatus === 'PENDING' && (
                     <> · <span data-afa-event-cancelled-refunding>{s.eventCancelledRefunding.replace('{amount}', formatINR(p.amount))}</span></>
                   )}

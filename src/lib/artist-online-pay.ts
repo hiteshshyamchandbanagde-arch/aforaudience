@@ -20,7 +20,6 @@
 // Amount = the stored agreed amount on the row (never recomputed), in paise.
 // No AforAudience fee (like venue hire): no transfers on the order.
 import { formatINR } from '@/lib/money-display'
-import { istCalendarDaysUntil } from '@/lib/venue-direct-pay'
 
 /** Razorpay's minimum order is ₹1 (100 paise). */
 export const MIN_ORDER_PAISE = 100
@@ -33,7 +32,7 @@ export const MIN_ORDER_PAISE = 100
  */
 // One 7-day refund rule (24 Dec 2026): reads src/lib/refund-rule.ts.
 export { REFUND_FULL_MIN_DAYS as ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS } from './refund-rule'
-import { REFUND_FULL_MIN_DAYS as ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS } from './refund-rule'
+import { REFUND_FULL_MIN_DAYS as ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS, dayKeyToDate, lastFullRefundDay, payerGetsFullRefund, refundOutcome, type RefundOutcome } from './refund-rule'
 
 /** DEFAULT (confirm): no AforAudience fee on artist payments. */
 export const ARTIST_PAYMENT_PLATFORM_FEE_PAISE = 0
@@ -190,16 +189,36 @@ export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organ
 
 export type ArtistRefundDecision =
   | { refund: true; amountPaise: number }
-  | { refund: false; reason: 'not_paid_online' | 'already_refunding' | 'inside_window' | 'agree_with_artist' | 'artist_withdrew_earlier' }
+  | { refund: false; reason: 'not_paid_online' | 'already_refunding' | 'inside_window' | 'fee_repay_due' | 'fee_no_refund' | 'artist_withdrew_earlier' }
 
 /**
- * Refund decision table (DEFAULTS, confirm with Hitesh):
+ * One 7-day rule (owner, 24 Dec 2026) for a lineup row, by who paid:
+ *   BUY_IN (artist paid):  artist withdraws -> rule (payer); organiser
+ *                          cancels slot or event -> full (receiver)
+ *   PAID   (organiser paid): artist withdraws -> full (receiver);
+ *                          organiser cancels slot or event -> rule (payer)
+ * The automatic venue-lost cancel counts as the organiser cancelling.
+ */
+export function artistCancelOutcome(p: {
+  kind: 'BUY_IN' | 'PAID'
+  cancelledBy: 'ARTIST' | 'ORGANISER'
+  eventDate: Date | string | number | null | undefined
+  now?: Date | string | number
+}): RefundOutcome {
+  const payer: Party = p.kind === 'BUY_IN' ? 'ARTIST' : 'ORGANISER'
+  if (p.cancelledBy !== payer) return 'FULL'
+  if (p.eventDate == null || p.eventDate === '') return 'NONE'
+  return refundOutcome({ cancelledBySide: 'PAYER', showDate: p.eventDate, now: p.now ?? Date.now() })
+}
+
+/**
+ * Refund decision table (one 7-day rule, 24 Dec 2026):
  *   money landed on a slot that no longer wants it  -> full refund (both kinds)
- *   BUY_IN  event cancelled by the organiser         -> full refund to the artist
- *   BUY_IN  organiser cancels the confirmed slot     -> full refund to the artist
- *   BUY_IN  artist withdraws >= MIN_DAYS before      -> full refund
- *   BUY_IN  artist withdraws inside the window       -> none (as agreed)
- *   PAID    any cancel / withdraw                    -> none ("agree with the artist")
+ *   BUY_IN  organiser cancels slot / event          -> full refund to the artist
+ *   BUY_IN  artist withdraws 7+ India days before    -> full refund; under 7 none
+ *   PAID    never refunded automatically: the artist repays by hand. The
+ *           reason says whether it is DUE (artist withdrew, or the organiser
+ *           cancelled 7+ days before) or not owed by the rule (under 7).
  * Not paid online -> nothing (direct-pay refund line as today). A refund
  * already PENDING / FAILED / PROCESSED -> nothing (idempotent; the R2-fix
  * cron retries FAILED ones).
@@ -216,17 +235,18 @@ export function artistRefundDecision(p: {
   const full = { refund: true as const, amountPaise: r.onlineAmountPaise }
   if (p.trigger === 'captured_after_cancel' || p.trigger === 'slot_conflict') return full
   const kind = artistPayDirection(r)?.kind
-  if (kind !== 'BUY_IN') return { refund: false, reason: 'agree_with_artist' }
   // 23 Dec B2-A6 - the artist already withdrew (and got the withdraw
-  // outcome, e.g. none under 7 days): a later event cancel never refunds it.
-  if (p.trigger === 'event_cancelled' && r.cancelledBy === 'ARTIST') return { refund: false, reason: 'artist_withdrew_earlier' }
-  if (p.trigger === 'event_cancelled' || p.trigger === 'organiser_cancelled') return full
-  // artist_withdrew - the same rule the card and popup show.
-  return artistWithdrawRefundTerms(p.eventDate, p.now ?? Date.now()).full ? full : { refund: false, reason: 'inside_window' }
+  // outcome, e.g. none under 7 days): a later event cancel never changes it.
+  if (p.trigger === 'event_cancelled' && r.cancelledBy === 'ARTIST') {
+    if (kind !== 'BUY_IN') return { refund: false, reason: 'fee_repay_due' }
+    return { refund: false, reason: 'artist_withdrew_earlier' }
+  }
+  const cancelledBy = p.trigger === 'artist_withdrew' ? 'ARTIST' : 'ORGANISER'
+  const outcome = artistCancelOutcome({ kind: kind === 'BUY_IN' ? 'BUY_IN' : 'PAID', cancelledBy, eventDate: p.eventDate, now: p.now })
+  if (kind !== 'BUY_IN') return { refund: false, reason: outcome === 'FULL' ? 'fee_repay_due' : 'fee_no_refund' }
+  return outcome === 'FULL' ? full : { refund: false, reason: 'inside_window' }
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-const IST_OFFSET_MS = 330 * 60 * 1000
 
 /**
  * 23 Dec B2-B - THE online buy-in withdraw rule, used by the refund decision
@@ -240,10 +260,9 @@ export function artistWithdrawRefundTerms(
   now: Date | string | number = Date.now(),
 ): { full: true; deadline: Date } | { full: false } {
   if (eventDate == null || eventDate === '') return { full: false }
-  if (istCalendarDaysUntil(eventDate, now) < ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS) return { full: false }
-  const eventDay = Math.floor((new Date(eventDate).getTime() + IST_OFFSET_MS) / DAY_MS)
-  const deadline = new Date((eventDay - ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS) * DAY_MS - IST_OFFSET_MS + 12 * 60 * 60 * 1000)
-  return { full: true, deadline }
+  // One 7-day rule (src/lib/refund-rule.ts): India calendar days.
+  if (!payerGetsFullRefund(eventDate, now)) return { full: false }
+  return { full: true, deadline: dayKeyToDate(lastFullRefundDay(eventDate)) }
 }
 
 /**
