@@ -18,6 +18,8 @@ type ImpactMap = {
   selfSpecs: string[]
   areas: Area[]
   smoke: { spec: string; grep: string }[]
+  desktopOnly?: string[]
+  nightOnly?: { spec: string; runWhen: string[] }[]
 }
 
 let passed = 0
@@ -233,6 +235,115 @@ test('label e2e:preview-only + brand / new-logo / header files -> brand specs ad
   }
   // no brand file -> no brand specs forced in
   assert.ok(!pick(['src/lib/x.ts'], [previewOnly()]).specs.includes('e2e/new-logo-preview.spec.ts'))
+})
+
+// Short test (batch 1, 24 Dec 2026): specs_both / specs_phone / night-only.
+const nightSpecs = ['e2e/dashboard-i18n-organiser.spec.ts', 'e2e/dashboard-i18n-venue.spec.ts', 'e2e/dashboard-i18n-artist.spec.ts',
+  'e2e/new-logo-preview.spec.ts', 'e2e/newlogo-icons.spec.ts']
+const isNight = (s: string) => nightSpecs.includes(s)
+const checkSplit = (r: ReturnType<typeof pick>) => {
+  const both = new Set(r.specsBoth)
+  assert.ok(!r.specsPhone.some((s: string) => both.has(s)), 'specs_both and specs_phone overlap')
+  assert.deepEqual([...r.specsBoth, ...r.specsPhone].sort(), r.specs.filter((s: string) => !r.nightOnly.includes(s)).sort())
+  assert.ok(r.nightOnly.every((s: string) => r.specs.includes(s)))
+}
+const organiserPage = 'src/app/dashboard/organiser/sales/page.tsx'
+
+test('short test: a changed spec goes to specs_both, the other area specs to specs_phone', () => {
+  const r = pick([organiserPage, 'e2e/organiser-events.spec.ts'])
+  assert.equal(r.tier, 1)
+  assert.ok(r.specsBoth.includes('e2e/organiser-events.spec.ts'))
+  assert.ok(!r.specsPhone.includes('e2e/organiser-events.spec.ts'))
+  assert.ok(r.specsPhone.includes('e2e/needs-action.spec.ts'))
+  checkSplit(r)
+})
+
+test('short test: a desktop-only area spec goes to specs_both even when unchanged', () => {
+  const r = pick([organiserPage])
+  assert.ok(r.specs.includes('e2e/waitlist-wallet-credit.spec.ts'))
+  assert.ok(r.specsBoth.includes('e2e/waitlist-wallet-credit.spec.ts'))
+  assert.ok(!r.specsPhone.includes('e2e/waitlist-wallet-credit.spec.ts'))
+  // every unchanged spec in specs_both is desktop-only
+  for (const s of r.specsBoth) assert.ok((map.desktopOnly ?? []).some((g) => matchGlob(s, g)), s)
+  checkSplit(r)
+})
+
+test('short test: the lists never overlap and their union is specs minus night-only (several diffs)', () => {
+  const diffs = [[organiserPage], [organiserPage, 'e2e/dashboard-i18n-organiser.spec.ts'], ['src/app/dashboard/venue/[id]/page.tsx'],
+    ['src/app/dashboard/artist/events/page.tsx', 'src/lib/i18n/dictionaries/hi.ts'], ['e2e/footer-legal.spec.ts', 'e2e/ticket-qr.spec.ts'],
+    ['src/components/SiteNav.tsx'], ['src/app/tickets/page.tsx', 'src/app/(public)/events/page.tsx']]
+  for (const d of diffs) checkSplit(pick(d, d[0] === 'src/components/SiteNav.tsx' ? [previewOnly()] : []))
+})
+
+test('night-only: dashboard i18n spec left out of an organiser page change, the reason says so', () => {
+  const r = pick([organiserPage])
+  assert.ok(r.specs.includes('e2e/dashboard-i18n-organiser.spec.ts'))
+  assert.deepEqual(r.nightOnly, ['e2e/dashboard-i18n-organiser.spec.ts'])
+  assert.ok(r.reason.some((l: string) => /left to the night .*e2e\/dashboard-i18n-organiser\.spec\.ts/.test(l)))
+})
+
+test('night-only: the spec itself changed -> it runs, at both sizes', () => {
+  const r = pick([organiserPage, 'e2e/dashboard-i18n-organiser.spec.ts'])
+  assert.deepEqual(r.nightOnly, [])
+  assert.ok(r.specsBoth.includes('e2e/dashboard-i18n-organiser.spec.ts'))
+  // a snapshot of it counts as a change of the spec
+  assert.ok(pick(['e2e/dashboard-i18n-venue.spec.ts-snapshots/x.png']).specsBoth.includes('e2e/dashboard-i18n-venue.spec.ts'))
+})
+
+test('night-only: a dictionary change runs the dashboard i18n specs of the areas it touches', () => {
+  const r = pick(['src/app/dashboard/artist/events/page.tsx', 'src/lib/i18n/dictionaries/hi.ts'])
+  assert.deepEqual(r.nightOnly, [])
+  assert.ok(r.specsPhone.includes('e2e/dashboard-i18n-artist.spec.ts'))
+  // without the dictionary it is left to the night
+  assert.deepEqual(pick(['src/app/dashboard/artist/events/page.tsx']).nightOnly, ['e2e/dashboard-i18n-artist.spec.ts'])
+})
+
+test("night-only: the organiser's dashboard text (eventFormText.ts) runs the organiser i18n spec", () => {
+  const r = pick(['src/components/dashboard/eventFormText.ts'])
+  assert.ok(r.specsPhone.includes('e2e/dashboard-i18n-organiser.spec.ts'))
+  assert.deepEqual(r.nightOnly, [])
+})
+
+test('night-only: brand specs run when a brand file changed, left out otherwise', () => {
+  const r = pick(['src/components/SiteNav.tsx'], [previewOnly()])
+  assert.ok(r.specsPhone.includes('e2e/new-logo-preview.spec.ts'))
+  assert.ok(r.specsPhone.includes('e2e/newlogo-icons.spec.ts'))
+  // a brand spec reached through an area with no brand change goes to the night
+  const m: ImpactMap = { ...map, areas: [...map.areas, { name: 'x', paths: ['src/app/dev/**'], specs: ['e2e/newlogo-icons.spec.ts'] }] }
+  const d = pick(['src/app/dev/page.tsx'], [], m)
+  assert.deepEqual(d.nightOnly, ['e2e/newlogo-icons.spec.ts'])
+  assert.deepEqual(d.specsPhone, [])
+  // the changed brand spec itself always runs
+  assert.ok(pick(['e2e/newlogo-icons.spec.ts']).specsBoth.includes('e2e/newlogo-icons.spec.ts'))
+})
+
+test('short test lists are empty outside tier 1: tier 2 and a release to main are unchanged', () => {
+  // A qa->main release is forced to tier 2 by e2e-preview.yml (base main) before this script; tier 2 = full.
+  for (const r of [pick(['prisma/schema.prisma']), pick(['src/lib/x.ts', organiserPage]), pick([organiserPage], [{ name: 'e2e:full', actor: HITESH }])]) {
+    assert.equal(r.tier, 2)
+    assert.deepEqual(r.specs, [])
+    assert.deepEqual(r.specsBoth, [])
+    assert.deepEqual(r.specsPhone, [])
+    assert.deepEqual(r.nightOnly, [])
+    assert.ok(!r.reason.some((l: string) => /left to the night/.test(l)))
+  }
+  const z = pick(['docs/a.md'])
+  assert.equal(z.tier, 0)
+  assert.deepEqual([z.specsBoth, z.specsPhone], [[], []])
+})
+
+test('map integrity: every dashboard-i18n-*.spec.ts is night-only, and every night-only spec exists', () => {
+  for (const f of repoFiles.filter((f) => /^e2e\/dashboard-i18n-[^/]*\.spec\.ts$/.test(f))) assert.ok(isNight(f), f)
+  assert.deepEqual((map.nightOnly ?? []).map((n) => n.spec).sort(), [...nightSpecs].sort())
+  for (const s of nightSpecs) assert.ok(repoFiles.includes(s), s)
+})
+
+test('one desktop-only list: playwright.config.ts reads map.desktopOnly and lists no spec of its own', () => {
+  const cfg = readFileSync('playwright.config.ts', 'utf8')
+  assert.match(cfg, /const desktopOnly: string\[\] = impactMap\.desktopOnly;/)
+  for (const g of map.desktopOnly ?? []) assert.ok(!cfg.includes(`"${g}"`), `playwright.config.ts lists ${g}: keep the list in e2e/impact-map.json`)
+  assert.ok((map.desktopOnly ?? []).length > 0)
+  for (const g of map.desktopOnly ?? []) assert.ok(expandGlob(g, repoFiles).length > 0, `desktopOnly ${g} matches no spec`)
 })
 
 test('map integrity: every area spec glob matches at least one existing spec file', () => {

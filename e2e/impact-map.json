@@ -53,6 +53,25 @@
     "e2e/impact-map.json"
   ],
   "selfSpecs": ["e2e/*.spec.ts", "e2e/*.spec.ts-snapshots/**"],
+  "$desktopOnlyComment": "Specs that run in the desktop project only (playwright.config.ts reads this list: one source). Why each one is desktop-only: see the comment above desktopOnly in playwright.config.ts. Tier 1 puts these in specs_both (both projects) so they are not dropped by --project=mobile-chrome.",
+  "desktopOnly": [
+    "**/waitlist-wallet-credit.spec.ts",
+    "**/competition-show.spec.ts",
+    "**/design-system-goal.spec.ts",
+    "**/design-system-restore.spec.ts",
+    "**/artist-tour-stop.spec.ts",
+    "**/goal-token-lock.spec.ts",
+    "**/design-system-spacing-hidden.spec.ts",
+    "**/context-timeout.spec.ts"
+  ],
+  "$nightOnlyComment": "Batch 1, 24 Dec 2026: long specs left out of the tier-1 short test (the nightly full run covers them) unless the spec itself changed or a file in runWhen changed. runWhen entry \"@brand\" = BRAND_PATHS in scripts/e2e-select.mjs.",
+  "nightOnly": [
+    { "spec": "e2e/dashboard-i18n-organiser.spec.ts", "runWhen": ["src/lib/i18n/dictionaries/*.ts", "src/components/dashboard/eventFormText.ts"] },
+    { "spec": "e2e/dashboard-i18n-venue.spec.ts", "runWhen": ["src/lib/i18n/dictionaries/*.ts"] },
+    { "spec": "e2e/dashboard-i18n-artist.spec.ts", "runWhen": ["src/lib/i18n/dictionaries/*.ts"] },
+    { "spec": "e2e/new-logo-preview.spec.ts", "runWhen": ["@brand"] },
+    { "spec": "e2e/newlogo-icons.spec.ts", "runWhen": ["@brand"] }
+  ],
   "tier2Keywords": "booking|payment|razorpay|wallet|wave|auth|otp|session|seat",
   "tier2KeywordPaths": ["src/**", "prisma/**"],
   "areas": [

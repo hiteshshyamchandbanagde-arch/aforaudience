@@ -12,8 +12,11 @@
 //
 // CLI:  node scripts/e2e-select.mjs [--base origin/qa] [--head HEAD] [--files a b ...]
 //       env PR_NUMBER + GITHUB_REPOSITORY + GITHUB_TOKEN -> reads the PR's labels.
-// Prints JSON to stdout; when GITHUB_OUTPUT is set also writes tier, specs, smoke_specs,
-// smoke_grep, approved and reason (multi-line) there.
+// Prints JSON to stdout; when GITHUB_OUTPUT is set also writes tier, specs, specs_both, specs_phone,
+// smoke_specs, smoke_grep, approved and reason (multi-line) there.
+// Tier 1 short test: specs_both = changed specs + desktop-only specs (map.desktopOnly, also read by
+// playwright.config.ts), run in both projects; specs_phone = the other area specs, run with
+// --project=mobile-chrome. map.nightOnly specs are left out unless they or their runWhen files changed.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -155,10 +158,29 @@ export function classify(changed, map, opts = {}) {
     for (const s of map.smoke ?? []) smokeSpecs.add(s.spec);
     smokeGrep = (map.smoke ?? []).map((s) => s.grep.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   }
+  // Short test (batch 1, 24 Dec 2026): split specs into specs_both (changed specs + desktop-only specs, run
+  // in both projects) and specs_phone (the rest, run with --project=mobile-chrome). Night-only specs are left
+  // out unless the spec itself changed or a file in its runWhen changed. specs itself is unchanged.
+  const specsBoth = [];
+  const specsPhone = [];
+  const night = [];
+  for (const s of [...specs].sort()) {
+    const changedSelf = selfSpecs.has(s);
+    const rule = (map.nightOnly ?? []).find((n) => matchGlob(s, n.spec));
+    if (rule && !changedSelf) {
+      const runWhen = rule.runWhen.flatMap((g) => (g === "@brand" ? BRAND_PATHS : [g]));
+      if (!changed.some((f) => runWhen.some((g) => matchGlob(f, g)))) { night.push(s); continue; }
+    }
+    if (changedSelf || matchList(s, map.desktopOnly ?? [])) specsBoth.push(s); else specsPhone.push(s);
+  }
+  if (night.length) reason.push(`left to the night (night-only, no matching change): ${night.join(" ")}`);
   return {
     tier,
     approved: names.has("e2e:approved"),
     specs: [...specs].sort(),
+    specsBoth,
+    specsPhone,
+    nightOnly: night,
     smokeSpecs: [...smokeSpecs].sort(),
     smokeGrep,
     reason,
@@ -214,6 +236,8 @@ async function main(argv) {
       `tier=${result.tier}`,
       `approved=${result.approved}`,
       `specs=${result.specs.join(" ")}`,
+      `specs_both=${result.specsBoth.join(" ")}`,
+      `specs_phone=${result.specsPhone.join(" ")}`,
       `smoke_specs=${result.smokeSpecs.join(" ")}`,
       `smoke_grep=${result.smokeGrep}`,
       `reason<<${eof}`, ...result.reason, eof, "",
