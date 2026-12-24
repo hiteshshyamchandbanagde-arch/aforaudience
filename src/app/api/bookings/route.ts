@@ -1,4 +1,5 @@
 import { agreedScheduleOf } from '@/lib/venue-change-refund'
+import { eventStartInstant } from '@/lib/refund-policy'
 import { NextResponse, after } from 'next/server'
 import { needsPhoneVerification } from '@/lib/phone-gate'
 import { getServerSession } from 'next-auth'
@@ -218,9 +219,8 @@ export async function POST(req: Request) {
       // real Razorpay checkout). Same date+startTime instant-comparison
       // pattern already used in POST /api/bookings/[id]/cancel and
       // POST /api/performances/[id]/cancel.
-      const [eventStartHour, eventStartMinute] = event.startTime.split(':').map(Number)
-      const eventStart = new Date(event.date)
-      eventStart.setHours(eventStartHour, eventStartMinute, 0, 0)
+      // FIX-1 (24 Dec 2026): read in India time, not the server's zone.
+      const eventStart = eventStartInstant(event.date, event.startTime)
       if (eventStart.getTime() <= Date.now()) {
         throw new Error('This event has already happened and can no longer be booked')
       }

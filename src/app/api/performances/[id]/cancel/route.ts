@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { eventStartInstant } from '@/lib/refund-policy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { cancelConfirmedPerformanceSlot, promoteNextWaitlisted } from '@/lib/performance-direct-pay.server'
 import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
@@ -13,14 +14,8 @@ import { publicName } from '@/lib/public-name'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 
-// Combines Event.date + startTime into a real instant, same pattern
-// already used in POST /api/events for backdated-event validation.
-function eventStartInstant(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(':').map(Number)
-  const start = new Date(date)
-  start.setHours(h, m, 0, 0)
-  return start
-}
+// FIX-1 (24 Dec 2026): the shared India-time start (it used setHours, the
+// server's zone).
 
 // Artist self-cancellation. Consequence rules per Hitesh (23 Jul):
 // - Cancelling within 24h of the event is blocked outright, no exception.
