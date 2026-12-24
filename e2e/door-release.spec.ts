@@ -70,7 +70,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
     await expect(releaseAt).toHaveText("Unpaid seats are released at 6:30 pm.");
     const waitMore = page.locator("[data-afa-door-wait-more]");
     await expect(waitMore).toHaveText("Wait 15 more minutes");
-    await expectIsolatedShot(page.locator("[data-afa-door-release]"), `door-release-bar-${vp}.png`);
+    await expectIsolatedShot(page.locator("[data-afa-door-release]"), `door-release-bar-${vp}.png`, { grayscaleText: !isMobile });
     await waitMore.click();
     await expect(releaseAt).toHaveText("Unpaid seats are released at 6:45 pm.");
     await expect(waitMore).toHaveCount(0);
@@ -84,7 +84,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
     await expect(due).toBeVisible();
     await expect(due.locator("[data-afa-door-released]")).toHaveText("Released at 18:30. Seats left: 3");
     await expect(due.locator("[data-afa-door-collect]")).toHaveText("Collect ₹500 for all 1 seats");
-    await expectIsolatedShot(due, `door-release-late-${vp}.png`);
+    await expectIsolatedShot(due, `door-release-late-${vp}.png`, { grayscaleText: !isMobile });
     await due.locator("[data-afa-door-paid]").click();
     const banner = page.locator("[data-afa-checkin-result]");
     await expect(banner).toHaveAttribute("data-afa-checkin-result", "ok");
