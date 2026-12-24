@@ -1,0 +1,115 @@
+// /refund-policy text (part B of the one 7-day refund rule, 25 Dec 2026).
+// The owner found the old page vague ("as agreed between the parties"); this
+// is the plain version, built from src/lib/refund-rule.ts so the days on the
+// page are the days the app uses. Pure (no server imports): the page reads
+// the flags and passes them in; scripts/refund-texts.test.ts checks the text.
+//
+// Payment types: never claim one that is off. `online` = Razorpay payments
+// (FLAG_RAZORPAY_CONNECT or the paid-bookings switch), `audienceUpi` =
+// FLAG_AUDIENCE_UPI (pay the organiser by UPI before the show).
+import { REFUND_DUE_AFTER_DAYS, REFUND_FULL_MIN_DAYS } from './refund-rule'
+import { SCHEDULE_MOVE_MIN_MS, VENUE_MOVED_OFFER_CUTOFF_MS } from './venue-change-refund'
+
+export const REFUND_POLICY_LAST_UPDATED = '25 December 2026'
+
+export type RefundPolicyFlags = { online: boolean; audienceUpi: boolean }
+
+const D = REFUND_FULL_MIN_DAYS
+const MOVE_MIN = Math.round(SCHEDULE_MOVE_MIN_MS / 60_000)
+const CUTOFF_H = Math.round(VENUE_MOVED_OFFER_CUTOFF_MS / 3_600_000)
+
+export function inShort(f: RefundPolicyFlags): string[] {
+  return [
+    `If you cancel ${D} days or more before the show, you get a full refund.`,
+    'If you cancel later, there is no refund.',
+    'If the other side cancels, you always get a full refund.',
+    // The fee exists only when tickets can be paid online.
+    ...(f.online ? ['For tickets, the AforAudience fee is not refunded when you cancel.'] : []),
+  ]
+}
+
+export const IN_SHORT_NOTE = 'This is a summary. The sections below are the full policy.'
+
+/** How money moves today: never names a payment type that is switched off. */
+export function paymentsLine(f: RefundPolicyFlags): string {
+  if (!f.online && !f.audienceUpi) {
+    return 'AforAudience charges no fee and processes no payments. Every payment (tickets paid at the door, venue hire, artist fees and buy-ins) is made directly between the people involved, by cash, UPI or bank transfer.'
+  }
+  const parts: string[] = []
+  if (f.online) {
+    parts.push('Some payments can be made online. An online payment goes straight into the account of the person being paid (the organiser, venue owner or artist), never to AforAudience.')
+  }
+  if (f.audienceUpi) {
+    parts.push('Some shows let you pay the organiser by UPI before the show.')
+  }
+  parts.push('Other payments are made directly between the people involved, by cash, UPI or bank transfer.')
+  return parts.join(' ')
+}
+
+export function ticketLines(f: RefundPolicyFlags): string[] {
+  return [
+    'Free or pay at the door: nothing is paid in advance, so there is nothing to refund. Cancel in My Tickets to release the seats.',
+    ...(f.online
+      ? [
+          `Paid online: cancel ${D} days or more before the show and the ticket price is refunded. Later, it is not.`,
+          'The AforAudience fee is not refunded when you cancel.',
+        ]
+      : []),
+    ...(f.audienceUpi
+      ? [`Paid by UPI to the organiser: the same rule. Cancel ${D} days or more before the show and the organiser pays the ticket price back. Later, there is no refund.`]
+      : []),
+    "A ticket used at the door can't be cancelled.",
+  ]
+}
+
+export function showChangeLines(f: RefundPolicyFlags): string[] {
+  const fee = f.online ? ', fee included' : ''
+  return [
+    `Cancelled: everything paid comes back${fee}.`,
+    `New date, city or venue, or a time change of ${MOVE_MIN} minutes or more: keep the ticket or take a full refund${fee}, until ${CUTOFF_H} hours before the new start (until the new start if the change came later than that). Doing nothing keeps the ticket.`,
+    'Venue lost and no new one confirmed in time: the show is cancelled automatically and everyone is refunded.',
+  ]
+}
+
+export type RefundTableRow = { who: string; when: string; refund: string }
+
+export const REFUND_TABLE_HEAD: RefundTableRow = { who: 'Who cancels', when: 'When', refund: 'Refund' }
+
+export const REFUND_TABLE: RefundTableRow[] = [
+  { who: 'The one who paid', when: `${D} days or more before the show`, refund: 'Full refund' },
+  { who: 'The one who paid', when: `Less than ${D} days before the show`, refund: 'No refund' },
+  { who: 'The one who was paid', when: 'Any time', refund: 'Full refund' },
+]
+
+export const TABLE_NOTE = `Days are calendar days in India time. Exactly ${D} days before counts as full.`
+
+export const BUY_IN_EXAMPLE = [
+  'Example: an artist pays a ₹500 buy-in.',
+  'Withdraws 10 days before: refunded.',
+  'Withdraws 3 days before: not refunded.',
+  'The organiser cancels: always refunded.',
+]
+
+export function whoPaysLines(f: RefundPolicyFlags): string[] {
+  return [
+    'AforAudience never holds the money. The person who received it pays it back.',
+    `Cash or UPI: within ${REFUND_DUE_AFTER_DAYS} days of the cancellation.`,
+    ...(f.online ? ['Online: started automatically, usually 5 to 7 working days.'] : []),
+    'An artist fee is repaid directly by the artist.',
+  ]
+}
+
+/** Every sentence on the page that states the rule (for the self-test and the handoff). */
+export function refundPolicyText(f: RefundPolicyFlags): string[] {
+  return [
+    ...inShort(f),
+    IN_SHORT_NOTE,
+    paymentsLine(f),
+    ...ticketLines(f),
+    ...showChangeLines(f),
+    ...[REFUND_TABLE_HEAD, ...REFUND_TABLE].flatMap((r) => [r.who, r.when, r.refund]),
+    TABLE_NOTE,
+    ...BUY_IN_EXAMPLE,
+    ...whoPaysLines(f),
+  ]
+}

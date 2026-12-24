@@ -1,90 +1,134 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import LegalDocLayout, { H2, P, UL, LI } from "@/components/LegalDocLayout"
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from "@/lib/direct-pay-terms"
+import { isFlagOn } from "@/lib/feature-flags"
+import { getPaidBookingsEnabled } from "@/lib/platform-settings"
+import {
+  BUY_IN_EXAMPLE,
+  IN_SHORT_NOTE,
+  REFUND_POLICY_LAST_UPDATED,
+  REFUND_TABLE,
+  REFUND_TABLE_HEAD,
+  TABLE_NOTE,
+  inShort,
+  paymentsLine,
+  showChangeLines,
+  ticketLines,
+  whoPaysLines,
+  type RefundPolicyFlags,
+} from "@/lib/refund-policy-page"
 
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy",
-  description: "How cancellations and refunds work on AforAudience, where payments are made directly between the parties.",
+  description: "One 7-day rule for refunds on AforAudience: cancel 7 days or more before the show for a full refund.",
 }
 
-// 12 Nov 2026 (Hitesh) - direct-pay model. AforAudience processes no payments
-// and holds no money, so it can't issue refunds; it publishes one standard
-// term, read from src/lib/direct-pay-terms.ts so this page and the in-app
-// disclosure line can't drift.
-export default function RefundPolicyPage() {
-  const days = DIRECT_PAY_FULL_REFUND_MIN_DAYS
+// The flags decide which payment types the page may name (never one that is off).
+export const dynamic = "force-dynamic"
+
+async function readFlags(): Promise<RefundPolicyFlags> {
+  // The paid-bookings switch lives in the database; if it can't be read,
+  // the page still renders and names no online payment.
+  const paid = await getPaidBookingsEnabled().catch(() => false)
+  return { online: isFlagOn("RAZORPAY_CONNECT") || paid, audienceUpi: isFlagOn("AUDIENCE_UPI") }
+}
+
+// Part B of the one 7-day refund rule (25 Dec 2026): plain words, the days
+// from src/lib/refund-rule.ts (text in src/lib/refund-policy-page.ts).
+// Anchors other pages link to are kept: no-payments, audience-cancels,
+// organiser-cancels, event-changed, standard-term, what-afa-does,
+// how-to-cancel, contact.
+export default async function RefundPolicyPage() {
+  const f = await readFlags()
+  const cell = { padding: "var(--afa-space-2)", textAlign: "left" as const, verticalAlign: "top" as const, borderBottom: "1px solid var(--afa-tint-12)", overflowWrap: "anywhere" as const }
   return (
-    <LegalDocLayout title="Refund & Cancellation Policy" lastUpdated="12 November 2026">
+    <LegalDocLayout title="Refund & Cancellation Policy" lastUpdated={REFUND_POLICY_LAST_UPDATED}>
+      <section
+        id="in-short"
+        data-afa-refund-in-short
+        aria-labelledby="in-short-title"
+        style={{
+          border: "1px solid var(--afa-tint-12)",
+          background: "var(--afa-tint-06)",
+          borderRadius: "var(--afa-radius-lg)",
+          padding: "var(--afa-space-4)",
+          marginBottom: "var(--afa-space-6)",
+        }}
+      >
+        <h2 id="in-short-title" style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-subheading)", fontWeight: 700, marginBottom: "var(--afa-space-2)" }}>
+          In short
+        </h2>
+        <p data-afa-refund-in-short-text style={{ marginBottom: "var(--afa-space-2)" }}>{inShort(f).join(" ")}</p>
+        <p style={{ fontSize: "var(--afa-text-ui)", opacity: 0.75 }}>{IN_SHORT_NOTE}</p>
+      </section>
+
       <P>
         AforAudience is a product of Shyamkasturi Productions Private Limited. This policy explains how bookings made
         on AforAudience are cancelled, and who refunds what.
       </P>
+      <div id="no-payments" data-afa-refund-payments>
+        <P>{paymentsLine(f)}</P>
+      </div>
 
-      <H2 id="no-payments">1. AforAudience processes no payments</H2>
-      <P>
-        AforAudience charges no fee and processes no payments. Every payment (tickets paid at entry, venue hire,
-        artist fees) is made directly between the people involved, by cash, UPI or bank transfer. Because
-        AforAudience never receives or holds the money, it cannot issue or force a refund. What it does is publish
-        the standard term below, which both parties agree to before paying, and keep the record of the booking.
-      </P>
-
-      <H2 id="audience-cancels">2. Tickets</H2>
-      <P>
-        Tickets on AforAudience are <strong>free</strong> or <strong>pay at entry</strong>, so nothing is paid in
-        advance and there is nothing to refund. If you can&apos;t attend, cancel your reservation in{" "}
-        <strong>My Tickets</strong> to release your seat.
-      </P>
-
-      {/* The online-payment tiers (src/lib/refund-policy.ts) and the Razorpay
-          refund-timing section used to be here. Restore from git (pre-12 Nov)
-          if paidBookingsEnabled is ever turned on. */}
-
-      <H2 id="standard-term">3. Venue hire and artist fees: the standard term</H2>
-      <P>
-        Venue hire and artist fees are paid directly between the Organiser and the Venue Owner or Artist. When a
-        booking is cancelled, this standard term applies:
-      </P>
+      <H2 id="audience-cancels">1. Tickets</H2>
       <UL>
-        <LI>
-          <strong>Cancelled {days} days or more before the booked date:</strong> any advance is refunded in full by the
-          party who received it.
-        </LI>
-        <LI>
-          <strong>Cancelled less than {days} days before the booked date:</strong> as agreed between the parties.
-        </LI>
+        {ticketLines(f).map((l) => (
+          <LI key={l}>{l}</LI>
+        ))}
       </UL>
-      <P>The refund is paid directly by the party who received the advance, not by AforAudience.</P>
 
-      <H2 id="organiser-cancels">4. If an event is cancelled</H2>
+      <H2 id="organiser-cancels">2. If the show is cancelled or changes</H2>
+      <UL>
+        {showChangeLines(f).map((l, i) => (
+          <LI key={l}>{i === 1 ? <span id="event-changed">{l}</span> : l}</LI>
+        ))}
+      </UL>
+
+      <H2 id="standard-term">3. Venue hire, artist fees and buy-ins</H2>
+      <div style={{ maxWidth: "100%", marginBottom: "var(--afa-space-4)" }}>
+        <table data-afa-refund-table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: "var(--afa-text-ui)" }}>
+          <thead>
+            <tr>
+              <th scope="col" style={{ ...cell, fontWeight: 700 }}>{REFUND_TABLE_HEAD.who}</th>
+              <th scope="col" style={{ ...cell, fontWeight: 700 }}>{REFUND_TABLE_HEAD.when}</th>
+              <th scope="col" style={{ ...cell, fontWeight: 700 }}>{REFUND_TABLE_HEAD.refund}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {REFUND_TABLE.map((r) => (
+              <tr key={r.who + r.when}>
+                <td style={cell}>{r.who}</td>
+                <td style={cell}>{r.when}</td>
+                <td style={{ ...cell, fontWeight: 600 }}>{r.refund}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <P>{TABLE_NOTE}</P>
       <P>
-        The Organiser cancels the event in the app. Every ticket holder, and every Venue Owner and Artist on the
-        event, is notified. Any advance for venue hire or artist fees is then settled under the standard term above.
+        <span data-afa-refund-example>{BUY_IN_EXAMPLE.join(" ")}</span>
       </P>
 
-      {/* B4 part 2 (23 Dec 2026, Hitesh) - date, time, city or venue changed. */}
-      <H2 id="event-changed">4a. If the date, time, city or venue changes</H2>
+      <H2 id="who-pays">4. Who pays the refund, and when</H2>
+      <UL>
+        {whoPaysLines(f).map((l) => (
+          <LI key={l}>{l}</LI>
+        ))}
+      </UL>
+
+      <H2 id="how-to-cancel">5. How to cancel</H2>
       <P>
-        If an event moves by 30 minutes or more (a new date included), moves to another city or venue, or loses its
-        venue, each ticket holder can keep the ticket or take a <strong>full refund, booking fee included</strong>.
-        The choice stays open until 24 hours before the new start, or until the new start if the change was made later
-        than that. Doing nothing keeps the ticket. Free and pay-at-entry tickets can be released with{" "}
-        <strong>Can&apos;t make it</strong>. A smaller time change is a notice only. If no new venue is confirmed in
-        time, the event is cancelled automatically and everything paid is refunded in full.
+        Log in, open <strong>My Tickets</strong> (for tickets) or the booking in your dashboard (for venue and artist
+        bookings) and select <strong>Cancel</strong>. The cancellation is recorded with its date.
       </P>
 
-      <H2 id="what-afa-does">5. What AforAudience does</H2>
+      <H2 id="what-afa-does">6. What AforAudience does</H2>
       <UL>
         <LI>Keeps the in-app record of each booking, its dates and its cancellation.</LI>
         <LI>Can mediate between the parties if there is a disagreement.</LI>
         <LI>May restrict accounts that repeatedly cancel late or don&apos;t refund an advance that is due.</LI>
       </UL>
-
-      <H2 id="how-to-cancel">6. How to cancel</H2>
-      <P>
-        Log in, open <strong>My Tickets</strong> (for tickets) or the booking in your dashboard (for venue and artist
-        bookings) and select <strong>Cancel</strong>. The cancellation is recorded with its date.
-      </P>
 
       <H2 id="contact">7. Contact</H2>
       <P>
