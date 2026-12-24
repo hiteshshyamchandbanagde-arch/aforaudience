@@ -23,6 +23,7 @@ import { deliverTicket } from '@/lib/ticket-delivery'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { payAtEntrySeatCapError } from '@/lib/pay-at-entry'
 import { releaseDueForEvent, notifyDoorReleased } from '@/lib/door-release.server'
+import { DOOR_RELEASE_LEAD_MIN } from '@/lib/door-release'
 import { audienceUpiHoldExpiresAt } from '@/lib/audience-upi'
 import { isFlagOn } from '@/lib/feature-flags'
 import { onlineCheckoutTotal, onlineFeePaise } from '@/lib/razorpay-oauth-payments'
@@ -231,7 +232,11 @@ export async function POST(req: Request) {
       // (30 min before the start) go back on sale now, before any count,
       // under the event row lock (a late arrival re-claiming seats at the
       // door takes the same lock, so the two never oversell).
-      doorReleasedIds = await releaseDueForEvent(tx, eventId, now)
+      // Only a pay-at-door show from 30 min before its start can have a due
+      // release; every other booking skips the extra queries and the lock.
+      if (event.paymentMode === 'PAY_AT_ENTRY' && now.getTime() >= eventStart.getTime() - DOOR_RELEASE_LEAD_MIN * 60_000) {
+        doorReleasedIds = await releaseDueForEvent(tx, eventId, now)
+      }
       if (event.organiser?.razorpayAccountId && event.organiser.razorpayAccountStatus === 'activated') {
         payoutAccountId = event.organiser.razorpayAccountId
       }

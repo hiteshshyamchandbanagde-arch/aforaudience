@@ -63,6 +63,8 @@ test('booking API releases due bookings in its transaction, under the event lock
   const count = route.indexOf('seatsHeldBySection(existingBookings')
   assert.ok(tx > 0 && rel > tx && count > rel, 'release runs inside the tx before the capacity count')
   assert.match(route, /notifyDoorReleased\(doorReleasedIds\)/)
+  // only pay-at-door shows from 30 min before the start pay for the extra queries and the lock
+  assert.match(route, /if \(event\.paymentMode === 'PAY_AT_ENTRY' && now\.getTime\(\) >= eventStart\.getTime\(\) - DOOR_RELEASE_LEAD_MIN \* 60_000\) \{\n\s+doorReleasedIds = await releaseDueForEvent\(tx, eventId, now\)/)
   const server = read('src/lib/door-release.server.ts')
   assert.match(server, /SELECT id FROM "Event" WHERE id = \$\{eventId\} FOR UPDATE/)
 })

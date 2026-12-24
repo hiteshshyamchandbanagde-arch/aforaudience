@@ -26,7 +26,7 @@ async function lockEventThenBooking(tx: any, eventId: string, bookingId: string)
 // B3 C3 (23 Dec) - lock the booking row so two scans at the same moment
 // (buyer QR + guest QR, or the same QR twice) are decided one after the
 // other: people let in never exceed the seats bought. Batch 3 item 2: the
-// lock is lockEventThenBooking (src/lib/door-release.server.ts).
+// lock is lockEventThenBooking (above).
 // B7 FIX-1 (Hitesh, 23 Dec) - pay at the door, decided AFTER the door
 // refusals and under the same row lock: the first person in (buyer or
 // guest) pays for all seats. 'due' -> nobody is let in; 'record' -> paid
