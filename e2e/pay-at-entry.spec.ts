@@ -147,6 +147,35 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 3"); // BUG-2612-011: people (2 + 1 seats), not 2 bookings
 
     await page.locator("[data-afa-row-checkin]").first().click();
+    // B7 (23 Dec rule: the first person in pays for the whole booking) - the
+    // door asks for the money first: collect ₹600 for both seats, nobody is
+    // counted as in until it is paid.
+    const due = page.locator("[data-afa-door-payment-due]");
+    await expect(due).toBeVisible();
+    await expect(due.locator("[data-afa-door-collect]")).toHaveText("Collect ₹600 for all 2 seats");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 0");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 3");
+    const beforePaid = await withQaDb(async (db) => {
+      const { rows } = await db.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM "Booking" WHERE "eventId" = $1 AND (attendance = 'ATTENDED' OR "checkedInAt" IS NOT NULL)`,
+        [eventId]
+      );
+      return rows[0].n;
+    });
+    expect(beforePaid, "nobody is checked in before the door marks it paid").toBe(0);
+    // Staff tapped a list row: the payment box (and its Paid button) must be
+    // on screen without scrolling.
+    const vpSize = page.viewportSize()!;
+    for (const box of [await due.boundingBox(), await due.locator("[data-afa-door-paid]").boundingBox()]) {
+      expect(box, "payment box rendered").not.toBeNull();
+      expect(box!.y, "payment box top inside the viewport").toBeGreaterThanOrEqual(0);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, "payment box bottom inside the viewport").toBeLessThanOrEqual(vpSize.height);
+      expect(box!.x + box!.width, "payment box inside the viewport width").toBeLessThanOrEqual(vpSize.width);
+    }
+    await page.screenshot({ path: `test-results/d1-door-payment-due-${vp}.png`, fullPage: false });
+    await due.locator("[data-afa-door-paid]").click();
+    await expect(due).toHaveCount(0);
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Attended 2"); // the 2-seat booking
     // BUG-2612-011 - header counts people (2 + 1 seats) and then tickets.
     await expect(page.locator("[data-afa-checkin-count]")).toHaveText("2 of 3 people checked in · 2 tickets");
