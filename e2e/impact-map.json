@@ -249,6 +249,18 @@
       ]
     },
     {
+      "name": "installed iOS app: back arrow, no pinch (batch 3, 24 Dec)",
+      "paths": [
+        "src/components/mobile/IosBackArrow.tsx",
+        "src/components/BackLink.tsx",
+        "src/lib/ios-back.ts",
+        "src/lib/backlink-presence.ts"
+      ],
+      "specs": [
+        "e2e/ios-installed-app.mobile.spec.ts"
+      ]
+    },
+    {
       "name": "tickets / my tickets",
       "paths": [
         "src/app/tickets/**"
