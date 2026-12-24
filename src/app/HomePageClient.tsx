@@ -7,6 +7,7 @@ import FourRooms from "@/components/FourRooms";
 import PlatformGrowthStrip from "@/components/PlatformGrowthStrip";
 import Ledger from "@/components/Ledger";
 import { TYPE_META, LineupChips, CompetitionBadge, eventPriceLabel, type EventItem } from "@/components/EventCard";
+import { soonEyebrowKind } from "@/lib/home-soon";
 import Photo from "@/components/Photo";
 import { useLocale } from "@/lib/i18n/translate";
 import { useFlag } from "@/lib/use-flags";
@@ -74,42 +75,50 @@ function BentoTile({ event, size }: { event: EventItem; size: "large" | "medium"
         // being mistaken for this specific event's actual photo.
         <Photo src={fallbackPhoto} alt={typeLabel} />
       )}
-      {usingFallbackPhoto && (
-        <span
-          style={{
-            position: "absolute",
-            left: size === "strip" ? "28px" : "20px",
-            top: "16px",
-            display: "inline-flex",
-            background: "var(--afa-scrim)",
-            backdropFilter: "blur(4px)",
-            padding: "5px 9px", // token-ok(spacing-literal): 5px/9px odd value, no exact token (GEN-2609-107)
-            borderRadius: "var(--afa-radius-xs)",
-            fontFamily: "var(--font-mono)",
-            fontSize: "var(--afa-text-caption)",
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: "var(--afa-amber)",
-          }}
-        >
-          {tr.homePage.bentoIllustrativeLabel}
-        </span>
-      )}
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(10,10,10,0) 40%, var(--afa-scrim-strong) 100%)" }} />{/* token-ok(rgb-rgba-literal): transparent end of an image fade, structural */}
-      <div style={{ position: "absolute", left: size === "strip" ? "28px" : "20px", right: "20px", bottom: "20px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--afa-amber)", marginBottom: "var(--afa-space-2)" }}>
-          {typeLabel} · {event.venue ? event.venue.city : tr.eventsPage.venueTBD}
+      {/* B9-7 (23 Dec) - label and text share one flex column: the label sits on
+          top, the text block at the bottom, so on a short tile (390/360, long
+          city) they can never overlap and the label is never cut at the edge. */}
+      <div data-afa-bento-content style={{ position: "absolute", top: "16px", left: size === "strip" ? "28px" : "20px", right: "20px", bottom: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "var(--afa-space-2)", minWidth: 0 }}>
+        {usingFallbackPhoto && (
+          <span
+            data-afa-bento-illustrative
+            style={{
+              alignSelf: "flex-start",
+              flexShrink: 0,
+              maxWidth: "100%",
+              boxSizing: "border-box",
+              whiteSpace: "nowrap",
+              display: "inline-flex",
+              background: "var(--afa-scrim)",
+              backdropFilter: "blur(4px)",
+              padding: "5px 9px", // token-ok(spacing-literal): 5px/9px odd value, no exact token (GEN-2609-107)
+              borderRadius: "var(--afa-radius-xs)",
+              fontFamily: "var(--font-mono)",
+              fontSize: "var(--afa-text-caption)",
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--afa-amber)",
+            }}
+          >
+            {tr.homePage.bentoIllustrativeLabel}
+          </span>
+        )}
+        <div data-afa-bento-text style={{ marginTop: "auto", minWidth: 0 }}>
+        <div data-afa-bento-category style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--afa-amber)", marginBottom: "var(--afa-space-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {typeLabel} · {event.venueLost ? <span data-afa-bento-venue-change>{tr.eventsPage.venueChangeInProgress}</span> : event.venue ? event.venue.city : tr.eventsPage.venueTBD}
         </div>
         {event.isCompetitionShow && <CompetitionBadge style={{ marginBottom: "var(--afa-space-2)" }} />}
-        <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: titleSize, lineHeight: 1.05, letterSpacing: "-0.02em", color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-10px)" }}>
+        <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: titleSize, lineHeight: 1.05, letterSpacing: "-0.02em", color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-10px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
           {event.title}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-3)" }}>
           <LineupChips lineup={event.lineup} size={24} />
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-soft)" }}>
+          <span data-afa-avoid="" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-soft)" }}>
             {eventPriceLabel(event, tr)}
           </span>
         </div>
+      </div>
       </div>
     </Link>
   )
@@ -169,7 +178,7 @@ export default function HomePageClient({ liveCities }: { liveCities: string[] })
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "var(--afa-space-5)" }}>
             <div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--afa-amber)", marginBottom: "var(--afa-space-2)" }}>
-                {tr.homePage.happeningSoonEyebrow}
+                {soonEyebrowKind(bentoEvents.map((e) => e.date)) === "thisWeek" ? tr.homePage.happeningSoonEyebrow : tr.homePage.comingUpEyebrow}
               </div>
               <h2 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "var(--afa-text-page-title)", color: "var(--afa-text-primary)" }}>
                 {tr.homePage.happeningSoonTitle}

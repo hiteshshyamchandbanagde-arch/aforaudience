@@ -89,6 +89,25 @@ test('pay-at-entry + free tickets are cancelled with nothing to refund; one noti
   assert.equal(plan.counts.tickets, 3)
 })
 
+// B9-11 (23 Dec) - the popup said "1 ticket" while the banner said "3 tickets are sold"
+// for ONE booking of 3 seats, and counted a withdrawn artist's application.
+test('B9-11: counts are bookings + seats, and artists still in the lineup only', () => {
+  const plan = planEventCancellation(
+    { status: 'APPROVED' },
+    [b('1', { seats: { GENERAL: 3 } })],
+    [],
+    [{ id: 'app-withdrawn', status: 'APPROVED', artistUserId: 'hrithik' }],
+    { now: NOW, lineupArtists: 0 },
+  )
+  assert.ok(plan.ok && !plan.noop)
+  if (!plan.ok || plan.noop) return
+  assert.equal(plan.counts.tickets, 1)
+  assert.equal(plan.counts.seats, 3)
+  assert.equal(plan.counts.artists, 0)
+  // The withdrawn artist's application is still closed and told, just not counted.
+  assert.deepEqual(plan.applicationIds, ['app-withdrawn'])
+})
+
 test('an active ONLINE paid booking refuses the cancel unless a refund path is available', () => {
   const rows = [b('1'), b('2', { paymentMethod: 'ONLINE', totalAmount: 500 })]
   assert.deepEqual(planEventCancellation({ status: 'APPROVED' }, rows, [], [], { now: NOW }), { ok: false, code: 'ONLINE_PAID_BOOKINGS', onlinePaid: 1 })
@@ -137,7 +156,7 @@ test('approved, pending and waitlisted artists are freed and told; rejected are 
 
 test('a draft or pending-approval event can be cancelled too (nothing attached = empty plan)', () => {
   const plan = planEventCancellation({ status: 'DRAFT' }, [], [], [], { now: NOW })
-  assert.deepEqual(plan, { ok: true, noop: false, bookingIds: [], venueBookings: [], applicationIds: [], notices: [], counts: { tickets: 0, venueBookings: 0, artists: 0, refundDue: 0 } })
+  assert.deepEqual(plan, { ok: true, noop: false, bookingIds: [], venueBookings: [], applicationIds: [], notices: [], counts: { tickets: 0, seats: 0, venueBookings: 0, artists: 0, refundDue: 0 } }) // B9-11 added seats
 })
 
 test('the reason is required, 10-300 characters after trimming', () => {
@@ -152,14 +171,29 @@ test('notices: ticket holder, venue owner (with refund due) and artist', () => {
   const ev = { id: 'e1', title: 'Open Mic', dateLabel: '24 Dec 2026', reason: 'The venue flooded.' }
   const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
   const a = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b' }, ev, inr)
-  assert.equal(a.body, 'Open Mic on 24 Dec 2026 was cancelled by the organiser. Reason: The venue flooded. Your seats are released.')
+  // B9-10 (23 Dec): order changed on purpose - what happens first, the reason last (push cut-off).
+  assert.equal(a.body, 'Open Mic on 24 Dec 2026 was cancelled by the organiser. Your seats are released. Reason: The venue flooded.')
   assert.equal(a.url, '/tickets')
   const v = cancellationMessage({ kind: 'venueOwner', userId: 'o', venueBookingId: 'v', refundDue: 7500, venueName: 'Hall' }, ev, inr)
   assert.match(v.body, /full refund of ₹7,500 is due/)
   const v0 = cancellationMessage({ kind: 'venueOwner', userId: 'o', venueBookingId: 'v', refundDue: 0, venueName: 'Hall' }, ev, inr)
   assert.doesNotMatch(v0.body, /refund/)
   const r = cancellationMessage({ kind: 'artist', userId: 'x', applicationId: 'p' }, ev, inr)
-  assert.match(r.body, /Reason: The venue flooded\. Your slot is released\./)
+  assert.match(r.body, /Your slot is released\. Reason: The venue flooded\.$/)
+})
+
+// B9-10 (23 Dec) - the holder's push cut off after "Reason: Bro it..." so the refund was never seen.
+test('B9-10: holder push leads with the refund, reason last', () => {
+  const ev = { id: 'e1', title: 'Mausami ki Masti', dateLabel: '24 Dec 2026', reason: 'Bro it is raining too hard to hold the show tonight, sorry' }
+  const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
+  const a = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b', refund: 610 }, ev, inr)
+  assert.ok(a.body.startsWith('₹610 will be refunded in full. '), a.body)
+  assert.ok(a.body.endsWith(`Reason: ${ev.reason}`), a.body)
+  assert.ok(a.body.indexOf('₹610') < a.body.indexOf('Reason:'))
+  const free = cancellationMessage({ kind: 'audience', userId: 'u', bookingId: 'b' }, ev, inr)
+  assert.doesNotMatch(free.body, /refunded/)
+  const v = cancellationMessage({ kind: 'venueOwner', userId: 'o', venueBookingId: 'v', refundDue: 7000, venueName: 'Hall' }, ev, inr)
+  assert.ok(v.body.indexOf('₹7,000') < v.body.indexOf('Reason:'), v.body)
 })
 
 // --- 23 Dec B2-A: lineup rows cancelled with the event ----------------------

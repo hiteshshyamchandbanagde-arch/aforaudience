@@ -27,6 +27,8 @@ export interface EventItem {
   venue: { name: string; city: string } | null
   /** B3 (23 Dec) - the confirmed venue was cancelled: "Venue change in progress". */
   venueLost?: boolean
+  // B9-2 - the city stays even when the venue is lost (venue null).
+  city?: string | null
   posterImage: string | null
   lineup: { id: string; artist: { id: string; user: { name: string; displayName: string | null } } }[]
   isCompetitionShow?: boolean
@@ -243,7 +245,8 @@ export function SeatStateDot({ totalSeats, availableSeats, showCount = false }: 
   const status = getAvailabilityStatus(totalSeats, availableSeats)
   const color = status === "filling-fast" ? "var(--afa-fill-solid)" : status === "sold-out" ? "var(--afa-text-muted)" : "var(--afa-text-secondary)"
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
+    // B9-8 - data-afa-avoid: the floating chat button never rests over this label (useActionRowClearance rule 5).
+    <span data-afa-avoid="" style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
       <span style={{ position: "relative", display: "inline-flex", width: "8px", height: "8px", flexShrink: 0 }}>
         {status === "filling-fast" && (
           <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--afa-fill-solid)", opacity: 0.6, animation: "afa-ping 1.6s cubic-bezier(0,0,0.2,1) infinite" }} />
@@ -347,7 +350,7 @@ export function EventCard({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid var(--afa-tint-10)", paddingTop: "var(--afa-space-3)", marginTop: "var(--afa-space-6px)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-soft)" }}>{priceLabel}</span>
+            <span data-afa-avoid="" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-soft)" }}>{priceLabel}</span>
             {tab === "past" ? (
               <span style={{ fontSize: "var(--afa-text-ui)", color: "var(--afa-text-muted)" }}>{tr.eventsPage.ended}</span>
             ) : (
@@ -437,7 +440,7 @@ export function EventRow({
             </span>
           </div>
         </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", color: "var(--afa-text-muted)" }}>
+        <div data-afa-avoid="" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-micro)", color: "var(--afa-text-muted)" }}>
           {priceLabel}
         </div>
       </div>

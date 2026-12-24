@@ -19,7 +19,7 @@ export async function loadCommitmentRows(
   const [bookings, venueBookings, applications] = await Promise.all([
     db.booking.findMany({
       where: { eventId, status: { in: ['PENDING', 'CONFIRMED'] } },
-      select: { id: true, userId: true, status: true, paymentMethod: true, totalAmount: true, expiresAt: true },
+      select: { id: true, userId: true, status: true, paymentMethod: true, totalAmount: true, expiresAt: true, seats: true },
     }),
     db.venueBooking.findMany({
       where: { eventId, status: { in: ['PENDING', 'CONFIRMED'] } },
@@ -53,4 +53,10 @@ export async function loadPerformanceRows(eventId: string, db: Pick<typeof prism
       onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true,
     },
   })
+}
+
+/** B9-11 - distinct artists still in the lineup (not withdrawn), for the cancel popup count. */
+export async function countLineupArtists(eventId: string, db: Pick<typeof prisma, 'performance'> = prisma): Promise<number> {
+  const rows = await db.performance.findMany({ where: { eventId, cancelledAt: null }, select: { artistId: true }, distinct: ['artistId'] })
+  return rows.length
 }

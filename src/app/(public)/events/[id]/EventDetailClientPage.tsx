@@ -160,6 +160,9 @@ type PlusOneRowStatus = {
 
 export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | "VENUE" | null; cancelled?: { title: string; date: string } | null }) {
   const bookingPaused = bookingSoon !== null
+  // B9-5 (23 Dec) - venue lost: sales paused, so no section/seat/spots counts,
+  // just the message, what ticket holders can expect, and a message-only sticky bar.
+  const venuePaused = bookingSoon === "VENUE"
   const { t: tr, locale } = useLocale()
   const router = useRouter()
   const { data: session, status } = useSession()
@@ -454,6 +457,7 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
                   {/* BUG-2612-050 - under 480 px the spots row sits on its own
                       line under the price (it used to wrap mid-row, leaving a
                       stray "·" at a line start). */}
+                  {!venuePaused && (<>
                   <div className="afa-event-price-row" data-afa-price-row style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6px)" }}>
                     <span data-afa-price-headline style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-subheading)", color: "var(--afa-text-primary)" }}>
                       {priceLabel}
@@ -476,11 +480,17 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
                   <div style={{ fontSize: "var(--afa-text-small)", color: "var(--afa-text-muted)", marginBottom: "var(--afa-space-4)" }}>
                     {tr.eventDetailPage.seatsAvailableSummary.replace("{available}", String(event.availableSeats)).replace("{total}", String(event.totalSeats)).replace("{max}", String(event.maxSeatsPerBooking))}
                   </div>
+                  </>)}
 
                   {bookingPaused ? (
                     // S1a - paid bookings switched off: neutral state, no Pay/Book button.
                     <div data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} data-afa-venue-change={bookingSoon === "VENUE" ? "" : undefined} role="status" style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-body)", color: "var(--afa-text-secondary)", textAlign: "center", padding: "var(--afa-space-3)", border: "1px solid var(--afa-tint-10)", borderRadius: "var(--afa-radius-xs)" }}>
                       {bookingSoon === "VENUE" ? tr.eventDetailPage.venueChangePaused : bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
+                      {venuePaused && (
+                        <div data-afa-venue-change-holders style={{ marginTop: "var(--afa-space-2)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-primary)" }}>
+                          {tr.eventDetailPage.venueChangeHolders}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <>
@@ -828,16 +838,17 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
             paddingBottom: "calc(var(--afa-space-3) + env(safe-area-inset-bottom))",
           }}
         >
-          <div style={{ minWidth: 0 }}>
+          {!venuePaused && <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--afa-text-caption)", textTransform: "uppercase", letterSpacing: "0.2em", color: "var(--afa-text-muted)" }}>
               {typeLabel}
             </div>
             <div style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-title)", color: "var(--afa-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {priceLabel}
             </div>
-          </div>
+          </div>}
           {bookingPaused ? (
-            <span data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} data-afa-venue-change={bookingSoon === "VENUE" ? "" : undefined} style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", flexShrink: 0 }}>
+            // B9-5 - venue lost: the message alone, wrapping (it squeezed the title to "C..").
+            <span data-afa-booking-opens-soon data-afa-tickets-soon={bookingSoon === "W3" ? "" : undefined} data-afa-venue-change={bookingSoon === "VENUE" ? "" : undefined} style={venuePaused ? { fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", flex: "1 1 auto", minWidth: 0, whiteSpace: "normal", textAlign: "center" } : { fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-small)", color: "var(--afa-text-secondary)", flexShrink: 0 }}>
               {bookingSoon === "VENUE" ? tr.eventDetailPage.venueChangePaused : bookingSoon === "W3" ? tr.launchWaves.ticketsSoon : tr.eventDetailPage.bookingOpensSoon}
             </span>
           ) : (

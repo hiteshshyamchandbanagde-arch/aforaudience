@@ -1,6 +1,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import RatePromptClientPage from './RatePromptClientPage'
 
 // GEN-2608-027 - same eventStartInstant convention used in
@@ -34,6 +35,7 @@ export default async function RatePromptPage({ params }: { params: Promise<{ id:
       startTime: true,
       posterImage: true,
       lineup: {
+        where: PUBLIC_LINEUP_WHERE,
         select: { id: true, artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } },
         orderBy: { slot: 'asc' },
       },

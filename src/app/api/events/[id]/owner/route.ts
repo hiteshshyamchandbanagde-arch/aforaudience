@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { getPayeeConnection } from '@/lib/artist-online-pay.server'
 import { getGaAvailable } from '@/lib/event-occupancy'
 import { isFlagOn } from '@/lib/feature-flags'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
@@ -90,9 +91,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // shows "Cancel event" only when FLAG_CANCEL_EVENT=1.
     // B4 (23 Dec) - the venue owner cancelled the confirmed booking: banner + tickets sold.
     const venueLost = await isEventVenueLost(event.id)
-    const ticketsSold = venueLost
-      ? (await prisma.booking.findMany({ where: { eventId: event.id, status: 'CONFIRMED' }, select: { seats: true } })).reduce((n, b) => n + bookingPeople(b.seats), 0)
-      : 0
     // B5 - each applicant's average audience rating (if any), one grouped query.
     const applicantIds = [...new Set(event.applications.map((a) => a.artistId))]
     const ratingRows = applicantIds.length
@@ -109,7 +107,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const sum = sums.get(a.artistId)
       return { ...a, artistRating: sum ? { average: Math.round((sum.total / sum.n) * 10) / 10, count: sum.n } : null }
     })
-    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
+    // B9-11 - bookings and seats both, for "1 booking, 3 seats" (the popup's words).
+    const soldRows = venueLost ? await prisma.booking.findMany({ where: { eventId: event.id, status: 'CONFIRMED' }, select: { seats: true } }) : []
+    const ticketsSold = soldRows.reduce((n: number, b: { seats: unknown }) => n + bookingPeople(b.seats), 0)
+    const bookingsSold = soldRows.length
+    // B9-16 - a Buy-in can be paid online into the organiser's connected Razorpay
+    // account: the "paid directly to you, not processed by the platform" note is wrong then.
+    const payee = isFlagOn('RAZORPAY_CONNECT') ? await getPayeeConnection('ORGANISER', { organiserId: event.organiserId, artistId: '' }) : null
+    const buyInOnlineOffered = !!payee && payee.status === 'CONNECTED' && !!payee.publicToken && !!payee.razorpayAccountId
+    return NextResponse.json({ ...event, applications, totalSeats, availableSeats, venueBooking, venueLost, ticketsSold, bookingsSold, buyInOnlineOffered, cancelEventEnabled: isFlagOn('CANCEL_EVENT') })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })

@@ -691,6 +691,8 @@ const en = {
     selectTicketsCta: "Select tickets",
     bookingOpensSoon: "Booking opens soon",
     venueChangePaused: "Venue change in progress. Ticket sales are paused.",
+    // B9-5 - under the paused message on a venue-lost event page
+    venueChangeHolders: "Already have a ticket? It stays valid. We'll tell you the new venue or refund you.",
   },
   checkoutPage: {
     loadingCheckout: "Loading your checkout…",
@@ -1044,6 +1046,8 @@ const en = {
     statCities: "Cities",
     growthTagline: "Good things grow with time. Be part of the beginning.",
     happeningSoonEyebrow: "This week",
+    // B9-6 - the eyebrow when a listed show is more than 7 days away
+    comingUpEyebrow: "Coming up",
     happeningSoonTitle: "Happening soon",
     happeningSoonAll: "All →",
     bentoIllustrativeLabel: "Illustrative",
@@ -1494,17 +1498,25 @@ const en = {
       commitVenuePending: "a venue booking",
       commitArtistsOne: "1 artist",
       commitArtistsMany: "{count} artists",
+      // B9-11 (23 Dec) - popup and venue-lost banner count bookings and seats the same way: "1 booking, 3 seats"
+      commitBookingsOne: "1 booking",
+      commitBookingsMany: "{count} bookings",
+      commitSeatsOne: "1 seat",
+      commitSeatsMany: "{count} seats",
       cancelEventInstead: "Cancel event instead",
       unpublishContactSupport: "To cancel it, contact us at {email}.",
       keepEvent: "Keep event",
       cancelEvent: "Cancel event",
       cancelEventTitle: "Cancel {title}?",
-      cancelEventBody: "{tickets} will be cancelled and their holders told. The venue owner and {artists} will be told too. This can't be undone.",
+      cancelEventBody: "{bookings} will be cancelled and the people who booked will be told.",
+      cancelEventBodyVenue: "The venue owner will be told.",
+      cancelEventBodyArtists: "{artists} in the lineup will be told.",
+      cancelEventUndone: "This can't be undone.",
       cancelEventReasonLabel: "Reason (10-300 characters, sent to everyone told)",
       cancelEventReasonError: "Please write a reason of 10 to 300 characters.",
       eventCancelledToast: "Event cancelled. Everyone attached is being told.",
       // R2 fix (22 Dec) - online refunds in the cancel popup / toast.
-      cancelEventOnlineTicketsLine: "{count} ticket(s) paid online will be refunded in full ({amount}, including the AforAudience fee).",
+      cancelEventOnlineTicketsLine: "{bookings} paid online will be refunded in full ({amount}, including the AforAudience fee). The money goes back from your Razorpay account.",
       cancelEventOnlineVenueLine: "The venue booking paid online will be refunded in full ({amount}).",
       // 23 Dec B2-A5 / C4
       cancelEventOnlineArtistsLine: "{count} artist buy-in(s) paid online will be refunded in full ({amount}).",
@@ -1516,7 +1528,11 @@ const en = {
       cancelEventFailed: "Couldn't cancel the event. Please try again.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
       noteRejectedBanner: "Special note rejected · Reason: {reason}",
-      venueLostBanner: "The venue owner cancelled. {count} tickets are sold. Choose another venue or cancel the event.",
+      venueLostBanner: "The venue owner cancelled. Sold: {count}. Choose another venue or cancel the event.",
+      // B9-14 - venue card of a cancelled, paid booking
+      venueRefundedOn: "{amount} refunded on {date}",
+      venueRefunded: "{amount} refunded",
+      venueRefundInProgress: "{amount} refund in progress",
       editNote: "Edit note",
       noAccess: "You do not have access to this event",
       // After an overnight event's time range: "23:00 – 02:00 (next day)".
@@ -1525,6 +1541,8 @@ const en = {
       backToEvents: "Back to Events",
       sharePosterTitle: "Share Poster",
       posterAfterConfirm: "Available once the venue owner confirms your booking.",
+      // B9-15 - Share Poster while the venue is lost
+      posterAfterNewVenue: "Available once you have a new venue.",
       posterAfterBooking: "Available once you've booked a venue and it's confirmed.",
       seats: "Seats",
       // {available} / {total}: seat counts.
@@ -1565,6 +1583,8 @@ const en = {
       // {terms}: compFree / compPaid / compBuyIn, rendered in bold.
       termsIntro: "Artists apply under this event's declared compensation terms — {terms}. Approving locks this in for the artist; it's final.",
       buyInDirectNote: "A Buy-in amount is paid directly to you by the artist - not yet processed or confirmed by the platform.",
+      // B9-16 - when online payment is offered (Razorpay connected)
+      buyInOnlineNote: "The artist pays the Buy-in online into your Razorpay account, or directly to you.",
       compFree: "Free (no money either way)",
       compPaid: "Paid",
       compBuyIn: "Buy-in",

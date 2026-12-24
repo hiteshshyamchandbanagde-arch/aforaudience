@@ -158,7 +158,10 @@ test.describe("Organiser refunds", () => {
       await button.click();
       const dialog = page.locator("[data-afa-cancel-event-dialog]");
       await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("will be cancelled and their holders told");
+      // B9-11 (23 Dec): copy changed on purpose - no "their holders", each line only when it
+      // applies (nothing booked here), so the popup ends with the can't-undo line only.
+      await expect(dialog).toContainText("This can't be undone.");
+      await expect(dialog).not.toContainText("their holders");
       await expect(dialog.locator("[data-afa-cancel-online-refund]")).toHaveCount(0);
       await expect(dialog.locator("[data-afa-cancel-online-venue-refund]")).toHaveCount(0);
       await page.screenshot({ path: `test-results/r2fix-cancel-popup-plain-${vp}.png` });
@@ -170,7 +173,8 @@ test.describe("Organiser refunds", () => {
       await button.click();
       await expect(dialog).toBeVisible();
       await expect(dialog.locator("[data-afa-cancel-online-refund]")).toHaveText(
-        "2 ticket(s) paid online will be refunded in full (₹840, including the AforAudience fee)."
+        // B9-11: "bookings", never "ticket(s)", and where the money comes from.
+        "2 bookings paid online will be refunded in full (₹840, including the AforAudience fee). The money goes back from your Razorpay account."
       );
       await expect(dialog.locator("[data-afa-cancel-online-venue-refund]")).toHaveText(
         "The venue booking paid online will be refunded in full (₹5,000)."

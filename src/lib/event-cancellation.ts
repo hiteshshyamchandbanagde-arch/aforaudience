@@ -11,6 +11,8 @@
 // B. planEventCancellation() is the one-transaction plan for "Cancel event"
 //    (behind FLAG_CANCEL_EVENT): which rows change and who is told.
 
+import { bookingPeople } from './checkin-counts'
+
 export const EVENT_HAS_COMMITMENTS = 'EVENT_HAS_COMMITMENTS'
 export const ONLINE_PAID_BOOKINGS = 'ONLINE_PAID_BOOKINGS'
 export const SUPPORT_EMAIL = 'info@aforaudience.com'
@@ -24,6 +26,8 @@ export type BookingRow = {
   paymentMethod?: string | null
   totalAmount: number
   expiresAt?: Date | string | null
+  /** B9-11 - the booking's seat map (people on it, bookingPeople()). */
+  seats?: unknown
 }
 
 export type VenueBookingRow = {
@@ -96,7 +100,8 @@ export function unpublishBlockers(
 export const CANCELLABLE_APPLICATION_STATUSES = ['APPROVED', 'PENDING', 'WAITLISTED'] as const
 
 export type CancellationNotice =
-  | { kind: 'audience'; userId: string; bookingId: string }
+  /** B9-10 - `refund` (rupees) is what goes back online in full; absent = nothing paid online. */
+  | { kind: 'audience'; userId: string; bookingId: string; refund?: number }
   | { kind: 'venueOwner'; userId: string; venueBookingId: string; refundDue: number; venueName: string | null }
   | { kind: 'artist'; userId: string; applicationId: string }
 
@@ -117,7 +122,7 @@ export type CancellationPlan =
       venueBookings: VenueBookingCancelUpdate[]
       applicationIds: string[]
       notices: CancellationNotice[]
-      counts: { tickets: number; venueBookings: number; artists: number; refundDue: number }
+      counts: { tickets: number; seats: number; venueBookings: number; artists: number; refundDue: number }
     }
 
 export function planEventCancellation(
@@ -128,7 +133,9 @@ export function planEventCancellation(
   // R2 / GEN-2612-014 - oauthRefundableIds: online bookings paid into the
   // organiser's connected Razorpay account; those are refunded in full
   // (organiser's token) and no longer block the cancellation.
-  opts: { now?: Date; onlineRefundAvailable?: boolean; oauthRefundableIds?: ReadonlySet<string> } = {},
+  // B9-11 - lineupArtists: distinct artists still in the lineup. The popup
+  // counts only them (a withdrawn artist's application is still told, not counted).
+  opts: { now?: Date; onlineRefundAvailable?: boolean; oauthRefundableIds?: ReadonlySet<string>; lineupArtists?: number } = {},
 ): CancellationPlan {
   // Idempotent: cancelling an already-cancelled event changes nothing.
   if (event.status === 'CANCELLED') return { ok: true, noop: true }
@@ -172,8 +179,9 @@ export function planEventCancellation(
     notices,
     counts: {
       tickets: activeBookings.length,
+      seats: activeBookings.reduce((n, b) => n + bookingPeople(b.seats), 0),
       venueBookings: venueUpdates.length,
-      artists: apps.length,
+      artists: opts.lineupArtists ?? apps.length,
       refundDue: venueUpdates.reduce((n, u) => n + u.refundDue, 0),
     },
   }
@@ -200,18 +208,22 @@ export function cancellationMessage(
   ev: { id: string; title: string; dateLabel: string; reason: string },
   formatMoney: (n: number) => string,
 ): CancellationMessage {
+  // B9-10 (23 Dec) - a push is cut off after a line or two, and the free-text
+  // reason can be long ("Reason: Bro it..."), so the money and what happens
+  // come FIRST and the reason always goes LAST.
   const head = `${ev.title} on ${ev.dateLabel} was cancelled by the organiser.`
   const reason = `Reason: ${ev.reason}`
   if (notice.kind === 'audience') {
-    return { title: `Cancelled: ${ev.title}`, body: `${head} ${reason} Your seats are released.`, url: '/tickets' }
+    const money = notice.refund && notice.refund > 0 ? `${formatMoney(notice.refund)} will be refunded in full. ` : ''
+    return { title: `Cancelled: ${ev.title}`, body: `${money}${head} Your seats are released. ${reason}`, url: '/tickets' }
   }
   if (notice.kind === 'venueOwner') {
     const refund = notice.refundDue > 0
-      ? ` The organiser had paid ${formatMoney(notice.refundDue)} for the venue: a full refund of ${formatMoney(notice.refundDue)} is due to them.`
+      ? `A full refund of ${formatMoney(notice.refundDue)} is due to the organiser for the venue. `
       : ''
-    return { title: `Venue booking cancelled: ${ev.title}`, body: `${head} ${reason} Your venue booking for it is cancelled.${refund}`, url: '/dashboard/venue/bookings' }
+    return { title: `Venue booking cancelled: ${ev.title}`, body: `${refund}${head} Your venue booking for it is cancelled. ${reason}`, url: '/dashboard/venue/bookings' }
   }
-  return { title: `Show cancelled: ${ev.title}`, body: `${head} ${reason} Your slot is released.`, url: '/dashboard/artist' }
+  return { title: `Show cancelled: ${ev.title}`, body: `${head} Your slot is released. ${reason}`, url: '/dashboard/artist' }
 }
 
 // ---- 23 Dec B2-A: the event's lineup rows (Performance) are cancelled too. ----

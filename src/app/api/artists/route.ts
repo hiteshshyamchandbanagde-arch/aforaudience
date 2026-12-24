@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import { getSceneStatusBatch } from '@/lib/scene-status'
 
 export async function GET() {
@@ -9,7 +10,7 @@ export async function GET() {
       omit: { upiId: true, upiQrUrl: true },
       include: {
         user: { select: { name: true, displayName: true, avatar: true } },
-        _count: { select: { performances: true } },
+        _count: { select: { performances: { where: PUBLIC_LINEUP_WHERE } } },
       },
       // hypScore (profile-level, always 0, never written) retired as part
       // of the reputation epic - real per-show Hype Score now lives on

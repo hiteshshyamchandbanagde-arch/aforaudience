@@ -52,8 +52,8 @@ async function main() {
   })
 
   await test('B2: buyer cancel and organiser cancel push the guests', () => {
-    assert.match(read('src/lib/booking-cancel-push.server.ts'), /notifyGuestsOfCancel\(bookingId\)/)
-    assert.match(read('src/app/api/events/[id]/cancel/route.ts'), /notifyGuestsOfCancel\(bid\)/)
+    assert.match(read('src/lib/booking-cancel-push.server.ts'), /notifyGuestsOfCancel\(bookingId, 'HOST'\)/)
+    assert.match(read('src/app/api/events/[id]/cancel/route.ts'), /notifyGuestsOfCancel\(bid, 'ORGANISER'\)/)
   })
 
   await test('C3: check-in takes guest codes, decides under a row lock', () => {

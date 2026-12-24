@@ -22,7 +22,7 @@ import {
   planEventCancellation,
   planPerformanceCancellations,
 } from '@/lib/event-cancellation'
-import { loadCommitmentRows, loadPerformanceRows } from '@/lib/event-cancellation.server'
+import { countLineupArtists, loadCommitmentRows, loadPerformanceRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { refundVenueBooking } from '@/lib/venue-online-pay.server'
@@ -100,6 +100,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const oauthPaid = await loadOAuthPaid(id)
     const plan = planEventCancellation(g.event, rows.bookings, rows.venueBookings, rows.applications, {
       oauthRefundableIds: new Set(oauthPaid.map((p) => p.bookingId)),
+      lineupArtists: await countLineupArtists(id),
     })
     if (!plan.ok) return NextResponse.json({ ok: false, code: plan.code, onlinePaid: plan.onlinePaid })
     if (plan.noop) return NextResponse.json({ ok: true, alreadyCancelled: true })
@@ -126,7 +127,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const outcome = await prisma.$transaction(async (tx: any) => {
       const rows = await loadCommitmentRows(id, tx)
       const current = await tx.event.findUnique({ where: { id }, select: { status: true } })
-      const plan = planEventCancellation(current ?? g.event, rows.bookings, rows.venueBookings, rows.applications, { now, oauthRefundableIds })
+      const plan = planEventCancellation(current ?? g.event, rows.bookings, rows.venueBookings, rows.applications, { now, oauthRefundableIds, lineupArtists: await countLineupArtists(id, tx) })
       if (!plan.ok || plan.noop) return plan
       // Guarded on "not yet cancelled" so a double tap cancels once.
       const flipped = await tx.event.updateMany({ where: { id, status: { not: 'CANCELLED' } }, data: { status: 'CANCELLED' } })
@@ -236,7 +237,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // B3 B2 (23 Dec) - guests on the cancelled bookings are told their seat is gone.
     const cancelledBookingIds: string[] = outcome.bookingIds
     notifyAfterResponse(async () => {
-      for (const bid of cancelledBookingIds) await notifyGuestsOfCancel(bid)
+      for (const bid of cancelledBookingIds) await notifyGuestsOfCancel(bid, 'ORGANISER')
     }, 'event-cancel-guests')
     notifyAfterResponse(async () => {
       const emailIds = notices.filter((n) => n.kind !== 'artist').map((n) => n.userId)
@@ -244,8 +245,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         ? await prisma.user.findMany({ where: { id: { in: emailIds } }, select: { id: true, email: true } })
         : []
       const emailOf = new Map(users.map((u: { id: string; email: string | null }) => [u.id, u.email]))
+      // B9-10 - each holder's push names what comes back online (in full).
+      const refundByBooking = new Map(oauthPaid.map((p) => [p.bookingId, organiserCancelRefundPaise(p.amount) / 100]))
       for (const n of notices) {
-        const msg = cancellationMessage(n, ev, formatINR)
+        const msg = cancellationMessage(n.kind === 'audience' ? { ...n, refund: refundByBooking.get(n.bookingId) } : n, ev, formatINR)
         try {
           await sendPushToUser(n.userId, msg)
         } catch (err) {

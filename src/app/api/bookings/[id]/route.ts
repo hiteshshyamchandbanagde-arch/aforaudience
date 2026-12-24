@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import { getPublicKeyId, refundPayment } from '@/lib/razorpay'
 import { oauthCheckoutKey, refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
@@ -47,7 +48,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             // lineup slot names the show, same "headliner" read as
             // EventDetailClientPage.tsx. See resolveArtistName().
             lineup: {
-              where: { cancelledAt: null },
+              where: PUBLIC_LINEUP_WHERE,
               include: { artist: { include: { user: { select: { displayName: true, name: true } } } } },
               orderBy: { slot: 'asc' },
               take: 1,
