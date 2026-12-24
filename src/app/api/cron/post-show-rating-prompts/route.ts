@@ -7,6 +7,7 @@ import { expireDirectPayBookings } from '@/lib/venue-direct-pay.server'
 import { expireDirectPayPerformances } from '@/lib/performance-direct-pay.server'
 import { sendAudienceUpiReminders } from '@/lib/audience-upi.server'
 import { retryOwedRefunds } from '@/lib/refund-owed.server'
+import { isCronAuthorized } from '@/lib/cron-auth'
 
 // D1 (Hitesh, 8 Nov) - automatic no-show pass, run from this existing
 // cron: a CONFIRMED booking still RESERVED (not checked in) 24 h after the
@@ -55,8 +56,8 @@ async function autoNoShowPass(now: Date): Promise<number> {
 const CATCH_UP_HOURS = 6
 
 export async function GET(req: Request) {
-  const authHeader = req.headers.get('authorization')
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  // Batch 1 item 3 - refused when CRON_SECRET is missing or wrong (local dev excepted).
+  if (!isCronAuthorized(req.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
