@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma"
 import { bookingSections } from "@/lib/event-occupancy"
 import { generateTicketPdf, TicketData } from "@/lib/ticket-pdf"
+import { ticketDoorReleaseNote } from "@/lib/door-release"
 import { formatSeatLabels } from "@/lib/seat-labels"
 import { sendTicketEmail } from "@/lib/email"
 import { sendPushToUser } from "@/lib/push"
@@ -150,6 +151,8 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       subtotalAmount: booking.subtotalAmount,
       bookingFeeAmount: booking.bookingFeeAmount,
       payAtEntry: booking.paymentMethod === 'AT_ENTRY',
+      // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+      doorReleaseNote: ticketDoorReleaseNote(booking, booking.event),
       attendeeName: booking.user.displayName ?? booking.user.name ?? "Guest",
       purchasedAt: booking.createdAt,
     }
@@ -172,6 +175,7 @@ export async function deliverTicket(bookingId: string): Promise<void> {
       sent = true === await sendTicketEmail({
         to: booking.user.email,
         payAtEntry: ticketData.payAtEntry,
+        doorReleaseNote: ticketData.doorReleaseNote ?? null,
         attendeeName: ticketData.attendeeName,
         eventTitle: ticketData.eventTitle,
         eventDateHuman: formatDateHuman(

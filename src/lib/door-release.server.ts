@@ -13,7 +13,7 @@
 // booking once, and only the one that wrote it sends the push.
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
-import { isDoorReleaseDue, doorReleaseAt, istClock, readmitFit, releasedDoorMessage, DOOR_RELEASED_FULL } from '@/lib/door-release'
+import { isDoorReleaseDue, doorReleaseAt, istClock, readmitFit, releasedDoorMessage, DOOR_RELEASED_FULL, inDoorReminderWindow, isDoorReleaseCandidate } from '@/lib/door-release'
 import { OCCUPANCY_BOOKING_SELECT, bookingSections, holdingBookingWhere, seatsHeldBySection, toOccupancyBooking } from '@/lib/event-occupancy'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -221,4 +221,48 @@ export function releasedFullBody(step: { releasedAt: Date; seatsLeft: number }, 
     attendeeName,
     message: `${releasedDoorMessage(step.releasedAt, step.seatsLeft)}. Not enough seats left for this booking: do not admit.`,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Day-of-show reminder (cron): "Today: reach the door and pay by 6:30 pm."
+
+export function doorReminderPush(title: string, timeLabel: string, eventId: string) {
+  return {
+    title: 'Pay at the door today',
+    body: `${title}: reach the door and pay by ${timeLabel}. After that your seats are released.`,
+    url: `/tickets`,
+  }
+}
+
+/** Cron pass: one reminder per holder and guest of each unpaid pay-at-door booking in the window. */
+export async function doorReminderPass(now: Date = new Date(), take = 200): Promise<number> {
+  const rows = await prisma.booking.findMany({
+    where: { ...candidateWhere, event: { date: { gte: new Date(now.getTime() - DAY_MS), lte: new Date(now.getTime() + DAY_MS) } } },
+    select: {
+      ...CANDIDATE_SELECT,
+      userId: true,
+      companionTags: { where: { status: 'ACCEPTED' }, select: { checkedInAt: true, taggedUserId: true } },
+      event: { select: { id: true, title: true, date: true, startTime: true, doorReleaseExtraMin: true } },
+    },
+    orderBy: [{ event: { date: 'asc' } }, { createdAt: 'asc' }],
+    take,
+  })
+  let sent = 0
+  for (const b of rows as any[]) {
+    const guestsIn = b.companionTags.filter((t: { checkedInAt: Date | null }) => !!t.checkedInAt).length
+    if (!isDoorReleaseCandidate(b, guestsIn)) continue
+    const at = doorReleaseAt(b.event, b.createdAt)
+    if (!inDoorReminderWindow(at, now)) continue
+    const payload = doorReminderPush(b.event.title, istClock(at), b.event.id)
+    const people = new Set<string>([b.userId, ...b.companionTags.map((t: { taggedUserId: string }) => t.taggedUserId)])
+    for (const userId of people) {
+      try {
+        await sendPushToUser(userId, payload)
+        sent++
+      } catch (err) {
+        console.error('[door-release] reminder push failed', err)
+      }
+    }
+  }
+  return sent
 }

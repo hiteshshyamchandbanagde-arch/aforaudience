@@ -7,6 +7,7 @@ import { formatSeatLabels } from '@/lib/seat-labels'
 import { ensureTicketCode } from '@/lib/assign-ticket-code'
 import { ticketErrorRedirect } from '@/lib/ticket-download-error'
 import { dueAtDoorNote } from '@/lib/door-entry-payment'
+import { ticketDoorReleaseNote } from '@/lib/door-release'
 import { bookingPeople } from '@/lib/checkin-counts'
 
 // GET /api/bookings/[id]/ticket
@@ -88,6 +89,8 @@ export async function GET(
       payAtEntry: booking.paymentMethod === 'AT_ENTRY',
       // B7 FIX-1 - keeps its amount and adds: whoever enters first pays for everyone.
       doorNote: booking.entryPaidAt || bookingPeople(booking.seats) < 2 ? null : dueAtDoorNote(booking, bookingPeople(booking.seats)),
+      // Batch 3 item 2 - unpaid pay-at-door seats are released 30 min before the start.
+      doorReleaseNote: ticketDoorReleaseNote(booking, booking.event),
       attendeeName:
         booking.user?.displayName ?? booking.user?.name ?? 'Guest',
       purchasedAt: booking.createdAt,

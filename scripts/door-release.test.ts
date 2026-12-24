@@ -16,6 +16,9 @@ import {
   canReadmitReleased,
   canExtendDoorRelease,
   extraMinutes,
+  inDoorReminderWindow,
+  ticketDoorRelease,
+  ticketDoorReleaseNote,
 } from '../src/lib/door-release'
 
 let passed = 0
@@ -146,6 +149,25 @@ test('"Wait 15 more minutes": once, and only before the release time', () => {
   assert.equal(canExtendDoorRelease(ev, before(30 * MIN)), false)
   assert.equal(canExtendDoorRelease(ev, start), false)
   assert.equal(canExtendDoorRelease({ ...ev, doorReleaseExtraMin: 15 }, before(40 * MIN)), false)
+})
+
+test('day-of-show reminder: one 15-min window, 2 h before the release', () => {
+  const at = doorReleaseAt(ev, early) // 18:30 IST
+  assert.equal(inDoorReminderWindow(at, new Date(at.getTime() - 2 * 60 * MIN - SEC)), false)
+  assert.equal(inDoorReminderWindow(at, new Date(at.getTime() - 2 * 60 * MIN)), true)
+  assert.equal(inDoorReminderWindow(at, new Date(at.getTime() - 105 * MIN - SEC)), true)
+  assert.equal(inDoorReminderWindow(at, new Date(at.getTime() - 105 * MIN)), false)
+})
+
+test('ticket line and My Tickets data only for unpaid pay-at-door bookings', () => {
+  assert.equal(ticketDoorReleaseNote(due(), ev), 'Reach the door and pay by 6:30 pm. After that your seats are released.')
+  assert.equal(ticketDoorReleaseNote(due({ totalAmount: 0 }), ev), null)
+  assert.equal(ticketDoorReleaseNote(due({ paymentMethod: 'ONLINE' }), ev), null)
+  assert.equal(ticketDoorReleaseNote(due({ entryPaidAt: early }), ev), null)
+  assert.equal(ticketDoorReleaseNote(due({ doorReleasedAt: early }), ev), null)
+  assert.deepEqual(ticketDoorRelease(due(), ev), { at: '2026-12-24T13:00:00.000Z', late: false })
+  assert.deepEqual(ticketDoorRelease(due({ createdAt: before(10 * MIN) }), ev), { at: start.toISOString(), late: true })
+  assert.equal(ticketDoorRelease(due(), ev, true), null, 'used at the door')
 })
 
 console.log(`\n${passed} passed`)

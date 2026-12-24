@@ -124,6 +124,43 @@ export function doorReleaseNote(
   return t.replace('{time}', istClock(at))
 }
 
+/**
+ * The ticket / PDF / email line for a booking, or null when the rule does
+ * not apply to it (free, online, UPI, already paid or let in, released).
+ */
+export function ticketDoorReleaseNote(
+  b: Omit<DoorReleaseBooking, 'status'> & { status?: string },
+  ev: DoorReleaseEvent,
+  templates: { normal?: string; late?: string } = {}
+): string | null {
+  if (b.doorReleasedAt) return null
+  if (!isDoorReleaseCandidate({ ...b, status: b.status ?? 'CONFIRMED' })) return null
+  return doorReleaseNote(ev, b.createdAt, templates)
+}
+
+/** For My Tickets: when the seats are released (ISO) and whether it was a late booking; null when the rule does not apply. */
+export function ticketDoorRelease(
+  b: Omit<DoorReleaseBooking, 'status'> & { status?: string },
+  ev: DoorReleaseEvent,
+  usedAtDoor = false
+): { at: string; late: boolean } | null {
+  if (usedAtDoor || b.doorReleasedAt) return null
+  if (!isDoorReleaseCandidate({ ...b, status: b.status ?? 'CONFIRMED' })) return null
+  return { at: doorReleaseAt(ev, b.createdAt).toISOString(), late: bookedLate(ev, b.createdAt) }
+}
+
+/**
+ * Day-of-show reminder: sent by the 15-minute cron when now falls in
+ * [release - 2 h, release - 2 h + 15 min). Window-based (no "reminded at"
+ * column), the same pattern as the audience UPI reminders.
+ */
+export const DOOR_REMINDER_LEAD_MS = 2 * 60 * MIN_MS
+export const DOOR_REMINDER_WINDOW_MS = 15 * MIN_MS
+export function inDoorReminderWindow(releaseAt: Date, now: Date): boolean {
+  const from = releaseAt.getTime() - DOOR_REMINDER_LEAD_MS
+  return now.getTime() >= from && now.getTime() < from + DOOR_REMINDER_WINDOW_MS
+}
+
 /** Door staff answer for a released ticket: "Released at 18:30. Seats left: 4". */
 export function releasedDoorMessage(releasedAt: Date, seatsLeft: number): string {
   return `Released at ${istClock24(releasedAt)}. Seats left: ${Math.max(0, seatsLeft)}`

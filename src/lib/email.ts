@@ -139,6 +139,8 @@ export type TicketEmailInput = {
   // QA walkthrough 30 Nov 2026 - a pay-at-entry booking has not been paid:
   // the amount row says "Due at entry", never "Amount paid".
   payAtEntry?: boolean
+  // Batch 3 item 2 - "Reach the door and pay by 6:30 pm. After that your seats are released."
+  doorReleaseNote?: string | null
 }
 
 // GEN-2609-119 - email clients can't read CSS custom properties, so the
@@ -320,6 +322,7 @@ export function renderTicketEmailHtml(input: Omit<TicketEmailInput, "to" | "tick
           ${hasPdf ? "Show the QR on the attached PDF at the door — screen or print is fine." : `Show this QR, or the one in ${ticketsLink}, at the door — screen or print is fine.`}
           Doors typically open 15 minutes before showtime.
         </p>
+        ${input.doorReleaseNote ? `<p data-afa-door-release-note style="font-size: 14px; font-weight: 700; color: ${c.ink}; line-height: 1.6; margin: 0 0 8px;">${escapeHtml(input.doorReleaseNote)}</p>` : ""}
         <p style="font-size: 13px; color: ${c.muted}; line-height: 1.6; margin: 0 0 24px;">
           Non-transferable. One entry per booking, up to the seat count shown above.
         </p>

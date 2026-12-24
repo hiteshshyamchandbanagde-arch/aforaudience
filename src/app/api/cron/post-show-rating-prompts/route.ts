@@ -9,7 +9,7 @@ import { sendAudienceUpiReminders } from '@/lib/audience-upi.server'
 import { retryOwedRefunds } from '@/lib/refund-owed.server'
 import { isCronAuthorized } from '@/lib/cron-auth'
 import { venueLostAutoCancelPass } from '@/lib/venue-lost-auto-cancel.server'
-import { doorReleasePass } from '@/lib/door-release.server'
+import { doorReleasePass, doorReminderPass } from '@/lib/door-release.server'
 
 // D1 (Hitesh, 8 Nov) - automatic no-show pass, run from this existing
 // cron: a CONFIRMED booking still RESERVED (not checked in) 24 h after the
@@ -192,7 +192,15 @@ export async function GET(req: Request) {
       console.error('[cron] door release pass failed', err)
     }
 
-    return NextResponse.json({ checked, sent, doorRelease, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries, venueLostAutoCancel })
+    // Batch 3 item 2 - day-of-show reminder for unpaid pay-at-door bookings.
+    let doorReminders = 0
+    try {
+      doorReminders = await doorReminderPass(now, CRON_BATCH)
+    } catch (err) {
+      console.error('[cron] door reminder pass failed', err)
+    }
+
+    return NextResponse.json({ checked, sent, doorRelease, doorReminders, noShows, directPayExpired, performanceDirectPayExpired, upiReminders, refundRetries, venueLostAutoCancel })
   } catch (err) {
     console.error('[cron] post-show-rating-prompts failed', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
