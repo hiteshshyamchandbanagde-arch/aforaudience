@@ -141,6 +141,16 @@ export const PUBLIC_EVENT_OMIT = {
 } as const
 
 /**
+ * Event columns the events LIST (`GET /api/events`) leaves out. The default
+ * fee and buy-in are the event's published terms: the artist's Find Gigs
+ * card shows them before applying (24 Dec part 2), so the list keeps them.
+ * The organiser-only rejection reason stays out.
+ */
+export const PUBLIC_EVENT_LIST_OMIT = {
+  specialNotesRejectionReason: true,
+} as const
+
+/**
  * Walk a JSON value and return the paths of any forbidden data key. Used by
  * the self-test and the e2e spec; it reports KEYS and paths, never values.
  */

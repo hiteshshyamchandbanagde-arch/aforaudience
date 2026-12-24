@@ -176,6 +176,19 @@ check('event page and event API do not spread a lineup row with fee / payment fi
   }
 })
 
+check('events list keeps the published fee and buy-in terms (Find Gigs), drops the rejection reason', () => {
+  const route = read('src/app/api/events/route.ts')
+  const omitName = route.match(/\bomit:\s*(PUBLIC_\w+)/)?.[1]
+  assert.ok(omitName, 'GET /api/events must omit through a named public-select object')
+  const lib = read('src/lib/public-select.ts')
+  const block = lib.match(new RegExp(`export const ${omitName}\\s*=\\s*\\{([^}]*)\\}`))?.[1]
+  assert.ok(block !== undefined, `${omitName} not found in src/lib/public-select.ts`)
+  for (const key of ['defaultFeeAmount', 'defaultBuyInAmount']) {
+    assert.ok(!new RegExp(`\\b${key}\\s*:`).test(block!), `${omitName} drops ${key}; Find Gigs shows it before applying`)
+  }
+  assert.match(block!, /\bspecialNotesRejectionReason\s*:\s*true/, `${omitName} must drop specialNotesRejectionReason`)
+})
+
 check('Prisma client omits User.password by default; login asks for it by name', () => {
   assert.match(read('src/lib/prisma.ts'), /omit:\s*\{\s*user:\s*\{\s*password:\s*true\s*\}\s*\}/)
   assert.match(read('src/lib/auth.ts'), /select:\s*\{\s*password:\s*true\s*\}/)

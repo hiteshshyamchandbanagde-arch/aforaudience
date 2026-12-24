@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
+import { PUBLIC_EVENT_LIST_OMIT, PUBLIC_LINEUP_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import { withListingPrice } from '@/lib/booking-tiers'
 import { getGaHeldByEvent } from '@/lib/event-occupancy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
@@ -44,7 +44,8 @@ export async function GET(req: Request) {
         organiser: { user: { isSuspended: false } },
         ...(city ? { venue: { city } } : {}),
       },
-      omit: PUBLIC_EVENT_OMIT,
+      // 24 Dec part 2 - keeps defaultFeeAmount / defaultBuyInAmount (Find Gigs card).
+      omit: PUBLIC_EVENT_LIST_OMIT,
       include: { venue: true, ticketTiers: { select: { price: true } }, lineup: { select: { ...PUBLIC_LINEUP_SELECT, artist: { select: { id: true, user: { select: { name: true, displayName: true } } } } } } },
       orderBy: { date: 'asc' },
     })
