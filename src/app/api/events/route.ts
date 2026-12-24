@@ -129,9 +129,10 @@ export async function GET(req: Request) {
     // 24 Dec - filledSlots is the capacity count (every non-cancelled slot,
     // unpaid buy-ins included) so "full" matches POST /api/applications; it is
     // a bare number, so no unpaid artist's name or row leaves the server.
-    const listed = events.map(({ _count, ...e }: any) => withListingPrice({ ...publicVenueShape(e, lost.has(e.id)), lineup: publicLineup(e.lineup).map(toPublicLineupRow), filledSlots: _count?.lineup ?? 0 }))
+    const listed = events.map(({ _count, ...e }: any) => withListingPrice({ ...publicVenueShape(e, lost.has(e.id)), lineup: publicLineup(e.lineup), filledSlots: _count?.lineup ?? 0 }))
 
-    return NextResponse.json(listed)
+    // P0 (24 Dec) - the lineup rows' filter-only fields stay on the server.
+    return NextResponse.json(listed.map((e: any) => ({ ...e, lineup: e.lineup.map(toPublicLineupRow) })))
   } catch (err) {
     console.error('Error fetching events:', err)
     return NextResponse.json({ error: 'Failed to fetch events' }, { status: 500 })
