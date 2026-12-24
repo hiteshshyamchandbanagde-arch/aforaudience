@@ -2665,6 +2665,18 @@ const gu: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} મંજૂરીઓ બાકી", button: "જુઓ" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} રિફંડ (શોના 7+ દિવસ પહેલાં)",
+    ruleFull: "શોના 7 કે વધુ દિવસ પહેલાં",
+    noRefundLine: "કોઈ રિફંડ નહીં: શોના 7 દિવસથી ઓછા સમય પહેલાં રદ કર્યું",
+    payBackBy: "{date} સુધીમાં પાછા ચૂકવો",
+    payLineFull: "{date} સુધીમાં રદ કરશો તો પૂરું રિફંડ. પછી કોઈ રિફંડ નહીં.",
+    payLineNone: "રદ કરશો તો કોઈ રિફંડ નહીં: શો 7 દિવસથી ઓછો દૂર છે.",
+    refundChanged: "તમે ખોલ્યું પછી રિફંડ બદલાયું છે. નવી રકમ જુઓ અને ફરી પુષ્ટિ કરો.",
+    popupFull: "{amount} પૂરેપૂરા પાછા આવશે.",
+    popupNone: "કોઈ રિફંડ નહીં: શો 7 દિવસથી ઓછો દૂર છે.",
+  },
 }
 
 export default gu

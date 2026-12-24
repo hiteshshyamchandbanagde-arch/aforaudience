@@ -55,7 +55,8 @@ const BOOKINGS = [
 ];
 
 const PREVIEW: Record<string, object> = {
-  [PAID]: { tier: "14plus", paid: 520, refund: 500, bookingFee: 20, feeWithheld: true },
+  [PAID]: { tier: "full", // refund-7: was "14plus"
+    paid: 520, refund: 500, bookingFee: 20, feeWithheld: true },
   [FREE]: { tier: "free", paid: 0, refund: 0, bookingFee: 0, feeWithheld: false },
 };
 

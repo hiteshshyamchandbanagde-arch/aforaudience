@@ -2665,6 +2665,18 @@ const te: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} ఆమోదాలు వేచి ఉన్నాయి", button: "చూడండి" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} రీఫండ్ (షోకు 7+ రోజుల ముందు)",
+    ruleFull: "షోకు 7 లేదా అంతకంటే ఎక్కువ రోజుల ముందు",
+    noRefundLine: "రీఫండ్ లేదు: షోకు 7 రోజుల కంటే తక్కువ ముందు రద్దు చేశారు",
+    payBackBy: "{date} లోపు తిరిగి చెల్లించండి",
+    payLineFull: "{date} లోపు రద్దు చేస్తే పూర్తి రీఫండ్. ఆ తర్వాత రీఫండ్ లేదు.",
+    payLineNone: "రద్దు చేస్తే రీఫండ్ లేదు: షోకు 7 రోజుల కంటే తక్కువ ఉంది.",
+    refundChanged: "మీరు తెరిచిన తర్వాత రీఫండ్ మారింది. కొత్త మొత్తం చూసి మళ్లీ నిర్ధారించండి.",
+    popupFull: "{amount} పూర్తిగా తిరిగి వస్తుంది.",
+    popupNone: "రీఫండ్ లేదు: షోకు 7 రోజుల కంటే తక్కువ ఉంది.",
+  },
 }
 
 export default te

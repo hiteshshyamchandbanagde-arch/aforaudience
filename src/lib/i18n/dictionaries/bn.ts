@@ -2665,6 +2665,18 @@ const bn: Dictionary = {
       ADMIN_APPROVALS: { text: "{count}টি অনুমোদন বাকি", button: "দেখুন" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} রিফান্ড (শো-এর 7+ দিন আগে)",
+    ruleFull: "শো-এর 7 বা তার বেশি দিন আগে",
+    noRefundLine: "কোনো রিফান্ড নেই: শো-এর 7 দিনের কম আগে বাতিল করা হয়েছে",
+    payBackBy: "{date}-এর মধ্যে ফেরত দিন",
+    payLineFull: "{date}-এর মধ্যে বাতিল করলে পুরো রিফান্ড। তারপর কোনো রিফান্ড নেই।",
+    payLineNone: "বাতিল করলে কোনো রিফান্ড নেই: শো 7 দিনেরও কম বাকি।",
+    refundChanged: "আপনি খোলার পর রিফান্ড বদলে গেছে। নতুন পরিমাণ দেখে আবার নিশ্চিত করুন।",
+    popupFull: "{amount} পুরোটা ফেরত আসবে।",
+    popupNone: "কোনো রিফান্ড নেই: শো 7 দিনেরও কম বাকি।",
+  },
 }
 
 export default bn

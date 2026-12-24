@@ -2674,6 +2674,18 @@ const de: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} Freigaben offen", button: "Prüfen" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} Erstattung (7+ Tage vor der Show)",
+    ruleFull: "7 oder mehr Tage vor der Show",
+    noRefundLine: "Keine Erstattung: weniger als 7 Tage vor der Show storniert",
+    payBackBy: "Zurückzahlen bis {date}",
+    payLineFull: "Volle Erstattung, wenn du bis {date} stornierst. Danach keine Erstattung.",
+    payLineNone: "Keine Erstattung bei Stornierung: Die Show ist weniger als 7 Tage entfernt.",
+    refundChanged: "Die Erstattung hat sich geändert, seit du dies geöffnet hast. Prüfe den neuen Betrag und bestätige erneut.",
+    popupFull: "{amount} kommt vollständig zurück.",
+    popupNone: "Keine Erstattung: Die Show ist weniger als 7 Tage entfernt.",
+  },
 }
 
 export default de

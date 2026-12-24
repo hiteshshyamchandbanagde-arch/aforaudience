@@ -2663,6 +2663,18 @@ const mr: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} मंजुरी बाकी", button: "पाहा" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} परतावा (शोच्या 7+ दिवस आधी)",
+    ruleFull: "शोच्या 7 किंवा अधिक दिवस आधी",
+    noRefundLine: "परतावा नाही: शोच्या 7 दिवसांपेक्षा कमी आधी रद्द केले",
+    payBackBy: "{date} पर्यंत परत करा",
+    payLineFull: "{date} पर्यंत रद्द केल्यास पूर्ण परतावा. त्यानंतर परतावा नाही.",
+    payLineNone: "रद्द केल्यास परतावा नाही: शो 7 दिवसांपेक्षा कमी दूर आहे.",
+    refundChanged: "तुम्ही उघडल्यानंतर परतावा बदलला आहे. नवीन रक्कम पाहा आणि पुन्हा पुष्टी करा.",
+    popupFull: "{amount} पूर्ण परत येईल.",
+    popupNone: "परतावा नाही: शो 7 दिवसांपेक्षा कमी दूर आहे.",
+  },
 }
 
 export default mr

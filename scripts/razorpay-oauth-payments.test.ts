@@ -163,10 +163,14 @@ async function main() {
     assert.equal(organiserCancelRefundPaise(-1), 0)
   })
 
-  await test('refunds: buyer cancel = ticket part per tiers, fee kept', () => {
+  // One 7-day rule (24 Dec 2026) - changed expectation: 10 days out was
+  // the 50% tier (20000); it is now full. 20 days: '14plus' -> 'full'.
+  await test('refunds: buyer cancel = ticket part per the 7-day rule, fee kept', () => {
     const start = new Date('2027-01-30T18:00:00Z')
-    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 20 * DAY)), { refundPaise: 40000, tier: '14plus' })
-    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 10 * DAY)), { refundPaise: 20000, tier: '50pct' })
+    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 20 * DAY)), { refundPaise: 40000, tier: 'full' })
+    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 10 * DAY)), { refundPaise: 40000, tier: 'full' })
+    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 7 * DAY)), { refundPaise: 40000, tier: 'full' })
+    assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 6 * DAY)), { refundPaise: 0, tier: 'under7' })
     assert.deepEqual(buyerCancelRefundPaise(40000, start, new Date(start.getTime() - 3 * DAY)), { refundPaise: 0, tier: 'under7' })
     assert.equal(buyerCancelRefundPaise(40000, start, new Date(start.getTime() + DAY)).refundPaise, 0)
   })
@@ -174,7 +178,9 @@ async function main() {
   await test('cancel-sheet preview for an OAuth booking matches the buyer refund (fee kept)', () => {
     const start = new Date('2027-01-30T18:00:00Z')
     const bk = { totalAmount: 410, subtotalAmount: 400, bookingFeeAmount: 10 }
-    assert.deepEqual(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 10 * DAY)), { tier: '50pct', paid: 410, refund: 200, bookingFee: 10, feeWithheld: true })
+    // refund-7: 10 days out was 50pct / 200; now full / 400.
+    assert.deepEqual(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 10 * DAY)), { tier: 'full', paid: 410, refund: 400, bookingFee: 10, feeWithheld: true })
+    assert.deepEqual(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 6 * DAY)), { tier: 'under7', paid: 410, refund: 0, bookingFee: 10, feeWithheld: true })
     assert.equal(oauthBuyerRefundPreview(bk, start, new Date(start.getTime() - 20 * DAY)).refund, 400)
   })
 

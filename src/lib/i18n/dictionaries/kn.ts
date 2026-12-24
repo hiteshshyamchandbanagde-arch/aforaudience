@@ -2665,6 +2665,18 @@ const kn: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} ಅನುಮೋದನೆಗಳು ಬಾಕಿ", button: "ನೋಡಿ" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} ಮರುಪಾವತಿ (ಶೋಗೆ 7+ ದಿನ ಮೊದಲು)",
+    ruleFull: "ಶೋಗೆ 7 ಅಥವಾ ಹೆಚ್ಚು ದಿನ ಮೊದಲು",
+    noRefundLine: "ಮರುಪಾವತಿ ಇಲ್ಲ: ಶೋಗೆ 7 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮೊದಲು ರದ್ದು ಮಾಡಲಾಗಿದೆ",
+    payBackBy: "{date} ಒಳಗೆ ಹಿಂತಿರುಗಿಸಿ",
+    payLineFull: "{date} ಒಳಗೆ ರದ್ದು ಮಾಡಿದರೆ ಪೂರ್ಣ ಮರುಪಾವತಿ. ನಂತರ ಮರುಪಾವತಿ ಇಲ್ಲ.",
+    payLineNone: "ರದ್ದು ಮಾಡಿದರೆ ಮರುಪಾವತಿ ಇಲ್ಲ: ಶೋಗೆ 7 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಇದೆ.",
+    refundChanged: "ನೀವು ತೆರೆದ ನಂತರ ಮರುಪಾವತಿ ಬದಲಾಗಿದೆ. ಹೊಸ ಮೊತ್ತ ನೋಡಿ ಮತ್ತೆ ದೃಢೀಕರಿಸಿ.",
+    popupFull: "{amount} ಪೂರ್ಣವಾಗಿ ಹಿಂತಿರುಗುತ್ತದೆ.",
+    popupNone: "ಮರುಪಾವತಿ ಇಲ್ಲ: ಶೋಗೆ 7 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಇದೆ.",
+  },
 }
 
 export default kn

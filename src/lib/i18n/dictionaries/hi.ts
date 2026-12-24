@@ -2664,6 +2664,18 @@ const hi: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} मंज़ूरियाँ बाकी", button: "देखें" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "₹{amount} रिफ़ंड (शो से 7+ दिन पहले)",
+    ruleFull: "शो से 7 या उससे ज़्यादा दिन पहले",
+    noRefundLine: "कोई रिफ़ंड नहीं: शो से 7 दिन से कम पहले रद्द किया",
+    payBackBy: "{date} तक लौटाएँ",
+    payLineFull: "{date} तक रद्द करने पर पूरा रिफ़ंड। उसके बाद कोई रिफ़ंड नहीं।",
+    payLineNone: "रद्द करने पर कोई रिफ़ंड नहीं: शो 7 दिन से कम दूर है।",
+    refundChanged: "आपके खोलने के बाद रिफ़ंड बदल गया है। नई राशि देखें और फिर से पुष्टि करें।",
+    popupFull: "{amount} पूरा वापस आएगा।",
+    popupNone: "कोई रिफ़ंड नहीं: शो 7 दिन से कम दूर है।",
+  },
 }
 
 export default hi

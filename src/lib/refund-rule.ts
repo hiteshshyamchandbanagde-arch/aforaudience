@@ -66,3 +66,18 @@ export function refundDueByDay(cancelledAt: Date | string | number): string {
 export function dayKeyToDate(key: string): Date {
   return new Date(`${key}T12:00:00+05:30`)
 }
+
+/**
+ * Item 6 - the cancel popup sends the refund it showed (`expectedRefund`,
+ * rupees). When the server's answer at the time of the cancel differs
+ * (midnight passed while the popup was open), it answers 409 with this
+ * reason and the new amount, and nothing is cancelled.
+ */
+export const REFUND_CHANGED_REASON = 'REFUND_CHANGED'
+export const REFUND_CHANGED_ERROR = 'The refund changed since you opened this. Check the new amount and confirm again.'
+
+/** True when the popup showed a refund and the server's answer now differs (to the paisa). */
+export function refundAnswerChanged(expected: unknown, actual: number): boolean {
+  if (typeof expected !== 'number' || !Number.isFinite(expected)) return false
+  return Math.round(expected * 100) !== Math.round(actual * 100)
+}

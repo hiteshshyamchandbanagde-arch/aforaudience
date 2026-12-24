@@ -2929,6 +2929,19 @@ const en = {
       ADMIN_APPROVALS: { text: "{count} approvals waiting", button: "Review" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026, src/lib/refund-rule.ts). {amount}
+  // already formatted (₹), {date} a formatted day ("13 January").
+  refundRule: {
+    ticketFullTemplate: "₹{amount} refund (7+ days before the show)",
+    ruleFull: "7 or more days before the show",
+    noRefundLine: "No refund: cancelled less than 7 days before the show",
+    payBackBy: "Pay back by {date}",
+    payLineFull: "Full refund if you cancel by {date}. After that, no refund.",
+    payLineNone: "No refund if you cancel: the show is less than 7 days away.",
+    refundChanged: "The refund changed since you opened this. Check the new amount and confirm again.",
+    popupFull: "{amount} comes back in full.",
+    popupNone: "No refund: the show is less than 7 days away.",
+  },
 }
 
 export default en

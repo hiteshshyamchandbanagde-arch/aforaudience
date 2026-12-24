@@ -2671,6 +2671,18 @@ const fr: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} validations en attente", button: "Examiner" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "Remboursement de ₹{amount} (7+ jours avant le spectacle)",
+    ruleFull: "7 jours ou plus avant le spectacle",
+    noRefundLine: "Aucun remboursement : annulé moins de 7 jours avant le spectacle",
+    payBackBy: "À rembourser avant le {date}",
+    payLineFull: "Remboursement intégral si vous annulez avant le {date}. Ensuite, aucun remboursement.",
+    payLineNone: "Aucun remboursement en cas d’annulation : le spectacle a lieu dans moins de 7 jours.",
+    refundChanged: "Le remboursement a changé depuis l’ouverture. Vérifiez le nouveau montant et confirmez à nouveau.",
+    popupFull: "{amount} est remboursé en totalité.",
+    popupNone: "Aucun remboursement : le spectacle a lieu dans moins de 7 jours.",
+  },
 }
 
 export default fr

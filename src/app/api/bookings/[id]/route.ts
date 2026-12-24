@@ -10,6 +10,7 @@ import { buyerCancelRefundPaise, oauthBuyerRefundPreview } from '@/lib/razorpay-
 import { getSupporterCount, bookingSections, holdingBookingWhere } from '@/lib/event-occupancy'
 import { resolveSupportedArtistName, bookingSeatCount, paidSeatsBooked } from '@/lib/contribution-line'
 import { CHECKED_IN_CANCEL_ERROR, computeRefund, eventStartInstant, isCheckedIn, type RefundTier } from '@/lib/refund-policy'
+import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, refundAnswerChanged } from '@/lib/refund-rule'
 import { notifyOrganiserOfCancel } from '@/lib/booking-cancel-push.server'
 import { cancelBlockedAtDoor } from '@/lib/door-entry-payment'
 import { claimConfirmedBooking } from '@/lib/refund-claim'
@@ -231,13 +232,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 }
 
-// Razorpay refund notes keep the tier names they have always carried.
+// Razorpay refund notes (one 7-day rule, 24 Dec 2026).
 const TIER_NOTE: Record<RefundTier, string> = {
   past: 'past',
   free: 'free',
   atEntry: 'pay at entry',
-  '14plus': '>=14 days',
-  '50pct': '7-14 days',
+  full: '>=7 days',
   under7: '<7 days',
 }
 
@@ -309,6 +309,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const eventStart = eventStartInstant(booking.event.date, booking.event.startTime)
     if (eventStart.getTime() <= now.getTime()) {
       return NextResponse.json({ error: "This event has already happened - it can't be cancelled." }, { status: 400 })
+    }
+
+    // One 7-day rule, item 6 - the popup sends the refund it showed. If the
+    // answer changed since (midnight passed), nothing is cancelled: 409 with
+    // the new amount, and the popup asks again.
+    if (!venueChange && body && 'expectedRefund' in body) {
+      const nowRefund = booking.totalAmount <= 0 || !booking.payment
+        ? 0
+        : booking.payment.razorpayAccountId
+          ? buyerCancelRefundPaise(Math.round(booking.subtotalAmount * 100), eventStart, now).refundPaise / 100
+          : computeRefund(booking, eventStart, now).refund
+      if (refundAnswerChanged(body.expectedRefund, nowRefund)) {
+        return NextResponse.json({ error: REFUND_CHANGED_ERROR, reason: REFUND_CHANGED_REASON, refund: nowRefund }, { status: 409 })
+      }
     }
 
     // Free events (totalAmount 0, no Payment row) - nothing to refund,

@@ -2669,6 +2669,18 @@ const es: Dictionary = {
       ADMIN_APPROVALS: { text: "{count} aprobaciones pendientes", button: "Revisar" },
     },
   },
+  // One 7-day refund rule (24 Dec 2026).
+  refundRule: {
+    ticketFullTemplate: "Reembolso de ₹{amount} (7+ días antes del show)",
+    ruleFull: "7 días o más antes del show",
+    noRefundLine: "Sin reembolso: cancelado menos de 7 días antes del show",
+    payBackBy: "Devolver antes del {date}",
+    payLineFull: "Reembolso completo si cancelas antes del {date}. Después, sin reembolso.",
+    payLineNone: "Sin reembolso si cancelas: faltan menos de 7 días para el show.",
+    refundChanged: "El reembolso cambió desde que abriste esto. Revisa el nuevo importe y confirma otra vez.",
+    popupFull: "{amount} se devuelve completo.",
+    popupNone: "Sin reembolso: faltan menos de 7 días para el show.",
+  },
 }
 
 export default es
