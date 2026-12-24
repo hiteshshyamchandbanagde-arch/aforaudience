@@ -10,7 +10,7 @@
 //   from BUG-2612-047), in paise. No AforAudience fee on venue payments.
 // - A verified capture ends where the owner's "Confirm payment received"
 //   ends: status CONFIRMED + directPayStatus CONFIRMED.
-// - Any cancel of an online-paid booking refunds it in full from the
+// - A cancel of an online-paid booking refunds it from the
 //   owner's account (one 7-day rule, 24 Dec 2026: owner cancels = full; organiser
 //   cancels = full at 7+ India days, none under 7). Idempotent via onlineRefundStatus.
 import { refundOutcome, type CancelSide } from './refund-rule'
