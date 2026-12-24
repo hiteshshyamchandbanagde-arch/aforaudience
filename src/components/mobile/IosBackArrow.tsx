@@ -14,6 +14,7 @@ import { useSession } from 'next-auth/react'
 import { useLocale } from '@/lib/i18n/translate'
 import { hasInAppPrevious, isIosDevice, nextNavStack, sectionRoot, showIosBack } from '@/lib/ios-back'
 import { backLinkOnPage, subscribeBackLink } from '@/lib/backlink-presence'
+import Button from '@/components/ui/Button'
 
 const STACK_KEY = 'afa-nav-stack'
 
@@ -60,7 +61,8 @@ export default function IosBackArrow() {
   }
 
   return (
-    <button
+    <Button
+      variant="icon"
       type="button"
       data-afa-ios-back=""
       onClick={onBack}
@@ -70,20 +72,13 @@ export default function IosBackArrow() {
         width: '44px',
         height: '44px',
         marginInlineStart: 'calc(-1 * var(--afa-space-2))',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        border: 'none',
-        background: 'transparent',
         color: 'var(--afa-text-primary)',
         borderRadius: 'var(--afa-radius-pill)',
-        padding: 0,
-        cursor: 'pointer',
       }}
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-    </button>
+    </Button>
   )
 }
