@@ -1,6 +1,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_ARTIST_SELECT, PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, PUBLIC_ORGANISER_SELECT, PUBLIC_VENUE_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import EventDetailClientPage from './EventDetailClientPage'
 import { computeHypeScore } from '@/lib/hype-score'
 import { getLaunchWavesForViewer } from '@/lib/launch-waves.server'
@@ -24,16 +25,22 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   const event = await prisma.event.findUnique({
     where: { id },
+    omit: PUBLIC_EVENT_OMIT,
     include: {
-      venue: true,
-      organiser: true,
+      venue: { select: PUBLIC_VENUE_SELECT },
+      organiser: { select: PUBLIC_ORGANISER_SELECT },
       lineup: {
-        include: {
-          artist: { include: { user: true } },
+        select: {
+          ...PUBLIC_LINEUP_SELECT,
+          artist: { select: PUBLIC_ARTIST_SELECT },
           reviews: {
-            include: {
+            select: {
+              id: true,
+              rating: true,
+              comment: true,
+              createdAt: true,
               user: { select: { name: true, displayName: true } },
-              reply: { include: { author: { select: { name: true, displayName: true } } } },
+              reply: { select: { id: true, text: true, createdAt: true, author: { select: { name: true, displayName: true } } } },
             },
             orderBy: { createdAt: 'desc' },
           },
@@ -129,7 +136,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // the client only renders the badge when it gets a number. Shared logic
   // now lives in src/lib/hype-score.ts (session 56) - also reused by the
   // admin artist roster.
-  const lineupWithHype = event.lineup.map((p: { reviews: { rating: number | null }[] }) => ({ ...p, hypeScore: computeHypeScore(event, p.reviews) }))
+  const lineupWithHype = event.lineup.map(toPublicLineupRow).map((p) => ({ ...p, hypeScore: computeHypeScore(event, p.reviews) }))
   const eventForClient = {
     ...event,
     lineup: lineupWithHype,

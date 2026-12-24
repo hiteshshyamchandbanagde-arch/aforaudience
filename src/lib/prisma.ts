@@ -77,7 +77,10 @@ const pool = new (require("pg").Pool)(prismaPgConfig)
 const adapter = new PrismaPg(pool, { disposeExternalPool: false })
 
 const prismaClientSingleton = () => {
-  return new PrismaClient({ adapter })
+  // P0 (24 Dec 2026) - safety net: the password hash is never read unless a
+  // query asks for it by name (`select: { password: true }` or
+  // `omit: { password: false }`) - login, change password, reset.
+  return new PrismaClient({ adapter, omit: { user: { password: true } } })
 }
 
 type PrismaClientSingleton = ReturnType<typeof prismaClientSingleton>

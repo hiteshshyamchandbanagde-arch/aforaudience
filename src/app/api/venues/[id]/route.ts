@@ -5,17 +5,22 @@ import prisma from '@/lib/prisma'
 import { isValidMapsUrl } from '@/lib/maps-url'
 import { requirePhoneVerification } from '@/lib/verification'
 import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
+import { PUBLIC_USER_SELECT, PUBLIC_VENUE_OWNER_SELECT } from '@/lib/public-select'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const venue = await prisma.venue.findUnique({
       where: { id },
-      include: { owner: { include: { user: { select: { isSuspended: true } } } } },
+      include: { owner: { select: { ...PUBLIC_VENUE_OWNER_SELECT, user: { select: { ...PUBLIC_USER_SELECT, isSuspended: true } } } } },
     })
     // H3 - same suspension gate as the public listing (GET /api/venues).
     if (!venue || venue.owner.user.isSuspended) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    return NextResponse.json(venue)
+    // P0 (24 Dec) - the owner as anyone may see them; the suspension flag
+    // was only for the gate above, and UPI never leaves the server.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { isSuspended, ...ownerUser } = venue.owner.user
+    return NextResponse.json({ ...venue, owner: { ...venue.owner, user: ownerUser } })
   } catch (err) {
     return NextResponse.json({ error: 'Failed to fetch venue' }, { status: 500 })
   }

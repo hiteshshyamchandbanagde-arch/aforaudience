@@ -102,3 +102,48 @@ test("[BUG-2610-002] an All Cities load that answers after the city's load never
   await expect(page.getByText(STALE_TITLE)).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("combobox")).toHaveValue(city);
 });
+
+test("[P0 24 Dec part 2] GET /api/events still sends the fee and buy-in terms, never the rejection reason", async ({ page }) => {
+  // The real list: every event carries the published terms (null when the
+  // event has none), never the organiser-only rejection reason. Keys only.
+  const listRes = await page.request.get("/api/events");
+  expect(listRes.ok(), "GET /api/events answered").toBe(true);
+  const list = (await listRes.json()) as Record<string, unknown>[];
+  for (const e of list) {
+    expect(Object.keys(e), `event ${e.id} keeps defaultFeeAmount`).toContain("defaultFeeAmount");
+    expect(Object.keys(e), `event ${e.id} keeps defaultBuyInAmount`).toContain("defaultBuyInAmount");
+    expect(Object.keys(e), `event ${e.id} has no specialNotesRejectionReason`).not.toContain("specialNotesRejectionReason");
+  }
+});
+
+test("[P0 24 Dec part 2] Find Gigs shows the real fee for a PAID event and the buy-in for a BUY_IN event", async ({ page }) => {
+  // One PAID and one BUY_IN event from mocked data (no QA rows needed).
+  const base = {
+    description: "",
+    type: "COMEDY",
+    date: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+    startTime: "20:00",
+    isFree: true,
+    ticketPrice: null,
+    ticketTiers: [],
+    maxPerformers: null,
+    lineup: [],
+    filledSlots: 0,
+    venue: { name: "E2E Hall", city: "E2E City" },
+  };
+  const mocked = [
+    { ...base, id: "e2e-fee-paid", title: "E2E paid gig", defaultCompensationType: "PAID", defaultFeeAmount: 2500, defaultBuyInAmount: null },
+    { ...base, id: "e2e-fee-buyin", title: "E2E buy-in gig", defaultCompensationType: "BUY_IN", defaultFeeAmount: null, defaultBuyInAmount: 400 },
+  ];
+  await page.route("**/api/user/location**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route(isEventsList, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mocked) }));
+  await gotoDashboard(page, "/dashboard/artist/events");
+
+  const paid = page.locator('[data-afa-browse-event="e2e-fee-paid"] [data-afa-compensation="PAID"]');
+  const buyIn = page.locator('[data-afa-browse-event="e2e-fee-buyin"] [data-afa-compensation="BUY_IN"]');
+  await expect(paid).toContainText("₹2,500");
+  await expect(buyIn).toContainText("₹400");
+  await expect(paid).not.toContainText("—");
+  await expect(buyIn).not.toContainText("—");
+  await page.screenshot({ path: test.info().outputPath("find-gigs-fee-terms.png"), fullPage: false });
+});

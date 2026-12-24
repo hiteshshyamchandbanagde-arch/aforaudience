@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
+import { PUBLIC_ARTIST_SELECT, PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT, PUBLIC_ORGANISER_SELECT, PUBLIC_USER_SELECT, PUBLIC_VENUE_SELECT, toPublicLineupRow } from '@/lib/public-select'
 import { notifyFollowersOfNewEvent } from '@/lib/follow'
 import { parseAmount } from '@/lib/money-validation'
 import { requirePhoneVerification } from '@/lib/verification'
@@ -16,17 +17,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { id } = await params
     const event = await prisma.event.findUnique({
       where: { id },
+      omit: PUBLIC_EVENT_OMIT,
       include: {
-        venue: true,
-        organiser: { include: { user: { select: { isSuspended: true } } } },
-        panelists: { orderBy: { order: 'asc' } },
+        venue: { select: PUBLIC_VENUE_SELECT },
+        organiser: { select: { ...PUBLIC_ORGANISER_SELECT, user: { select: { ...PUBLIC_USER_SELECT, isSuspended: true } } } },
+        panelists: { where: { status: 'ACCEPTED' }, orderBy: { order: 'asc' }, select: { id: true, name: true, bio: true, photoUrl: true, order: true } },
         // Tour by Organiser (12 Aug) - surfaced so an artist applying for
         // an open slot sees full Tour context (headliner, tour name) per
         // Hitesh's explicit call, not a bare/anonymous event listing.
         tour: { select: { id: true, title: true, subject: true, slug: true } },
         lineup: {
           where: { cancelledAt: null },
-          include: { artist: { include: { user: { select: { name: true, displayName: true } } } } },
+          select: { ...PUBLIC_LINEUP_SELECT, artist: { select: PUBLIC_ARTIST_SELECT } },
           orderBy: { slot: 'asc' },
         },
       },
@@ -38,7 +40,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    return NextResponse.json(event)
+    // P0 (24 Dec) - the suspension flag was only needed for the gate above.
+    const { user: organiserUser, ...organiser } = event.organiser
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { isSuspended, ...publicOrganiserUser } = organiserUser
+    return NextResponse.json({ ...event, organiser: { ...organiser, user: publicOrganiserUser }, lineup: event.lineup.map(toPublicLineupRow) })
   } catch (err) {
     console.error('Error fetching event:', err)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })
