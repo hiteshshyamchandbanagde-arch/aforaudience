@@ -96,5 +96,24 @@ test('push "from" is what the holder agreed (date saved just before the city mov
   assert.match(push.body, /^Gig moved from .+ to .+ to Mumbai\.$/)
 })
 
+const patch = readFileSync('src/app/api/events/[id]/route.ts', 'utf8')
+test('event PATCH: a pending venue move is planned with the new city, in one confirm', () => {
+  assert.match(patch, /venueMovePending\(event, body\?\.nextVenueId\)/)
+  assert.match(patch, /eventSchedule\(\{ \.\.\.event, venueId: body\.nextVenueId \}\)/)
+  const g = patch.indexOf('scheduleRefundGate(')
+  assert.ok(g > 0 && g < patch.indexOf('prisma.$transaction(async (tx: any) => {\n    if (schedulePlan'), 'gate before the write')
+})
+
+test('event PATCH: with a venue move pending it sends no push (the venue request sends the one push)', () => {
+  assert.match(patch, /schedulePlan\.kind !== 'none' && !venueMove\) \{\n\s+const plan = schedulePlan/)
+})
+
+test('event PATCH: stamps scheduleChangedAt only for its own date/time change, not the pending city', () => {
+  assert.match(patch, /scheduleChangedAtData\(ownScheduleKind, changeAt\)/)
+  const t = new Date('2027-02-01T13:30:00Z')
+  // city-only move pending, same time: this save stamps nothing
+  assert.equal(vcr.scheduleChangeKind({ startAt: t, city: 'Pune' }, { startAt: t, city: 'Pune' }), 'none')
+})
+
 console.log(`\n${passed} passed, ${failures} failed`)
 if (failures > 0) process.exit(1)

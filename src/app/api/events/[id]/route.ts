@@ -25,7 +25,7 @@ import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
-import { SCHEDULE_REFUND_CONFIRM, scheduleChangedAtData, scheduleRefundConfirmMessage } from '@/lib/venue-change-refund'
+import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
 import { formatINR } from '@/lib/money-display'
 import { eventStartInstant } from '@/lib/refund-policy'
 
@@ -406,20 +406,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const changeAt = new Date()
     const newDate = date ? new Date(date) : event.date
     const newStartTime = startTime || event.startTime
-    const schedulePlan = (date || startTime) && event.status !== 'DRAFT'
+    // Batch 2 (24 Dec) - the edit page sends `nextVenueId` when the same
+    // save also moves the event to another venue (its POST /api/venue-bookings
+    // follows). The confirm then covers date/time AND city in one popup, and
+    // the venue request sends the one push for both, so this PATCH does not.
+    const venueMove = venueMovePending(event, body?.nextVenueId)
+    const schedulePlan = ((date || startTime) || venueMove) && event.status !== 'DRAFT'
       ? await (async () => {
           const old = await eventSchedule(event)
-          return planScheduleChange(id, old, { startAt: eventStartInstant(newDate, newStartTime), city: old.city }, changeAt)
+          const nextCity = venueMove ? (await eventSchedule({ ...event, venueId: body.nextVenueId })).city : old.city
+          return planScheduleChange(id, old, { startAt: eventStartInstant(newDate, newStartTime), city: nextCity }, changeAt)
         })()
       : null
-    if (schedulePlan && schedulePlan.count > 0 && body?.confirmScheduleRefund !== true) {
-      return NextResponse.json({
-        error: scheduleRefundConfirmMessage(schedulePlan.count, schedulePlan.maxAmount, formatINR),
-        code: SCHEDULE_REFUND_CONFIRM,
-        count: schedulePlan.count,
-        maxAmount: schedulePlan.maxAmount,
-      }, { status: 409 })
-    }
+    const scheduleGate = scheduleRefundGate(schedulePlan, body?.confirmScheduleRefund, formatINR)
+    if (scheduleGate) return NextResponse.json(scheduleGate, { status: 409 })
+    // What THIS save changes (date/time only; the city moves with the venue request).
+    const ownScheduleKind = schedulePlan ? scheduleChangeKind(schedulePlan.old, { ...schedulePlan.next, city: schedulePlan.old.city }) : 'none'
 
     const updated = await prisma.$transaction(async (tx: any) => {
     if (schedulePlan && schedulePlan.kind !== 'none') await backfillAgreedSchedule(tx, id, schedulePlan.old)
@@ -427,7 +429,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       where: { id },
       data: {
         // FIX-1 B (24 Dec 2026): stamp only a change that opens the offer.
-        ...scheduleChangedAtData(schedulePlan?.kind ?? 'none', changeAt),
+        ...scheduleChangedAtData(ownScheduleKind, changeAt),
         ...(title && { title }),
         ...(description && { description }),
         ...(type && { type }),
@@ -522,7 +524,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     })
     })
 
-    if (schedulePlan && schedulePlan.kind !== 'none') {
+    if (schedulePlan && schedulePlan.kind !== 'none' && !venueMove) {
       const plan = schedulePlan
       notifyAfterResponse(async () => {
         await notifyScheduleChange({ eventId: id, eventTitle: updated.title, plan, changedAt: changeAt })
