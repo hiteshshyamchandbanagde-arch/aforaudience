@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button'
 import { LOCATION_CHANGED_EVENT, type LocationChangedDetail } from '@/lib/app-events'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { ALL_CITIES } from '@/lib/event-city'
+import { sameCity } from '@/lib/city-english'
 
 interface LocationState {
   city: string | null
@@ -411,7 +412,7 @@ export default function LocationChip({ variant = 'desktop', inPanel = false }: {
                   variant="menu-row"
                   key={c.city}
                   type="button"
-                  selected={c.city === location?.city}
+                  selected={sameCity(c.city, location?.city)}
                   onClick={() => handleSelect(c)}
                 >
                   {chipCityLabel(c.city, c.country)}

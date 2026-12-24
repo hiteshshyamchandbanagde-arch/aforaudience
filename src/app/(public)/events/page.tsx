@@ -15,6 +15,7 @@ import { countText } from "@/lib/i18n/plural"
 import { formatDate } from "@/lib/format-date"
 import HeroEmphasis from "@/components/HeroEmphasis"
 import { matchesCity } from "@/lib/event-city"
+import { pickCity } from "@/lib/city-english"
 
 // Mirrors OrganiserItem in OrganisersGridEmbed.tsx - duplicated locally
 // so the hero search (lifted up here, session 65) can type its dropdown
@@ -255,9 +256,9 @@ function EventsPageContent() {
     fetch("/api/user/location")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.city && cityNames.includes(data.city)) {
-          setSelectedCity(data.city)
-        }
+        // 24 Dec - a saved "नई दिल्ली" selects the list's "New Delhi".
+        const pick = pickCity(cityNames, data?.city)
+        if (pick) setSelectedCity(pick)
       })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,7 +271,7 @@ function EventsPageContent() {
     const onLocationChanged = (e: Event) => {
       const city = (e as CustomEvent<LocationChangedDetail>).detail?.city
       if (!city || cities.length === 0) return
-      setSelectedCity(cities.some((c) => c.city === city) ? city : "All Cities")
+      setSelectedCity(pickCity(cities.map((c) => c.city), city) ?? "All Cities")
     }
     window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged)
     return () => window.removeEventListener(LOCATION_CHANGED_EVENT, onLocationChanged)

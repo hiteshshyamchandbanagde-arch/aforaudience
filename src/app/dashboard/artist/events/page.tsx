@@ -23,6 +23,7 @@ import { gigState, type GigPerformance, type GigState } from '@/lib/artist-gig-s
 import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { formatINR } from '@/lib/money-display'
 import { isLineupFull } from '@/lib/public-lineup'
+import { pickCity } from '@/lib/city-english'
 
 interface EventItem {
   id: string
@@ -144,9 +145,11 @@ export default function BrowseEventsToApplyPage() {
     fetch('/api/user/location')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (mayAutoApplyCity({ userPicked: userPickedCityRef.current, current: latestCityRef.current, initial: 'All Cities', candidate: data?.city, options: cityNames })) {
-          autoCityRef.current = data.city
-          setSelectedCity(data.city)
+        // 24 Dec - match the saved city by its English name ("नई दिल्ली" -> "New Delhi").
+        const pick = pickCity(cityNames, data?.city)
+        if (pick && mayAutoApplyCity({ userPicked: userPickedCityRef.current, current: latestCityRef.current, initial: 'All Cities', candidate: pick, options: cityNames })) {
+          autoCityRef.current = pick
+          setSelectedCity(pick)
         }
       })
       .catch(() => {})
