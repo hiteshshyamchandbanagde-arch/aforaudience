@@ -129,9 +129,49 @@ export function releasedDoorMessage(releasedAt: Date, seatsLeft: number): string
   return `Released at ${istClock24(releasedAt)}. Seats left: ${Math.max(0, seatsLeft)}`
 }
 
+/** Door reasons: PAYMENT_DUE (with `released`) when the seats can be re-claimed, else this. */
+export const DOOR_RELEASED_FULL = 'DOOR_RELEASED_FULL'
+
 /** Late arrival: let in after payment only when the booking's seats are still free. */
 export function canReadmitReleased(seatsNeeded: number, seatsLeft: number): boolean {
   return seatsNeeded > 0 && seatsLeft >= seatsNeeded
+}
+
+/**
+ * Late arrival: are the released booking's seats still free? Pure: the
+ * server gathers the counts under the event row lock (never oversells).
+ *   numbered - every one of the booking's own seats must be free
+ *   tiers    - each section's need must fit that tier's free seats
+ *   flat     - the booking's seats must fit the event's free seats
+ * seatsLeft is what the door is told ("Seats left: N").
+ */
+export type ReadmitInput =
+  | { mode: 'numbered'; mySeatIds: string[]; heldSeatIds: Set<string> | string[]; seatTotal: number }
+  | { mode: 'tiers'; need: Record<string, number>; tiers: { sectionName: string; totalSeats: number }[]; heldBySection: Record<string, number> }
+  | { mode: 'flat'; need: Record<string, number>; totalSeats: number; heldBySection: Record<string, number> }
+
+export function readmitFit(input: ReadmitInput): { seatsLeft: number; canReadmit: boolean } {
+  if (input.mode === 'numbered') {
+    const held = input.heldSeatIds instanceof Set ? input.heldSeatIds : new Set(input.heldSeatIds)
+    const seatsLeft = Math.max(0, input.seatTotal - held.size)
+    const mineFree = input.mySeatIds.length > 0 && input.mySeatIds.every((id) => !held.has(id))
+    return { seatsLeft, canReadmit: mineFree && canReadmitReleased(input.mySeatIds.length, seatsLeft) }
+  }
+  const needCount = Object.values(input.need).reduce((s, n) => s + n, 0)
+  if (input.mode === 'tiers') {
+    let seatsLeft = 0
+    let fits = true
+    for (const t of input.tiers) {
+      const left = Math.max(0, t.totalSeats - (input.heldBySection[t.sectionName] || 0))
+      seatsLeft += left
+      if ((input.need[t.sectionName] || 0) > left) fits = false
+    }
+    for (const section of Object.keys(input.need)) if (!input.tiers.some((t) => t.sectionName === section)) fits = false
+    return { seatsLeft, canReadmit: fits && canReadmitReleased(needCount, seatsLeft) }
+  }
+  const held = Object.values(input.heldBySection).reduce((s, n) => s + n, 0)
+  const seatsLeft = Math.max(0, input.totalSeats - held)
+  return { seatsLeft, canReadmit: canReadmitReleased(needCount, seatsLeft) }
 }
 
 /** The organiser's one "Wait 15 more minutes": allowed once, before the release time passes too far (until the start). */

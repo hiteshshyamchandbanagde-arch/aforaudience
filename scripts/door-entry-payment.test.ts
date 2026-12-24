@@ -154,7 +154,8 @@ test('the routes run the payment step under the row lock, after the refusals', (
     assert.ok(src.includes('FOR UPDATE'))
   }
   // refusal decided first: the payment step only runs after `if (!d.ok) return`
-  assert.equal(route.match(/if \(!d\.ok\) return \{[^}]*\}\n\s*const step = await entryStep\(tx/g)?.length, 2)
+  // (batch 3 item 2: the door-release step sits between the two)
+  assert.equal(route.match(/if \(!d\.ok\) return \{[^}]*\}\n[\s\S]{0,400}?const step = await entryStep\(tx/g)?.length, 2)
   assert.match(comp, /if \(!d\.ok\) return \{[^}]*\}\n[\s\S]{0,900}const step = entryPayStep\(/)
   assert.equal(PAYMENT_DUE, 'PAYMENT_DUE')
 })

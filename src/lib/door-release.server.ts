@@ -13,7 +13,8 @@
 // booking once, and only the one that wrote it sends the push.
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
-import { isDoorReleaseDue, doorReleaseAt, istClock } from '@/lib/door-release'
+import { isDoorReleaseDue, doorReleaseAt, istClock, readmitFit, releasedDoorMessage, DOOR_RELEASED_FULL } from '@/lib/door-release'
+import { OCCUPANCY_BOOKING_SELECT, bookingSections, holdingBookingWhere, seatsHeldBySection, toOccupancyBooking } from '@/lib/event-occupancy'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -148,4 +149,76 @@ export async function doorReleasePass(now: Date = new Date(), take = 200): Promi
   const released = await writeRelease(prisma, dueIds(rows, now, true), now)
   const pushes = await sendDoorReleasedPushes(released)
   return { released: released.length, pushes }
+}
+
+// ---------------------------------------------------------------------------
+// Late arrival at the door (scan of a released ticket).
+
+export type DoorReleaseStep =
+  | { kind: 'none' }
+  | { kind: 'released'; releasedAt: Date; seatsLeft: number; canReadmit: boolean }
+  | { kind: 'readmitted'; releasedAt: Date; seatsLeft: number }
+
+/**
+ * Under the door's event-then-booking row locks (checkin routes): writes down any due release of this event,
+ * then, if this booking is released, works out whether its seats are still
+ * free. With confirmPaid and enough seats it re-claims them (doorReleasedAt
+ * cleared, attendance back to RESERVED) so the caller records the payment
+ * and checks the person in. Never oversells: the count is taken under the
+ * event lock that every booking takes too.
+ */
+export async function doorReleaseStep(tx: any, eventId: string, bookingId: string, confirmPaid: boolean, now: Date = new Date()): Promise<DoorReleaseStep> {
+  await releaseDueForEvent(tx, eventId, now)
+  const b = await tx.booking.findUnique({
+    where: { id: bookingId },
+    select: { id: true, status: true, seats: true, doorReleasedAt: true, entryPaidAt: true, checkedInAt: true, bookingSeats: { select: { seatId: true } }, _count: { select: { plusOnes: true } } },
+  })
+  if (!b || b.status !== 'CONFIRMED' || !b.doorReleasedAt || b.entryPaidAt || b.checkedInAt) return { kind: 'none' }
+  const event = await tx.event.findUnique({ where: { id: eventId }, select: { totalSeats: true, venueId: true, venue: { select: { seatingMode: true } }, ticketTiers: { select: { sectionName: true, totalSeats: true } } } })
+  const { seatsLeft, canReadmit } = await freeSeatsFor(tx, eventId, b, event, now)
+  if (!confirmPaid || !canReadmit) return { kind: 'released', releasedAt: b.doorReleasedAt, seatsLeft, canReadmit }
+  const res = await tx.booking.updateMany({
+    where: { id: bookingId, doorReleasedAt: { not: null }, entryPaidAt: null, checkedInAt: null },
+    data: { doorReleasedAt: null, attendance: 'RESERVED' },
+  })
+  if (res.count === 0) return { kind: 'none' }
+  return { kind: 'readmitted', releasedAt: b.doorReleasedAt, seatsLeft: seatsLeft - seatsNeededOf(b) }
+}
+
+function seatsNeededOf(b: { seats: unknown; bookingSeats: { seatId: string }[]; _count: { plusOnes: number } }): number {
+  if (b.bookingSeats.length > 0) return b.bookingSeats.length
+  return Object.values(bookingSections({ status: 'CONFIRMED', seats: b.seats, plusOnes: b._count.plusOnes })).reduce((s, n) => s + n, 0)
+}
+
+async function freeSeatsFor(
+  tx: any,
+  eventId: string,
+  b: { id: string; seats: unknown; bookingSeats: { seatId: string }[]; _count: { plusOnes: number } },
+  event: { totalSeats: number; venueId: string | null; venue: { seatingMode: string } | null; ticketTiers: { sectionName: string; totalSeats: number }[] },
+  now: Date
+): Promise<{ seatsLeft: number; canReadmit: boolean }> {
+  // Numbered seats: this booking's own seats must all still be free.
+  if (event.venue?.seatingMode === 'NUMBERED' && event.venueId) {
+    const [seatTotal, heldRows] = await Promise.all([
+      tx.seat.count({ where: { venueId: event.venueId } }),
+      tx.bookingSeat.findMany({ where: { booking: { eventId, id: { not: b.id }, ...holdingBookingWhere(now) } }, select: { seatId: true } }),
+    ])
+    return readmitFit({ mode: 'numbered', mySeatIds: b.bookingSeats.map((s) => s.seatId), heldSeatIds: heldRows.map((r: { seatId: string }) => r.seatId), seatTotal })
+  }
+  const rows = await tx.booking.findMany({ where: { eventId, id: { not: b.id }, ...holdingBookingWhere(now) }, select: OCCUPANCY_BOOKING_SELECT })
+  const heldBySection = seatsHeldBySection(rows.map(toOccupancyBooking), now)
+  const need = bookingSections({ status: 'CONFIRMED', seats: b.seats, plusOnes: b._count.plusOnes })
+  if (event.ticketTiers.length > 0) return readmitFit({ mode: 'tiers', need, tiers: event.ticketTiers, heldBySection })
+  return readmitFit({ mode: 'flat', need, totalSeats: event.totalSeats, heldBySection })
+}
+
+/** The 409 answer for a released booking that cannot be let in. */
+export function releasedFullBody(step: { releasedAt: Date; seatsLeft: number }, attendeeName: string | null) {
+  return {
+    ok: false,
+    reason: DOOR_RELEASED_FULL,
+    released: { at: step.releasedAt, seatsLeft: step.seatsLeft },
+    attendeeName,
+    message: `${releasedDoorMessage(step.releasedAt, step.seatsLeft)}. Not enough seats left for this booking: do not admit.`,
+  }
 }
