@@ -24,6 +24,7 @@ import { waveErrorMessage } from '@/lib/launch-waves-ui'
 import { organiserApplicationStatus } from '@/lib/application-status'
 import { gigState } from '@/lib/artist-gig-state'
 import { venueRefundState, type VenueRefundRow } from '@/lib/venue-refund-line'
+import { carryCredit, carryDayLabel, type CarryRow } from '@/lib/buyin-carry'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { directPayLineKey, payNowHref } from '@/lib/direct-pay-honesty'
@@ -909,7 +910,17 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                       </div>
                       {(() => {
                         // 23 Dec B2-C4 - approved: waiting for the buy-in / paid / the artist withdrew.
-                        const g = gigState(app.status, event.lineup.filter((p) => p.artistId === app.artist.id))
+                        const artistRows = event.lineup.filter((p) => p.artistId === app.artist.id)
+                        const g = gigState(app.status, artistRows)
+                        // B8 - applying again after paying online for this show: it counts if approved.
+                        const credit = app.status === 'PENDING' || app.status === 'WAITLISTED' ? carryCredit(artistRows as unknown as CarryRow[]) : null
+                        if (credit) {
+                          return (
+                            <p data-afa-app-already-paid style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6px)' }}>
+                              {d.appAlreadyPaid.replace('{amount}', formatINR(credit.creditPaise / 100)).replace('{date}', carryDayLabel(credit.paidAt))}
+                            </p>
+                          )
+                        }
                         const line = g.kind === 'approvedUnpaid'
                           ? (g.dueBy ? d.appWaitingForDue.replace('{date}', formatDate(g.dueBy, 'dateTime', locale)) : d.appWaitingFor).replace('{amount}', formatINR(g.amount))
                           : g.kind === 'confirmed' && g.paidAmount

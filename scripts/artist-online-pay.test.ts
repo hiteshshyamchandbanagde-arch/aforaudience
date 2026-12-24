@@ -69,6 +69,13 @@ test('flag OFF -> never (whatever is connected)', () => {
     assert.deepEqual(artistPayOnlineDecision({ flagOn: false, row, payeeConnection: conn, now: NOW }), { ok: false, reason: 'flag_off' })
   }
 })
+test('B8: a carried credit -> the artist pays only the difference online', () => {
+  const d = artistPayOnlineDecision({ flagOn: true, row: { ...buyIn, carriedPaise: 30000 }, payeeConnection: conn, actor: 'ARTIST', now: NOW })
+  assert.equal(d.ok && d.amountPaise, 20000)
+  assert.deepEqual(artistPayOnlineDecision({ flagOn: true, row: { ...buyIn, carriedPaise: 50000 }, payeeConnection: conn, now: NOW }), { ok: false, reason: 'bad_amount' })
+  const none = artistPayOnlineDecision({ flagOn: true, row: { ...buyIn, carriedPaise: null }, payeeConnection: conn, now: NOW })
+  assert.equal(none.ok && none.amountPaise, 50000)
+})
 test('FREE / no amount -> no_terms', () => {
   assert.deepEqual(artistPayOnlineDecision({ flagOn: true, row: { ...buyIn, compensationType: 'FREE' }, payeeConnection: conn, now: NOW }), { ok: false, reason: 'no_terms' })
   assert.deepEqual(artistPayOnlineDecision({ flagOn: true, row: { ...paid, feeAmount: 0 }, payeeConnection: conn, now: NOW }), { ok: false, reason: 'no_terms' })

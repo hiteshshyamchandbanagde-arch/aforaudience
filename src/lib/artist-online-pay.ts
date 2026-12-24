@@ -53,6 +53,8 @@ export type ArtistOnlineState = ArtistTerms & {
   onlinePaidAt?: Date | string | null
   /** 23 Dec B2-A2 - the event's status: a CANCELLED event takes no payment. */
   eventStatus?: string | null
+  /** B8 - online money (paise) this row carries from an earlier paid row of the same artist + show. */
+  carriedPaise?: number | null
 }
 
 /** Who pays whom (from the stored terms). Null for FREE / no positive amount. */
@@ -104,7 +106,8 @@ export function artistPayOnlineDecision(p: {
   if (p.row.directPayStatus !== 'AWAITING_PAYMENT') return { ok: false, reason: 'not_awaiting' }
   const now = p.now ?? Date.now()
   if (p.row.expiresAt && now > new Date(p.row.expiresAt).getTime()) return { ok: false, reason: 'expired' }
-  const amountPaise = artistAmountPaise(p.row)
+  // B8 - a carried credit: the artist pays only the difference.
+  const amountPaise = Math.max(0, artistAmountPaise(p.row) - Math.max(0, p.row.carriedPaise ?? 0))
   if (amountPaise < MIN_ORDER_PAISE) return { ok: false, reason: 'bad_amount' }
   return { ok: true, amountPaise, kind: dir.kind, payer: dir.payer, payee: dir.payee }
 }

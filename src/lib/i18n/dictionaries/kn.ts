@@ -1289,6 +1289,9 @@ const kn: Dictionary = {
     free: "ಉಚಿತ",
     lineupFull: "ಲೈನಪ್ ಭರ್ತಿಯಾಗಿದೆ - ವೇಟ್‌ಲಿಸ್ಟ್ ಮಾತ್ರ",
     buyInNote: "ಆಯೋಜಕರಿಗೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ - ವೇದಿಕೆಯಿಂದ ಇನ್ನೂ ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗಿಲ್ಲ ಅಥವಾ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "ಅನುಮೋದನೆಯ ನಂತರ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ.",
+    carryApplyNotice: "ಈ ಶೋಗೆ ನೀವು ಈಗಾಗಲೇ {amount} ಪಾವತಿಸಿದ್ದೀರಿ. ಅನುಮೋದನೆಯಾದರೆ ಅದೇ ಎಣಿಕೆಯಾಗುತ್ತದೆ, ಮತ್ತೆ ಪಾವತಿಸಬೇಕಿಲ್ಲ.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "ಆಯೋಜಕರು ನಿಮಗೆ ನೇರವಾಗಿ ಪಾವತಿಸುತ್ತಾರೆ (UPI/ನಗದು) — AFA ಮೂಲಕ ಅಲ್ಲ.",
     bringSupporters: "ನಿಮಗಾಗಿ ಆಸನ ಕಾಯ್ದಿರಿಸುವ {n} ಬೆಂಬಲಿಗರನ್ನು ಕರೆತನ್ನಿ (+1 ಅಗತ್ಯ)",
@@ -1441,6 +1444,8 @@ const kn: Dictionary = {
       appWaitingFor: "ಅನುಮೋದಿಸಲಾಗಿದೆ, {amount}ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
       appConfirmedPaid: "ಖಚಿತ, {amount} ಪಾವತಿಸಲಾಗಿದೆ",
       appWithdrew: "ಹಿಂದೆ ಸರಿದರು",
+      // B8 (23 Dec)
+      appAlreadyPaid: "{date} ರಂದು ಈಗಾಗಲೇ {amount} ಪಾವತಿಸಲಾಗಿದೆ",
       eventCancelledRefundsPendingToast: "ಈವೆಂಟ್ ರದ್ದಾಗಿದೆ. {amount} ಮೊತ್ತದ {count} ಮರುಪಾವತಿಗಳು ಬಾಕಿ ಇವೆ - ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ.",
       cancelEventFailed: "ಈವೆಂಟ್ ರದ್ದುಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2511,7 +2516,10 @@ const kn: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ · ನೇರ ಪಾವತಿ",
+    title: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ",
+    // B8 (23 Dec)
+    payBy: "{date} ರೊಳಗೆ ಪಾವತಿಸಿ",
+    carriedLine: "ಬೈ-ಇನ್ {amount}, {date} ರಂದು ಪಾವತಿಸಲಾಗಿದೆ",
     fee: "ಪ್ರದರ್ಶನ ಶುಲ್ಕ",
     buyIn: "ಬೈ-ಇನ್",
     cashOnly: "ನಗದು ಮಾತ್ರ — UPI ID ಇಲ್ಲ. ನೇರವಾಗಿ ಪಾವತಿಸಿ.",

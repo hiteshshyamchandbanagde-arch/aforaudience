@@ -10,6 +10,7 @@
 //    the API refuses with EVENT_HAS_COMMITMENTS when any count is > 0.
 // B. planEventCancellation() is the one-transaction plan for "Cancel event"
 //    (behind FLAG_CANCEL_EVENT): which rows change and who is told.
+import { carryRefundTargets } from '@/lib/buyin-carry'
 
 import { bookingPeople } from './checkin-counts'
 
@@ -247,6 +248,10 @@ export type PerformanceCancelRow = {
   onlinePaymentId?: string | null
   onlineAmountPaise?: number | null
   onlineRefundStatus?: string | null
+  /** B8 - the cancelled row whose online buy-in this row uses (chain). */
+  buyInCarriedFromId?: string | null
+  onlineRefundOwedPaise?: number | null
+  paidMarkedAt?: Date | string | null
 }
 
 export type PerformanceCancelUpdate = {
@@ -273,15 +278,26 @@ export type PerformanceCancelPlan = {
  */
 export function planPerformanceCancellations(rows: PerformanceCancelRow[]): PerformanceCancelPlan {
   const active = rows.filter((p) => !p.cancelledAt)
+  const chainRows = rows.map((r) => ({ ...r, buyInCarriedFromId: r.buyInCarriedFromId ?? null, onlinePaymentId: r.onlinePaymentId ?? null, onlineAmountPaise: r.onlineAmountPaise ?? null, onlineRefundStatus: r.onlineRefundStatus ?? null }))
+  const byId = new Map(rows.map((r) => [r.id, r]))
   const updates: PerformanceCancelUpdate[] = active.map((p) => {
-    const paidDirect = !p.onlinePaymentId && p.compensationType === 'BUY_IN' && (p.directPayStatus === 'CONFIRMED' || p.directPayStatus === 'PAID_MARKED')
+    // B8 - a row confirmed by a carried online credit (nothing marked paid
+    // on it) is not a cash/UPI payment: the online refund covers it.
+    const coveredByCarry = !!p.buyInCarriedFromId && !p.paidMarkedAt
+    const paidDirect = !p.onlinePaymentId && !coveredByCarry && p.compensationType === 'BUY_IN' && (p.directPayStatus === 'CONFIRMED' || p.directPayStatus === 'PAID_MARKED')
     return { id: p.id, directPayStatus: p.directPayStatus ? 'CANCELLED' : null, directRefundStatus: paidDirect ? 'DUE' : null }
   })
-  const online = active.filter((p) => p.onlinePaymentId && !p.onlineRefundStatus && (p.onlineAmountPaise ?? 0) > 0)
+  const ownsMoney = (p: PerformanceCancelRow) => !!p.onlinePaymentId && !p.onlineRefundStatus && (p.onlineAmountPaise ?? 0) > 0
+  // B8 rule 5 - an active row that carries an earlier payment refunds that
+  // payment too (each to its own Razorpay payment, once).
+  const carried = new Map(active.map((p) => [p.id, carryRefundTargets(chainRows, p.id)]))
+  const online = active.filter((p) => ownsMoney(p) || (carried.get(p.id)?.length ?? 0) > 0)
   const buyIns = online.filter((p) => p.compensationType === 'BUY_IN')
+  const paiseOf = (p: PerformanceCancelRow) =>
+    (ownsMoney(p) ? p.onlineAmountPaise ?? 0 : 0) + (carried.get(p.id) ?? []).reduce((n, id) => n + (byId.get(id)?.onlineAmountPaise ?? 0), 0)
   return {
     updates,
     onlineRefundIds: online.map((p) => p.id),
-    buyInRefunds: { count: buyIns.length, paise: buyIns.reduce((n, p) => n + (p.onlineAmountPaise ?? 0), 0) },
+    buyInRefunds: { count: buyIns.length, paise: buyIns.reduce((n, p) => n + paiseOf(p), 0) },
   }
 }

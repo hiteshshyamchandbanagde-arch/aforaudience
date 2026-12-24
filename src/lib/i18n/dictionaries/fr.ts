@@ -1295,6 +1295,9 @@ const fr: Dictionary = {
     free: "Gratuit",
     lineupFull: "Plateau complet - liste d'attente uniquement",
     buyInNote: "Payez directement l'organisateur - pas encore traité ni confirmé par la plateforme.",
+    // B8 (23 Dec)
+    buyInOnlineNote: "Payez en ligne une fois accepté.",
+    carryApplyNotice: "Vous avez déjà payé {amount} pour ce spectacle. Si vous êtes accepté, ce paiement compte et vous ne payez pas une seconde fois.",
     // 30 Nov 2026 - gig cards: say who pays whom, and the +1 ask.
     paidNote: "L'organisateur te paie directement (UPI/espèces), pas via AFA.",
     bringSupporters: "Amène {n} supporter(s) qui réservent une place pour toi (+1 obligatoire)",
@@ -1447,6 +1450,8 @@ const fr: Dictionary = {
       appWaitingFor: "Approuvé, en attente de {amount}",
       appConfirmedPaid: "Confirmé, {amount} payé",
       appWithdrew: "S’est désisté",
+      // B8 (23 Dec)
+      appAlreadyPaid: "Déjà payé {amount} le {date}",
       eventCancelledRefundsPendingToast: "Événement annulé. {count} remboursement(s) de {amount} en attente - voir votre tableau de bord.",
       cancelEventFailed: "Impossible d'annuler l'événement. Réessayez.",
       // BUG-2612-023 - banner on the organiser event page when admin rejected the special note.
@@ -2517,7 +2522,10 @@ const fr: Dictionary = {
   },
   // D3 - organiser <-> artist fees / buy-ins paid directly (AFA never collects).
   performanceDirectPay: {
-    title: "Cachets · paiement direct",
+    title: "Cachets",
+    // B8 (23 Dec)
+    payBy: "Payer avant le {date}",
+    carriedLine: "Buy-in {amount}, payé le {date}",
     fee: "Cachet",
     buyIn: "Buy-in",
     cashOnly: "Espèces uniquement — aucun identifiant UPI. Payez en personne.",

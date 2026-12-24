@@ -9,6 +9,8 @@ import { publicName } from '@/lib/public-name'
 import { isFlagOn } from '@/lib/feature-flags'
 import { artistPayOnlineDecision, isArtistPaidOnline } from '@/lib/artist-online-pay'
 import { getPayeeConnections } from '@/lib/artist-online-pay.server'
+import { loadCarryRows } from '@/lib/buyin-carry.server'
+import { carryChain } from '@/lib/buyin-carry'
 
 /**
  * D3 - the caller's direct-payment performances, both sides:
@@ -62,6 +64,16 @@ export async function GET(req: Request) {
     const conns = flagOn
       ? await getPayeeConnections(all.map((p) => p.event.organiserId), all.map((p) => p.artistId))
       : { organisers: new Map(), artists: new Map() }
+    // B8 - rows that use an earlier row's online buy-in (same artist + show):
+    // what they carry and when it was first paid ("Buy-in ₹99, paid 23 Dec").
+    const carried = new Map<string, { paise: number; paidAt: Date | null }>()
+    for (const p of all.filter((r) => r.buyInCarriedFromId)) {
+      if (carried.has(p.id)) continue
+      const rows = await loadCarryRows(prisma, p.artistId, p.eventId)
+      const behind = carryChain(rows, p.id).slice(1).filter((r) => r.onlinePaymentId && !r.onlineRefundStatus)
+      const paidAt = behind.map((r) => r.onlinePaidAt).filter(Boolean).map((d) => new Date(d as Date)).sort((x, y) => +x - +y)[0] ?? null
+      carried.set(p.id, { paise: behind.reduce((n, r) => n + (r.onlineAmountPaise ?? 0), 0), paidAt })
+    }
     const payOnlineFor = (p: (typeof mine)[number], viewer: 'ARTIST' | 'ORGANISER') => {
       if (!flagOn) return null
       const dir = performanceDirection(p)
@@ -69,7 +81,7 @@ export async function GET(req: Request) {
       // B5 - "At the venue" Buy-in: never an online button.
       if (dir.payer === 'ARTIST' && !artistMayPayOnline(p.event.artistPaymentMode)) return null
       const connection = (dir.payee === 'ORGANISER' ? conns.organisers.get(p.event.organiserId) : conns.artists.get(p.artistId)) ?? null
-      const d = artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status }, payeeConnection: connection, actor: viewer })
+      const d = artistPayOnlineDecision({ flagOn, row: { ...p, eventStatus: p.event.status, carriedPaise: carried.get(p.id)?.paise ?? 0 }, payeeConnection: connection, actor: viewer })
       return d.ok ? { amountPaise: d.amountPaise, kind: d.kind } : null
     }
     const shape = (p: (typeof mine)[number], viewer: 'ARTIST' | 'ORGANISER') => {
@@ -80,6 +92,10 @@ export async function GET(req: Request) {
         id: p.id,
         compensationType: p.compensationType,
         amount: dir?.amount ?? 0,
+        // B8 - carried online credit (paise) and when it was paid; due = amount - carried.
+        carriedPaise: carried.get(p.id)?.paise ?? 0,
+        carriedPaidAt: carried.get(p.id)?.paidAt ?? null,
+        dueAmount: Math.max(0, (dir?.amount ?? 0) - (carried.get(p.id)?.paise ?? 0) / 100),
         payer: dir?.payer ?? null,
         payee: dir?.payee ?? null,
         directPayStatus: p.directPayStatus,
