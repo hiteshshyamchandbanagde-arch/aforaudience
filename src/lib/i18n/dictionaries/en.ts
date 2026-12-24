@@ -1842,6 +1842,7 @@ const en = {
       saveAndPublish: "Save & Publish",
       updateFailed: "Failed to update event",
       bookVenueFailed: "Failed to book venue",
+      venueNotChanged: "Event details saved. The venue was not changed.",
       eventSaved: "Event saved.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Fix these to save",

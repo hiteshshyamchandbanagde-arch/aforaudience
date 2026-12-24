@@ -558,23 +558,31 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           ageLimit: ageLimit || null,
           ...(publishOverride !== undefined ? { publish: publishOverride } : {}),
       }
+      // Batch 2 (24 Dec) - order: event PATCH first, then the venue request.
+      // The PATCH is told about the new venue (nextVenueId) so ONE confirm
+      // covers a date/time AND city change, and a "no" there saves nothing.
+      // The venue request then carries that confirm and sends the one push.
+      const venueChanging = Boolean(venueId && (!event?.venue || event.venue.id !== venueId))
       const send = (extra: Record<string, unknown> = {}) => fetch(`/api/events/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, ...extra }),
+        body: JSON.stringify({ ...payload, ...(venueChanging ? { nextVenueId: venueId } : {}), ...extra }),
       })
+      const askScheduleRefund = (pre: { count?: number; maxAmount?: number }) => confirm({
+        title: ed.scheduleRefundConfirmTitle,
+        body: ed.scheduleRefundConfirmTemplate.replace('{count}', String(pre.count)).replace('{amount}', formatINR(Number(pre.maxAmount) || 0)),
+        confirmLabel: ed.scheduleRefundConfirmCta,
+      })
+      let refundConfirmed = false
       let res = await send()
       // B4 part 2 (23 Dec) - a date/time move that offers holders a full
       // refund is saved only after the organiser confirms it.
       if (res.status === 409) {
         const pre = await res.clone().json().catch(() => ({}))
         if (pre?.code === 'SCHEDULE_REFUND_CONFIRM') {
-          const ok = await confirm({
-            title: ed.scheduleRefundConfirmTitle,
-            body: ed.scheduleRefundConfirmTemplate.replace('{count}', String(pre.count)).replace('{amount}', formatINR(Number(pre.maxAmount) || 0)),
-            confirmLabel: ed.scheduleRefundConfirmCta,
-          })
+          const ok = await askScheduleRefund(pre)
           if (!ok) return
+          refundConfirmed = true
           res = await send({ confirmScheduleRefund: true })
         }
       }
@@ -593,8 +601,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       }
 
       // Venue booking is a separate resource, so it's updated as its own request.
-      if (venueId && (!event?.venue || event.venue.id !== venueId)) {
-        const vbRes = await fetch('/api/venue-bookings', {
+      if (venueChanging) {
+        const sendVenue = (confirmScheduleRefund: boolean) => fetch('/api/venue-bookings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -603,15 +611,29 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
             fromDate: formData.date,
             toDate: formData.date,
             amount: bookingAmount,
+            ...(confirmScheduleRefund ? { confirmScheduleRefund: true } : {}),
           }),
         })
+        let vbRes = await sendVenue(refundConfirmed)
+        if (vbRes.status === 409) {
+          // Only if someone booked between the two requests: ask again.
+          const pre = await vbRes.clone().json().catch(() => ({}))
+          if (pre?.code === 'SCHEDULE_REFUND_CONFIRM') {
+            if (!(await askScheduleRefund(pre))) {
+              // The event details are already saved: say so, never "Event saved."
+              showToast(ed.venueNotChanged, 'error')
+              return
+            }
+            vbRes = await sendVenue(true)
+          }
+        }
         if (!vbRes.ok) {
           const vbData = await vbRes.json().catch(() => ({}))
           if (vbData.reason === 'PHONE_NOT_VERIFIED') {
             router.push(`/verify-phone?next=${encodeURIComponent(`/dashboard/organiser/events/${id}/edit`)}`)
             return
           }
-          throw new Error(waveErrorMessage(vbData, tr.launchWaves, ed.bookVenueFailed))
+          throw new Error(`${ed.venueNotChanged} ${waveErrorMessage(vbData, tr.launchWaves, ed.bookVenueFailed)}`)
         }
       }
 

@@ -1703,6 +1703,7 @@ const gu: Dictionary = {
       saveAndPublish: "સેવ કરો અને પ્રકાશિત કરો",
       updateFailed: "ઇવેન્ટ અપડેટ થઈ શકી નહીં",
       bookVenueFailed: "સ્થળ બુક થઈ શક્યું નહીં",
+      venueNotChanged: "ઇવેન્ટની વિગતો સેવ થઈ. સ્થળ બદલાયું નથી.",
       eventSaved: "ઇવેન્ટ સેવ થઈ.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "સેવ કરવા માટે આ સુધારો",

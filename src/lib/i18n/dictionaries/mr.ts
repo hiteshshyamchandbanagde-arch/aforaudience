@@ -1701,6 +1701,7 @@ const mr: Dictionary = {
       saveAndPublish: "सेव्ह करून प्रकाशित करा",
       updateFailed: "इव्हेंट अपडेट करता आला नाही",
       bookVenueFailed: "ठिकाण बुक करता आले नाही",
+      venueNotChanged: "इव्हेंटची माहिती सेव्ह झाली. ठिकाण बदलले नाही.",
       eventSaved: "इव्हेंट सेव्ह झाला.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "सेव्ह करण्यासाठी हे दुरुस्त करा",

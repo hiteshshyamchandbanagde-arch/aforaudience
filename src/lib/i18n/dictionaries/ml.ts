@@ -1703,6 +1703,7 @@ const ml: Dictionary = {
       saveAndPublish: "സേവ് ചെയ്ത് പ്രസിദ്ധീകരിക്കുക",
       updateFailed: "ഇവന്റ് അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
       bookVenueFailed: "വേദി ബുക്ക് ചെയ്യാനായില്ല",
+      venueNotChanged: "ഇവന്റ് വിവരങ്ങൾ സേവ് ചെയ്തു. വേദി മാറ്റിയിട്ടില്ല.",
       eventSaved: "ഇവന്റ് സേവ് ചെയ്തു.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "സേവ് ചെയ്യാൻ ഇവ ശരിയാക്കുക",

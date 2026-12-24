@@ -1702,6 +1702,7 @@ const hi: Dictionary = {
       saveAndPublish: "सेव करें और प्रकाशित करें",
       updateFailed: "इवेंट अपडेट नहीं हो सका",
       bookVenueFailed: "स्थल बुक नहीं हो सका",
+      venueNotChanged: "इवेंट की जानकारी सेव हो गई। स्थल नहीं बदला गया।",
       eventSaved: "इवेंट सेव हो गया।",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "सेव करने के लिए इन्हें ठीक करें",

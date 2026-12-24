@@ -1703,6 +1703,7 @@ const te: Dictionary = {
       saveAndPublish: "సేవ్ చేసి ప్రచురించండి",
       updateFailed: "ఈవెంట్ అప్‌డేట్ చేయడం విఫలమైంది",
       bookVenueFailed: "వేదిక బుక్ చేయడం విఫలమైంది",
+      venueNotChanged: "ఈవెంట్ వివరాలు సేవ్ అయ్యాయి. వేదిక మార్చబడలేదు.",
       eventSaved: "ఈవెంట్ సేవ్ అయింది.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "సేవ్ చేయడానికి వీటిని సరిచేయండి",

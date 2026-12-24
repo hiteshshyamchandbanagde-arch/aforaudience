@@ -1703,6 +1703,7 @@ const bn: Dictionary = {
       saveAndPublish: "সেভ করে প্রকাশ করুন",
       updateFailed: "ইভেন্ট আপডেট করা যায়নি",
       bookVenueFailed: "ভেন্যু বুক করা যায়নি",
+      venueNotChanged: "ইভেন্টের তথ্য সেভ হয়েছে। ভেন্যু বদলানো হয়নি।",
       eventSaved: "ইভেন্ট সেভ হয়েছে।",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "সেভ করতে এগুলো ঠিক করুন",

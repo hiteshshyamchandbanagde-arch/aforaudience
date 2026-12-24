@@ -1703,6 +1703,7 @@ const ta: Dictionary = {
       saveAndPublish: "சேமித்து வெளியிடு",
       updateFailed: "நிகழ்வைப் புதுப்பிக்க முடியவில்லை",
       bookVenueFailed: "அரங்கை முன்பதிவு செய்ய முடியவில்லை",
+      venueNotChanged: "நிகழ்வு விவரங்கள் சேமிக்கப்பட்டன. அரங்கம் மாற்றப்படவில்லை.",
       eventSaved: "நிகழ்வு சேமிக்கப்பட்டது.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "சேமிக்க இவற்றைச் சரிசெய்யவும்",

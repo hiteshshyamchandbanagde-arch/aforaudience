@@ -1707,6 +1707,7 @@ const es: Dictionary = {
       saveAndPublish: "Guardar y publicar",
       updateFailed: "No se pudo actualizar el evento",
       bookVenueFailed: "No se pudo reservar el espacio",
+      venueNotChanged: "Datos del evento guardados. El espacio no se cambió.",
       eventSaved: "Evento guardado.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Corrige esto para guardar",

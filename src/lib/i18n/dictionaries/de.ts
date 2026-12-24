@@ -1712,6 +1712,7 @@ const de: Dictionary = {
       saveAndPublish: "Speichern & veröffentlichen",
       updateFailed: "Event konnte nicht aktualisiert werden",
       bookVenueFailed: "Location konnte nicht gebucht werden",
+      venueNotChanged: "Eventdetails gespeichert. Die Location wurde nicht geändert.",
       eventSaved: "Event gespeichert.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "Korrigiere das, um zu speichern",

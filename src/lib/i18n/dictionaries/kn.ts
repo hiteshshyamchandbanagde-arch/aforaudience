@@ -1703,6 +1703,7 @@ const kn: Dictionary = {
       saveAndPublish: "ಉಳಿಸಿ ಮತ್ತು ಪ್ರಕಟಿಸಿ",
       updateFailed: "ಈವೆಂಟ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
       bookVenueFailed: "ಸ್ಥಳ ಬುಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
+      venueNotChanged: "ಈವೆಂಟ್ ವಿವರಗಳು ಸೇವ್ ಆಗಿವೆ. ಸ್ಥಳ ಬದಲಾಗಿಲ್ಲ.",
       eventSaved: "ಈವೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ.",
       // BUG-2612-042 - the one toast when a save has field errors.
       fixToSave: "ಉಳಿಸಲು ಇವುಗಳನ್ನು ಸರಿಪಡಿಸಿ",
