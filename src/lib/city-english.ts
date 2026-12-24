@@ -60,3 +60,21 @@ export function cityAliases(city: string): string[] {
   for (const a of CITY_ALIASES[english] ?? []) out.add(a)
   return [...out]
 }
+
+/**
+ * 24 Dec - do two spellings name the same city? ("नई दिल्ली" vs "New Delhi").
+ * Compares englishCityName on both sides (case-insensitive for unknown names).
+ * Empty/missing on either side is never a match. Use for every client-side
+ * city comparison (page filter, saved city vs the city list, chip highlight).
+ */
+export function sameCity(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false
+  const ea = englishCityName(a).toLocaleLowerCase('en')
+  const eb = englishCityName(b).toLocaleLowerCase('en')
+  return ea !== '' && ea === eb
+}
+
+/** The option (as the list spells it) naming the same city as `city`, else null. */
+export function pickCity(options: readonly string[], city: string | null | undefined): string | null {
+  return options.find((o) => sameCity(o, city)) ?? null
+}

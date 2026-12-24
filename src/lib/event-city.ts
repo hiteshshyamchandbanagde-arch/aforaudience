@@ -4,6 +4,8 @@
 // city travels: never the cancelled venue's name or address.
 // Pure, self-tested in scripts/event-city.test.ts.
 
+import { sameCity } from './city-english'
+
 export const ALL_CITIES = 'All Cities'
 
 type CityCarrier = { venue?: { city?: string | null } | null; city?: string | null }
@@ -16,7 +18,8 @@ export function eventCity(e: CityCarrier): string | null {
 /** Does the event belong in the selected city's list? "All Cities" lists everything. */
 export function matchesCity(e: CityCarrier, selected: string | null | undefined): boolean {
   if (!selected || selected === ALL_CITIES) return true
-  return eventCity(e) === selected
+  // 24 Dec - venues saved as "नई दिल्ली" belong under "New Delhi": compare the English name on both sides.
+  return sameCity(eventCity(e), selected)
 }
 
 /**
