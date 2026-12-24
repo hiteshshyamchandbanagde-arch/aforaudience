@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { hasQaDatabase } from "./e2e/helpers/qa-db";
+import impactMap from "./e2e/impact-map.json";
 
 /**
  * AforAudience E2E config.
@@ -35,16 +36,9 @@ const needsDb = /@needs-db/;
 // goal-token-lock is a database check with no page at all.
 // design-system-spacing-hidden sets its own 1440 and 390 viewports.
 // context-timeout runs its own small Playwright run with no page of its own.
-const desktopOnly = [
-  "**/waitlist-wallet-credit.spec.ts",
-  "**/competition-show.spec.ts",
-  "**/design-system-goal.spec.ts",
-  "**/design-system-restore.spec.ts",
-  "**/artist-tour-stop.spec.ts",
-  "**/goal-token-lock.spec.ts",
-  "**/design-system-spacing-hidden.spec.ts",
-  "**/context-timeout.spec.ts",
-];
+// One source (batch 1, 24 Dec 2026): the list lives in e2e/impact-map.json
+// ("desktopOnly"), which scripts/e2e-select.mjs also reads for specs_both.
+const desktopOnly: string[] = impactMap.desktopOnly;
 
 // *.mobile.spec.ts: things that only exist at phone width (the filter sheet,
 // the bottom tab bar). The desktop project leaves them out.

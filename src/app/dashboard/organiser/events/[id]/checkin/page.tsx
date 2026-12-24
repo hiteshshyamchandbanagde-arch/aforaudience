@@ -335,7 +335,10 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           style={{
             position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1001,
             padding: 'var(--afa-space-18px) var(--afa-space-5)', paddingTop: 'calc(var(--afa-space-18px) + env(safe-area-inset-top, 0px))',
-            background: 'var(--afa-amber-wash)', color: 'var(--afa-ink)', borderBottom: '2px solid var(--afa-amber-border)', boxShadow: '0 4px 16px var(--afa-shadow)',
+            // Batch 1 item 2 - the amber wash is 8% opaque: on its own the header
+            // and page showed through the text, and --afa-ink (near-black) text
+            // sat on the dark page. Layer the wash over a solid surface, light text.
+            background: 'linear-gradient(var(--afa-amber-wash), var(--afa-amber-wash)), var(--afa-surface-raised)', color: 'var(--afa-text-primary)', borderBottom: '2px solid var(--afa-amber-border)', boxShadow: '0 4px 16px var(--afa-shadow)',
           }}
         >
           <p data-afa-door-collect style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-title)', fontWeight: 700, marginBottom: 'var(--afa-space-1)' }}>

@@ -1635,7 +1635,7 @@ const de: Dictionary = {
       plusOneAudienceOnly: "Künstler können kein +1 sein (nur Publikum)",
       plusOneAudienceOnlyHint: "Künstler können weiterhin Tickets kaufen.",
       paymentTerms: "Vergütung für Künstler",
-      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt, damit es von Anfang an klar ist - beim Zusagen kannst du mit einem Künstler trotzdem einen anderen Betrag vereinbaren.",
+      paymentTermsHint: "Wird Künstlern vor der Bewerbung angezeigt, damit es von Anfang an klar ist.",
       compFree: "Kostenlos / Exposure",
       compPaid: "Bezahlt",
       compBuyIn: "Buy-in (zahlen, um aufzutreten)",
