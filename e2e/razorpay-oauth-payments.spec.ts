@@ -11,7 +11,8 @@ import type { Page } from "@playwright/test";
  * refund / webhook logic is covered by scripts/razorpay-oauth-payments.test.ts
  * (injected fetcher; no Razorpay call from CI). This spec:
  *   - the target's real flag (helpers/flags.ts): OFF = partner webhook 404,
- *     ON = it rejects a bad signature (400); flag OFF + paid switch off: the event
+ *     ON = it rejects a bad signature (400);
+ *   - flag OFF (status mocked { enabled: false }) + paid switch off: the event
  *     form picker is unchanged (plain "Online payment", no Razorpay hint);
  *   - the picker's flag-ON states with /api/razorpay/oauth/status answered in
  *     the browser (page.route): not connected = Online disabled + "Connect
@@ -58,7 +59,14 @@ test("[R2] flag OFF: event form picker unchanged (plain Online payment, Coming s
   const vp = isMobile ? 390 : 1440;
   await useRuleViewport(page, isMobile);
   await injectPaidSwitch(page, false);
+  // Full test 24 Dec (run 51529529182, flaky): RAZORPAY_CONNECT is ON in QA, so
+  // "Coming soon" went away once the real status loaded. Mock the flag OFF
+  // ({ enabled: false }, what the status route answers when it is off), as the
+  // flag-ON tests below mock it ON, and assert after the picker has read it.
+  await mockStatus(page, { enabled: false });
+  const statusRead = page.waitForResponse((r) => /\/api\/razorpay\/oauth\/status/.test(r.url()));
   await gotoDashboard(page, "/dashboard/organiser/events/create");
+  await statusRead;
   const picker = page.getByTestId("payment-mode-picker");
   await expect(picker).toBeVisible();
   await expect(picker.locator('input[value="ONLINE"]')).toBeDisabled();
