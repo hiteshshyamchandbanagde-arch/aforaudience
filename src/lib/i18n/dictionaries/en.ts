@@ -1804,6 +1804,11 @@ const en = {
       scheduleRefundConfirmTitle: "Save this change?",
       scheduleRefundConfirmTemplate: "{count} booking(s) will be offered a full refund (up to {amount}, from your Razorpay account).",
       scheduleRefundConfirmCta: "Save and offer refunds",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "Send the booking back to the venue owner?",
+      venueReapprovalBody: "This sends the booking back to the venue owner for approval.",
+      venueReapprovalCta: "Save and send",
+      venuePaidLocked: "Venue is paid. To change date/time, message the owner or cancel the booking.",
       backToEvent: "Back to Event",
       title: "Edit Event",
       subtitle: "Update your event details, seats, pricing, and venue.",

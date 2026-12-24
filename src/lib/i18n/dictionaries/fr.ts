@@ -1674,6 +1674,11 @@ const fr: Dictionary = {
       scheduleRefundConfirmTitle: "Enregistrer ce changement ?",
       scheduleRefundConfirmTemplate: "Un remboursement intégral sera proposé à {count} réservation(s) (jusqu'à {amount}, depuis votre compte Razorpay).",
       scheduleRefundConfirmCta: "Enregistrer et proposer le remboursement",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "Renvoyer la réservation au propriétaire du lieu ?",
+      venueReapprovalBody: "La réservation repart chez le propriétaire du lieu pour approbation.",
+      venueReapprovalCta: "Enregistrer et envoyer",
+      venuePaidLocked: "Le lieu est payé. Pour changer la date/l'heure, écrivez au propriétaire ou annulez la réservation.",
       backToEvent: "Retour à l'événement",
       title: "Modifier l'événement",
       subtitle: "Mettez à jour les détails, les places, les prix et le lieu de votre événement.",

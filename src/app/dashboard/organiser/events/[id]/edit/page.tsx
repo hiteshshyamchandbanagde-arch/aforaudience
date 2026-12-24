@@ -95,6 +95,8 @@ interface EventDetail {
   artistPaymentMode?: string | null
   venue: { id: string } | null
   venueBooking: { amount: number; fromDate: string; toDate: string } | null
+  // Batch 3 item 1 - 'paid' locks date, start, end and venue.
+  venueEditLock?: 'open' | 'accepted_unpaid' | 'paid'
   ticketTiers?: { sectionName: string; level?: string; price: number; totalSeats: number }[]
   isCompetitionShow?: boolean
   competitionPrizeFirst?: string | null
@@ -179,6 +181,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
   const { data: session, status } = useSession()
   const router = useRouter()
   const [event, setEvent] = useState<EventDetail | null>(null)
+  // Batch 3 item 1 - a paid venue booking locks date, start, end and venue.
+  const venuePaidLocked = event?.venueEditLock === 'paid'
   const [venues, setVenues] = useState<VenueOption[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -579,7 +583,22 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
       // refund is saved only after the organiser confirms it.
       if (res.status === 409) {
         const pre = await res.clone().json().catch(() => ({}))
-        if (pre?.code === 'SCHEDULE_REFUND_CONFIRM') {
+        if (pre?.code === 'VENUE_REAPPROVAL_CONFIRM') {
+          // Batch 3 item 1 - venue accepted, not paid: ONE popup says both
+          // things (re-approval, and the holders' refund offer if any); a
+          // "no" saves nothing.
+          const offer = pre.scheduleRefund as { count?: number; maxAmount?: number } | null
+          const ok = await confirm({
+            title: ed.venueReapprovalTitle,
+            body: offer
+              ? `${ed.venueReapprovalBody} ${ed.scheduleRefundConfirmTemplate.replace('{count}', String(offer.count)).replace('{amount}', formatINR(Number(offer.maxAmount) || 0))}`
+              : ed.venueReapprovalBody,
+            confirmLabel: ed.venueReapprovalCta,
+          })
+          if (!ok) return
+          if (offer) refundConfirmed = true
+          res = await send({ confirmVenueReapproval: true, ...(offer ? { confirmScheduleRefund: true } : {}) })
+        } else if (pre?.code === 'SCHEDULE_REFUND_CONFIRM') {
           const ok = await askScheduleRefund(pre)
           if (!ok) return
           refundConfirmed = true
@@ -830,7 +849,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                 </div>
                 <div>
                   <label style={labelStyle}>{f.dateLabel}</label>
-                  <input type="date" name="date" value={formData.date} onChange={handleChange} min={todayLocalDateString()} style={inputStyle} required />
+                  <input type="date" name="date" value={formData.date} onChange={handleChange} min={todayLocalDateString()} style={inputStyle} required disabled={venuePaidLocked} />
                 </div>
               </div>
 
@@ -845,13 +864,20 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     min={formData.date === todayLocalDateString() ? nowLocalTimeString() : undefined}
                     style={inputStyle}
                     required
+                    disabled={venuePaidLocked}
                   />
                 </div>
                 <div>
                   <label style={labelStyle}>{f.endTimeLabel}</label>
-                  <input type="time" name="endTime" value={formData.endTime} onChange={handleChange} style={inputStyle} required />
+                  <input type="time" name="endTime" value={formData.endTime} onChange={handleChange} style={inputStyle} required disabled={venuePaidLocked} />
                 </div>
               </div>
+              {/* Batch 3 item 1 - a paid venue locks date, times and venue (the server answers 409 too). */}
+              {venuePaidLocked && (
+                <p role="note" data-afa-venue-paid-locked style={{ margin: '0 0 var(--afa-space-18px)', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', lineHeight: 1.5 }}>
+                  {ed.venuePaidLocked}
+                </p>
+              )}
               {timeWarning && (
                 <p role="status" data-afa-time-warning style={{ margin: '0 0 var(--afa-space-18px)', padding: 'var(--afa-space-10px) var(--afa-space-14px)', borderRadius: 'var(--afa-radius-md)', border: '1px solid var(--afa-amber-border)', background: 'var(--afa-amber-wash)', color: 'var(--afa-text-primary)', fontSize: 'var(--afa-text-ui)', lineHeight: 1.5 }}>
                   {timeWarning}
@@ -1332,7 +1358,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
               <div style={{ marginBottom: venueId ? 'var(--afa-space-18px)' : 0 }}>
                 <label style={labelStyle}>{f.venue}</label>
-                <select data-afa-venue-select value={venueId} onChange={(e) => setVenueId(e.target.value)} style={inputStyle}>
+                <select data-afa-venue-select value={venueId} onChange={(e) => setVenueId(e.target.value)} style={inputStyle} disabled={venuePaidLocked}>
                   <option value="">{f.noVenueSelected}</option>
                   {venues.map((v) => (
                     <option key={v.id} value={v.id}>{f.venueOption.replace('{name}', v.name).replace('{city}', v.city).replace('{seats}', seatsText(locale, f, v.capacity))}</option>

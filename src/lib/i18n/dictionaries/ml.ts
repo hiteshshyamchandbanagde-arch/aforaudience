@@ -1668,6 +1668,11 @@ const ml: Dictionary = {
       scheduleRefundConfirmTitle: "ഈ മാറ്റം സേവ് ചെയ്യണോ?",
       scheduleRefundConfirmTemplate: "{count} ബുക്കിംഗുകൾക്ക് മുഴുവൻ റീഫണ്ട് വാഗ്ദാനം ചെയ്യും ({amount} വരെ, നിങ്ങളുടെ Razorpay അക്കൗണ്ടിൽ നിന്ന്).",
       scheduleRefundConfirmCta: "സേവ് ചെയ്ത് റീഫണ്ട് വാഗ്ദാനം ചെയ്യുക",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "ബുക്കിംഗ് വീണ്ടും വേദി ഉടമയ്ക്ക് അയയ്ക്കണോ?",
+      venueReapprovalBody: "ഇതോടെ ബുക്കിംഗ് അംഗീകാരത്തിനായി വീണ്ടും വേദി ഉടമയുടെ അടുത്തേക്ക് പോകും.",
+      venueReapprovalCta: "സേവ് ചെയ്ത് അയയ്ക്കുക",
+      venuePaidLocked: "വേദിക്ക് പണം നൽകിക്കഴിഞ്ഞു. തീയതി/സമയം മാറ്റാൻ ഉടമയ്ക്ക് സന്ദേശം അയയ്ക്കുക അല്ലെങ്കിൽ ബുക്കിംഗ് റദ്ദാക്കുക.",
       backToEvent: "ഇവന്റിലേക്ക് മടങ്ങുക",
       title: "ഇവന്റ് തിരുത്തുക",
       subtitle: "നിങ്ങളുടെ ഇവന്റ് വിവരങ്ങൾ, സീറ്റുകൾ, വില, വേദി എന്നിവ അപ്ഡേറ്റ് ചെയ്യുക.",

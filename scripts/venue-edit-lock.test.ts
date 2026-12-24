@@ -141,4 +141,16 @@ test('PATCH: confirm 409 and slot check before any write; re-approval inside the
   assert.match(server, /where: \{ id: r\.id, status: 'PENDING', directPayStatus: 'AWAITING_PAYMENT' \}/)
 })
 
+test('edit form: paid locks the four fields with the note; one popup sends both confirms', () => {
+  const page = readFileSync(new URL('../src/app/dashboard/organiser/events/[id]/edit/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /const venuePaidLocked = event\?\.venueEditLock === 'paid'/)
+  assert.equal((page.match(/disabled=\{venuePaidLocked\}/g) || []).length, 4, 'date, start, end, venue')
+  assert.match(page, /data-afa-venue-paid-locked/)
+  assert.match(page, /pre\?\.code === 'VENUE_REAPPROVAL_CONFIRM'/)
+  assert.match(page, /send\(\{ confirmVenueReapproval: true, \.\.\.\(offer \? \{ confirmScheduleRefund: true \} : \{\}\) \}\)/)
+  assert.match(page, /if \(!ok\) return\n\s+if \(offer\) refundConfirmed = true/)
+  const owner = readFileSync(new URL('../src/app/api/events/[id]/owner/route.ts', import.meta.url), 'utf8')
+  assert.match(owner, /venueEditLock, venueLost/)
+})
+
 console.log(`\n${passed} passed`)

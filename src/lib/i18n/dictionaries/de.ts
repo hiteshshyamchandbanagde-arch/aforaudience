@@ -1677,6 +1677,11 @@ const de: Dictionary = {
       scheduleRefundConfirmTitle: "Diese Änderung speichern?",
       scheduleRefundConfirmTemplate: "{count} Buchung(en) wird eine volle Erstattung angeboten (bis zu {amount}, von deinem Razorpay-Konto).",
       scheduleRefundConfirmCta: "Speichern und Erstattung anbieten",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "Buchung erneut an den Venue-Inhaber senden?",
+      venueReapprovalBody: "Damit geht die Buchung zur Freigabe zurück an den Venue-Inhaber.",
+      venueReapprovalCta: "Speichern und senden",
+      venuePaidLocked: "Die Venue ist bezahlt. Um Datum/Uhrzeit zu ändern, schreibe dem Inhaber oder storniere die Buchung.",
       backToEvent: "Zurück zum Event",
       title: "Event bearbeiten",
       subtitle: "Aktualisiere Details, Plätze, Preise und Location deines Events.",

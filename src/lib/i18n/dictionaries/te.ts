@@ -1668,6 +1668,11 @@ const te: Dictionary = {
       scheduleRefundConfirmTitle: "ఈ మార్పును సేవ్ చేయాలా?",
       scheduleRefundConfirmTemplate: "{count} బుకింగ్‌లకు పూర్తి రీఫండ్ అందించబడుతుంది ({amount} వరకు, మీ Razorpay ఖాతా నుండి).",
       scheduleRefundConfirmCta: "సేవ్ చేసి రీఫండ్ అందించండి",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "బుకింగ్‌ను మళ్లీ వేదిక యజమానికి పంపాలా?",
+      venueReapprovalBody: "దీనితో బుకింగ్ ఆమోదం కోసం మళ్లీ వేదిక యజమాని వద్దకు వెళ్తుంది.",
+      venueReapprovalCta: "సేవ్ చేసి పంపండి",
+      venuePaidLocked: "వేదికకు చెల్లింపు అయింది. తేదీ/సమయం మార్చడానికి యజమానికి సందేశం పంపండి లేదా బుకింగ్ రద్దు చేయండి.",
       backToEvent: "ఈవెంట్‌కు తిరిగి వెళ్లండి",
       title: "ఈవెంట్ సవరించండి",
       subtitle: "మీ ఈవెంట్ వివరాలు, సీట్లు, ధరలు, వేదికను అప్‌డేట్ చేయండి.",

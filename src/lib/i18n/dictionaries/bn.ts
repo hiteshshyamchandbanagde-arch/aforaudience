@@ -1668,6 +1668,11 @@ const bn: Dictionary = {
       scheduleRefundConfirmTitle: "এই পরিবর্তন সেভ করবেন?",
       scheduleRefundConfirmTemplate: "{count}টি বুকিংকে পুরো ফেরত দেওয়ার প্রস্তাব দেওয়া হবে ({amount} পর্যন্ত, আপনার Razorpay অ্যাকাউন্ট থেকে)।",
       scheduleRefundConfirmCta: "সেভ করুন ও ফেরতের প্রস্তাব দিন",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "বুকিংটি আবার ভেন্যু মালিকের কাছে পাঠাবেন?",
+      venueReapprovalBody: "এতে বুকিংটি অনুমোদনের জন্য আবার ভেন্যু মালিকের কাছে যাবে।",
+      venueReapprovalCta: "সেভ করে পাঠান",
+      venuePaidLocked: "ভেন্যুর টাকা দেওয়া হয়ে গেছে। তারিখ/সময় বদলাতে মালিককে মেসেজ করুন বা বুকিং বাতিল করুন।",
       backToEvent: "ইভেন্টে ফিরে যান",
       title: "ইভেন্ট সম্পাদনা",
       subtitle: "আপনার ইভেন্টের বিবরণ, আসন, দাম ও ভেন্যু আপডেট করুন।",

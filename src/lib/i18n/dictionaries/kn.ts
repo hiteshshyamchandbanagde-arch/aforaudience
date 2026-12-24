@@ -1668,6 +1668,11 @@ const kn: Dictionary = {
       scheduleRefundConfirmTitle: "ಈ ಬದಲಾವಣೆಯನ್ನು ಉಳಿಸುವುದೇ?",
       scheduleRefundConfirmTemplate: "{count} ಬುಕಿಂಗ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ನೀಡಲಾಗುತ್ತದೆ ({amount} ವರೆಗೆ, ನಿಮ್ಮ Razorpay ಖಾತೆಯಿಂದ).",
       scheduleRefundConfirmCta: "ಉಳಿಸಿ ಮತ್ತು ಮರುಪಾವತಿ ನೀಡಿ",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "ಬುಕಿಂಗ್ ಅನ್ನು ಮತ್ತೆ ವೆನ್ಯೂ ಮಾಲೀಕರಿಗೆ ಕಳುಹಿಸುವುದೇ?",
+      venueReapprovalBody: "ಇದರಿಂದ ಬುಕಿಂಗ್ ಅನುಮೋದನೆಗಾಗಿ ಮತ್ತೆ ವೆನ್ಯೂ ಮಾಲೀಕರಿಗೆ ಹೋಗುತ್ತದೆ.",
+      venueReapprovalCta: "ಉಳಿಸಿ ಮತ್ತು ಕಳುಹಿಸಿ",
+      venuePaidLocked: "ವೆನ್ಯೂಗೆ ಪಾವತಿಯಾಗಿದೆ. ದಿನಾಂಕ/ಸಮಯ ಬದಲಿಸಲು ಮಾಲೀಕರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ ಅಥವಾ ಬುಕಿಂಗ್ ರದ್ದುಮಾಡಿ.",
       backToEvent: "ಈವೆಂಟ್‌ಗೆ ಹಿಂತಿರುಗಿ",
       title: "ಈವೆಂಟ್ ಸಂಪಾದಿಸಿ",
       subtitle: "ನಿಮ್ಮ ಈವೆಂಟ್ ವಿವರಗಳು, ಆಸನಗಳು, ಬೆಲೆ ಮತ್ತು ಸ್ಥಳವನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.",

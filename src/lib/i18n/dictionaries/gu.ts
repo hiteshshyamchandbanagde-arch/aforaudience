@@ -1668,6 +1668,11 @@ const gu: Dictionary = {
       scheduleRefundConfirmTitle: "આ ફેરફાર સાચવશો?",
       scheduleRefundConfirmTemplate: "{count} બુકિંગને પૂરું રિફંડ ઑફર કરવામાં આવશે ({amount} સુધી, તમારા Razorpay ખાતામાંથી).",
       scheduleRefundConfirmCta: "સાચવો અને રિફંડ ઑફર કરો",
+      // Batch 3 item 1 - date/time/venue after the venue owner accepted.
+      venueReapprovalTitle: "બુકિંગ ફરીથી વેન્યુ માલિકને મોકલવું છે?",
+      venueReapprovalBody: "આથી બુકિંગ મંજૂરી માટે ફરી વેન્યુ માલિક પાસે જશે.",
+      venueReapprovalCta: "સેવ કરો અને મોકલો",
+      venuePaidLocked: "વેન્યુની ચૂકવણી થઈ ગઈ છે. તારીખ/સમય બદલવા માલિકને મેસેજ કરો અથવા બુકિંગ રદ કરો.",
       backToEvent: "ઇવેન્ટ પર પાછા જાઓ",
       title: "ઇવેન્ટમાં ફેરફાર કરો",
       subtitle: "તમારી ઇવેન્ટની વિગતો, બેઠકો, કિંમત અને સ્થળ અપડેટ કરો.",
