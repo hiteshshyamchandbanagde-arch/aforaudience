@@ -840,3 +840,27 @@ body:has([data-afa-welcome-sequence]) .afa-support-chat-btn,
 body:has([data-afa-welcome-sequence]) .afa-support-chat-panel {
   display: none !important;
 }
+
+/* Batch 3 item 4 (24 Dec) - the installed app (Home Screen) could be
+   pinched like a web page: Command Center shrank to the left with an empty
+   area beside it. In the INSTALLED app only, page pinch and double-tap zoom
+   are off (pan-x pan-y); normal browser tabs keep zoom (low vision). Areas
+   with their own gestures keep working: SeatPicker and the lineup drag set
+   touch-action: none on themselves (pointer events still fire), and the
+   seat-map editor's own scroll box sets pinch-zoom. iOS's left-edge back
+   swipe is a system gesture, not affected by touch-action. Text inputs get
+   at least 16 px at phone width, so iOS does not zoom in on focus
+   (!important: most inputs set their size inline). */
+@media (display-mode: standalone) {
+  html,
+  body {
+    touch-action: pan-x pan-y;
+  }
+}
+@media (display-mode: standalone) and (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important; /* token-ok(font-size-literal): iOS zooms on focus below 16 px, a platform threshold, not a design size */
+  }
+}
