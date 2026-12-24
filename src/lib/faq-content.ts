@@ -165,7 +165,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'organisers-deadline',
         q: 'Who decides the payment deadline and cancellation rules?',
         a: [
-          "The payment deadline: whoever receives the money. For venue bookings, the venue's payment deadline is shown on the request once it is accepted. Cancellations follow one rule for everyone: the one who paid gets a full refund when cancelling 7 days or more before the show, none later; if the one who was paid cancels, the refund is always full. See the [Refund & Cancellation policy](/refund-policy).",
+          "The payment deadline: whoever receives the money. For venue bookings, the venue's payment deadline is shown on the request once it is accepted. Cancellations follow one rule for everyone: the one who paid gets a full refund when cancelling 7 days or more before the show, none later; if the one who was paid cancels, the refund is always full. Details are on the Refund & Cancellation policy page.",
         ],
       },
     ],
