@@ -9,19 +9,25 @@ import { normalizeWhitespace, normalizeForCompare } from '@/lib/text'
 import { canSeeVenueRates, redactVenueRates } from '@/lib/venue-rates'
 import { getRateViewer } from '@/lib/venue-rates.server'
 import { isVenuePaymentDeadline } from '@/lib/venue-direct-pay'
+import { PUBLIC_USER_SELECT, PUBLIC_VENUE_OWNER_SELECT } from '@/lib/public-select'
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const venue = await prisma.venue.findUnique({
       where: { id },
-      include: { owner: { include: { user: { select: { isSuspended: true } } } } },
+      include: { owner: { select: { ...PUBLIC_VENUE_OWNER_SELECT, user: { select: { ...PUBLIC_USER_SELECT, isSuspended: true } } } } },
     })
     // H3 - same suspension gate as the public listing (GET /api/venues).
     if (!venue || venue.owner.user.isSuspended) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     // GEN-2612-010 - same rental-rate gate as the venue page.
     const viewer = await getRateViewer()
-    return NextResponse.json(canSeeVenueRates(viewer, { ownerUserId: venue.owner.userId }) ? venue : redactVenueRates(venue))
+    // P0 (24 Dec) - the owner as anyone may see them; the suspension flag
+    // was only for the gate above, and UPI never leaves the server.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { isSuspended, ...ownerUser } = venue.owner.user
+    const publicVenue = { ...venue, owner: { ...venue.owner, user: ownerUser } }
+    return NextResponse.json(canSeeVenueRates(viewer, { ownerUserId: venue.owner.userId }) ? publicVenue : redactVenueRates(publicVenue))
   } catch (err) {
     return NextResponse.json({ error: 'Failed to fetch venue' }, { status: 500 })
   }
