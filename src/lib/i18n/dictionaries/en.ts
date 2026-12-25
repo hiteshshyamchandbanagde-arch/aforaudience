@@ -2918,6 +2918,8 @@ const en = {
       AUDIENCE_FINISH_PAYMENT: { text: "Finish payment of {amount}", button: "Pay now" },
       AUDIENCE_GUEST_REQUEST: { text: "Guest request to accept or decline", button: "Respond" },
       ADMIN_APPROVALS: { text: "{count} approvals waiting", button: "Review" },
+      ADMIN_GENRE_REQUESTS: { text: "{count} genre requests waiting", button: "Review" },
+      ADMIN_EVENT_NOTES: { text: "{count} event notes waiting", button: "Review" },
     },
   },
   // One 7-day refund rule (24 Dec 2026, src/lib/refund-rule.ts). {amount}
