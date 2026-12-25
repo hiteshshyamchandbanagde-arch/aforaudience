@@ -35,6 +35,7 @@ import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { guardSignIn } from '@/lib/sign-in-guard'
+import { formatClock } from '@/lib/format-date'
 
 interface LineupSlot {
   id: string
@@ -351,7 +352,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
             {l.title.replace('{title}', event.title)}
           </PageTitle>
           <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6)' }}>
-            {l.intro.replace('{time}', event.startTime)}
+            {l.intro.replace('{time}', formatClock(event.startTime))}
             {event.maxPerformers !== null && countText(locale, event.maxPerformers, l.maxPerformersOne, l.maxPerformersOther)}
           </p>
 

@@ -11,7 +11,7 @@ import { CalendarIcon, ClockIcon, PinIcon } from "@/components/icons/EventIcons"
 import { ArrowIcon } from "@/components/icons/ArtistIcons"
 import { RouteIcon } from "@/components/icons/OrganiserIcons"
 import { useLocale, type Dictionary } from "@/lib/i18n/translate"
-import { formatDate } from "@/lib/format-date"
+import { formatClock, formatDate } from "@/lib/format-date"
 import { istInstant } from "@/lib/event-instant"
 
 // Full rebuild (this session) against the approved Figma Make export
@@ -86,14 +86,6 @@ interface OrganiserDetail {
 // FIX-1 (24 Dec 2026): read in India time, not the server's zone.
 function isPastEvent(e: { date: string; startTime: string }): boolean {
   return istInstant(e.date, e.startTime, "00:00").getTime() <= Date.now()
-}
-
-function formatStartTime(startTime: string): string {
-  const [hStr, mStr] = startTime.split(":")
-  const h = Number(hStr)
-  const period = h >= 12 ? "PM" : "AM"
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}:${mStr.padStart(2, "0")} ${period}`
 }
 
 function tourCities(stops: OrganiserTourStop[]): string[] {
@@ -198,7 +190,7 @@ function EventDateCard({ event, tr, navigatingId, onNavigate }: { event: Organis
         <div style={{ marginTop: "var(--afa-space-10px)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--afa-space-4)" }}>
           <span style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-6px)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
             <ClockIcon style={{ width: "14px", height: "14px", color: "var(--afa-amber)" }} />
-            {formatStartTime(event.startTime)}
+            {formatClock(event.startTime)}
           </span>
           {event.venue && (
             <span style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-6px)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>

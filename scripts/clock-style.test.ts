@@ -83,13 +83,15 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-const FIELD = '(?:startTime|endTime|doorsOpenTime|doorsTime|slotStart|slotEnd|startHHMM|endHHMM)'
+const FIELD = '(?:startTime|endTime|eventStartTime|eventEndTime|stopStartTime|stopEndTime|newStartTime|newEndTime)'
 const JSX_PRINT = new RegExp(`(^|[^=])\\{\\s*[\\w.?!\\[\\]]*\\b${FIELD}\\s*\\}`)
+const REPLACE_PRINT = new RegExp(`replace\\(['"]\\{\\w+\\}['"],\\s*[\\w.?!]*\\b${FIELD}\\s*\\)`)
 const TEMPLATE_PRINT = new RegExp(`\\$\\{\\s*[\\w.?!\\[\\]]*\\b${FIELD}\\s*\\}`)
 
 /** A line that only computes with the stored "HH:MM" (an ISO string, a key, a parse). */
 function computesOnly(line: string): boolean {
   return (
+    /&& \{ \w+ \}\)|\{ \w+ \},?$/.test(line.trim()) ||
     /T\$\{[^}]*\}|\$\{[^}]*\}:00|\$\{[^}]*\}T|`\$\{[^}]*\}-\$\{|\+05:30|new Date\(|Date\.UTC|key=|value=|:\s*`\$\{[^}]*(date|Date)/.test(line) ||
     /\b(sort|localeCompare|compare|split|parse|isNight|istInstant|istEnd|toMinutes|minutesOf)\b/.test(line)
   )
@@ -103,12 +105,36 @@ test('no page, email, PDF or push prints a raw event time', () => {
     lines.forEach((line, i) => {
       const t = line.trim()
       if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return
-      if (!(JSX_PRINT.test(line) || TEMPLATE_PRINT.test(line))) return
+      if (!(JSX_PRINT.test(line) || TEMPLATE_PRINT.test(line) || REPLACE_PRINT.test(line))) return
       if (computesOnly(line)) return
+      // A dictionary label ("Start time") is not a time.
+      if (/\{\s*(o|f|d|t|tr|c|a|copy|labels?)\.(startTime|endTime)\s*\}/.test(line)) return
       bad.push(`${file}:${i + 1}: ${t.slice(0, 140)}`)
     })
   }
   assert.deepEqual(bad, [], `raw times printed:\n${bad.join('\n')}`)
+})
+
+test('no 24-hour clock text is built anywhere (Intl hour12: false, hourCycle h23)', () => {
+  const bad: string[] = []
+  for (const file of walk('src')) {
+    readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      if (/hour12:\s*false|hourCycle:\s*['"]h2[34]/.test(line)) bad.push(`${file}:${i + 1}`)
+    })
+  }
+  assert.deepEqual(bad, [])
+})
+
+test('every type="time" field shows the chosen time in am/pm under it', () => {
+  const bad: string[] = []
+  for (const file of walk('src')) {
+    if (!file.endsWith('.tsx') || file.endsWith('TimeAmPmHint.tsx')) continue
+    const s = readFileSync(file, 'utf8')
+    const fields = (s.match(/type="time"/g) ?? []).length
+    const hints = (s.match(/<TimeAmPmHint /g) ?? []).length
+    if (fields !== hints) bad.push(`${file}: ${fields} time field(s), ${hints} am/pm hint(s)`)
+  }
+  assert.deepEqual(bad, [])
 })
 
 if (failed) {
