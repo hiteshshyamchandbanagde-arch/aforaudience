@@ -14,6 +14,7 @@ import {
   scheduleChangeKind,
   scheduleChangePush,
   scheduleRefundConfirmMessage,
+  scheduleRefundGate,
   scheduleChangeRefundOffer,
   offerUntil,
   venueChangeRefundAmount,
@@ -179,6 +180,9 @@ test('organiser confirm line', () => {
   const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
   assert.equal(scheduleRefundConfirmMessage(12, 6240, inr), '12 bookings will be offered a full refund (up to ₹6,240, from your Razorpay account).')
   assert.equal(scheduleRefundConfirmMessage(1, 520, inr), '1 booking will be offered a full refund (up to ₹520, from your Razorpay account).')
+  // Batch 4 C item 4 - tickets AND artists in one line.
+  assert.equal(scheduleRefundConfirmMessage(3, 2000, inr, 2), '3 bookings and 2 artists will be offered a full refund (up to ₹2,000, from your Razorpay account).')
+  assert.equal(scheduleRefundConfirmMessage(0, 0, inr, 1), '1 artist will be offered a full refund (up to ₹0, from your Razorpay account).')
 })
 
 test('ticket card: venue change wins; else the schedule offer; checked in: nothing', () => {
@@ -194,6 +198,19 @@ test('ticket card: venue change wins; else the schedule offer; checked in: nothi
   assert.equal(holderRefundReason(v), 'venue_changed')
   assert.equal(holderRefundOffer({ booking: { ...b, checkedInAt: NOW }, event: ev, venueBookings: lost, now: NOW }).open, false)
   assert.equal(holderRefundOffer({ booking: { ...b, agreedStartAt: start }, event: ev, venueBookings: [], now: NOW }).open, false)
+})
+
+test('Batch 4 C: the confirm also asks when only artists are in the offer; artist push says Stay or leave', () => {
+  const inr = (n: number) => `₹${n}`
+  assert.equal(scheduleRefundGate({ count: 0, maxAmount: 0, artists: 0 }, undefined, inr), null)
+  assert.deepEqual(scheduleRefundGate({ count: 0, maxAmount: 500, artists: 2 }, undefined, inr)?.artists, 2)
+  assert.equal(scheduleRefundGate({ count: 0, maxAmount: 500, artists: 2 }, true, inr), null)
+  const from = new Date('2027-01-30T12:30:00Z')
+  const to = new Date('2027-01-30T14:00:00Z')
+  const push = scheduleChangePush({ eventTitle: 'Open Mic', from, to, until: new Date('2027-01-29T14:00:00Z'), artist: true })
+  assert.equal(push.body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 7:30 PM. Stay, or leave with a full refund by 29 Jan, 7:30 PM.')
+  assert.equal(push.url, '/dashboard/artist')
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 45 * M), until: null, artist: true }).body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 6:45 PM.')
 })
 
 console.log(`\n${passed} passed (TZ=${process.env.TZ ?? 'machine'}).`)

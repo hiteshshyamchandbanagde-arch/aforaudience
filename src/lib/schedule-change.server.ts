@@ -24,12 +24,12 @@ export async function eventSchedule(ev: { date: Date; startTime: string; venueId
   return { startAt: eventStartInstant(ev.date, ev.startTime), city: venue?.city ?? null }
 }
 
-export type ScheduleChangePlan = { kind: 'offer' | 'push_only' | 'none'; old: AgreedSchedule; next: AgreedSchedule; count: number; maxAmount: number }
+export type ScheduleChangePlan = { kind: 'offer' | 'push_only' | 'none'; old: AgreedSchedule; next: AgreedSchedule; count: number; maxAmount: number; artists?: number }
 
 /** What saving `next` would do: offer count and the most that could be refunded (all of it, fee incl.). */
 export async function planScheduleChange(eventId: string, old: AgreedSchedule, next: AgreedSchedule, now: Date): Promise<ScheduleChangePlan> {
   const kind = scheduleChangeKind(old, next)
-  if (kind === 'none') return { kind, old, next, count: 0, maxAmount: 0 }
+  if (kind === 'none') return { kind, old, next, count: 0, maxAmount: 0, artists: 0 }
   const rows = await prisma.booking.findMany({
     where: { eventId, ...ACTIVE_HOLDER },
     select: { status: true, checkedInAt: true, agreedStartAt: true, agreedCity: true, totalAmount: true, paymentMethod: true },
@@ -51,7 +51,24 @@ export async function planScheduleChange(eventId: string, old: AgreedSchedule, n
     count++
     maxAmount += venueChangeRefundAmount(b)
   }
-  return { kind, old, next, count, maxAmount }
+  // Batch 4 C item 4 - every active lineup row gets the same offer; an
+  // online buy-in comes back from the organiser's Razorpay account.
+  const slots = await prisma.performance.findMany({
+    where: { eventId, cancelledAt: null },
+    select: { agreedStartAt: true, agreedCity: true, compensationType: true, buyInAmount: true, onlinePaymentId: true, onlineAmountPaise: true, onlineRefundStatus: true },
+  })
+  let artists = 0
+  for (const r of slots) {
+    const offer = scheduleChangeRefundOffer({
+      bookingStatus: 'CONFIRMED', checkedInAt: null,
+      agreedStartAt: r.agreedStartAt ?? old.startAt, agreedCity: r.agreedStartAt ? r.agreedCity : old.city,
+      eventStart: next.startAt, eventCity: next.city, lastChangeAt: now, now,
+    })
+    if (!offer.open) continue
+    artists++
+    if (r.compensationType === 'BUY_IN' && r.onlinePaymentId && !r.onlineRefundStatus) maxAmount += Math.round((r.onlineAmountPaise ?? 0) / 100)
+  }
+  return { kind, old, next, count, maxAmount, artists }
 }
 
 /** Older bookings: store the OLD values as agreed. Call inside the change's transaction, before saving it. */
@@ -101,6 +118,30 @@ export async function notifyScheduleChange(p: { eventId: string; eventTitle: str
     }
     for (const t of b.companionTags) {
       await sendPushToUser(t.taggedUserId, scheduleChangePush({ ...base, guest: true })).catch(() => {})
+    }
+  }
+  // Batch 4 C item 4 - one push per artist in the lineup (free, fee or
+  // buy-in): with the offer "Stay, or leave ... by {time}"; a move of 45
+  // minutes or less: the new time only, no offer.
+  const slots = await prisma.performance.findMany({
+    where: { eventId: p.eventId, cancelledAt: null },
+    select: { agreedStartAt: true, agreedCity: true, artist: { select: { userId: true } } },
+  })
+  const pushed = new Set<string>()
+  for (const r of slots) {
+    if (pushed.has(r.artist.userId)) continue
+    pushed.add(r.artist.userId)
+    const offer = scheduleChangeRefundOffer({
+      bookingStatus: 'CONFIRMED', checkedInAt: null, agreedStartAt: r.agreedStartAt, agreedCity: r.agreedCity,
+      eventStart: p.plan.next.startAt, eventCity: p.plan.next.city, lastChangeAt: p.changedAt, now: p.changedAt,
+    })
+    const from = r.agreedStartAt ?? p.plan.old.startAt
+    const fromCity = r.agreedStartAt ? r.agreedCity : p.plan.old.city
+    try {
+      await sendPushToUser(r.artist.userId, scheduleChangePush({ eventTitle: p.eventTitle, from, to: p.plan.next.startAt, fromCity, toCity: p.plan.next.city, until: offer.open ? offer.until : null, artist: true }))
+      sent++
+    } catch (err) {
+      console.error('[schedule-change] artist push failed', { eventId: p.eventId }, err)
     }
   }
   return sent

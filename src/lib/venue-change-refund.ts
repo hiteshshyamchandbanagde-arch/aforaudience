@@ -162,23 +162,30 @@ export function scheduleLabel(d: Date): string {
  * One push per holder and guest. With the offer: "... Keep your ticket or
  * get a full refund by {time}." A smaller time move: the move only.
  */
-export function scheduleChangePush(p: { eventTitle: string; from: Date; to: Date; fromCity?: string | null; toCity?: string | null; until: Date | null; guest?: boolean }): { title: string; body: string; url: string } {
+export function scheduleChangePush(p: { eventTitle: string; from: Date; to: Date; fromCity?: string | null; toCity?: string | null; until: Date | null; guest?: boolean; artist?: boolean }): { title: string; body: string; url: string } {
   const cityMoved = !sameCity(p.fromCity, p.toCity) && p.toCity
   const when = p.from.getTime() === p.to.getTime() ? '' : ` from ${scheduleLabel(p.from)} to ${scheduleLabel(p.to)}`
   const where = cityMoved ? ` to ${p.toCity}` : ''
   const head = `${p.eventTitle} moved${when}${where}.`
   const tail = !p.until
     ? ''
-    : p.guest
-      ? ' The person who booked can keep the tickets or get a full refund.'
-      : ` Keep your ticket or get a full refund by ${scheduleLabel(p.until)}.`
-  return { title: `Changed: ${p.eventTitle}`, body: `${head}${tail}`, url: '/tickets' }
+    : p.artist
+      ? ` Stay, or leave with a full refund by ${scheduleLabel(p.until)}.`
+      : p.guest
+        ? ' The person who booked can keep the tickets or get a full refund.'
+        : ` Keep your ticket or get a full refund by ${scheduleLabel(p.until)}.`
+  // Batch 4 C item 4 - artists in the lineup open their own shows page.
+  return { title: `Changed: ${p.eventTitle}`, body: `${head}${tail}`, url: p.artist ? '/dashboard/artist' : '/tickets' }
 }
 
 /** The organiser's confirm line before saving a change that opens the offer. */
-export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: number, formatMoney: (n: number) => string): string {
-  const what = count === 1 ? '1 booking' : `${count} bookings`
-  return `${what} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
+export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: number, formatMoney: (n: number) => string, artists = 0): string {
+  // Batch 4 C item 4 - the tickets AND the artists in the lineup, one line.
+  const parts = [
+    ...(count > 0 || artists === 0 ? [count === 1 ? '1 booking' : `${count} bookings`] : []),
+    ...(artists > 0 ? [artists === 1 ? '1 artist' : `${artists} artists`] : []),
+  ]
+  return `${parts.join(' and ')} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
 }
 
 export type HolderOffer =
@@ -236,12 +243,13 @@ export function holderRefundReason(o: HolderOffer): 'venue_changed' | 'schedule_
  * Call it BEFORE any write.
  */
 export function scheduleRefundGate(
-  plan: { count: number; maxAmount: number } | null,
+  plan: { count: number; maxAmount: number; artists?: number } | null,
   confirmed: unknown,
   formatMoney: (n: number) => string,
-): { error: string; code: typeof SCHEDULE_REFUND_CONFIRM; count: number; maxAmount: number } | null {
-  if (!plan || plan.count <= 0 || confirmed === true) return null
-  return { error: scheduleRefundConfirmMessage(plan.count, plan.maxAmount, formatMoney), code: SCHEDULE_REFUND_CONFIRM, count: plan.count, maxAmount: plan.maxAmount }
+): { error: string; code: typeof SCHEDULE_REFUND_CONFIRM; count: number; artists: number; maxAmount: number } | null {
+  const artists = plan?.artists ?? 0
+  if (!plan || plan.count + artists <= 0 || confirmed === true) return null
+  return { error: scheduleRefundConfirmMessage(plan.count, plan.maxAmount, formatMoney, artists), code: SCHEDULE_REFUND_CONFIRM, count: plan.count, artists, maxAmount: plan.maxAmount }
 }
 
 /**
