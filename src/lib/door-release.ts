@@ -19,6 +19,7 @@
 // All times are India time (the event's start is IST, src/lib/event-instant.ts).
 
 import { istInstant } from './event-instant'
+import { formatTime } from './format-date'
 
 export const DOOR_RELEASE_LEAD_MIN = 30
 export const DOOR_RELEASE_EXTRA_MIN = 15
@@ -90,13 +91,9 @@ export function isDoorReleased(b: DoorReleaseBooking, ev: DoorReleaseEvent, now:
   return isDoorReleaseDue(b, ev, now, guestsIn)
 }
 
-/** "6:30 pm" in India time. */
+/** "6:30 pm" in India time (the shared formatter, one clock style). */
 export function istClock(at: Date): string {
-  const ist = new Date(at.getTime() + 330 * MIN_MS)
-  const h24 = ist.getUTCHours()
-  const m = ist.getUTCMinutes()
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
-  return `${h12}:${String(m).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`
+  return formatTime(at)
 }
 
 export const DOOR_RELEASE_NOTE_EN = 'Reach the door and pay by {time}. After that your seats are released.'
