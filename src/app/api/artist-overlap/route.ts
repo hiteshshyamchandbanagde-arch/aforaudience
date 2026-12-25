@@ -91,7 +91,8 @@ export async function POST(req: Request) {
     let yesVoided = false
     for (const a of plan.asks) {
       const prev = latestRequestFor(a.performanceId, before)
-      if (prev && effectiveOverlapStatus(prev, now) === 'APPROVED') yesVoided = true
+      // B2 item 5 - a yes from the same organiser: they are asked again themselves (push below), no "other organiser" push.
+      if (prev && effectiveOverlapStatus(prev, now) === 'APPROVED' && a.perf.event.organiser.userId !== event?.organiser.userId) yesVoided = true
       const push = overlapAskPush(artistName, a.perf.event, event!, a.leaveAt, a.arriveAt, a.expiresAt, now)
       notifyAfterResponse(() => sendPushToUser(a.perf.event.organiser.userId, { ...push, url: '/dashboard/organiser' }), 'overlap-ask-again')
     }

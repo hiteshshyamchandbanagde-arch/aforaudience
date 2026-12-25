@@ -298,6 +298,7 @@ async function main() {
     const ddb = { artistOverlapRequest: { findUnique: async () => one, updateMany: async () => ({ count: 1 }) } }
     const res = (await S.decideOverlapRequest(ddb, 'r1', { id: 'u1', role: 'ORGANISER' }, 'APPROVE', now)) as any
     assert.deepEqual(res.pushes.map((p: any) => p.userId), ['u-art'])
+    assert.match(read('src/app/api/artist-overlap/route.ts'), /=== 'APPROVED' && a\.perf\.event\.organiser\.userId !== event\?\.organiser\.userId\) yesVoided = true/)
   })
 
   // ---- Item 6: answer-by time ----
