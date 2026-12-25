@@ -171,7 +171,8 @@ test('push: one line with the offer and its deadline; push only for a small move
     scheduleChangePush({ eventTitle: 'Open Mic', from, to, until }).body,
     'Open Mic moved from 30 Jan, 6:00 PM to 31 Jan, 7:00 PM. Keep your ticket or get a full refund by 30 Jan, 7:00 PM.',
   )
-  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 15 * M), until: null }).body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 6:15 PM.')
+  // Batch 4 C2 item 3 - a small move reads "now starts at ... (was ...)".
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 15 * M), until: null }).body, 'Open Mic now starts at 6:15 pm (was 6:00 pm).')
   assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: from, fromCity: 'Pune', toCity: 'Mumbai', until }).body, 'Open Mic moved to Mumbai. Keep your ticket or get a full refund by 30 Jan, 7:00 PM.')
   assert.match(scheduleChangePush({ eventTitle: 'Open Mic', from, to, until, guest: true }).body, /^Open Mic moved from 30 Jan, 6:00 PM to 31 Jan, 7:00 PM\. The person who booked/)
 })
@@ -210,7 +211,18 @@ test('Batch 4 C: the confirm also asks when only artists are in the offer; artis
   const push = scheduleChangePush({ eventTitle: 'Open Mic', from, to, until: new Date('2027-01-29T14:00:00Z'), artist: true })
   assert.equal(push.body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 7:30 PM. Stay, or leave with a full refund by 29 Jan, 7:30 PM.')
   assert.equal(push.url, '/dashboard/artist')
-  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 45 * M), until: null, artist: true }).body, 'Open Mic moved from 30 Jan, 6:00 PM to 30 Jan, 6:45 PM.')
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to: new Date(from.getTime() + 45 * M), until: null, artist: true }).body, 'Open Mic now starts at 6:45 pm (was 6:00 pm).')
+})
+
+test('Batch 4 C2 item 3: a move of 45 minutes or less, ticket holders and artists: "{title} now starts at 7:30 pm (was 7:00 pm)."', () => {
+  const from = new Date('2027-01-30T13:30:00Z') // 30 Jan, 7:00 PM IST
+  const to = new Date(from.getTime() + 30 * M)
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to, until: null }).body, 'Open Mic now starts at 7:30 pm (was 7:00 pm).')
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to, until: null, artist: true }).body, 'Open Mic now starts at 7:30 pm (was 7:00 pm).')
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from, to, until: null, guest: true }).body, 'Open Mic now starts at 7:30 pm (was 7:00 pm).')
+  // Over midnight: the date is named.
+  const late = new Date('2027-01-30T18:15:00Z') // 30 Jan, 11:45 PM IST
+  assert.equal(scheduleChangePush({ eventTitle: 'Open Mic', from: late, to: new Date(late.getTime() + 30 * M), until: null }).body, 'Open Mic now starts at 31 Jan, 12:15 am (was 30 Jan, 11:45 pm).')
 })
 
 console.log(`\n${passed} passed (TZ=${process.env.TZ ?? 'machine'}).`)

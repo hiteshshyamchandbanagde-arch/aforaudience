@@ -176,6 +176,13 @@ export function scheduleLabel(d: Date): string {
  */
 export function scheduleChangePush(p: { eventTitle: string; from: Date; to: Date; fromCity?: string | null; toCity?: string | null; until: Date | null; guest?: boolean; artist?: boolean }): { title: string; body: string; url: string } {
   const cityMoved = !sameCity(p.fromCity, p.toCity) && p.toCity
+  // Batch 4 C2 item 3 - a move of 45 minutes or less (no offer, same city):
+  // "{title} now starts at 7:30 pm (was 7:00 pm)." Another day adds the date.
+  if (!p.until && !cityMoved && p.from.getTime() !== p.to.getTime()) {
+    const sameDay = formatDate(p.from, 'short', 'en') === formatDate(p.to, 'short', 'en')
+    const at = (d: Date) => `${sameDay ? '' : `${formatDate(d, 'short', 'en')}, `}${formatDate(d, 'time', 'en').toLowerCase()}`
+    return { title: `Changed: ${p.eventTitle}`, body: `${p.eventTitle} now starts at ${at(p.to)} (was ${at(p.from)}).`, url: p.artist ? '/dashboard/artist' : '/tickets' }
+  }
   const when = p.from.getTime() === p.to.getTime() ? '' : ` from ${scheduleLabel(p.from)} to ${scheduleLabel(p.to)}`
   const where = cityMoved ? ` to ${p.toCity}` : ''
   const head = `${p.eventTitle} moved${when}${where}.`
