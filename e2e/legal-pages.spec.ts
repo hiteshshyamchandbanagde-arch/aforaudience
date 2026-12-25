@@ -30,7 +30,8 @@ const PLACEHOLDER_TEXT =
 const PAGES = ["/terms/", "/privacy/", "/refund-policy/", "/contact/"];
 // The sticky site header, chat button and Vercel toolbar float over the
 // content box depending on scroll; they are not part of the page under test.
-const HIDE_OVERLAYS = "header, nav, .afa-support-chat-btn, vercel-live-feedback { visibility: hidden !important; }";
+// nextjs-portal: the dev-server badge (only on a local `next dev`, never on a preview).
+const HIDE_OVERLAYS = "header, nav, .afa-support-chat-btn, vercel-live-feedback, nextjs-portal { visibility: hidden !important; }";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
