@@ -8,7 +8,7 @@
 // (FLAG_RAZORPAY_CONNECT or the paid-bookings switch), `audienceUpi` =
 // FLAG_AUDIENCE_UPI (pay the organiser by UPI before the show).
 import { REFUND_DUE_AFTER_DAYS, REFUND_FULL_MIN_DAYS } from './refund-rule'
-import { SCHEDULE_MOVE_MIN_MS, VENUE_MOVED_OFFER_CUTOFF_MS } from './venue-change-refund'
+import { LATE_CHANGE_WINDOW_MS, SCHEDULE_MOVE_MIN_MS, VENUE_MOVED_OFFER_CUTOFF_MS } from './venue-change-refund'
 
 export const REFUND_POLICY_LAST_UPDATED = '25 December 2026'
 
@@ -17,6 +17,7 @@ export type RefundPolicyFlags = { online: boolean; audienceUpi: boolean }
 const D = REFUND_FULL_MIN_DAYS
 const MOVE_MIN = Math.round(SCHEDULE_MOVE_MIN_MS / 60_000)
 const CUTOFF_H = Math.round(VENUE_MOVED_OFFER_CUTOFF_MS / 3_600_000)
+const LATE_H = Math.round(LATE_CHANGE_WINDOW_MS / 3_600_000)
 
 export function inShort(f: RefundPolicyFlags): string[] {
   return [
@@ -66,7 +67,7 @@ export function showChangeLines(f: RefundPolicyFlags): string[] {
   const fee = f.online ? ', fee included' : ''
   return [
     `Cancelled: everything paid comes back${fee}.`,
-    `New date, city or venue, or a time change of ${MOVE_MIN} minutes or more: keep the ticket or take a full refund${fee}, until ${CUTOFF_H} hours before the new start (until the new start if the change came later than that). Doing nothing keeps the ticket.`,
+    `New date, city or venue, or a time change of more than ${MOVE_MIN} minutes: keep the ticket or take a full refund${fee}, until ${CUTOFF_H} hours before the new start (until the new start if the change came ${LATE_H} hours or less before it). Doing nothing keeps the ticket.`,
     'Venue lost and no new one confirmed in time: the show is cancelled automatically and everyone is refunded.',
   ]
 }

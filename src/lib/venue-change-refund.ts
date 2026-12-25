@@ -27,6 +27,23 @@ import { formatDate } from '@/lib/format-date'
 
 export const VENUE_CHANGE_REFUND_REASON = 'venue_changed' as const
 export const VENUE_MOVED_OFFER_CUTOFF_MS = 24 * 60 * 60 * 1000
+/**
+ * Batch 4 C (25 Dec 2026) - a change made this close to the NEW start (or
+ * closer) keeps the offer open until the start itself; an earlier change
+ * closes it 24 h before the new start. Same for schedule and venue moves.
+ */
+export const LATE_CHANGE_WINDOW_MS = 48 * 60 * 60 * 1000
+
+/**
+ * When the offer closes: the new start when the change came 48 h or less
+ * before it, else 24 h before it. No change time known = the 24 h cutoff.
+ */
+export function offerUntil(eventStart: Date, changedAt: Date | string | null | undefined): Date {
+  const start = eventStart.getTime()
+  const at = changedAt ? new Date(changedAt).getTime() : NaN
+  const late = Number.isFinite(at) && at >= start - LATE_CHANGE_WINDOW_MS
+  return new Date(late ? start : start - VENUE_MOVED_OFFER_CUTOFF_MS)
+}
 export const VENUE_CHANGE_OFFER_CLOSED = "The full refund offer isn't open for this ticket."
 
 export type VenueChangeRow = {
@@ -52,13 +69,14 @@ export function venueChangeRefundOffer(p: {
   if (msLeft <= 0) return closed
   const rows = p.venueBookings ?? []
   if (isVenueLost(null, rows)) return { open: true, kind: 'venue_lost' }
-  if (msLeft < VENUE_MOVED_OFFER_CUTOFF_MS) return closed
   const bought = t(p.bookingCreatedAt)
   const lost = rows.filter((r) => (r.status === 'CANCELLED' || r.status === 'REFUNDED') && r.confirmedAt)
-  const moved = rows.some(
+  const moved = rows.find(
     (r) => r.status === 'CONFIRMED' && t(r.confirmedAt) > bought && lost.some((l) => l.venueId !== r.venueId && t(l.confirmedAt) <= bought),
   )
-  return moved ? { open: true, kind: 'venue_moved' } : closed
+  if (!moved) return closed
+  // Batch 4 C: the same window as a schedule change, from when the new venue was confirmed.
+  return p.now.getTime() < offerUntil(p.eventStart, moved.confirmedAt).getTime() ? { open: true, kind: 'venue_moved' } : closed
 }
 
 /** Full refund for a venue change: everything paid online, fee included. Nothing for free / pay at entry. */
@@ -74,8 +92,12 @@ export function venueChangeRefundAmount(b: { totalAmount: number; paymentMethod?
 export const SCHEDULE_CHANGE_REFUND_REASON = 'schedule_changed' as const
 /** 409 code: the organiser must confirm a change that opens the refund offer. */
 export const SCHEDULE_REFUND_CONFIRM = 'SCHEDULE_REFUND_CONFIRM'
-/** A start move of 30 minutes or more (either way, date included) opens the offer; less is push only. */
-export const SCHEDULE_MOVE_MIN_MS = 30 * 60 * 1000
+/**
+ * A start move of MORE than 45 minutes (either way, date included) opens the
+ * offer; 45:00 or less is push only (Batch 4 C, 25 Dec 2026: was 30 with >=).
+ * Counted from the start the person agreed to, so small steps add up.
+ */
+export const SCHEDULE_MOVE_MIN_MS = 45 * 60 * 1000
 
 export type AgreedSchedule = { startAt: Date; city: string | null }
 
@@ -85,7 +107,7 @@ const sameCity = (a: string | null | undefined, b: string | null | undefined) =>
 /** What an organiser's edit means for holders: offer, push only, or nothing. */
 export function scheduleChangeKind(agreed: AgreedSchedule, next: AgreedSchedule): 'offer' | 'push_only' | 'none' {
   const moved = Math.abs(next.startAt.getTime() - agreed.startAt.getTime())
-  if (moved >= SCHEDULE_MOVE_MIN_MS || !sameCity(agreed.city, next.city)) return 'offer'
+  if (moved > SCHEDULE_MOVE_MIN_MS || !sameCity(agreed.city, next.city)) return 'offer'
   if (moved > 0) return 'push_only'
   return 'none'
 }
@@ -93,10 +115,10 @@ export function scheduleChangeKind(agreed: AgreedSchedule, next: AgreedSchedule)
 export type ScheduleChangeOffer = { open: false } | { open: true; kind: 'schedule_changed'; until: Date }
 
 /**
- * Offer open when the event's start moved >= 30 min from what the holder
- * agreed to, or its city changed; CONFIRMED and not checked in; until 24 h
- * before the NEW start, or until the new start when the change itself was
- * made later than that (lastChangeAt). Null agreed values (an older
+ * Offer open when the event's start moved more than 45 min from what the
+ * holder agreed to, or its city changed; CONFIRMED and not checked in; until
+ * 24 h before the NEW start, or until the new start when the change itself
+ * was made 48 h or less before it (lastChangeAt, Batch 4 C). Null agreed values (an older
  * booking never back-filled) = nothing has changed for it yet.
  */
 export function scheduleChangeRefundOffer(p: {
@@ -113,10 +135,8 @@ export function scheduleChangeRefundOffer(p: {
   if (p.bookingStatus !== 'CONFIRMED' || p.checkedInAt || !p.agreedStartAt) return closed
   const kind = scheduleChangeKind({ startAt: new Date(p.agreedStartAt), city: p.agreedCity ?? null }, { startAt: p.eventStart, city: p.eventCity ?? null })
   if (kind !== 'offer') return closed
-  const cutoff = p.eventStart.getTime() - VENUE_MOVED_OFFER_CUTOFF_MS
-  const late = p.lastChangeAt ? new Date(p.lastChangeAt).getTime() >= cutoff : false
-  const until = late ? p.eventStart.getTime() : cutoff
-  return p.now.getTime() < until ? { open: true, kind: 'schedule_changed', until: new Date(until) } : closed
+  const until = offerUntil(p.eventStart, p.lastChangeAt)
+  return p.now.getTime() < until.getTime() ? { open: true, kind: 'schedule_changed', until } : closed
 }
 
 /** Older booking (null agreed values): the OLD values to store before the change is saved. Null when already set. */
@@ -169,7 +189,7 @@ export type HolderOffer =
 /**
  * FIX-1 B (24 Dec 2026) - what to write on the event when a change is
  * saved: Event.scheduleChangedAt only for a change that opens the offer
- * (a 30+ min move or another city), never for a push-only move or none.
+ * (a move of more than 45 min or another city), never for a push-only move or none.
  */
 export function scheduleChangedAtData(kind: 'offer' | 'push_only' | 'none', at: Date): { scheduleChangedAt?: Date } {
   return kind === 'offer' ? { scheduleChangedAt: at } : {}
