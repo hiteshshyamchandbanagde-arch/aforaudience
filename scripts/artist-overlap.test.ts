@@ -21,6 +21,9 @@ import {
   overlapExpiresAt,
   overlapGate,
   overlapTimelineLines,
+  overlapArea,
+  parseOverlapTimes,
+  resolveOverlapTimes,
   showWindow,
   timeInShow,
 } from '../src/lib/artist-overlap'
@@ -188,6 +191,23 @@ test('Approve is disabled with a reason while waiting, declined or expired', () 
   assert.equal(approveBlockedReason('PENDING'), 'Waiting for the other organiser.')
   assert.ok(approveBlockedReason('DECLINED'))
   assert.ok(approveBlockedReason('EXPIRED'))
+})
+
+test('area: the address part before the city, else the city', () => {
+  assert.equal(overlapArea({ address: '12 Lane 5, Kothrud, Pune 411038', city: 'Pune' }), 'Kothrud')
+  assert.equal(overlapArea({ address: 'Shop 3, FC Road, Baner, Pune, Maharashtra', city: 'Pune', state: 'Maharashtra' }), 'Baner')
+  assert.equal(overlapArea({ address: 'Somewhere', city: 'Pune' }), 'Pune')
+  assert.equal(overlapArea(null), '')
+})
+
+test('HH:MM inputs resolve in evening order and are checked', () => {
+  const booked = ev('a', '18:00', '20:00')
+  const fresh = ev('b', '19:00', '21:00')
+  assert.deepEqual(resolveOverlapTimes(booked, fresh, { leave: '19:45', arrive: '20:15' }), { leaveAt: new Date(ist('19:45')), arriveAt: new Date(ist('20:15')) })
+  assert.deepEqual(resolveOverlapTimes(booked, fresh, { leave: '20:30', arrive: '20:45' }), { error: 'LEAVE_OUTSIDE_EARLIER' })
+  assert.deepEqual(resolveOverlapTimes(booked, fresh, { leave: 'x', arrive: '20:45' }), { error: 'INVALID_TIME' })
+  assert.deepEqual(parseOverlapTimes({ p1: { leave: '19:45', arrive: '20:15' }, p2: { leave: 1 }, p3: null }), { p1: { leave: '19:45', arrive: '20:15' } })
+  assert.deepEqual(parseOverlapTimes('nope'), {})
 })
 
 test('same results on a UTC and a New York machine', () => {

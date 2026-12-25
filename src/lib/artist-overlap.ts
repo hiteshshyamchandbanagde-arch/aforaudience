@@ -110,8 +110,8 @@ export type OverlapRequestLite = {
   blockingPerformanceId: string
   status: string
   expiresAt: Date | string
-  leaveAt: Date | string
-  arriveAt: Date | string
+  leaveAt: Date | string | number
+  arriveAt: Date | string | number
   createdAt?: Date | string
 }
 
@@ -162,9 +162,9 @@ export function overlapGate(
 
 /** After a no (declined or expired) the artist may ask again only with different times. */
 export function canAskAgain(
-  prev: { status: string; expiresAt: Date | string; leaveAt: Date | string; arriveAt: Date | string } | null,
-  leaveAt: Date | string,
-  arriveAt: Date | string,
+  prev: { status: string; expiresAt: Date | string; leaveAt: Date | string | number; arriveAt: Date | string | number } | null,
+  leaveAt: Date | string | number,
+  arriveAt: Date | string | number,
   now: Date
 ): boolean {
   if (!prev) return true
@@ -220,8 +220,8 @@ export type TimelineShow = OverlapShow & { title?: string | null; area?: string 
 export function overlapTimelineLines(
   a: TimelineShow,
   b: TimelineShow,
-  leaveAt: Date | string,
-  arriveAt: Date | string
+  leaveAt: Date | string | number,
+  arriveAt: Date | string | number
 ): string[] {
   const { earlier, later } = eveningOrder(a, b)
   const label = (s: TimelineShow, n: number) => {
@@ -243,9 +243,9 @@ export function overlapAskPush(
   artistName: string,
   booked: OverlapShow,
   fresh: OverlapShow,
-  leaveAt: Date | string,
-  arriveAt: Date | string,
-  expiresAt: Date | string
+  leaveAt: Date | string | number,
+  arriveAt: Date | string | number,
+  expiresAt: Date | string | number
 ): { title: string; body: string } {
   const { bookedIsEarlier } = eveningOrder(booked, fresh)
   const w = showWindow(booked)
@@ -275,4 +275,49 @@ export function approveBlockedReason(st: OverlapStatus | null): string | null {
 /** The "no answer" push, sent once by the hourly job. */
 export function overlapNoAnswerPush(): { title: string; body: string } {
   return { title: 'No answer from the other organiser', body: 'No answer in 24 hours means no, so this show can\'t confirm the artist.' }
+}
+
+/**
+ * The area shown for the other organiser's show: the address part just
+ * before the city (e.g. "Kothrud" in "12 Lane 5, Kothrud, Pune 411038"),
+ * else the city. Never the show's name.
+ */
+export function overlapArea(venue: { address?: string | null; city?: string | null; state?: string | null } | null | undefined): string {
+  if (!venue) return ''
+  const city = String(venue.city ?? '').trim()
+  const drop = [city, String(venue.state ?? '').trim(), 'india'].filter(Boolean).map((x) => x.toLowerCase())
+  const parts = String(venue.address ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p && !/\d{6}/.test(p) && !drop.some((d) => p.toLowerCase() === d || p.toLowerCase().startsWith(`${d} `)))
+  const last = parts.length > 1 ? parts[parts.length - 1] : ''
+  return last && !/^\d/.test(last) ? last : city
+}
+
+export type OverlapTimesInput = Record<string, { leave: string; arrive: string }>
+
+/** Reads the artist's times (HH:MM India time per blocking performance id) from a request body. */
+export function parseOverlapTimes(raw: unknown): OverlapTimesInput {
+  const out: OverlapTimesInput = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v && typeof v === 'object' && typeof (v as any).leave === 'string' && typeof (v as any).arrive === 'string') {
+      out[k] = { leave: (v as any).leave, arrive: (v as any).arrive }
+    }
+  }
+  return out
+}
+
+/** HH:MM inputs to instants: leave in the earlier show, arrive in the later one. */
+export function resolveOverlapTimes(
+  booked: OverlapShow,
+  fresh: OverlapShow,
+  t: { leave: string; arrive: string }
+): { leaveAt: Date; arriveAt: Date } | { error: TimesError } {
+  const { earlier, later } = eveningOrder(booked, fresh)
+  const l = timeInShow(earlier, t.leave)
+  const a = timeInShow(later, t.arrive)
+  if (l === null || a === null) return { error: 'INVALID_TIME' }
+  const err = checkOverlapTimes(booked, fresh, l, a)
+  return err ? { error: err } : { leaveAt: new Date(l), arriveAt: new Date(a) }
 }
