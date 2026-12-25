@@ -340,7 +340,9 @@ self.addEventListener('push', (event) => {
       icon: '/icon-192x192.png',
       // B6 item 11 - Android draws the badge from alpha only: a white
       // silhouette on transparent, not the full-colour app icon (white square).
-      badge: '/push-badge-96.png',
+      // Batch 4 A2 item 8 - the SAME simple mark as the app icon (it was the
+      // detailed mark with the birds); scripts/gen-newlogo-icons.py --badge.
+      badge: '/push-badge-mark-96.png',
       data: { url: data.url || '/' },
     })
   );

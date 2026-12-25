@@ -55,7 +55,8 @@ async function main() {
   })
 
   await test('push badge: 96x96, transparent background, one colour (white)', async () => {
-    const { data, info } = await sharp(read('public/push-badge-96.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    // Batch 4 A2 item 8 - the badge file is now the simple mark (new name).
+    const { data, info } = await sharp(read('public/push-badge-mark-96.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const png = { width: info.width, height: info.height, data }
     assert.equal(info.channels, 4)
     assert.equal(png.width, 96)
@@ -77,8 +78,40 @@ async function main() {
 
   await test('service worker uses the badge, not the full-colour icon', () => {
     const sw = read('public/sw.js').toString()
-    assert.match(sw, /badge: '\/push-badge-96\.png'/)
+    // Batch 4 A2 item 8 - the simple-mark badge, not the old birds badge.
+    assert.match(sw, /badge: '\/push-badge-mark-96\.png'/)
+    assert.doesNotMatch(sw, /push-badge-96\.png/)
     assert.doesNotMatch(sw, /badge: '\/icon-192x192\.png'/)
+  })
+
+  // Batch 4 A2 item 8 - an open Android notification showed the detailed mark
+  // with the birds, a closed one the simple mark: two logos. The badge is the
+  // simple mark's silhouette: its shape matches the mark-only render of the
+  // same source (public/brand/newmark/splash-mark-512.png), bbox to bbox.
+  await test('push badge is the silhouette of the simple mark (same shape as the app icon mark)', async () => {
+    const mask = async (file: string, size: number) => {
+      const img = sharp(read(file)).ensureAlpha()
+      const meta = await img.metadata()
+      const { data } = await img.raw().toBuffer({ resolveWithObject: true })
+      let x0 = meta.width!, y0 = meta.height!, x1 = 0, y1 = 0
+      for (let y = 0; y < meta.height!; y++) for (let x = 0; x < meta.width!; x++) {
+        if (data[(y * meta.width! + x) * 4 + 3] > 127) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+      }
+      const crop = await sharp(read(file)).ensureAlpha().extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 })
+        .resize(size, size, { fit: 'fill' }).extractChannel(3).raw().toBuffer()
+      return { bits: Array.from(crop, (v) => v > 127), aspect: (x1 - x0 + 1) / (y1 - y0 + 1) }
+    }
+    const badge = await mask('public/push-badge-mark-96.png', 48)
+    const mark = await mask('public/brand/newmark/splash-mark-512.png', 48)
+    assert.ok(Math.abs(badge.aspect - mark.aspect) < 0.05, `aspect ${badge.aspect} vs ${mark.aspect}`)
+    let inter = 0, union = 0
+    for (let i = 0; i < badge.bits.length; i++) { if (badge.bits[i] && mark.bits[i]) inter++; if (badge.bits[i] || mark.bits[i]) union++ }
+    assert.ok(inter / union > 0.9, `shape overlap ${(inter / union).toFixed(3)}`)
+    // And clearly NOT the old birds badge.
+    const old = await mask('public/push-badge-96.png', 48)
+    let oi = 0, ou = 0
+    for (let i = 0; i < old.bits.length; i++) { if (old.bits[i] && mark.bits[i]) oi++; if (old.bits[i] || mark.bits[i]) ou++ }
+    assert.ok(oi / ou < 0.9, `old badge overlap ${(oi / ou).toFixed(3)} - test would not tell them apart`)
   })
 
   console.log(`\n${passed} passed`)
