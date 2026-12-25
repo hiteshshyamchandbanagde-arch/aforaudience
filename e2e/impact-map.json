@@ -175,7 +175,8 @@
         "src/app/faq/**"
       ],
       "specs": [
-        "e2e/help-faq.spec.ts"
+        "e2e/help-faq.spec.ts",
+        "e2e/profile-refund-policy.spec.ts"
       ]
     },
     {
@@ -303,7 +304,8 @@
         "e2e/push-account-switch.mobile.spec.ts",
         "e2e/signout-pwa-session.mobile.spec.ts",
         "e2e/help-faq.spec.ts",
-        "e2e/partner-dashboard-tab.spec.ts"
+        "e2e/partner-dashboard-tab.spec.ts",
+        "e2e/profile-refund-policy.spec.ts"
       ]
     },
     {
