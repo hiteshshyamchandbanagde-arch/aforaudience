@@ -445,3 +445,17 @@ export function isOverlapBlocking(o: { status: string; sameOrganiser: boolean })
   if (o.sameOrganiser && (o.status === 'PENDING' || o.status === 'EXPIRED')) return false
   return overlapReasonKey(o) !== null
 }
+
+/**
+ * B2 items 1 and 3 - the one button on the artist's card of an open
+ * application: "Give your times" (booked elsewhere since, or a show
+ * moved), "Ask again with different times" (after a no), or "Change
+ * times" (while waiting or after a yes: the other organiser is asked
+ * again). All open the same two-times step. Null when nothing applies.
+ */
+export function artistOverlapAction(statuses: string[]): 'give' | 'askAgain' | 'change' | null {
+  if (statuses.some((s) => s === 'NEEDS_TIMES' || s === 'MOVED')) return 'give'
+  if (statuses.some((s) => s === 'DECLINED' || s === 'EXPIRED')) return 'askAgain'
+  if (statuses.some((s) => s === 'PENDING' || s === 'APPROVED')) return 'change'
+  return null
+}

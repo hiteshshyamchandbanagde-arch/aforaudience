@@ -27,7 +27,7 @@ import { isLineupFull } from '@/lib/public-lineup'
 import { pickCity } from '@/lib/city-english'
 import { guardSignIn } from '@/lib/sign-in-guard'
 import OverlapTimesStep, { type OverlapStepData } from '@/components/OverlapTimesStep'
-import type { OverlapTimesInput } from '@/lib/artist-overlap'
+import { artistOverlapAction, isOpenApplication, type OverlapTimesInput } from '@/lib/artist-overlap'
 import LineupChangeBox from '@/components/dashboard/LineupChangeBox'
 import type { LineupChangeCard } from '@/lib/lineup-change-card'
 
@@ -490,20 +490,39 @@ export default function BrowseEventsToApplyPage() {
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: STATUS_LABEL[existingStatus]?.color || 'var(--afa-text-primary)' }}>
                           {STATUS_LABEL[existingStatus] ? a[STATUS_LABEL[existingStatus].labelKey] : existingStatus}
                         </span>
-                        {existingStatus === 'PENDING' && (overlapStatus[event.id] ?? []).length > 0 && (
-                          <div data-afa-overlap-card style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)', marginTop: 'var(--afa-space-2)' }}>
-                            {(overlapStatus[event.id] ?? []).map((o, i) => (
-                              <span key={i} data-afa-overlap-status={o.status} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
-                                {a.overlapStatusLine.replace('{show}', o.show).replace('{status}', OVERLAP_STATUS_KEY[o.status] ? a[OVERLAP_STATUS_KEY[o.status]] : o.status)}
-                              </span>
-                            ))}
-                            {(overlapStatus[event.id] ?? []).some((o) => o.status === 'DECLINED' || o.status === 'EXPIRED') && (
-                              <Button variant="outline-accent" size="sm" fullWidth={false} data-afa-overlap-ask-again disabled={applying === event.id} onClick={() => askAgain(event.id)}>
-                                {a.overlapAskAgain}
-                              </Button>
-                            )}
-                          </div>
-                        )}
+                        {/* Batch 4 B2 - also WAITLISTED; booked elsewhere since applying (NEEDS_TIMES) or a show moved (MOVED). */}
+                        {isOpenApplication(existingStatus) && (overlapStatus[event.id] ?? []).length > 0 && (() => {
+                          const list = overlapStatus[event.id] ?? []
+                          const action = artistOverlapAction(list.map((o) => o.status))
+                          return (
+                            <div data-afa-overlap-card style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--afa-space-1)', marginTop: 'var(--afa-space-2)' }}>
+                              {list.map((o, i) => (
+                                <span key={i} data-afa-overlap-status={o.status} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', fontWeight: o.status === 'NEEDS_TIMES' || o.status === 'MOVED' ? 600 : undefined }}>
+                                  {o.status === 'NEEDS_TIMES'
+                                    ? a.overlapNeedsTimes.replace('{show}', o.show)
+                                    : o.status === 'MOVED'
+                                      ? a.overlapMovedArtist
+                                      : a.overlapStatusLine.replace('{show}', o.show).replace('{status}', OVERLAP_STATUS_KEY[o.status] ? a[OVERLAP_STATUS_KEY[o.status]] : o.status)}
+                                </span>
+                              ))}
+                              {action && (
+                                <Button
+                                  variant="outline-accent"
+                                  size="sm"
+                                  fullWidth={false}
+                                  data-afa-overlap-ask-again={action === 'askAgain' ? '' : undefined}
+                                  data-afa-overlap-give-times={action === 'give' ? '' : undefined}
+                                  data-afa-overlap-change-times={action === 'change' ? '' : undefined}
+                                  disabled={applying === event.id}
+                                  onClick={() => askAgain(event.id)}
+                                  style={{ minHeight: '44px' }}
+                                >
+                                  {action === 'give' ? a.overlapGiveTimes : action === 'askAgain' ? a.overlapAskAgain : a.overlapChangeTimes}
+                                </Button>
+                              )}
+                            </div>
+                          )
+                        })()}
                         {changeByEvent[event.id] && (
                           <div style={{ marginTop: 'var(--afa-space-14px)' }}>
                             <LineupChangeBox

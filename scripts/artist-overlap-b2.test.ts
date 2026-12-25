@@ -72,7 +72,7 @@ function fakeDb(events: Ev[], perfs: Perf[], apps: App[], reqs: Req[] = []) {
         return { count }
       },
       create: async ({ data }: any) => {
-        const row = { id: `req${state.reqs.length + 1}`, createdAt: new Date(Date.now() + state.reqs.length), ...data }
+        const row = { id: `req${state.reqs.length + 1}`, createdAt: new Date(ist('10:00').getTime() + 1000 * (state.reqs.length + 1)), ...data }
         state.reqs.push(row)
         return row
       },
@@ -292,6 +292,34 @@ async function main() {
     assert.equal(sent.length, 2)
     assert.ok(sent.every((b) => b.startsWith('No answer in time means no')))
     assert.ok(!sent.some((b) => b.includes('24 hours')))
+  })
+
+  // ---- Item 3: changing times ----
+  await test('change times: the card offers it while waiting and after a yes; give / ask again come first', () => {
+    assert.equal(P.artistOverlapAction(['NEEDS_TIMES']), 'give')
+    assert.equal(P.artistOverlapAction(['MOVED', 'PENDING']), 'give')
+    assert.equal(P.artistOverlapAction(['DECLINED', 'APPROVED']), 'askAgain')
+    assert.equal(P.artistOverlapAction(['EXPIRED']), 'askAgain')
+    assert.equal(P.artistOverlapAction(['PENDING']), 'change')
+    assert.equal(P.artistOverlapAction(['APPROVED']), 'change')
+    assert.equal(P.artistOverlapAction([]), null)
+    const page = read('src/app/dashboard/artist/events/page.tsx')
+    assert.match(page, /isOpenApplication\(existingStatus\) && \(overlapStatus/)
+    assert.match(page, /data-afa-overlap-change-times/)
+    assert.match(page, /data-afa-overlap-give-times/)
+  })
+
+  await test('change times after a yes: a new PENDING request replaces it, the gate closes until the other organiser answers again', async () => {
+    const { db, state } = fakeDb([ev('a', '18:00', '20:00'), ev('b', '19:00', '21:00')], [{ id: 'pA', eventId: 'a', artistId: 'art', cancelledAt: null }], [{ id: 'appB', eventId: 'b', artistId: 'art', status: 'PENDING' }])
+    state.reqs.push({ id: 'r1', artistId: 'art', newEventId: 'b', blockingEventId: 'a', blockingPerformanceId: 'pA', status: 'APPROVED', leaveAt: ist('19:45'), arriveAt: ist('20:15'), expiresAt: ist('18:00'), createdAt: ist('08:00') })
+    assert.deepEqual(await S.checkArtistOverlap(db, 'art', 'b', now), { ok: true })
+    const plan = (await S.planOverlapAsk(db, 'art', 'b', { pA: { leave: '19:30', arrive: '20:00' } }, now, { force: true })) as any
+    assert.equal(plan.asks.length, 1)
+    await S.createOverlapRequests(db, 'art', 'b', plan.asks)
+    assert.equal((await S.checkArtistOverlap(db, 'art', 'b', now)).ok, false)
+    // While waiting, the same times may be sent again (a change, not a re-ask after a no).
+    const again = (await S.planOverlapAsk(db, 'art', 'b', { pA: { leave: '19:30', arrive: '20:00' } }, now, { force: true })) as any
+    assert.equal(again.asks.length, 1)
   })
 
   console.log(`artist-overlap-b2: all ${passed} passed`)
