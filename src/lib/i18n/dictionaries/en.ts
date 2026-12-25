@@ -36,6 +36,8 @@ const en = {
     // BUG-2610-001 follow-up - OfflineBanner.tsx, every page.
     offlineBanner: "You're offline",
     backOnlineBanner: "Back online",
+    // Batch 4 A1 - SessionCheckBar.tsx: the session check got no answer.
+    sessionNoConnection: "No connection, try again",
   },
   nav: {
     events: "Events",

@@ -35,6 +35,7 @@ const ml: Dictionary = {
     pastDivider: "കഴിഞ്ഞവ",
     offlineBanner: "നിങ്ങൾ ഓഫ്‌ലൈനാണ്",
     backOnlineBanner: "വീണ്ടും ഓൺലൈനിൽ",
+    sessionNoConnection: "കണക്ഷനില്ല, വീണ്ടും ശ്രമിക്കുക",
   },
   nav: {
     events: "ഇവന്റുകൾ",

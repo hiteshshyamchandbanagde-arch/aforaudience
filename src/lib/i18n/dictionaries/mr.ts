@@ -35,6 +35,7 @@ const mr: Dictionary = {
     pastDivider: "मागील",
     offlineBanner: "तुम्ही ऑफलाइन आहात",
     backOnlineBanner: "पुन्हा ऑनलाइन",
+    sessionNoConnection: "कनेक्शन नाही, पुन्हा प्रयत्न करा",
   },
   nav: {
     events: "इव्हेंट्स",

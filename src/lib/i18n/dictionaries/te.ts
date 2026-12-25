@@ -35,6 +35,7 @@ const te: Dictionary = {
     pastDivider: "గతం",
     offlineBanner: "మీరు ఆఫ్‌లైన్‌లో ఉన్నారు",
     backOnlineBanner: "మళ్లీ ఆన్‌లైన్‌లోకి వచ్చారు",
+    sessionNoConnection: "కనెక్షన్ లేదు, మళ్లీ ప్రయత్నించండి",
   },
   nav: {
     events: "ఈవెంట్‌లు",

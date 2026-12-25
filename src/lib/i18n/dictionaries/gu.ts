@@ -35,6 +35,7 @@ const gu: Dictionary = {
     pastDivider: "પાછલા",
     offlineBanner: "તમે ઑફલાઇન છો",
     backOnlineBanner: "ફરી ઑનલાઇન",
+    sessionNoConnection: "કનેક્શન નથી, ફરી પ્રયાસ કરો",
   },
   nav: {
     events: "ઇવેન્ટ્સ",

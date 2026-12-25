@@ -35,6 +35,7 @@ const ta: Dictionary = {
     pastDivider: "கடந்தவை",
     offlineBanner: "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள்",
     backOnlineBanner: "மீண்டும் ஆன்லைனில்",
+    sessionNoConnection: "இணைப்பு இல்லை, மீண்டும் முயற்சிக்கவும்",
   },
   nav: {
     events: "நிகழ்வுகள்",

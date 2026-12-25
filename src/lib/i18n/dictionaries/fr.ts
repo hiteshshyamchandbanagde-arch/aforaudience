@@ -40,6 +40,7 @@ const fr: Dictionary = {
     pastDivider: "Passés",
     offlineBanner: "Vous êtes hors ligne",
     backOnlineBanner: "De nouveau en ligne",
+    sessionNoConnection: "Pas de connexion, réessayez",
   },
   nav: {
     events: "Événements",

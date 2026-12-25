@@ -39,6 +39,7 @@ const es: Dictionary = {
     pastDivider: "Pasados",
     offlineBanner: "Estás sin conexión",
     backOnlineBanner: "Conexión restablecida",
+    sessionNoConnection: "Sin conexión, inténtalo de nuevo",
   },
   nav: {
     events: "Eventos",

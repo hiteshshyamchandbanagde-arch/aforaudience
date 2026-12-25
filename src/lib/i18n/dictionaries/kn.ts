@@ -35,6 +35,7 @@ const kn: Dictionary = {
     pastDivider: "ಹಿಂದಿನವು",
     offlineBanner: "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ",
     backOnlineBanner: "ಮತ್ತೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ",
+    sessionNoConnection: "ಸಂಪರ್ಕವಿಲ್ಲ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   },
   nav: {
     events: "ಈವೆಂಟ್‌ಗಳು",

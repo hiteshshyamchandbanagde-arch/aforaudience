@@ -44,6 +44,7 @@ const de: Dictionary = {
     pastDivider: "Vergangen",
     offlineBanner: "Du bist offline",
     backOnlineBanner: "Wieder verbunden",
+    sessionNoConnection: "Keine Verbindung, erneut versuchen",
   },
   nav: {
     events: "Events",

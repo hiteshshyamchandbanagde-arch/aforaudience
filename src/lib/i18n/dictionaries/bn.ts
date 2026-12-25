@@ -35,6 +35,7 @@ const bn: Dictionary = {
     pastDivider: "অতীত",
     offlineBanner: "আপনি অফলাইনে আছেন",
     backOnlineBanner: "আবার অনলাইনে",
+    sessionNoConnection: "সংযোগ নেই, আবার চেষ্টা করুন",
   },
   nav: {
     events: "ইভেন্ট",
