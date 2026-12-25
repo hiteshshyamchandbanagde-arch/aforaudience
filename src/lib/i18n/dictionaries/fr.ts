@@ -1361,6 +1361,13 @@ const fr: Dictionary = {
     overlapYouApproved: "Tu as accepté ces heures.",
     overlapYouDeclined: "Tu as dit non.",
     overlapAnswerFailed: "Impossible d'enregistrer la réponse",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "Vous êtes maintenant réservé pour {show} à cette heure. Dites quand vous êtes libre.",
+    overlapGiveTimes: "Donner vos horaires",
+    overlapMovedArtist: "Un spectacle a changé d'horaire. Redonnez vos horaires.",
+    overlapChangeTimes: "Changer les horaires",
+    overlapNeedsTimesRow: "Cet artiste est maintenant réservé pour un autre spectacle à cette heure. Il doit d'abord donner ses horaires.",
+    overlapOtherShowTime: "Autre spectacle : de {start} à {end}{area}.",
     posterTitle: "Je me produis à {title}",
     editTitle: "Modifier votre profil",
     editSubtitle: "C'est ce que voient les organisateurs quand vous postulez à leurs événements.",

@@ -1355,6 +1355,13 @@ const te: Dictionary = {
     overlapYouApproved: "మీరు ఈ సమయాలను ఆమోదించారు.",
     overlapYouDeclined: "మీరు కాదన్నారు.",
     overlapAnswerFailed: "జవాబు సేవ్ చేయలేకపోయాం",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "ఇప్పుడు ఇదే సమయానికి మీకు {show} లో బుకింగ్ ఉంది. మీరు ఎప్పుడు ఖాళీగా ఉంటారో చెప్పండి.",
+    overlapGiveTimes: "మీ సమయాలు ఇవ్వండి",
+    overlapMovedArtist: "ఒక షో సమయం మారింది. మీ సమయాలు మళ్లీ ఇవ్వండి.",
+    overlapChangeTimes: "సమయాలు మార్చండి",
+    overlapNeedsTimesRow: "ఈ కళాకారుడికి ఇప్పుడు ఇదే సమయానికి మరో షోలో బుకింగ్ ఉంది. ముందుగా వారు తమ సమయాలు ఇవ్వాలి.",
+    overlapOtherShowTime: "మరో షో: {start} నుండి {end}{area}.",
     posterTitle: "నేను {title}లో ప్రదర్శిస్తున్నాను",
     editTitle: "మీ ప్రొఫైల్‌ను ఎడిట్ చేయండి",
     editSubtitle: "మీరు నిర్వాహకుల ఈవెంట్‌లకు దరఖాస్తు చేసినప్పుడు వారు చూసేది ఇదే.",

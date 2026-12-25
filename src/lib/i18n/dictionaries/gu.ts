@@ -1355,6 +1355,13 @@ const gu: Dictionary = {
     overlapYouApproved: "તમે આ સમય મંજૂર કર્યા.",
     overlapYouDeclined: "તમે ના પાડી.",
     overlapAnswerFailed: "જવાબ સાચવી શકાયો નહીં",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "હવે આ જ સમયે તમારું {show} માં બુકિંગ છે. તમે ક્યારે ફ્રી છો તે કહો.",
+    overlapGiveTimes: "તમારો સમય આપો",
+    overlapMovedArtist: "એક શોનો સમય બદલાયો. તમારો સમય ફરીથી આપો.",
+    overlapChangeTimes: "સમય બદલો",
+    overlapNeedsTimesRow: "આ કલાકારનું હવે આ જ સમયે બીજા શોમાં બુકિંગ છે. પહેલાં તેમણે પોતાનો સમય આપવો પડશે.",
+    overlapOtherShowTime: "બીજો શો: {start} થી {end}{area}.",
     posterTitle: "હું {title}માં પ્રદર્શન કરી રહ્યો છું",
     editTitle: "તમારી પ્રોફાઇલ સંપાદિત કરો",
     editSubtitle: "તમે આયોજકોના ઇવેન્ટ્સમાં અરજી કરો ત્યારે તેઓ આ જ જુએ છે.",

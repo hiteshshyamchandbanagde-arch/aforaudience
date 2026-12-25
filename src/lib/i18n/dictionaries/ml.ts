@@ -1355,6 +1355,13 @@ const ml: Dictionary = {
     overlapYouApproved: "നിങ്ങൾ ഈ സമയങ്ങൾ അംഗീകരിച്ചു.",
     overlapYouDeclined: "നിങ്ങൾ ഇല്ല എന്ന് പറഞ്ഞു.",
     overlapAnswerFailed: "മറുപടി സേവ് ചെയ്യാനായില്ല",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "ഇപ്പോൾ ഇതേ സമയത്ത് നിങ്ങൾക്ക് {show} ൽ ബുക്കിംഗ് ഉണ്ട്. എപ്പോൾ ഒഴിവാണെന്ന് പറയൂ.",
+    overlapGiveTimes: "നിങ്ങളുടെ സമയം നൽകൂ",
+    overlapMovedArtist: "ഒരു ഷോയുടെ സമയം മാറി. നിങ്ങളുടെ സമയം വീണ്ടും നൽകൂ.",
+    overlapChangeTimes: "സമയം മാറ്റൂ",
+    overlapNeedsTimesRow: "ഈ കലാകാരന് ഇപ്പോൾ ഇതേ സമയത്ത് മറ്റൊരു ഷോയിൽ ബുക്കിംഗ് ഉണ്ട്. ആദ്യം അവർ സമയം നൽകണം.",
+    overlapOtherShowTime: "മറ്റേ ഷോ: {start} മുതൽ {end}{area}.",
     posterTitle: "ഞാൻ {title}-ൽ അവതരിപ്പിക്കുന്നു",
     editTitle: "നിങ്ങളുടെ പ്രൊഫൈൽ എഡിറ്റ് ചെയ്യുക",
     editSubtitle: "നിങ്ങൾ അവരുടെ ഇവന്റുകളിലേക്ക് അപേക്ഷിക്കുമ്പോൾ സംഘാടകർ കാണുന്നത് ഇതാണ്.",

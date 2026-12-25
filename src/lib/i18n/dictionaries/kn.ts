@@ -1355,6 +1355,13 @@ const kn: Dictionary = {
     overlapYouApproved: "ನೀವು ಈ ಸಮಯಗಳನ್ನು ಅನುಮೋದಿಸಿದ್ದೀರಿ.",
     overlapYouDeclined: "ನೀವು ಇಲ್ಲ ಎಂದಿರಿ.",
     overlapAnswerFailed: "ಉತ್ತರ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "ಈಗ ಇದೇ ಸಮಯಕ್ಕೆ ನಿಮಗೆ {show} ನಲ್ಲಿ ಬುಕಿಂಗ್ ಇದೆ. ನೀವು ಯಾವಾಗ ಬಿಡುವಾಗಿದ್ದೀರಿ ಎಂದು ತಿಳಿಸಿ.",
+    overlapGiveTimes: "ನಿಮ್ಮ ಸಮಯ ನೀಡಿ",
+    overlapMovedArtist: "ಒಂದು ಶೋ ಸಮಯ ಬದಲಾಗಿದೆ. ನಿಮ್ಮ ಸಮಯವನ್ನು ಮತ್ತೆ ನೀಡಿ.",
+    overlapChangeTimes: "ಸಮಯ ಬದಲಿಸಿ",
+    overlapNeedsTimesRow: "ಈ ಕಲಾವಿದರಿಗೆ ಈಗ ಇದೇ ಸಮಯಕ್ಕೆ ಬೇರೊಂದು ಶೋನಲ್ಲಿ ಬುಕಿಂಗ್ ಇದೆ. ಮೊದಲು ಅವರು ತಮ್ಮ ಸಮಯ ನೀಡಬೇಕು.",
+    overlapOtherShowTime: "ಇನ್ನೊಂದು ಶೋ: {start} ರಿಂದ {end}{area}.",
     posterTitle: "ನಾನು {title} ನಲ್ಲಿ ಪ್ರದರ್ಶನ ನೀಡುತ್ತಿದ್ದೇನೆ",
     editTitle: "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ",
     editSubtitle: "ನೀವು ಅವರ ಈವೆಂಟ್‌ಗಳಿಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಿದಾಗ ಆಯೋಜಕರು ನೋಡುವುದು ಇದನ್ನೇ.",

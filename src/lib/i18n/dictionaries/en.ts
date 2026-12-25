@@ -1455,6 +1455,13 @@ const en = {
     overlapYouApproved: "You approved these times.",
     overlapYouDeclined: "You said no.",
     overlapAnswerFailed: "Could not save the answer",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "You are now booked for {show} at this time. Say when you are free.",
+    overlapGiveTimes: "Give your times",
+    overlapMovedArtist: "A show moved. Give your times again.",
+    overlapChangeTimes: "Change times",
+    overlapNeedsTimesRow: "This artist is now booked for another show at that time. They must give their times first.",
+    overlapOtherShowTime: "Other show: {start} to {end}{area}.",
     posterTitle: "I'm performing at {title}",
     // Edit Profile (/dashboard/artist/edit)
     editTitle: "Edit Your Profile",

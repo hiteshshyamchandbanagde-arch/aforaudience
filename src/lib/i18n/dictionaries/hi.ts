@@ -1354,6 +1354,13 @@ const hi: Dictionary = {
     overlapYouApproved: "आपने ये समय मंज़ूर किए।",
     overlapYouDeclined: "आपने मना किया।",
     overlapAnswerFailed: "जवाब सेव नहीं हो सका",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "अब इसी समय आपकी {show} में बुकिंग है। बताइए आप कब खाली हैं।",
+    overlapGiveTimes: "अपना समय बताएँ",
+    overlapMovedArtist: "एक शो का समय बदल गया। अपना समय फिर से बताएँ।",
+    overlapChangeTimes: "समय बदलें",
+    overlapNeedsTimesRow: "इस कलाकार की अब इसी समय किसी दूसरे शो में बुकिंग है। पहले उन्हें अपना समय बताना होगा।",
+    overlapOtherShowTime: "दूसरा शो: {start} से {end}{area}।",
     posterTitle: "{title} में मेरी परफ़ॉर्मेंस है",
     editTitle: "अपनी प्रोफ़ाइल एडिट करें",
     editSubtitle: "जब आप उनके इवेंट्स में आवेदन करते हैं, तो आयोजक यही देखते हैं।",

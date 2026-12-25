@@ -1355,6 +1355,13 @@ const ta: Dictionary = {
     overlapYouApproved: "நீங்கள் இந்த நேரங்களை ஒப்புக்கொண்டீர்கள்.",
     overlapYouDeclined: "நீங்கள் இல்லை என்றீர்கள்.",
     overlapAnswerFailed: "பதிலைச் சேமிக்க முடியவில்லை",
+    // Batch 4 B2 - booked elsewhere since applying
+    overlapNeedsTimes: "இப்போது இதே நேரத்தில் உங்களுக்கு {show} இல் புக்கிங் உள்ளது. நீங்கள் எப்போது ஓய்வாக இருப்பீர்கள் என்று சொல்லுங்கள்.",
+    overlapGiveTimes: "உங்கள் நேரங்களைக் கொடுங்கள்",
+    overlapMovedArtist: "ஒரு நிகழ்ச்சியின் நேரம் மாறியது. உங்கள் நேரங்களை மீண்டும் கொடுங்கள்.",
+    overlapChangeTimes: "நேரங்களை மாற்று",
+    overlapNeedsTimesRow: "இந்தக் கலைஞருக்கு இப்போது இதே நேரத்தில் வேறொரு நிகழ்ச்சியில் புக்கிங் உள்ளது. முதலில் அவர் தன் நேரங்களைக் கொடுக்க வேண்டும்.",
+    overlapOtherShowTime: "மற்ற நிகழ்ச்சி: {start} முதல் {end}{area}.",
     posterTitle: "நான் {title}-இல் நிகழ்த்துகிறேன்",
     editTitle: "உங்கள் சுயவிவரத்தைத் திருத்துங்கள்",
     editSubtitle: "நீங்கள் விண்ணப்பிக்கும்போது நிர்வாகிகள் பார்ப்பது இதுதான்.",
