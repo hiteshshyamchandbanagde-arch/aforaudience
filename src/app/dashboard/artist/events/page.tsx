@@ -12,7 +12,7 @@ import DashboardShell from '@/components/DashboardShell'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { STATUS_TONE } from '@/lib/statusStyle'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { eventPriceLabel } from '@/components/EventCard'
 import { isPastEvent } from '@/lib/application-status'
@@ -420,7 +420,7 @@ export default function BrowseEventsToApplyPage() {
                       <div>
                         <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-lead)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>{event.title}</h3>
                         <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginTop: 'var(--afa-space-2px)' }}>
-                          {formatDate(event.date, 'medium', locale)} · {event.startTime} · {event.venue ? `${event.venue.name}, ${event.venue.city}` : chrome.venueTbd}
+                          {formatDate(event.date, 'medium', locale)} · {formatClock(event.startTime)} · {event.venue ? `${event.venue.name}, ${event.venue.city}` : chrome.venueTbd}
                         </p>
                       </div>
                       <span style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>

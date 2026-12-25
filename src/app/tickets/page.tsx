@@ -18,7 +18,7 @@ import { STATUS_TONE, FILL_SOLID_BORDER_TINT } from '@/lib/statusStyle'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import StubRow from '@/components/ui/StubRow'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { REFUND_CHANGED_REASON } from '@/lib/refund-rule'
@@ -770,7 +770,7 @@ export default function MyTicketsPage() {
                     </Badge>
                   </div>
                   <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, margin: '0 0 var(--afa-space-10px)' }}>
-                    {formatDate(t.booking.event.date, 'medium', locale)} · {t.booking.event.startTime}
+                    {formatDate(t.booking.event.date, 'medium', locale)} · {formatClock(t.booking.event.startTime)}
                     {t.booking.event.venueLost
                       ? <span data-afa-guest-venue-change style={{ fontWeight: 600 }}> · {tr.eventsPage.venueChangeInProgress}</span>
                       : t.booking.event.venue && <> · {t.booking.event.venue.name}, {t.booking.event.venue.city}</>}
@@ -1045,7 +1045,7 @@ export default function MyTicketsPage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--afa-space-4)', rowGap: 'var(--afa-space-1)', padding: 'var(--afa-space-10px) var(--afa-space-14px) 0' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
                       <CalendarIcon style={{ width: 12, height: 12, color: 'var(--afa-text-muted)', flexShrink: 0 }} />
-                      {formatDate(b.event.date, 'short', locale)} · {b.event.startTime}
+                      {formatDate(b.event.date, 'short', locale)} · {formatClock(b.event.startTime)}
                     </span>
                     {b.event.venueLost && (
                       <span data-afa-ticket-venue-change style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', fontWeight: 600 }}>

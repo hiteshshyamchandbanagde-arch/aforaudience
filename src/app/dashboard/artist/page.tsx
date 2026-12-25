@@ -11,7 +11,7 @@ import { fillSolidTint, FILL_SOLID_TINT, STATUS_TONE } from '@/lib/statusStyle'
 import Button from '@/components/ui/Button'
 import RatingStars from '@/components/ui/RatingStars'
 import { displayApplicationStatus, splitApplicationsByEventDate } from '@/lib/application-status'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { countText } from '@/lib/i18n/plural'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
@@ -668,7 +668,7 @@ export default function ArtistDashboard() {
                     <div>
                       <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)' }}>{p.event.title}</p>
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>
-                        {formatDate(p.event.date, 'medium', locale)} · {p.event.startTime} · {p.event.venue ? `${p.event.venue.name}, ${p.event.venue.city}` : chrome.venueTbd}
+                        {formatDate(p.event.date, 'medium', locale)} · {formatClock(p.event.startTime)} · {p.event.venue ? `${p.event.venue.name}, ${p.event.venue.city}` : chrome.venueTbd}
                       </p>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-10px)' }}>

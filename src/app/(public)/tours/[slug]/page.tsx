@@ -3,7 +3,7 @@ import { PUBLIC_LINEUP_WHERE } from '@/lib/public-lineup'
 import { PUBLIC_ARTIST_SELECT, PUBLIC_EVENT_OMIT, PUBLIC_LINEUP_SELECT } from '@/lib/public-select'
 import Link from 'next/link'
 import SiteNav from '@/components/SiteNav'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 
 // Tour by Organiser (12 Aug) - public landing page. Server component,
 // direct prisma read (same pattern as the artist profile page) rather
@@ -89,7 +89,7 @@ export default async function TourLandingPage({ params }: { params: Promise<{ sl
                   )}
                 </div>
                 <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.65, marginBottom: 'var(--afa-space-10px)' }}>
-                  {formatDate(stop.date, 'medium')} · {stop.startTime}
+                  {formatDate(stop.date, 'medium')} · {formatClock(stop.startTime)}
                   {stop.venue && ` · ${stop.venue.name}, ${stop.venue.city}`}
                 </p>
                 {stop.lineup.length > 0 && (

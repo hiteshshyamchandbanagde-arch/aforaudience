@@ -6,7 +6,7 @@ import Photo from "@/components/Photo"
 import { EventTypeIcon, CalendarIcon, ClockIcon, PinIcon } from "@/components/icons/EventIcons"
 import { EventSaveHeartButton } from "@/components/EventSaveButton"
 import SpinnerOverlay from "@/components/SpinnerOverlay"
-import { formatDate } from "@/lib/format-date"
+import { formatClock, formatDate } from "@/lib/format-date"
 import { Icon } from "@/components/Icon"
 import { formatINR } from "@/lib/money-display"
 
@@ -340,7 +340,7 @@ export function EventCard({
             <CalendarIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0 }} />
             <span>{formatDate(event.date, 'short', locale)}</span>
             <ClockIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0, marginLeft: "var(--afa-space-1)" }} />
-            <span>{event.startTime}</span>
+            <span>{formatClock(event.startTime)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-10px)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
             <PinIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0 }} />
@@ -435,7 +435,7 @@ export function EventRow({
           <div style={{ marginTop: "5px", display: "flex", alignItems: "center", gap: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-text-secondary)" }}>{/* token-ok(spacing-literal): 5px odd value, no exact token (GEN-2609-107) */}
             <ClockIcon style={{ width: "12px", height: "12px", flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {formatDate(event.date, 'short', locale)}, {event.startTime}
+              {formatDate(event.date, 'short', locale)}, {formatClock(event.startTime)}
               {event.venue && ` · ${event.venue.city}`}
             </span>
           </div>

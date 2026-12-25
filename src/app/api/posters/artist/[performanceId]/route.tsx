@@ -8,7 +8,7 @@ import { loadPosterText } from '@/lib/poster-shaped-text'
 import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
 import { loadPosterLogoSrc, PosterLogoTile } from '../../poster-logo'
 import QRCode from 'qrcode'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 
 export const runtime = 'nodejs'
 
@@ -108,7 +108,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ performa
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: '30px', fontWeight: 400, color: c.textSoft, flex: 1 }}>
-          <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {performance.event.startTime}</div>
+          <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {formatClock(performance.event.startTime)}</div>
           {performance.event.venue && <div style={{ display: 'flex' }}>{posterText(`${performance.event.venue.name}, ${performance.event.venue.city}`, { size: 30, weight: 400, color: c.textSoft })}</div>}
         </div>
 
