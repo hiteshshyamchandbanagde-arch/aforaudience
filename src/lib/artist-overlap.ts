@@ -316,3 +316,23 @@ export function resolveOverlapTimes(
   const err = checkOverlapTimes(booked, fresh, l, a)
   return err ? { error: err } : { leaveAt: new Date(l), arriveAt: new Date(a) }
 }
+
+export type TimelineView = {
+  shows: Array<{ n: 1 | 2; start: string; end: string; area: string; title: string | null; mine: boolean }>
+  leaveAt: string
+  arriveAt: string
+}
+
+/**
+ * The shared timeline as data, for screens that format it in the viewer's
+ * language: both shows in evening order with start, end and area; the
+ * viewer's own show also carries its title, the other one never does.
+ */
+export function overlapTimelineView(a: TimelineShow, b: TimelineShow, leaveAt: Date | string | number, arriveAt: Date | string | number): TimelineView {
+  const { earlier, later } = eveningOrder(a, b)
+  const show = (s: TimelineShow, n: 1 | 2) => {
+    const w = showWindow(s)
+    return { n, start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(), area: s.area ?? '', title: s.mine ? (s.title ?? null) : null, mine: s.mine }
+  }
+  return { shows: [show(earlier, 1), show(later, 2)], leaveAt: new Date(leaveAt).toISOString(), arriveAt: new Date(arriveAt).toISOString() }
+}

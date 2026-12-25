@@ -5,6 +5,11 @@
 // moment cannot both pass. Pure rules: src/lib/artist-overlap.ts.
 import type { Prisma } from '@prisma/client'
 import {
+  approvalStillCounts,
+  effectiveOverlapStatus,
+  overlapArea,
+  overlapTimelineView,
+  type TimelineView,
   ARTIST_OVERLAP,
   canAskAgain,
   latestRequestFor,
@@ -336,4 +341,74 @@ function overlapNoAnswerPushFor(newTitle: string) {
     title: 'No answer from the other organiser',
     body: `No answer in 24 hours means no, so the artist can't be confirmed for "${newTitle}".`,
   }
+}
+
+export const OVERLAP_VIEW_SELECT = {
+  id: true,
+  artistId: true,
+  blockingPerformanceId: true,
+  status: true,
+  expiresAt: true,
+  leaveAt: true,
+  arriveAt: true,
+  createdAt: true,
+  newEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, venue: { select: { address: true, city: true, state: true } } } },
+  blockingEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, venue: { select: { address: true, city: true, state: true } } } },
+  artist: { select: { stageName: true, user: { select: { displayName: true, name: true } } } },
+} as const
+
+export type OverlapViewRow = {
+  id: string
+  artistId: string
+  blockingPerformanceId: string
+  status: string
+  expiresAt: Date
+  leaveAt: Date
+  arriveAt: Date
+  createdAt: Date
+  newEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; venue: { address: string; city: string; state?: string | null } | null }
+  blockingEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; venue: { address: string; city: string; state?: string | null } | null }
+  artist: { stageName?: string | null; user: { displayName?: string | null; name?: string | null } | null }
+}
+
+export type OverlapViewItem = {
+  requestId: string | null
+  artistId: string
+  artistName: string
+  status: string
+  expiresAt: string
+  timeline: TimelineView
+}
+
+/**
+ * What one organiser may see of the overlap requests on their show.
+ * side 'new' (B, the show the artist applied to): the latest request per
+ * artist and blocking show; side 'booked' (A): the requests that ask A.
+ * Never the other show's title, id or organiser: only its time and area
+ * (overlapTimelineView), and the request id only to A, who answers it.
+ */
+export function overlapViewFor(rows: OverlapViewRow[], side: 'new' | 'booked', now: Date): OverlapViewItem[] {
+  const latest = new Map<string, OverlapViewRow>()
+  for (const r of rows) {
+    const k = `${r.artistId}:${r.blockingPerformanceId}`
+    const cur = latest.get(k)
+    if (!cur || new Date(r.createdAt).getTime() > new Date(cur.createdAt).getTime()) latest.set(k, r)
+  }
+  const out: OverlapViewItem[] = []
+  for (const r of latest.values()) {
+    const booked = { ...r.blockingEvent, area: overlapArea(r.blockingEvent.venue), mine: side === 'booked' }
+    const fresh = { ...r.newEvent, area: overlapArea(r.newEvent.venue), mine: side === 'new' }
+    let status: string = effectiveOverlapStatus(r, now)
+    if (status === 'APPROVED' && !approvalStillCounts(r, booked, fresh, now)) status = 'MOVED'
+    if (status === 'WITHDRAWN') continue
+    out.push({
+      requestId: side === 'booked' ? r.id : null,
+      artistId: r.artistId,
+      artistName: r.artist.stageName || r.artist.user?.displayName || r.artist.user?.name || '',
+      status,
+      expiresAt: new Date(r.expiresAt).toISOString(),
+      timeline: overlapTimelineView(booked, fresh, r.leaveAt, r.arriveAt),
+    })
+  }
+  return out.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))
 }
