@@ -1,5 +1,7 @@
+import { randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
 import { test, expect, hideFloatingOverlays } from "./helpers/test";
-import { authFile } from "./helpers/personas";
+import { withQaDb } from "./helpers/qa-db";
 import { useRuleViewport } from "./helpers/viewports";
 import { expectIsolatedShot } from "./helpers/isolated-shot";
 import { JAIPUR_EVENT_TITLE, openArtistEventsAllCities } from "./helpers/events";
@@ -15,17 +17,46 @@ import { JAIPUR_EVENT_TITLE, openArtistEventsAllCities } from "./helpers/events"
  *
  * T8: POST /api/applications is mocked with page.route (first answer the
  * 409 ARTIST_OVERLAP_TIMES the server gives, then 201 PENDING), so nothing
- * is written. The booked show here is made up by the mock; only Hrithik's
- * Browse Events page and its Jaipur card come from QA.
+ * is applied for. The booked show is made up by the mock; the Browse
+ * Events page and its Jaipur card come from QA. The artist is the spec's
+ * own throwaway account (created here, deleted after), never a persona: a
+ * persona applying would push to a real phone (scripts/e2e-push-targets.test.ts).
  */
 
-test.use({ storageState: authFile("hrithik") });
+const RUN = `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
+const USER_ID = `e2eovart${RUN}`;
+const EMAIL = `e2e.overlap.artist.${RUN}@example.com`;
+const PASSWORD = randomBytes(18).toString("base64url");
+
+test.beforeAll(async () => {
+  const hash = await bcrypt.hash(PASSWORD, 12);
+  await withQaDb(async (db) => {
+    // onboardedAt set: no welcome sequence over the page.
+    await db.query(
+      `INSERT INTO "User" (id, name, "displayName", email, password, role, "isVerified", "isApproved", "onboardedAt", "updatedAt")
+       VALUES ($1, $2, 'E2E Overlap Artist', $3, $4, 'ARTIST', true, true, now(), now())`,
+      [USER_ID, `e2e_ov_artist_${RUN}`, EMAIL, hash]
+    );
+    await db.query(`INSERT INTO "Artist" (id, "userId") VALUES ($1, $2)`, [`${USER_ID}a`, USER_ID]);
+  });
+});
+
+test.afterAll(async () => {
+  await withQaDb(async (db) => {
+    await db.query(`DELETE FROM "Artist" WHERE "userId" = $1`, [USER_ID]);
+    await db.query(`DELETE FROM "User" WHERE id = $1`, [USER_ID]);
+  });
+});
 
 const BOOKED = { performanceId: "e2e-overlap-perf", title: "E2E Booked Show", date: "2027-01-30T00:00:00.000Z", startTime: "18:00", endTime: "20:00" };
 const NEW_SHOW = { title: JAIPUR_EVENT_TITLE, date: "2027-01-30T00:00:00.000Z", startTime: "19:00", endTime: "21:00" };
 
-test("[B4-B item 3] overlapping show: two-times step in evening order, checks, sends the times", async ({ page, isMobile }) => {
+test("[B4-B item 3] overlapping show: two-times step in evening order, checks, sends the times @needs-db", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
+  // Sign the throwaway artist in (same credentials call as global-setup).
+  const { csrfToken } = (await (await page.request.get("/api/auth/csrf/")).json()) as { csrfToken: string };
+  await page.request.post("/api/auth/callback/credentials/", { form: { csrfToken, identifier: EMAIL, password: PASSWORD, json: "true" } });
+  expect(((await (await page.request.get("/api/auth/session/")).json()) as { user?: unknown }).user, "throwaway artist signed in").toBeTruthy();
   const posts: Array<Record<string, unknown>> = [];
   await page.route("**/api/applications", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
