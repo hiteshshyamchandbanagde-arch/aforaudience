@@ -7,6 +7,8 @@ import { recomputeTourStatus } from '@/lib/tours'
 import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
+import { INVITE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
+import { assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
 
 // POST /api/events/[id]/tour-lineup
 // body: { artistId: string }
@@ -73,19 +75,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'This artist is already in the lineup' }, { status: 409 })
     }
 
+    // Batch 4 B - an artist with another show at that time can't be placed
+    // directly: they apply and say when they are free. Before any write.
+    const now = new Date()
+    const gate = await checkArtistOverlap(prisma, artistId, eventId, now)
+    if (!gate.ok) return NextResponse.json(overlapConflictBody(INVITE_OVERLAP_MESSAGE), { status: 409 })
+
     const lineupCount = await prisma.performance.count({ where: { eventId, cancelledAt: null } })
 
     const paidEnabled = await getPaidBookingsEnabled()
-    const [, performance] = await prisma.$transaction([
-      prisma.application.create({
+    const txResult = await prisma.$transaction(async (tx) => {
+      // Batch 4 B - one lock per artist, then the gate again.
+      await assertNoArtistOverlap(tx, artistId, eventId, now)
+      const application = await tx.application.create({
         data: {
           eventId,
           artistId,
           status: 'APPROVED',
           message: `Placed by ${organiser.orgName} as part of a Tour lineup.`,
         },
-      }),
-      prisma.performance.create({
+      })
+      const performance = await tx.performance.create({
         data: {
           eventId,
           artistId,
@@ -104,8 +114,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             paidEnabled
           ),
         },
-      }),
-    ])
+      })
+      return { application, performance }
+    }).catch((err: unknown) => {
+      if (isArtistOverlapError(err)) return null
+      throw err
+    })
+    if (!txResult) return NextResponse.json(overlapConflictBody(INVITE_OVERLAP_MESSAGE), { status: 409 })
+    const { performance } = txResult
 
     // Consent: find first, since the branch depends on the PRIOR status
     // (leave ACCEPTED alone, reset DECLINED to PENDING, create fresh if
