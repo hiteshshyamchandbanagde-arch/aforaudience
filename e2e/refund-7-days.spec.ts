@@ -410,3 +410,62 @@ test.describe("organiser lineup, online buy-in withdrawn late", () => {
     await expect(card.locator("[data-afa-no-refund-rule]")).toHaveCount(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Part B item 3 - pay lines and cancel popups link to /refund-policy and the
+// link opens in a new tab (target=_blank), so the popup / page is not lost.
+// ---------------------------------------------------------------------------
+async function expectPolicyLink(scope: import("@playwright/test").Locator) {
+  const link = scope.locator("[data-afa-refund-policy-link]").first();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/refund-policy/");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveText("Refund policy");
+}
+
+test.describe("refund policy links (organiser)", () => {
+  test.use({ storageState: authFile("omkar") });
+
+  test("[refund-7] venue cancel popup links the policy; opening it keeps the popup", async ({ page }) => {
+    const posts = await mockVenue(page, "asOrganiser", [venueItem(8)]);
+    await gotoDashboard(page, "/dashboard/venue-requests");
+    const card = page.locator(`[data-afa-direct-pay-booking="${VB}"]`);
+    await expect(card).toBeVisible({ timeout: 45_000 });
+    await card.locator("[data-afa-cancel-confirmed-btn]").click();
+    const dialog = page.getByRole("dialog");
+    await expectPolicyLink(dialog);
+    const [popup] = await Promise.all([page.context().waitForEvent("page"), dialog.locator("[data-afa-refund-policy-link]").click()]);
+    await popup.waitForLoadState("domcontentloaded");
+    expect(new URL(popup.url()).pathname).toBe("/refund-policy/");
+    await popup.close();
+    // The popup is still open on the first tab.
+    await expect(page.locator('[data-afa-cancel-outcome="DUE"]')).toBeVisible();
+    await page.getByRole("button", { name: "Keep booking" }).click();
+    expect(posts).toEqual([]);
+  });
+
+  test("[refund-7] venue Pay online line links the policy", async ({ page }) => {
+    await mockVenue(page, "asOrganiser", [
+      venueItem(8, { status: "PENDING", directPayStatus: "AWAITING_PAYMENT", paidMarkedAt: null, confirmedAt: null, expiresAt: inDays(2), payOnline: { amountPaise: 450000 } }),
+    ]);
+    await gotoDashboard(page, "/dashboard/venue-requests");
+    const card = page.locator(`[data-afa-direct-pay-booking="${VB}"]`);
+    await expect(card).toBeVisible({ timeout: 45_000 });
+    await expectPolicyLink(card);
+  });
+});
+
+test.describe("refund policy links (artist)", () => {
+  test.use({ storageState: authFile("hrithik") });
+
+  test("[refund-7] artist Cancel slot popup and pay line link the policy", async ({ page }) => {
+    const posts = await mockPerf(page, "asArtist", [perfItem(8)]);
+    await gotoDashboard(page, "/dashboard/artist");
+    const card = page.locator(`[data-afa-direct-pay-performance="${PERF}"]`);
+    await expect(card).toBeVisible({ timeout: 45_000 });
+    await card.locator("[data-afa-cancel-confirmed-btn]").click();
+    await expectPolicyLink(page.getByRole("dialog"));
+    await page.getByRole("button", { name: "Keep slot" }).click();
+    expect(posts).toEqual([]);
+  });
+});
