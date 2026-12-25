@@ -272,3 +272,36 @@ export function earlierStartGate(p: { currentStart: Date; nextStart: Date; booke
   if (p.nextStart.getTime() >= p.currentStart.getTime()) return null
   return { error: EARLIER_START_MESSAGE, code: EARLIER_START_BLOCKED }
 }
+
+// ---------------------------------------------------------------------------
+// Batch 4 C item 3 (25 Dec 2026) - artists in the lineup: the same rule
+// ---------------------------------------------------------------------------
+
+/**
+ * The offer an artist's lineup row gets after a date / time / city / venue
+ * change: the SAME function as a ticket (holderRefundOffer), the row read as
+ * a booking (active = CONFIRMED, cancelled = closed). Every row, free, fee
+ * or buy-in. Null agreed values (never back-filled) = nothing changed yet.
+ */
+export function lineupRefundOffer(p: {
+  performance: { cancelledAt: Date | string | null; createdAt: Date | string; agreedStartAt: Date | string | null; agreedCity: string | null }
+  event: { status?: string; date: Date | string; startTime: string; scheduleChangedAt?: Date | string | null; venue?: { city?: string | null } | null }
+  venueBookings: VenueChangeRow[] | null | undefined
+  now: Date
+}): HolderOffer {
+  if (p.performance.cancelledAt || p.event.status === 'CANCELLED' || p.event.status === 'COMPLETED') return { open: false, kind: null }
+  return holderRefundOffer({
+    booking: { status: 'CONFIRMED', createdAt: p.performance.createdAt, checkedInAt: null, agreedStartAt: p.performance.agreedStartAt, agreedCity: p.performance.agreedCity },
+    event: p.event,
+    venueBookings: p.venueBookings,
+    now: p.now,
+  })
+}
+
+/** When the lineup offer closes, for "until {time}": the schedule deadline, or the start (venue lost) / 24 h before (venue moved). */
+export function lineupOfferUntil(o: HolderOffer, eventStart: Date, venueConfirmedAt?: Date | string | null): Date | null {
+  if (!o.open) return null
+  if (o.kind === 'schedule_changed') return o.until
+  if (o.kind === 'venue_lost') return eventStart
+  return offerUntil(eventStart, venueConfirmedAt)
+}

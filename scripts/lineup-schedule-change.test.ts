@@ -1,0 +1,85 @@
+// Batch 4 C item 3 (25 Dec 2026) - artists in the lineup get the same
+// date / time / city / venue offer as ticket holders: Stay, or Leave with
+// everything back. Online buy-in: full refund with its own trigger
+// (schedule_changed), whatever the 7-day rule says; a carried buy-in once.
+// A fee the organiser paid: never auto-refunded (the artist repays it).
+// Fails on origin/qa: lineupRefundOffer and the schedule_changed trigger do not exist.
+//   npx tsx scripts/lineup-schedule-change.test.ts
+import assert from 'node:assert/strict'
+import { artistRefundDecision } from '../src/lib/artist-online-pay'
+import { carryRefundQualifies, carryRefundTargets } from '../src/lib/buyin-carry'
+import { eventStartInstant } from '../src/lib/refund-policy'
+import { lineupOfferUntil, lineupRefundOffer } from '../src/lib/venue-change-refund'
+
+let passed = 0
+function test(name: string, fn: () => void) {
+  fn()
+  passed++
+  console.log(`ok - ${name}`)
+}
+
+const H = 3_600_000
+const M = 60_000
+const ev = { status: 'PUBLISHED', date: '2027-01-30T00:00:00.000Z', startTime: '19:00', scheduleChangedAt: '2027-01-20T10:00:00Z', venue: { city: 'Pune' } }
+const START = eventStartInstant(ev.date, ev.startTime)
+const NOW = new Date(START.getTime() - 3 * 24 * H) // 3 days before the show: inside the 7-day rule
+const perf = { cancelledAt: null, createdAt: '2027-01-01T10:00:00Z', agreedStartAt: new Date(START.getTime() - 2 * H), agreedCity: 'Pune' }
+
+test('moved 2 h later: the row gets the offer, until 24 h before the new start', () => {
+  const o = lineupRefundOffer({ performance: perf, event: ev, venueBookings: [], now: NOW })
+  assert.deepEqual(o, { open: true, kind: 'schedule_changed', until: new Date(START.getTime() - 24 * H) })
+  assert.deepEqual(lineupOfferUntil(o, START), new Date(START.getTime() - 24 * H))
+})
+
+test('45:00 later: no offer; 46 min: offer (same rule as tickets)', () => {
+  assert.equal(lineupRefundOffer({ performance: { ...perf, agreedStartAt: new Date(START.getTime() - 45 * M) }, event: ev, venueBookings: [], now: NOW }).open, false)
+  assert.equal(lineupRefundOffer({ performance: { ...perf, agreedStartAt: new Date(START.getTime() - 46 * M) }, event: ev, venueBookings: [], now: NOW }).open, true)
+})
+
+test('city changed: offer; never back-filled (null agreed): no offer', () => {
+  assert.equal(lineupRefundOffer({ performance: { ...perf, agreedStartAt: START, agreedCity: 'Mumbai' }, event: ev, venueBookings: [], now: NOW }).open, true)
+  assert.equal(lineupRefundOffer({ performance: { ...perf, agreedStartAt: null, agreedCity: null }, event: ev, venueBookings: [], now: NOW }).open, false)
+})
+
+test('a cancelled row, a cancelled or completed event: no offer', () => {
+  assert.equal(lineupRefundOffer({ performance: { ...perf, cancelledAt: NOW }, event: ev, venueBookings: [], now: NOW }).open, false)
+  assert.equal(lineupRefundOffer({ performance: perf, event: { ...ev, status: 'CANCELLED' }, venueBookings: [], now: NOW }).open, false)
+  assert.equal(lineupRefundOffer({ performance: perf, event: { ...ev, status: 'COMPLETED' }, venueBookings: [], now: NOW }).open, false)
+})
+
+test('changed inside 48 h of the new start: open until the start (the 24 h artist cancel block does not apply)', () => {
+  const late = { ...ev, scheduleChangedAt: new Date(START.getTime() - 30 * H) }
+  const o = lineupRefundOffer({ performance: perf, event: late, venueBookings: [], now: new Date(START.getTime() - 2 * H) })
+  assert.deepEqual(o, { open: true, kind: 'schedule_changed', until: START })
+})
+
+const paidBuyIn = { compensationType: 'BUY_IN', buyInAmount: 500, feeAmount: null, onlinePaymentId: 'pay_1', onlineAmountPaise: 50000, onlineRefundStatus: null } as never
+const paidFee = { compensationType: 'PAID', feeAmount: 1000, buyInAmount: null, onlinePaymentId: 'pay_2', onlineAmountPaise: 100000, onlineRefundStatus: null } as never
+
+test('online buy-in, left inside the offer 3 days before: FULL refund (the 7-day rule would give none)', () => {
+  assert.deepEqual(artistRefundDecision({ row: paidBuyIn, trigger: 'schedule_changed', eventDate: ev.date, now: NOW }), { refund: true, amountPaise: 50000 })
+  assert.equal(artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: ev.date, now: NOW }).refund, false)
+})
+
+test('fee the organiser paid online: never auto-refunded, the artist repays it (fee_repay_due)', () => {
+  assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: 'schedule_changed', eventDate: ev.date, now: NOW }), { refund: false, reason: 'fee_repay_due' })
+})
+
+test('refund once: a row already refunding is never refunded again (double tap)', () => {
+  const claimed = { ...(paidBuyIn as object), onlineRefundStatus: 'PENDING' } as never
+  assert.deepEqual(artistRefundDecision({ row: claimed, trigger: 'schedule_changed', eventDate: ev.date, now: NOW }), { refund: false, reason: 'already_refunding' })
+})
+
+test('carried buy-in: the chain comes back once, rows already refunding are skipped', () => {
+  assert.equal(carryRefundQualifies({ trigger: 'schedule_changed', cancelledBy: null, eventDate: ev.date, now: NOW }), true)
+  const rows = [
+    { id: 'a', buyInCarriedFromId: null, onlinePaymentId: 'pay_a', onlineAmountPaise: 30000, onlineRefundStatus: null },
+    { id: 'b', buyInCarriedFromId: 'a', onlinePaymentId: 'pay_b', onlineAmountPaise: 20000, onlineRefundStatus: null },
+    { id: 'c', buyInCarriedFromId: 'b', onlinePaymentId: null, onlineAmountPaise: null, onlineRefundStatus: null },
+  ]
+  assert.deepEqual([...carryRefundTargets(rows, 'c')].sort(), ['a', 'b'])
+  const afterFirst = rows.map((r) => (r.id === 'a' || r.id === 'b' ? { ...r, onlineRefundStatus: 'PENDING' } : r))
+  assert.deepEqual(carryRefundTargets(afterFirst, 'c'), [], 'a second tap finds nothing left to refund')
+})
+
+console.log(`\n${passed} passed.`)

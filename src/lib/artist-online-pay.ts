@@ -185,7 +185,10 @@ export function artistCaptureOutcome(
   return 'refund'
 }
 
-export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organiser_cancelled' | 'captured_after_cancel' | 'slot_conflict'
+// Batch 4 C (25 Dec 2026): 'schedule_changed' = the artist left inside the
+// offer after the organiser moved the date, time or city. Everything back
+// to the one who paid, whatever the 7-day rule says.
+export type ArtistRefundTrigger = 'event_cancelled' | 'artist_withdrew' | 'organiser_cancelled' | 'captured_after_cancel' | 'slot_conflict' | 'schedule_changed'
 
 export type ArtistRefundDecision =
   | { refund: true; amountPaise: number }
@@ -235,6 +238,10 @@ export function artistRefundDecision(p: {
   const full = { refund: true as const, amountPaise: r.onlineAmountPaise }
   if (p.trigger === 'captured_after_cancel' || p.trigger === 'slot_conflict') return full
   const kind = artistPayDirection(r)?.kind
+  // Batch 4 C - left inside the schedule-change offer: a buy-in comes back in
+  // full; a fee the organiser paid goes back by hand (the artist repays it
+  // within 7 days), never refunded automatically.
+  if (p.trigger === 'schedule_changed') return kind === 'BUY_IN' ? full : { refund: false, reason: 'fee_repay_due' }
   // 23 Dec B2-A6 - the artist already withdrew (and got the withdraw
   // outcome, e.g. none under 7 days): a later event cancel never changes it.
   if (p.trigger === 'event_cancelled' && r.cancelledBy === 'ARTIST') {
