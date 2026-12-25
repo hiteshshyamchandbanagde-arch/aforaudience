@@ -132,3 +132,79 @@ test.describe("Back to Dashboard", () => {
     }
   });
 });
+
+/**
+ * Batch 4 A2 item 2 (25 Dec 2026) - notes of cancelled shows.
+ * (a) On a phone Approve / Reject sat beside a short show name and below a
+ *     long one. Below 600px they are always under the text, at the same
+ *     left edge, on every card of every list; at 1440 they stay beside it.
+ * (b) A page opened before the show was cancelled: Approve gets the
+ *     server's 409 and a clear message, and the card leaves the list.
+ * Mocked lists only (T8); the 409 is mocked too, nothing is written.
+ */
+const SHORT_NOTE = { id: "e2e-note-short", title: "Jam", specialNotes: "Doors at 7.", date: "2027-01-10T00:00:00.000Z", organiser: { orgName: "E2E Org" } };
+const LONG_NOTE = {
+  id: "e2e-note-long",
+  title: "A Very Long Show Name For A Farewell Open Mic Evening With Friends",
+  specialNotes: "Bring your own mat, water and a friend who has never been to an open mic before.",
+  date: "2027-01-11T00:00:00.000Z",
+  organiser: { orgName: "E2E Org" },
+};
+const CANCELLED_MSG = "This show was cancelled, so its note no longer needs a review.";
+
+async function mockLayoutLists(page: Page, patch?: (route: Route) => Promise<void>) {
+  await page.route("**/api/needs-action**", (route) => json(route, { count: 0, action: [], items: [] }));
+  await page.route("**/api/admin/approvals", (route) =>
+    route.request().method() === "GET" ? json(route, { organisers: [], venueOwners: [OWNER] }) : route.abort(),
+  );
+  await page.route("**/api/admin/genre-requests", (route) =>
+    route.request().method() === "GET" ? json(route, { pending: [{ id: "e2e-genre-1", value: "Qawwali", status: "PENDING" }] }) : route.abort(),
+  );
+  await page.route("**/api/admin/event-notes", (route) =>
+    route.request().method() === "GET" ? json(route, { pending: [SHORT_NOTE, LONG_NOTE] }) : patch ? patch(route) : route.abort(),
+  );
+  await page.route("**/api/admin/feedback**", (route) => (route.request().method() === "GET" ? json(route, { items: [] }) : route.abort()));
+}
+
+test.describe("[B4-A2] review cards", () => {
+  test("Approve / Reject sit under the text on a phone, beside it on desktop, the same on every card", async ({ page }) => {
+    await mockLayoutLists(page);
+    await page.goto("/dashboard/admin/feedback#event-notes");
+    await expect(page.getByText(LONG_NOTE.title, { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Qawwali", { exact: true })).toBeVisible();
+    const boxes = await page.getByTestId("review-actions").evaluateAll((els) =>
+      els.map((el) => {
+        const text = (el.parentElement?.querySelector(".afa-review-text") as HTMLElement).getBoundingClientRect();
+        const a = el.getBoundingClientRect();
+        return { aTop: a.top, aLeft: a.left, tBottom: text.bottom, tLeft: text.left, tRight: text.right };
+      }),
+    );
+    expect(boxes.length).toBe(4); // owner, genre, short note, long note
+    const phone = (page.viewportSize()?.width ?? 1440) < 600;
+    for (const b of boxes) {
+      if (phone) {
+        expect(b.aTop).toBeGreaterThanOrEqual(b.tBottom - 1);
+        expect(Math.abs(b.aLeft - b.tLeft)).toBeLessThanOrEqual(1);
+      } else {
+        expect(b.aTop).toBeLessThan(b.tBottom);
+        expect(b.aLeft).toBeGreaterThanOrEqual(b.tRight - 1);
+      }
+    }
+    if (phone) expect(new Set(boxes.map((b) => Math.round(b.aLeft))).size).toBe(1);
+  });
+
+  test("a show cancelled after the page loaded: Approve says so and the card goes", async ({ page }) => {
+    await mockLayoutLists(page, (route) =>
+      route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: CANCELLED_MSG }) }),
+    );
+    await page.goto("/dashboard/admin/feedback#event-notes");
+    const card = page.getByText(SHORT_NOTE.title, { exact: true });
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const notes = page.locator("#event-notes");
+    await notes.getByRole("button", { name: /^approve$/i }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: /^approve$/i }).click();
+    await expect(page.getByText(CANCELLED_MSG)).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByText(LONG_NOTE.title, { exact: true })).toBeVisible();
+  });
+});

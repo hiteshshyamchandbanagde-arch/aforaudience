@@ -28,6 +28,9 @@ export const ADMIN_QUEUE_WHERE = {
   eventNotes: { specialNotesStatus: 'PENDING' as const, status: { not: 'CANCELLED' as const } },
 }
 
+/** PATCH answer for a note whose show was cancelled after the page loaded. */
+export const CANCELLED_NOTE_ERROR = 'This show was cancelled, so its note no longer needs a review.'
+
 export interface AdminQueueCounts {
   organisers: number
   venueOwners: number

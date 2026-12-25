@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  ADMIN_QUEUE_WHERE, ADMIN_QUEUE_SECTIONS, adminQueueHref, adminQueueLines, countAdminQueue, sectionFromHash, type AdminQueueDb,
+  ADMIN_QUEUE_WHERE, ADMIN_QUEUE_SECTIONS, CANCELLED_NOTE_ERROR, adminQueueHref, adminQueueLines, countAdminQueue, sectionFromHash, type AdminQueueDb,
 } from '../src/lib/admin-queue'
 import { adminNeedsActionSources, buildNeedsAction } from '../src/lib/needs-action'
 
@@ -73,6 +73,13 @@ async function main() {
     assert.equal(only.event.list(ADMIN_QUEUE_WHERE.eventNotes).length, 0, 'the list (same where) is empty too')
     assert.equal(buildNeedsAction(adminNeedsActionSources(c)).count, 0)
     assert.deepEqual(ADMIN_QUEUE_WHERE.eventNotes.status, { not: 'CANCELLED' })
+  })
+
+  await test("reviewing a cancelled show's note answers 409 with a clear message; the page drops the card", () => {
+    const route = file('src/app/api/admin/event-notes/route.ts')
+    assert.match(route, /event\?\.status === 'CANCELLED'[\s\S]{0,200}CANCELLED_NOTE_ERROR[\s\S]{0,40}status: 409/)
+    assert.match(CANCELLED_NOTE_ERROR, /cancelled/)
+    assert.match(file('src/app/dashboard/admin/feedback/page.tsx'), /res\.status === 409\) setEventNotes/)
   })
 
   await test('one line per kind that has any, each with its own Review link to its section', () => {

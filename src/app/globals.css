@@ -537,6 +537,20 @@ html {
   }
 }
 
+/* Batch 4 A2 item 2 - admin review cards (/dashboard/admin/feedback):
+   below 600px Approve / Reject always sit under the text, in the same
+   place on every card (they used to sit beside a short name and below a
+   long one). */
+@media (max-width: 599px) {
+  .afa-review-row {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .afa-review-row > .afa-review-text {
+    min-width: 0 !important;
+  }
+}
+
 /* Real CSS :hover, not JS onMouseEnter/onMouseLeave (28 Jul). Elements
    with JS mouse-hover handlers attached directly to a clickable link
    need a "phantom" first tap on touchscreens just to trigger the hover
