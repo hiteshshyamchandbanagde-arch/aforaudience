@@ -29,6 +29,7 @@ import { REFUND_CHANGED_REASON, dayKeyToDate, lastFullRefundLabel, payerGetsFull
 import { ARTIST_PAYMENTS_ANCHOR } from '@/lib/approval-push'
 import { artistMayPayDirect } from '@/lib/artist-payment-mode'
 import { carryDayLabel } from '@/lib/buyin-carry'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 type Item = {
   id: string
@@ -318,6 +319,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
             {!p.payOnline && <div data-afa-direct-pay-disclosure style={muted}>{v.payDirectLine.replace('{name}', p.payeeBlock.name)}</div>}
             {/* Item 7 (one 7-day rule, 24 Dec 2026) - last full-refund day, or no refund inside 7 days. */}
             <div data-afa-direct-pay-refund-term data-afa-pay-refund-line={payerGetsFullRefund(p.event.date) ? 'full' : 'none'} style={muted}>{payRefundLine}</div>
+            <div><RefundPolicyLink /></div>
             {p.payerReference && <div style={muted}>{v.reference.replace('{ref}', p.payerReference)}</div>}
             {/* B8 - with Pay online, "Pay by" sits beside the button instead. */}
             {p.expiresAt && !p.payOnline && <div style={muted}>{v.expires.replace('{date}', formatDate(p.expiresAt, 'medium', locale))}</div>}
@@ -433,6 +435,7 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
                   )}
                   {/* Item 7 - the same pay line for a buy-in and an artist fee. */}
                   <span {...(onlineBuyIn ? { 'data-afa-online-withdraw-terms': terms.full ? 'full' : 'none' } : {})} data-afa-pay-refund-line={payerGetsFullRefund(p.event.date) ? 'full' : 'none'} style={muted}>{onlineBuyIn ? onlineTermsLine : payRefundLine}</span>
+                  <RefundPolicyLink style={{ marginTop: 0 }} />
                 </div>
               )}
               {waiting && iPay && p.payOnline && directShown && (

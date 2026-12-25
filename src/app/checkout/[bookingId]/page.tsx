@@ -19,6 +19,7 @@ import ContributionMoment from '@/components/ContributionMoment'
 import CompanionTagger from '@/components/CompanionTagger'
 import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 // Checkout page — order summary + Pay button.
 //
@@ -564,6 +565,7 @@ export default function CheckoutPage() {
 
         {/* Item 7 (one 7-day rule, 24 Dec 2026) - before paying online: the last full-refund day, or no refund inside 7 days. */}
         {state.booking.totalAmount > 0 && (
+          <>
           <p
             data-afa-pay-refund-line={payerGetsFullRefund(state.booking.event.date) ? 'full' : 'none'}
             style={{ margin: '0 0 var(--afa-space-3)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', textAlign: 'center' }}
@@ -572,6 +574,8 @@ export default function CheckoutPage() {
               ? tr.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(state.booking.event.date, locale))
               : tr.refundRule.payLineNone}
           </p>
+          <p style={{ margin: '0 0 var(--afa-space-3)', textAlign: 'center' }}><RefundPolicyLink style={{ marginTop: 0 }} /></p>
+          </>
         )}
         <Button data-afa-action-row variant="primary" onClick={handlePay} disabled={paying || confirming}>
           {confirming

@@ -34,6 +34,7 @@ import {
   type VenueBookingChip,
   type DirectPayAction,
 } from '@/lib/venue-direct-pay'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 type Item = {
   id: string
@@ -181,6 +182,7 @@ export default function DirectPayBookings({
       const okOnline = await confirm({
         title: s.cancelConfirmedTitle,
         body: (
+          <>
           <span data-afa-cancel-outcome={onlineOutcome === 'NO_REFUND' ? 'ONLINE_NONE' : 'ONLINE'}>
             {line}
             {(b.ticketsSold ?? 0) > 0 && (
@@ -190,6 +192,9 @@ export default function DirectPayBookings({
               </>
             )}
           </span>
+          <br />
+          <RefundPolicyLink />
+          </>
         ),
         confirmLabel: s.cancel,
         cancelLabel: s.keepBooking,
@@ -208,15 +213,19 @@ export default function DirectPayBookings({
     const ok = await confirm({
       title: s.cancelConfirmedTitle,
       body: (
-        <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
-          {line}
-          {outcome === 'DUE' && (
-            <>
-              <br />
-              {s.cancelOutcomeNote}
-            </>
-          )}
-        </span>
+        <>
+          <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
+            {line}
+            {outcome === 'DUE' && (
+              <>
+                <br />
+                {s.cancelOutcomeNote}
+              </>
+            )}
+          </span>
+          <br />
+          <RefundPolicyLink />
+        </>
       ),
       confirmLabel: s.cancel,
       cancelLabel: s.keepBooking,
@@ -373,6 +382,7 @@ export default function DirectPayBookings({
             <div data-afa-direct-pay-refund-term data-afa-pay-refund-line={payerGetsFullRefund(b.fromDate) ? 'full' : 'none'} style={muted}>
               {payerGetsFullRefund(b.fromDate) ? t.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(b.fromDate, locale)) : t.refundRule.payLineNone}
             </div>
+            <div><RefundPolicyLink /></div>
             {b.payerReference && <div style={muted}>{s.reference.replace('{ref}', b.payerReference)}</div>}
             {b.expiresAt && mode.showExpires && <div data-afa-direct-pay-expires style={muted}>{s.expires.replace('{date}', formatDate(b.expiresAt, 'medium', locale))}</div>}
           </div>
@@ -495,6 +505,7 @@ export default function DirectPayBookings({
                       {payerGetsFullRefund(b.fromDate) ? t.refundRule.payLineFull.replace('{date}', lastFullRefundLabel(b.fromDate, locale)) : t.refundRule.payLineNone}
                     </span>
                   )}
+                  {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && b.payOnline && <RefundPolicyLink style={{ marginTop: 0 }} />}
                   {side === 'ORGANISER' && chip === 'awaitingPayment' && !payBlocked && mode.cash && (
                     <Button type="button" data-afa-paid-cash-btn disabled={busy === b.id} onClick={() => markPaidCash(b)}>
                       {s.iPaidCash}

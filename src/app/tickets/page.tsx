@@ -33,6 +33,7 @@ import { dueAtDoor, rupees } from '@/lib/door-entry-payment'
 import { bookingPeople } from '@/lib/checkin-counts'
 import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
 import { istClock } from '@/lib/door-release'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -236,6 +237,7 @@ function RefundLines({ p, tr, seats }: { p: RefundPreview; tr: Dictionary; seats
         </div>
       )}
       <p style={{ margin: 'var(--afa-space-3) 0 0', fontSize: 'var(--afa-text-small)' }}>{tr.ticketsPage.cancelSheetNoUndo}</p>
+      <RefundPolicyLink />
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { formatINR } from '@/lib/money-display'
 import type { Dictionary } from '@/lib/i18n/translate'
 import { cancelConfirmedOutcome, type CancelConfirmedOutcome } from '@/lib/venue-direct-pay'
 import { artistCancelOutcome } from '@/lib/artist-online-pay'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 export function performanceCancelOutcomeBody(opts: {
   eventDate: string | Date
@@ -37,9 +38,13 @@ export function performanceCancelOutcomeBody(opts: {
   if (opts.onlineBuyIn) {
     const full = artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: actor, eventDate: opts.eventDate }) === 'FULL'
     return (
-      <span data-afa-cancel-outcome={full ? 'ONLINE_FULL' : 'ONLINE_NONE'}>
-        {full ? s.cancelOnlineFull.replaceAll('{amount}', formatINR(opts.amount)) : r.popupNone}
-      </span>
+      <>
+        <span data-afa-cancel-outcome={full ? 'ONLINE_FULL' : 'ONLINE_NONE'}>
+          {full ? s.cancelOnlineFull.replaceAll('{amount}', formatINR(opts.amount)) : r.popupNone}
+        </span>
+        <br />
+        <RefundPolicyLink />
+      </>
     )
   }
   const payer = kind === 'BUY_IN' ? 'ARTIST' : 'ORGANISER'
@@ -51,15 +56,19 @@ export function performanceCancelOutcomeBody(opts: {
         ? r.popupNone
         : v.cancelOutcomeNone
   return (
-    <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
-      {line}
-      {outcome === 'DUE' && (
-        <>
-          <br />
-          {s.cancelOutcomeNote.replace('{payee}', opts.payeeName).replace('{payer}', opts.payerName)}
-        </>
-      )}
-    </span>
+    <>
+      <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
+        {line}
+        {outcome === 'DUE' && (
+          <>
+            <br />
+            {s.cancelOutcomeNote.replace('{payee}', opts.payeeName).replace('{payer}', opts.payerName)}
+          </>
+        )}
+      </span>
+      <br />
+      <RefundPolicyLink />
+    </>
   )
 }
 

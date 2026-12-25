@@ -2932,6 +2932,7 @@ const en = {
     refundChanged: "The refund changed since you opened this. Check the new amount and confirm again.",
     popupFull: "{amount} comes back in full.",
     popupNone: "No refund: the show is less than 7 days away.",
+    policyLink: "Refund policy",
   },
 }
 

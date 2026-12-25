@@ -2676,6 +2676,7 @@ const de: Dictionary = {
     refundChanged: "Die Erstattung hat sich geändert, seit du dies geöffnet hast. Prüfe den neuen Betrag und bestätige erneut.",
     popupFull: "{amount} kommt vollständig zurück.",
     popupNone: "Keine Erstattung: Die Show ist weniger als 7 Tage entfernt.",
+    policyLink: "Erstattungsrichtlinie",
   },
 }
 

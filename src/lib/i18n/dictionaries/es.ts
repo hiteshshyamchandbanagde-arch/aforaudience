@@ -2671,6 +2671,7 @@ const es: Dictionary = {
     refundChanged: "El reembolso cambió desde que abriste esto. Revisa el nuevo importe y confirma otra vez.",
     popupFull: "{amount} se devuelve completo.",
     popupNone: "Sin reembolso: faltan menos de 7 días para el show.",
+    policyLink: "Política de reembolso",
   },
 }
 

@@ -2673,6 +2673,7 @@ const fr: Dictionary = {
     refundChanged: "Le remboursement a changé depuis l’ouverture. Vérifiez le nouveau montant et confirmez à nouveau.",
     popupFull: "{amount} est remboursé en totalité.",
     popupNone: "Aucun remboursement : le spectacle a lieu dans moins de 7 jours.",
+    policyLink: "Politique de remboursement",
   },
 }
 
