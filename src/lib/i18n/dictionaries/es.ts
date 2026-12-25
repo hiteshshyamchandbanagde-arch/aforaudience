@@ -1705,6 +1705,7 @@ const es: Dictionary = {
       scheduleRefundConfirmTitle: "¿Guardar este cambio?",
       scheduleRefundConfirmTemplate: "Se ofrecerá un reembolso completo a {count} reserva(s) (hasta {amount}, desde tu cuenta de Razorpay).",
       scheduleRefundConfirmCta: "Guardar y ofrecer reembolsos",
+      earlierStartBlocked: "Ya hay reservas, así que el espectáculo no puede empezar antes.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "¿Enviar la reserva de nuevo al dueño del local?",
       venueReapprovalBody: "Esto devuelve la reserva al dueño del local para que la apruebe.",

@@ -97,3 +97,17 @@ export async function notifyScheduleChange(p: { eventId: string; eventTitle: str
   }
   return sent
 }
+
+/**
+ * Batch 4 C item 2 - has anyone booked: a CONFIRMED ticket, a PENDING one
+ * whose hold has not expired, or a lineup slot not cancelled.
+ */
+export async function eventHasBookings(eventId: string, now: Date): Promise<boolean> {
+  const [tickets, slots] = await Promise.all([
+    prisma.booking.count({
+      where: { eventId, OR: [{ status: 'CONFIRMED' }, { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] },
+    }),
+    prisma.performance.count({ where: { eventId, cancelledAt: null } }),
+  ])
+  return tickets + slots > 0
+}

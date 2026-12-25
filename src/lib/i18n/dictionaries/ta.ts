@@ -1701,6 +1701,7 @@ const ta: Dictionary = {
       scheduleRefundConfirmTitle: "இந்த மாற்றத்தைச் சேமிக்கவா?",
       scheduleRefundConfirmTemplate: "{count} முன்பதிவுகளுக்கு முழுப் பணத்திருப்பம் வழங்கப்படும் ({amount} வரை, உங்கள் Razorpay கணக்கிலிருந்து).",
       scheduleRefundConfirmCta: "சேமித்து பணத்திருப்பம் வழங்கு",
+      earlierStartBlocked: "மக்கள் ஏற்கனவே முன்பதிவு செய்துவிட்டனர், எனவே நிகழ்ச்சி முன்னதாகத் தொடங்க முடியாது.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "முன்பதிவை மீண்டும் அரங்க உரிமையாளருக்கு அனுப்பவா?",
       venueReapprovalBody: "இதனால் முன்பதிவு ஒப்புதலுக்காக மீண்டும் அரங்க உரிமையாளரிடம் செல்லும்.",

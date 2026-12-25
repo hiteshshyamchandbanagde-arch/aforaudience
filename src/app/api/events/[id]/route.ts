@@ -25,8 +25,8 @@ import { isFlagOn } from '@/lib/feature-flags'
 import { sendPushToRole, notifyAfterResponse } from '@/lib/push'
 import { buildNotePendingAdminMessage, isNewPendingNote } from '@/lib/event-note-review'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
-import { backfillAgreedSchedule, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
-import { scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
+import { backfillAgreedSchedule, eventHasBookings, eventSchedule, notifyScheduleChange, planScheduleChange } from '@/lib/schedule-change.server'
+import { earlierStartGate, scheduleChangeKind, scheduleChangedAtData, scheduleRefundGate, venueMovePending } from '@/lib/venue-change-refund'
 import { changedScheduleFields, venueEditDecision, venueEditLockState, reapprovalFields, reapprovalConfirmBody } from '@/lib/venue-edit-lock'
 import { loadReapprovalRows, reapprovalSlotConflict, applyReapproval, notifyReapproval, assertVenueStillUnpaid, assertAllReapproved, VenuePaidLockedError, VENUE_LOCK_SELECT, type ReapprovalRow } from '@/lib/venue-reapproval.server'
 import { SLOT_TAKEN_MESSAGE } from '@/lib/venue-slot'
@@ -136,6 +136,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const scheduleFields = changedScheduleFields(event, { date, startTime, endTime, nextVenueId: body?.nextVenueId })
     const venueLock = venueEditDecision(venueEditLockState(venueLockRows), scheduleFields, body?.confirmVenueReapproval === true)
     if (venueLock.kind === 'locked') return NextResponse.json(venueLock.body, { status: venueLock.status })
+
+    // Batch 4 C item 2 (25 Dec) - once someone has booked (ticket or lineup
+    // slot), the start can't move earlier than the CURRENT start: 409
+    // EARLIER_START_BLOCKED before anything is written. A re-sent unchanged
+    // value is fine; the end time stays free.
+    if (date || startTime) {
+      const currentStart = eventStartInstant(event.date, event.startTime)
+      const nextStart = eventStartInstant(date ? new Date(date) : event.date, startTime || event.startTime)
+      if (nextStart.getTime() < currentStart.getTime()) {
+        const earlier = earlierStartGate({ currentStart, nextStart, booked: await eventHasBookings(id, new Date()) })
+        if (earlier) return NextResponse.json(earlier, { status: 409 })
+      }
+    }
 
     // Competition show - prize fields only kept when isCompetitionShow is
     // (or remains) true, same as before. Panelists/celebrity (§8, session

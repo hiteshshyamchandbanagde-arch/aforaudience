@@ -609,6 +609,8 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
+        // Batch 4 C item 2 - people have booked: the start can't move earlier.
+        if (data?.code === 'EARLIER_START_BLOCKED') throw new Error(ed.earlierStartBlocked)
         const serverLimit = limitErrorFromResponse(data)
         if (serverLimit) {
           const message = eventLimitMessage(serverLimit, f, formatINR)

@@ -252,3 +252,23 @@ export function scheduleRefundGate(
 export function venueMovePending(ev: { status: string; venueId: string | null }, nextVenueId: unknown): nextVenueId is string {
   return typeof nextVenueId === 'string' && nextVenueId !== '' && nextVenueId !== ev.venueId && ev.status !== 'DRAFT'
 }
+
+// ---------------------------------------------------------------------------
+// Batch 4 C item 2 (25 Dec 2026) - once someone has booked, no earlier start
+// ---------------------------------------------------------------------------
+
+/** 409 code: the save would move the start earlier while people are booked. */
+export const EARLIER_START_BLOCKED = 'EARLIER_START_BLOCKED' as const
+export const EARLIER_START_MESSAGE = "People have already booked, so the show can't start earlier."
+
+/**
+ * The 409 body when the new start (date + start time) is earlier than the
+ * event's CURRENT start while a CONFIRMED or unexpired PENDING ticket, or an
+ * active lineup slot, exists. A re-sent unchanged value or a later start is
+ * fine; the end time is never checked. Call it BEFORE any write.
+ */
+export function earlierStartGate(p: { currentStart: Date; nextStart: Date; booked: boolean }): { error: string; code: typeof EARLIER_START_BLOCKED } | null {
+  if (!p.booked) return null
+  if (p.nextStart.getTime() >= p.currentStart.getTime()) return null
+  return { error: EARLIER_START_MESSAGE, code: EARLIER_START_BLOCKED }
+}

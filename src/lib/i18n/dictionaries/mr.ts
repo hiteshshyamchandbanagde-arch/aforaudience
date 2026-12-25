@@ -1699,6 +1699,7 @@ const mr: Dictionary = {
       scheduleRefundConfirmTitle: "हा बदल जतन करायचा?",
       scheduleRefundConfirmTemplate: "{count} बुकिंगना पूर्ण परतावा देऊ केला जाईल ({amount} पर्यंत, तुमच्या Razorpay खात्यातून).",
       scheduleRefundConfirmCta: "जतन करा आणि परतावा देऊ करा",
+      earlierStartBlocked: "लोकांनी आधीच बुक केले आहे, त्यामुळे शो लवकर सुरू होऊ शकत नाही.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "बुकिंग पुन्हा वेन्यू मालकाकडे पाठवायचे?",
       venueReapprovalBody: "यामुळे बुकिंग मंजुरीसाठी पुन्हा वेन्यू मालकाकडे जाईल.",
