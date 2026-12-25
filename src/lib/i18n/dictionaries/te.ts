@@ -1702,6 +1702,14 @@ const te: Dictionary = {
       scheduleRefundConfirmTemplate: "{count} బుకింగ్‌లకు పూర్తి రీఫండ్ అందించబడుతుంది ({amount} వరకు, మీ Razorpay ఖాతా నుండి).",
       scheduleRefundConfirmCta: "సేవ్ చేసి రీఫండ్ అందించండి",
       earlierStartBlocked: "ఇప్పటికే బుకింగ్‌లు ఉన్నాయి, కాబట్టి షో ముందుగా మొదలవ్వదు.",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "1 బుకింగ్",
+      scheduleRefundBookings: "{n} బుకింగ్‌లు",
+      scheduleRefundArtistOne: "1 కళాకారుడు",
+      scheduleRefundArtists: "{n} కళాకారులు",
+      scheduleRefundAnd: "{a} మరియు {b}",
+      scheduleRefundOfferOnline: "{who}కు పూర్తి రీఫండ్ అందించబడుతుంది ({amount} వరకు, మీ Razorpay ఖాతా నుండి).",
+      scheduleRefundOfferNoOnline: "{who}కు పూర్తి రీఫండ్ అందించబడుతుంది.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "బుకింగ్‌ను మళ్లీ వేదిక యజమానికి పంపాలా?",
       venueReapprovalBody: "దీనితో బుకింగ్ ఆమోదం కోసం మళ్లీ వేదిక యజమాని వద్దకు వెళ్తుంది.",

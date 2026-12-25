@@ -1840,6 +1840,14 @@ const en = {
       scheduleRefundConfirmTemplate: "{count} booking(s) will be offered a full refund (up to {amount}, from your Razorpay account).",
       scheduleRefundConfirmCta: "Save and offer refunds",
       earlierStartBlocked: "People have already booked, so the show can't start earlier.",
+      // Batch 4 C2 item 2 - the confirm names tickets AND artists; no Razorpay line when nothing online comes back.
+      scheduleRefundBookingOne: "1 booking",
+      scheduleRefundBookings: "{n} bookings",
+      scheduleRefundArtistOne: "1 artist",
+      scheduleRefundArtists: "{n} artists",
+      scheduleRefundAnd: "{a} and {b}",
+      scheduleRefundOfferOnline: "{who} will be offered a full refund (up to {amount}, from your Razorpay account).",
+      scheduleRefundOfferNoOnline: "{who} will be offered a full refund.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "Send the booking back to the venue owner?",
       venueReapprovalBody: "This sends the booking back to the venue owner for approval.",

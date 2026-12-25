@@ -36,6 +36,7 @@ import { type EventPaymentMode, initialPickerMode } from '@/lib/pay-at-entry'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { SPECIAL_NOTES_ANCHOR } from '@/lib/event-note-review'
 import { guardSignIn } from '@/lib/sign-in-guard'
+import { scheduleRefundConfirmText, type ScheduleRefundPre } from '@/lib/schedule-refund-confirm-text'
 
 interface SeatSection {
   id?: string
@@ -573,9 +574,10 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, ...(venueChanging ? { nextVenueId: venueId } : {}), ...extra }),
       })
-      const askScheduleRefund = (pre: { count?: number; maxAmount?: number }) => confirm({
+      // Batch 4 C2 item 2 - tickets AND artists, no Razorpay line when nothing online comes back.
+      const askScheduleRefund = (pre: ScheduleRefundPre) => confirm({
         title: ed.scheduleRefundConfirmTitle,
-        body: ed.scheduleRefundConfirmTemplate.replace('{count}', String(pre.count)).replace('{amount}', formatINR(Number(pre.maxAmount) || 0)),
+        body: scheduleRefundConfirmText(ed, pre, formatINR),
         confirmLabel: ed.scheduleRefundConfirmCta,
       })
       let refundConfirmed = false
@@ -588,11 +590,11 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
           // Batch 3 item 1 - venue accepted, not paid: ONE popup says both
           // things (re-approval, and the holders' refund offer if any); a
           // "no" saves nothing.
-          const offer = pre.scheduleRefund as { count?: number; maxAmount?: number } | null
+          const offer = pre.scheduleRefund as ScheduleRefundPre | null
           const ok = await confirm({
             title: ed.venueReapprovalTitle,
             body: offer
-              ? `${ed.venueReapprovalBody} ${ed.scheduleRefundConfirmTemplate.replace('{count}', String(offer.count)).replace('{amount}', formatINR(Number(offer.maxAmount) || 0))}`
+              ? `${ed.venueReapprovalBody} ${scheduleRefundConfirmText(ed, offer, formatINR)}`
               : ed.venueReapprovalBody,
             confirmLabel: ed.venueReapprovalCta,
           })

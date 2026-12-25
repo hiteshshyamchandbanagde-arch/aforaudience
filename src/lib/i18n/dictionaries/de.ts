@@ -1711,6 +1711,14 @@ const de: Dictionary = {
       scheduleRefundConfirmTemplate: "{count} Buchung(en) wird eine volle Erstattung angeboten (bis zu {amount}, von deinem Razorpay-Konto).",
       scheduleRefundConfirmCta: "Speichern und Erstattung anbieten",
       earlierStartBlocked: "Es wurde bereits gebucht, daher kann die Show nicht früher beginnen.",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "1 Buchung",
+      scheduleRefundBookings: "{n} Buchungen",
+      scheduleRefundArtistOne: "1 Künstler:in",
+      scheduleRefundArtists: "{n} Künstler:innen",
+      scheduleRefundAnd: "{a} und {b}",
+      scheduleRefundOfferOnline: "{who}: Es wird eine volle Erstattung angeboten (bis zu {amount}, von deinem Razorpay-Konto).",
+      scheduleRefundOfferNoOnline: "{who}: Es wird eine volle Erstattung angeboten.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "Buchung erneut an den Venue-Inhaber senden?",
       venueReapprovalBody: "Damit geht die Buchung zur Freigabe zurück an den Venue-Inhaber.",

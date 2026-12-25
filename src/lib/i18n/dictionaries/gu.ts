@@ -1702,6 +1702,14 @@ const gu: Dictionary = {
       scheduleRefundConfirmTemplate: "{count} બુકિંગને પૂરું રિફંડ ઑફર કરવામાં આવશે ({amount} સુધી, તમારા Razorpay ખાતામાંથી).",
       scheduleRefundConfirmCta: "સાચવો અને રિફંડ ઑફર કરો",
       earlierStartBlocked: "લોકોએ પહેલેથી બુક કર્યું છે, તેથી શો વહેલો શરૂ થઈ શકતો નથી.",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "1 બુકિંગ",
+      scheduleRefundBookings: "{n} બુકિંગ",
+      scheduleRefundArtistOne: "1 કલાકાર",
+      scheduleRefundArtists: "{n} કલાકારો",
+      scheduleRefundAnd: "{a} અને {b}",
+      scheduleRefundOfferOnline: "{who}ને પૂરું રિફંડ ઑફર કરવામાં આવશે ({amount} સુધી, તમારા Razorpay ખાતામાંથી).",
+      scheduleRefundOfferNoOnline: "{who}ને પૂરું રિફંડ ઑફર કરવામાં આવશે.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "બુકિંગ ફરીથી વેન્યુ માલિકને મોકલવું છે?",
       venueReapprovalBody: "આથી બુકિંગ મંજૂરી માટે ફરી વેન્યુ માલિક પાસે જશે.",

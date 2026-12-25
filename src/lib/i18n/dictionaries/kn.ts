@@ -1702,6 +1702,14 @@ const kn: Dictionary = {
       scheduleRefundConfirmTemplate: "{count} ಬುಕಿಂಗ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ನೀಡಲಾಗುತ್ತದೆ ({amount} ವರೆಗೆ, ನಿಮ್ಮ Razorpay ಖಾತೆಯಿಂದ).",
       scheduleRefundConfirmCta: "ಉಳಿಸಿ ಮತ್ತು ಮರುಪಾವತಿ ನೀಡಿ",
       earlierStartBlocked: "ಜನರು ಈಗಾಗಲೇ ಬುಕ್ ಮಾಡಿದ್ದಾರೆ, ಆದ್ದರಿಂದ ಶೋ ಮುಂಚಿತವಾಗಿ ಆರಂಭವಾಗಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "1 ಬುಕಿಂಗ್",
+      scheduleRefundBookings: "{n} ಬುಕಿಂಗ್‌ಗಳು",
+      scheduleRefundArtistOne: "1 ಕಲಾವಿದ",
+      scheduleRefundArtists: "{n} ಕಲಾವಿದರು",
+      scheduleRefundAnd: "{a} ಮತ್ತು {b}",
+      scheduleRefundOfferOnline: "{who} ಅವರಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ನೀಡಲಾಗುತ್ತದೆ ({amount} ವರೆಗೆ, ನಿಮ್ಮ Razorpay ಖಾತೆಯಿಂದ).",
+      scheduleRefundOfferNoOnline: "{who} ಅವರಿಗೆ ಪೂರ್ಣ ಮರುಪಾವತಿ ನೀಡಲಾಗುತ್ತದೆ.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "ಬುಕಿಂಗ್ ಅನ್ನು ಮತ್ತೆ ವೆನ್ಯೂ ಮಾಲೀಕರಿಗೆ ಕಳುಹಿಸುವುದೇ?",
       venueReapprovalBody: "ಇದರಿಂದ ಬುಕಿಂಗ್ ಅನುಮೋದನೆಗಾಗಿ ಮತ್ತೆ ವೆನ್ಯೂ ಮಾಲೀಕರಿಗೆ ಹೋಗುತ್ತದೆ.",

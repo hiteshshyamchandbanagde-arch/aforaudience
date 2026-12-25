@@ -204,7 +204,10 @@ export function scheduleRefundConfirmMessage(count: number, maxAmountRupees: num
     ...(count > 0 || artists === 0 ? [count === 1 ? '1 booking' : `${count} bookings`] : []),
     ...(artists > 0 ? [artists === 1 ? '1 artist' : `${artists} artists`] : []),
   ]
-  return `${parts.join(' and ')} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
+  // Batch 4 C2 item 2 - nothing online can come back: no amount, no Razorpay line.
+  return maxAmountRupees > 0
+    ? `${parts.join(' and ')} will be offered a full refund (up to ${formatMoney(maxAmountRupees)}, from your Razorpay account).`
+    : `${parts.join(' and ')} will be offered a full refund.`
 }
 
 export type HolderOffer =

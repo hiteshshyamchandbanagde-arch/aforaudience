@@ -1700,6 +1700,14 @@ const mr: Dictionary = {
       scheduleRefundConfirmTemplate: "{count} बुकिंगना पूर्ण परतावा देऊ केला जाईल ({amount} पर्यंत, तुमच्या Razorpay खात्यातून).",
       scheduleRefundConfirmCta: "जतन करा आणि परतावा देऊ करा",
       earlierStartBlocked: "लोकांनी आधीच बुक केले आहे, त्यामुळे शो लवकर सुरू होऊ शकत नाही.",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "1 बुकिंग",
+      scheduleRefundBookings: "{n} बुकिंग",
+      scheduleRefundArtistOne: "1 कलाकार",
+      scheduleRefundArtists: "{n} कलाकार",
+      scheduleRefundAnd: "{a} आणि {b}",
+      scheduleRefundOfferOnline: "{who} यांना पूर्ण परतावा देऊ केला जाईल ({amount} पर्यंत, तुमच्या Razorpay खात्यातून).",
+      scheduleRefundOfferNoOnline: "{who} यांना पूर्ण परतावा देऊ केला जाईल.",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "बुकिंग पुन्हा वेन्यू मालकाकडे पाठवायचे?",
       venueReapprovalBody: "यामुळे बुकिंग मंजुरीसाठी पुन्हा वेन्यू मालकाकडे जाईल.",

@@ -183,7 +183,8 @@ test('organiser confirm line', () => {
   assert.equal(scheduleRefundConfirmMessage(1, 520, inr), '1 booking will be offered a full refund (up to ₹520, from your Razorpay account).')
   // Batch 4 C item 4 - tickets AND artists in one line.
   assert.equal(scheduleRefundConfirmMessage(3, 2000, inr, 2), '3 bookings and 2 artists will be offered a full refund (up to ₹2,000, from your Razorpay account).')
-  assert.equal(scheduleRefundConfirmMessage(0, 0, inr, 1), '1 artist will be offered a full refund (up to ₹0, from your Razorpay account).')
+  // Batch 4 C2 item 2 - nothing online can come back: no "up to ₹0, from your Razorpay account".
+  assert.equal(scheduleRefundConfirmMessage(0, 0, inr, 1), '1 artist will be offered a full refund.')
 })
 
 test('ticket card: venue change wins; else the schedule offer; checked in: nothing', () => {

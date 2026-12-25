@@ -1702,6 +1702,14 @@ const bn: Dictionary = {
       scheduleRefundConfirmTemplate: "{count}টি বুকিংকে পুরো ফেরত দেওয়ার প্রস্তাব দেওয়া হবে ({amount} পর্যন্ত, আপনার Razorpay অ্যাকাউন্ট থেকে)।",
       scheduleRefundConfirmCta: "সেভ করুন ও ফেরতের প্রস্তাব দিন",
       earlierStartBlocked: "লোকেরা ইতিমধ্যে বুক করেছেন, তাই শো আগে শুরু হতে পারবে না।",
+      // Batch 4 C2 item 2
+      scheduleRefundBookingOne: "১টি বুকিং",
+      scheduleRefundBookings: "{n}টি বুকিং",
+      scheduleRefundArtistOne: "১ জন শিল্পী",
+      scheduleRefundArtists: "{n} জন শিল্পী",
+      scheduleRefundAnd: "{a} ও {b}",
+      scheduleRefundOfferOnline: "{who}-কে পুরো রিফান্ড দেওয়ার প্রস্তাব দেওয়া হবে ({amount} পর্যন্ত, আপনার Razorpay অ্যাকাউন্ট থেকে)।",
+      scheduleRefundOfferNoOnline: "{who}-কে পুরো রিফান্ড দেওয়ার প্রস্তাব দেওয়া হবে।",
       // Batch 3 item 1 - date/time/venue after the venue owner accepted.
       venueReapprovalTitle: "বুকিংটি আবার ভেন্যু মালিকের কাছে পাঠাবেন?",
       venueReapprovalBody: "এতে বুকিংটি অনুমোদনের জন্য আবার ভেন্যু মালিকের কাছে যাবে।",
