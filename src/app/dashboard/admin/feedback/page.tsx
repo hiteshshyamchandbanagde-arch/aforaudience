@@ -205,11 +205,19 @@ function AdminFeedbackBoard() {
   const [hashTick, setHashTick] = useState(0)
   useEffect(() => {
     const bump = () => setHashTick((n) => n + 1)
+    // Batch 4 A1 - a notification tapped while this page is already open
+    // (public/sw.js notificationclick): scroll even when the hash is the same.
+    const onSwMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'AFA_SCROLL_TO_HASH') bump()
+    }
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
     window.addEventListener('hashchange', bump)
     window.addEventListener('popstate', bump)
+    sw?.addEventListener('message', onSwMessage)
     return () => {
       window.removeEventListener('hashchange', bump)
       window.removeEventListener('popstate', bump)
+      sw?.removeEventListener('message', onSwMessage)
     }
   }, [])
   useEffect(() => {

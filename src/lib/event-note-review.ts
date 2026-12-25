@@ -33,8 +33,12 @@ export function organiserEventUrl(eventId: string): string {
   return `/dashboard/organiser/events/${eventId}`
 }
 
-/** Admin queue where pending special notes are reviewed. */
-export const ADMIN_NOTES_QUEUE_URL = '/dashboard/admin/feedback'
+/**
+ * Admin queue where pending special notes are reviewed. Batch 4 A1 - with
+ * the section hash, so the notification opens the Event notes list
+ * (unfolded and scrolled in by the page), not the top of the page.
+ */
+export const ADMIN_NOTES_QUEUE_URL = '/dashboard/admin/feedback#event-notes'
 
 /**
  * GEN-2612-015 - organiser push when admin approves the note (mirrors the

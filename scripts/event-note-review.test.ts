@@ -84,6 +84,8 @@ test('admin push names event and organiser, taps to the notes queue', () => {
   assert.equal(m.title, 'New note to review')
   assert.equal(m.body, "New note to review on 'Radhe Open Mic Jan' by Omkar Events")
   assert.equal(m.url, ADMIN_NOTES_QUEUE_URL)
+  // Batch 4 A1 - the tap opens the Event notes section, not the page top.
+  assert.equal(m.url, '/dashboard/admin/feedback#event-notes')
   assert.match(buildNotePendingAdminMessage({ eventTitle: '', organiserName: null }).body, /'an event' by an organiser/)
 })
 

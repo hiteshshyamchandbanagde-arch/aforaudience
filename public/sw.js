@@ -356,15 +356,22 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // Batch 4 A1 - the full URL, hash included (e.g. the note push opens
+      // /dashboard/admin/feedback#event-notes). An app already on that page
+      // gets a fragment navigation, which can be a no-op when the hash is
+      // the same, so it is also told to scroll (AFA_SCROLL_TO_HASH).
+      const target = new URL(targetUrl, self.location.origin);
       for (const client of clientsList) {
         const clientUrl = new URL(client.url);
         if (clientUrl.origin === self.location.origin) {
+          const samePage = clientUrl.pathname === target.pathname && clientUrl.search === target.search;
           await client.focus();
-          if ('navigate' in client) await client.navigate(targetUrl);
+          if ('navigate' in client) await client.navigate(target.href);
+          if (samePage && target.hash) client.postMessage({ type: 'AFA_SCROLL_TO_HASH', hash: target.hash });
           return;
         }
       }
-      await self.clients.openWindow(targetUrl);
+      await self.clients.openWindow(target.href);
     })()
   );
 });
