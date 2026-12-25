@@ -142,7 +142,7 @@ test.describe("venue owner Bookings", () => {
     const turn = card.locator("[data-afa-venue-turn]");
     await expect(turn).toHaveAttribute("data-afa-venue-turn-tone", "orange");
     await expect(turn).toContainText("Your turn: accept or reject");
-    await expect(card).toContainText("18:00–21:01 · 3 hr × ₹2,000 = ₹7,000");
+    await expect(card).toContainText("6:00 pm – 9:01 pm · 3 hr × ₹2,000 = ₹7,000"); // batch 4 D item 3: was 18:00–21:01 (one clock style)
     await expect(card).not.toContainText("3.5 hr");
     await page.screenshot({ path: `test-results/g4b-owner-needs-accept-${page.viewportSize()?.width}.png`, fullPage: true });
   });
