@@ -24,6 +24,7 @@ import { useLocale } from '@/lib/i18n/translate'
 import PaymentDeadlineSelect from '@/components/venue/PaymentDeadlineSelect'
 import { normaliseVenuePaymentDeadline, type VenuePaymentDeadline } from '@/lib/venue-direct-pay'
 import { countText } from '@/lib/i18n/plural'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const inputStyle = {
   width: '100%',
@@ -109,7 +110,7 @@ export default function CreateVenuePage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

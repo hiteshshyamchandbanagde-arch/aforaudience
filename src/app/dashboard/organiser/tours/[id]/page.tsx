@@ -15,6 +15,7 @@ import { countText } from '@/lib/i18n/plural'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const inputStyle = {
   width: '100%',
@@ -105,7 +106,7 @@ export default function TourDetailPage() {
   const [addingArtist, setAddingArtist] = useState<string | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const loadTour = async () => {

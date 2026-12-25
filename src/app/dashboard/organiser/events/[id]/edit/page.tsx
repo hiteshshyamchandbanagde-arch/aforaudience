@@ -35,6 +35,7 @@ import WaveSoonNote from '@/components/WaveSoonNote'
 import { type EventPaymentMode, initialPickerMode } from '@/lib/pay-at-entry'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { SPECIAL_NOTES_ANCHOR } from '@/lib/event-note-review'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface SeatSection {
   id?: string
@@ -378,7 +379,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

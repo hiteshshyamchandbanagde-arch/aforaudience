@@ -18,6 +18,7 @@ import JourneyChaptersEditor, { type JourneyEditorHandle, type JourneyEditorInit
 import { journeyChaptersEn } from '@/lib/i18n/dictionaries/en'
 import { JOURNEY_MAX_WORDS } from '@/lib/journey-chapters'
 import { useLocale } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const inputStyle = {
   width: '100%',
@@ -71,7 +72,7 @@ export default function EditArtistProfilePage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button'
 import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { PageTitle } from '@/components/dashboard/PageTitle'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface UserRow {
   id: string
@@ -42,7 +43,7 @@ export default function AdminUsersPage() {
   const confirm = useConfirm()
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const fetchUsers = useCallback(async (q: string, r: string) => {

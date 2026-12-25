@@ -10,6 +10,7 @@ import { useToast } from '@/components/Toast'
 import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { useLocale } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const inputStyle = {
   width: '100%',
@@ -33,7 +34,7 @@ export default function CreateTourPage() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   if (status === 'loading') return (<><SiteNav /><BrandLoader label={tr.dashboardChrome.loading} /></>)

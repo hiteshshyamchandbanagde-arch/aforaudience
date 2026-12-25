@@ -40,6 +40,7 @@ import { timesChangedAfterAcceptance } from '@/lib/venue-hire-snapshot'
 import { rateMaths } from '@/lib/venue-pending-card'
 import { organiserEventView, type RefundSummary } from '@/lib/organiser-event-view'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EMAIL, type UnpublishBlockers } from '@/lib/event-cancellation'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 /** B5 - the applicant's photo, or their initial when there is none. */
 function ArtistAvatar({ src, name }: { src: string | null; name: string }) {
@@ -224,7 +225,7 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

@@ -12,6 +12,7 @@ import { formatDate } from '@/lib/format-date'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { PageTitle, StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface TimelinePoint {
   date: string
@@ -79,7 +80,7 @@ function VenueSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

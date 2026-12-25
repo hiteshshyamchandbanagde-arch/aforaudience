@@ -21,6 +21,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import RefundsWaitingBanner from '@/components/dashboard/RefundsWaitingBanner'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface EventItem {
   id: string
@@ -65,7 +66,7 @@ export default function OrganiserDashboard() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

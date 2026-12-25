@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button'
 import { useToast } from '@/components/Toast'
 import { useLocale } from '@/lib/i18n/translate'
 import { formatDate } from '@/lib/format-date'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface Message {
   id: string
@@ -43,7 +44,7 @@ export default function MessageThreadPage() {
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const fetchThread = useCallback(async () => {

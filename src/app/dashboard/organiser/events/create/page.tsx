@@ -33,6 +33,7 @@ import type { EventPaymentMode } from '@/lib/pay-at-entry'
 import { useLaunchWaves } from '@/hooks/useLaunchWaves'
 import { WAVE_BLOCKED_CONTROL_STYLE, paymentTypeBlocked, venueAmountBlocked, waveErrorMessage } from '@/lib/launch-waves-ui'
 import WaveSoonNote from '@/components/WaveSoonNote'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface SeatSection {
   id?: string
@@ -374,7 +375,7 @@ export default function CreateEventPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

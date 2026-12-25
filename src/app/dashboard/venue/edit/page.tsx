@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button'
 import { useLocale } from '@/lib/i18n/translate'
 import VenueRazorpayConnect from '@/components/dashboard/VenueRazorpayConnect'
 import SettingsSectionHeading from '@/components/dashboard/SettingsSectionHeading'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // Session 62, design.md §9.5. First edit surface for VenueOwner - the role
 // had no editable fields of its own at all until bio was added this
@@ -37,7 +38,7 @@ export default function VenueOwnerEditPage() {
   const [uploadingQr, setUploadingQr] = useState(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

@@ -19,6 +19,7 @@ import { formatINR } from '@/lib/money-display'
 import { venueCardRate } from '@/lib/venue-card-rate'
 import { Icon } from '@/components/Icon'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface SeatSection {
   id: string
@@ -105,7 +106,7 @@ export default function VenueDashboard() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

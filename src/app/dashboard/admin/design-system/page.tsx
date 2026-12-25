@@ -17,6 +17,7 @@ import { COLOR_SECTIONS, tokenMeta, tokenMatches, tokenOrder } from '@/lib/desig
 import { formatDate } from '@/lib/format-date'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin/design-system — GEN-2609-075
 //
@@ -153,7 +154,7 @@ export default function AdminDesignSystemPage() {
   const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   async function load() {

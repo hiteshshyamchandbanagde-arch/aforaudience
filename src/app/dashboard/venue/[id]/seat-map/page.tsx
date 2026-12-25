@@ -16,6 +16,7 @@ import { countNoun, countText } from '@/lib/i18n/plural'
 import { useLocale } from '@/lib/i18n/translate'
 import { draftDecision } from '@/lib/seatmap-draft'
 import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // §9.4 twenty-fourth amendment - Venue Owner seat-map builder.
 //
@@ -948,7 +949,7 @@ export default function SeatMapBuilderPage({ params }: { params: Promise<{ id: s
   const hydratedRef = useRef(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

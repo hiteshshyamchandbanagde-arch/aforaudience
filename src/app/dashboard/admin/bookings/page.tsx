@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin/bookings
 //
@@ -67,7 +68,7 @@ export default function AdminBookingsPage() {
   const [retryMessage, setRetryMessage] = useState<{ id: string; kind: 'ok' | 'err'; text: string } | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const load = useCallback(async (currentTab: Tab) => {

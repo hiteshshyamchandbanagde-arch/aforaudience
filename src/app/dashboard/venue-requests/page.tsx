@@ -20,6 +20,7 @@ import { refreshBadgeCounts } from '@/lib/badge-refresh'
 import { formatINR } from '@/lib/money-display'
 import { formatHours } from '@/lib/venue-billing'
 import { splitFinished, splitNeedsResponse } from '@/lib/venue-pending-card'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface Offer {
   id: string
@@ -73,7 +74,7 @@ export default function VenueRequestsPage() {
     role === 'ORGANISER' ? 'ORGANISER' : role === 'VENUE_OWNER' ? 'VENUE_OWNER' : null
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const load = async () => {

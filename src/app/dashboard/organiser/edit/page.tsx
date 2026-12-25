@@ -12,6 +12,7 @@ import { PageTitle } from '@/components/dashboard/PageTitle'
 import DirectPayUpiSetting from '@/components/dashboard/DirectPayUpiSetting'
 import SettingsSectionHeading from '@/components/dashboard/SettingsSectionHeading'
 import { useLocale } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const labelStyle = { display: 'block', fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-6px)' }
 const inputStyle = { width: '100%', padding: 'var(--afa-space-10px) var(--afa-space-3)', borderRadius: 'var(--afa-radius-sm)', border: '1px solid var(--afa-border-resting)', fontSize: 'var(--afa-text-body)', boxSizing: 'border-box' as const, fontFamily: 'inherit', background: 'var(--afa-surface-raised)', color: 'var(--afa-text-primary)' }
@@ -38,7 +39,7 @@ export default function OrganiserEditPage() {
   const [avatar, setAvatar] = useState('')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

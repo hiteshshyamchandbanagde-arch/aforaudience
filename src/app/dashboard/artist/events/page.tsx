@@ -25,6 +25,7 @@ import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { formatINR } from '@/lib/money-display'
 import { isLineupFull } from '@/lib/public-lineup'
 import { pickCity } from '@/lib/city-english'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface EventItem {
   id: string
@@ -124,7 +125,7 @@ export default function BrowseEventsToApplyPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

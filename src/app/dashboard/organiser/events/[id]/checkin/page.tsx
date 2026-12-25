@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 type ScanResult = {
   ok: boolean
@@ -137,7 +138,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   useEffect(() => { paymentDueRef.current = !!paymentDue }, [paymentDue])
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

@@ -25,6 +25,7 @@ import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { buyInSpendRupees } from '@/lib/buyin-carry'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface Application {
   id: string
@@ -197,7 +198,7 @@ export default function ArtistDashboard() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

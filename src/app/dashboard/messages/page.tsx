@@ -9,6 +9,7 @@ import BrandLoader from '@/components/BrandLoader'
 import DashboardShell from '@/components/DashboardShell'
 import { useLocale } from '@/lib/i18n/translate'
 import { PageTitle } from '@/components/dashboard/PageTitle'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 function initials(name: string) {
   return name.charAt(0).toUpperCase() || '?'
@@ -43,7 +44,7 @@ export default function MessagesInboxPage() {
   }
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const fetchThreads = useCallback(async () => {

@@ -16,6 +16,7 @@ import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { adminApprovalConfirm, adminGenreConfirm, adminNoteConfirm } from '@/lib/confirm-action-copy'
 import { noteReviewToast } from '@/lib/event-note-review'
 import { sectionFromHash } from '@/lib/admin-queue'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin/feedback — Admin Dashboard v1 (design.md §9.1)
 //
@@ -233,7 +234,7 @@ function AdminFeedbackBoard() {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'severity'>('newest')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {
