@@ -185,3 +185,95 @@ export async function createOverlapRequests(
   }
   return rows
 }
+
+type DecideDb = {
+  artistOverlapRequest: { findUnique: (a: any) => Promise<any>; updateMany: (a: any) => Promise<{ count: number }> }
+}
+
+type Push = { userId: string; push: { title: string; body: string; url: string } }
+
+/**
+ * A's answer. Only the blocking show's organiser or an admin; PENDING and
+ * before expiresAt only (guarded write, so a late or second answer is 409).
+ * Tells the artist and the new show's organiser; neither push names the
+ * other organiser's show.
+ */
+export async function decideOverlapRequest(
+  db: DecideDb,
+  id: string,
+  user: { id: string; role: string },
+  decision: 'APPROVE' | 'DECLINE',
+  now: Date
+): Promise<{ ok: true; status: 'APPROVED' | 'DECLINED'; pushes: Push[] } | { ok: false; status: number; error: string }> {
+  const r = await db.artistOverlapRequest.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      status: true,
+      expiresAt: true,
+      blockingEvent: { select: { organiser: { select: { userId: true } } } },
+      newEvent: { select: { id: true, title: true, organiser: { select: { userId: true } } } },
+      artist: { select: { userId: true, user: { select: { displayName: true, name: true } } } },
+    },
+  })
+  if (!r) return { ok: false, status: 404, error: 'Request not found' }
+  if (user.role !== 'ADMIN' && r.blockingEvent.organiser.userId !== user.id) {
+    return { ok: false, status: 403, error: 'Only the organiser of that show can answer.' }
+  }
+  const status = decision === 'APPROVE' ? 'APPROVED' : 'DECLINED'
+  const res = await db.artistOverlapRequest.updateMany({
+    where: { id, status: 'PENDING', expiresAt: { gt: now } },
+    data: { status, decidedAt: now, decidedByUserId: user.id },
+  })
+  if (res.count === 0) {
+    const late = r.status === 'PENDING' && new Date(r.expiresAt).getTime() <= now.getTime()
+    return { ok: false, status: 409, error: late ? 'The time to answer has passed.' : 'This request was already answered.' }
+  }
+  const artistName = r.artist.user?.displayName || r.artist.user?.name || 'The artist'
+  const yes = status === 'APPROVED'
+  return {
+    ok: true,
+    status,
+    pushes: [
+      {
+        userId: r.artist.userId,
+        push: {
+          title: yes ? 'The other organiser said yes' : 'The other organiser said no',
+          body: yes
+            ? `Your times for "${r.newEvent.title}" were approved. The organiser of "${r.newEvent.title}" decides next.`
+            : `Your times for "${r.newEvent.title}" were not approved. You can ask again with different times.`,
+          url: '/dashboard/artist/events',
+        },
+      },
+      {
+        userId: r.newEvent.organiser.userId,
+        push: {
+          title: yes ? 'Other organiser said yes' : 'Other organiser said no',
+          body: yes
+            ? `${artistName}'s other show approved the times. You can now decide on "${r.newEvent.title}".`
+            : `${artistName}'s other show did not approve the times, so ${artistName} can't be confirmed for "${r.newEvent.title}".`,
+          url: `/dashboard/organiser/events/${r.newEvent.id}`,
+        },
+      },
+    ],
+  }
+}
+
+/**
+ * Same organiser for both shows: their one confirm on the new show also
+ * stores their yes (APPROVED) on the requests whose blocking show is theirs.
+ */
+export async function approveOwnOverlapRequests(
+  db: { artistOverlapRequest: { updateMany: (a: any) => Promise<{ count: number }> } },
+  organiserId: string,
+  artistId: string,
+  newEventId: string,
+  userId: string,
+  now: Date
+): Promise<number> {
+  const res = await db.artistOverlapRequest.updateMany({
+    where: { artistId, newEventId, status: 'PENDING', expiresAt: { gt: now }, blockingEvent: { organiserId } },
+    data: { status: 'APPROVED', decidedAt: now, decidedByUserId: userId },
+  })
+  return res.count
+}

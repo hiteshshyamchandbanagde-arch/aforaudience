@@ -173,6 +173,46 @@ async function main() {
     assert.equal(state.perfs.length, 1)
   })
 
+  await test('answer: only the blocking show\'s organiser or an admin; after the deadline 409; pushes never name the other show', async () => {
+    const row: any = {
+      id: 'r1', status: 'PENDING', expiresAt: ist('18:00'),
+      blockingEvent: { title: 'SECRET A', organiser: { userId: 'uA' } },
+      newEvent: { id: 'b', title: 'Show b', organiser: { userId: 'uB' } },
+      artist: { userId: 'uArt', user: { displayName: 'Asha', name: null } },
+    }
+    const db = {
+      artistOverlapRequest: {
+        findUnique: async () => row,
+        updateMany: async ({ where, data }: any) => {
+          if (row.status !== where.status || !(row.expiresAt > where.expiresAt.gt)) return { count: 0 }
+          Object.assign(row, data)
+          return { count: 1 }
+        },
+      },
+    }
+    assert.deepEqual(await S.decideOverlapRequest(db, 'r1', { id: 'uB', role: 'ORGANISER' }, 'APPROVE', now), { ok: false, status: 403, error: 'Only the organiser of that show can answer.' })
+    const late = await S.decideOverlapRequest(db, 'r1', { id: 'uA', role: 'ORGANISER' }, 'APPROVE', ist('18:30'))
+    assert.deepEqual(late, { ok: false, status: 409, error: 'The time to answer has passed.' })
+    const yes = (await S.decideOverlapRequest(db, 'r1', { id: 'uA', role: 'ORGANISER' }, 'APPROVE', now)) as any
+    assert.equal(yes.status, 'APPROVED')
+    assert.equal(row.decidedByUserId, 'uA')
+    assert.deepEqual(yes.pushes.map((p: any) => p.userId), ['uArt', 'uB'])
+    assert.ok(!JSON.stringify(yes.pushes).includes('SECRET A'))
+    const again = await S.decideOverlapRequest(db, 'r1', { id: 'admin', role: 'ADMIN' }, 'DECLINE', now)
+    assert.deepEqual(again, { ok: false, status: 409, error: 'This request was already answered.' })
+    const src = read('src/app/api/artist-overlap/[id]/route.ts')
+    assert.match(src, /return NextResponse\.json\(\{ status: result\.status \}\)/)
+  })
+
+  await test('same organiser: one confirm stores their yes on their own blocking show only', async () => {
+    let seen: any = null
+    const db = { artistOverlapRequest: { updateMany: async (a: any) => ((seen = a), { count: 1 }) } }
+    assert.equal(await S.approveOwnOverlapRequests(db, 'orgX', 'art', 'b', 'uX', now), 1)
+    assert.deepEqual(seen.where, { artistId: 'art', newEventId: 'b', status: 'PENDING', expiresAt: { gt: now }, blockingEvent: { organiserId: 'orgX' } })
+    assert.equal(seen.data.status, 'APPROVED')
+    assert.match(read('src/app/api/applications/[id]/route.ts'), /if \(confirmOverlap === true\) \{\n\s+await approveOwnOverlapRequests\(prisma, application\.event\.organiserId/)
+  })
+
   // ---- wiring ----
   const handlerBody = (src: string, fn: string) => src.slice(src.indexOf(`export async function ${fn}`))
   const firstWrite = (src: string) => {

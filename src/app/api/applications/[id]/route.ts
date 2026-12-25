@@ -11,7 +11,7 @@ import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit, isCarryClash } from '@/lib/buyin-carry.server'
 import { atVenueApprovalData } from '@/lib/artist-payment-mode'
 import { APPROVE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
-import { assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { approveOwnOverlapRequests, assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    const { status, compensationType, feeAmount, buyInAmount, paymentMethod } = await req.json()
+    const { status, compensationType, feeAmount, buyInAmount, paymentMethod, confirmOverlap } = await req.json()
     // S1b-a - direct-bookings gate (W2 since 30 Nov; was W4): approving books a lineup slot on these terms (the
     // explicit override, else the event default - same resolution as
     // below). A PAID / BUY_IN slot is refused while W2 is closed, before
@@ -74,6 +74,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       ? await prisma.performance.findFirst({ where: { eventId: application.eventId, artistId: application.artistId, cancelledAt: null }, select: { id: true } })
       : null
     if (status === 'APPROVED' && !activePerformance) {
+      // Same organiser for both shows: their one confirm (confirmOverlap)
+      // stores their yes on the requests whose blocking show is theirs.
+      if (confirmOverlap === true) {
+        await approveOwnOverlapRequests(prisma, application.event.organiserId, application.artistId, application.eventId, user.id, now)
+      }
       const gate = await checkArtistOverlap(prisma, application.artistId, application.eventId, now)
       if (!gate.ok) return NextResponse.json(overlapConflictBody(APPROVE_OVERLAP_MESSAGE), { status: 409 })
     }
