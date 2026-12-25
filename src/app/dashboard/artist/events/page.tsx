@@ -125,6 +125,46 @@ export default function BrowseEventsToApplyPage() {
   const [message, setMessage] = useState<Record<string, string>>({})
   const [applying, setApplying] = useState<string | null>(null)
   const [overlapStep, setOverlapStep] = useState<Record<string, OverlapStepData | null>>({})
+  // Batch 4 B - the artist's own overlap requests per show applied to.
+  const [overlapStatus, setOverlapStatus] = useState<Record<string, Array<{ status: string; show: string }>>>({})
+  const loadOverlapStatus = async () => {
+    const res = await fetch('/api/artist-overlap').catch(() => null)
+    if (res?.ok) setOverlapStatus(await res.json())
+  }
+  useEffect(() => {
+    if (session?.user) loadOverlapStatus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
+  const OVERLAP_STATUS_KEY: Record<string, 'overlapStatusWaiting' | 'overlapStatusApproved' | 'overlapStatusDeclined' | 'overlapStatusExpired'> = {
+    PENDING: 'overlapStatusWaiting',
+    APPROVED: 'overlapStatusApproved',
+    DECLINED: 'overlapStatusDeclined',
+    EXPIRED: 'overlapStatusExpired',
+  }
+  // Ask again (after a no) with different times: the same step, sent to /api/artist-overlap.
+  const askAgain = async (eventId: string, overlapTimes?: OverlapTimesInput) => {
+    setApplying(eventId)
+    try {
+      const res = await fetch('/api/artist-overlap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId, ...(overlapTimes ? { overlapTimes } : {}) }),
+      })
+      const data = await res.json()
+      if (res.status === 409 && data.code === 'ARTIST_OVERLAP_TIMES') {
+        setOverlapStep((prev) => ({ ...prev, [eventId]: data }))
+        return
+      }
+      if (!res.ok) throw new Error(data.error || a.applyFailed)
+      showToast(a.overlapSent, 'success')
+      setOverlapStep((prev) => ({ ...prev, [eventId]: null }))
+      await loadOverlapStatus()
+    } catch (err: any) {
+      showToast(err.message || a.applyFailed, 'error')
+    } finally {
+      setApplying(null)
+    }
+  }
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -279,7 +319,10 @@ export default function BrowseEventsToApplyPage() {
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
         throw errorWithVerifyAction(data.error || a.applyFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
-      if (overlapTimes) showToast(a.overlapSent, 'success')
+      if (overlapTimes) {
+        showToast(a.overlapSent, 'success')
+        loadOverlapStatus()
+      }
       setOverlapStep((prev) => ({ ...prev, [eventId]: null }))
       setApplicationStatus((prev) => ({ ...prev, [eventId]: data.status }))
       setGigByEvent((prev) => ({ ...prev, [eventId]: { kind: 'other' } }))
@@ -415,7 +458,16 @@ export default function BrowseEventsToApplyPage() {
 
                     <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-14px)' }}>{event.description}</p>
 
-                    {existingStatus && gig?.kind === 'approvedUnpaid' ? (
+                    {overlapStep[event.id] ? (
+                      <OverlapTimesStep
+                        data={overlapStep[event.id]!}
+                        a={a}
+                        locale={locale}
+                        busy={applying === event.id}
+                        onSend={(times) => (existingStatus ? askAgain(event.id, times) : apply(event.id, times))}
+                        onCancel={() => setOverlapStep((prev) => ({ ...prev, [event.id]: null }))}
+                      />
+                    ) : existingStatus && gig?.kind === 'approvedUnpaid' ? (
                       // 23 Dec B2-C2 - approved but the buy-in is unpaid: pay first, no poster yet.
                       <div data-afa-gig-approved-unpaid style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--afa-space-10px)' }}>
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-amber)' }}>
@@ -430,6 +482,20 @@ export default function BrowseEventsToApplyPage() {
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: STATUS_LABEL[existingStatus]?.color || 'var(--afa-text-primary)' }}>
                           {STATUS_LABEL[existingStatus] ? a[STATUS_LABEL[existingStatus].labelKey] : existingStatus}
                         </span>
+                        {existingStatus === 'PENDING' && (overlapStatus[event.id] ?? []).length > 0 && (
+                          <div data-afa-overlap-card style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)', marginTop: 'var(--afa-space-2)' }}>
+                            {(overlapStatus[event.id] ?? []).map((o, i) => (
+                              <span key={i} data-afa-overlap-status={o.status} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                                {a.overlapStatusLine.replace('{show}', o.show).replace('{status}', OVERLAP_STATUS_KEY[o.status] ? a[OVERLAP_STATUS_KEY[o.status]] : o.status)}
+                              </span>
+                            ))}
+                            {(overlapStatus[event.id] ?? []).some((o) => o.status === 'DECLINED' || o.status === 'EXPIRED') && (
+                              <Button variant="outline-accent" size="sm" fullWidth={false} data-afa-overlap-ask-again disabled={applying === event.id} onClick={() => askAgain(event.id)}>
+                                {a.overlapAskAgain}
+                              </Button>
+                            )}
+                          </div>
+                        )}
                         {performanceIdByEvent[event.id] && (
                           <div style={{ marginTop: 'var(--afa-space-14px)' }}>
                             <PosterShareCard
@@ -440,15 +506,6 @@ export default function BrowseEventsToApplyPage() {
                           </div>
                         )}
                       </>
-                    ) : overlapStep[event.id] ? (
-                      <OverlapTimesStep
-                        data={overlapStep[event.id]!}
-                        a={a}
-                        locale={locale}
-                        busy={applying === event.id}
-                        onSend={(times) => apply(event.id, times)}
-                        onCancel={() => setOverlapStep((prev) => ({ ...prev, [event.id]: null }))}
-                      />
                     ) : (
                       <div>
                         {withdrew && (
