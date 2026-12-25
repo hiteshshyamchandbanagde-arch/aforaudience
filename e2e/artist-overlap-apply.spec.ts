@@ -112,3 +112,66 @@ test("[B4-B item 3] overlapping show: two-times step in evening order, checks, s
   expect(posts.length).toBe(2);
   expect(posts[1].overlapTimes).toEqual({ [BOOKED.performanceId]: { leave: "19:45", arrive: "20:15" } });
 });
+
+/**
+ * Batch 4 part B2 item 1 (25 Dec 2026): applied to a show, then booked for
+ * another one at the same time. The card of the open application says "You
+ * are now booked for {show} at this time. Say when you are free." with
+ * "Give your times", which opens the same two-times step and sends the
+ * times to POST /api/artist-overlap. T8: /api/artists/me (the open
+ * application), GET and POST /api/artist-overlap are mocked; nothing is
+ * written. The same throwaway artist as above.
+ */
+test("[B4-B2 item 1] booked since applying: the card asks for the times, Give your times opens the step and sends them @needs-db", async ({ page, isMobile }) => {
+  await useRuleViewport(page, isMobile);
+  const { csrfToken } = (await (await page.request.get("/api/auth/csrf/")).json()) as { csrfToken: string };
+  await page.request.post("/api/auth/callback/credentials/", { form: { csrfToken, identifier: EMAIL, password: PASSWORD, json: "true" } });
+  const events = (await (await page.request.get("/api/events")).json()) as Array<{ id: string; title: string }>;
+  const jaipur = events.find((e) => e.title === JAIPUR_EVENT_TITLE);
+  expect(jaipur, "the Jaipur card is on QA").toBeTruthy();
+  const eventId = jaipur!.id;
+
+  await page.route("**/api/artists/me", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const res = await route.fetch();
+    const json = await res.json();
+    json.applications = [{ id: "e2e-b2-app", status: "PENDING", event: { id: eventId, title: JAIPUR_EVENT_TITLE } }, ...(json.applications ?? [])];
+    await route.fulfill({ response: res, json });
+  });
+  const posts: Array<Record<string, unknown>> = [];
+  await page.route("**/api/artist-overlap", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: { [eventId]: [{ status: "NEEDS_TIMES", show: BOOKED.title, expiresAt: "" }] } });
+    }
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    posts.push(body);
+    if (!body.overlapTimes) {
+      return route.fulfill({ status: 409, json: { error: "You already have a show at this time", code: "ARTIST_OVERLAP_TIMES", newShow: NEW_SHOW, shows: [BOOKED] } });
+    }
+    return route.fulfill({ status: 201, json: { status: "PENDING" } });
+  });
+
+  const card = page.locator(`[data-afa-browse-event="${eventId}"]`);
+  const box = card.locator("[data-afa-overlap-card]");
+  await openArtistEventsAllCities(page, box);
+  await expect(box.locator('[data-afa-overlap-status="NEEDS_TIMES"]')).toHaveText("You are now booked for E2E Booked Show at this time. Say when you are free.");
+  const give = box.locator("[data-afa-overlap-give-times]");
+  await expect(give).toHaveText("Give your times");
+  const gb = await give.boundingBox();
+  expect(gb!.height, "44 px tap target").toBeGreaterThanOrEqual(44);
+  const cb = await card.boundingBox();
+  expect(cb!.x + cb!.width, "no sideways scroll").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  await hideFloatingOverlays(page);
+  await expectIsolatedShot(box, `artist-overlap-needs-times-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+
+  await give.click();
+  const step = card.locator("[data-afa-overlap-step]");
+  await expect(step).toBeVisible();
+  await expect(step.locator("[data-afa-overlap-booked]")).toContainText("E2E Booked Show");
+  await step.locator("[data-afa-overlap-leave]").fill("19:45");
+  await step.locator("[data-afa-overlap-arrive]").fill("20:15");
+  await step.locator("[data-afa-overlap-send]").click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect(posts[0]).toEqual({ eventId });
+  expect(posts[1]).toEqual({ eventId, overlapTimes: { [BOOKED.performanceId]: { leave: "19:45", arrive: "20:15" } } });
+});

@@ -129,3 +129,44 @@ test("[B4-B item 4] lineup: after a yes both times stay on that artist's row", a
   const vw = page.viewportSize()!.width;
   expect(box!.x + box!.width, "the row stays inside the screen").toBeLessThanOrEqual(vw + 1);
 });
+
+/**
+ * Batch 4 part B2 item 1 (25 Dec 2026): the applicant was booked for another
+ * show after applying here and has given no times yet (NEEDS_TIMES). The
+ * amber row shows only the other show's time and area, "This artist is now
+ * booked for another show at that time. They must give their times first."
+ * and a disabled Approve. Same mocks as above: nothing written.
+ */
+test("[B4-B2 item 1] booked since applying: amber row with the other show's time and area, Approve disabled", async ({ page, isMobile }) => {
+  await useRuleViewport(page, isMobile);
+  await page.route(`**/api/events/${EVENT_ID}/owner`, async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    json.applications = [
+      { id: "e2e-ov-app2", message: "", status: "PENDING", createdAt: new Date().toISOString(), artist: { id: "e2e-ov-artist2", stageName: "E2E Booked Since", genre: [], user: { name: "E2E Booked Since", displayName: null, avatar: null } }, artistRating: null },
+      ...(json.applications ?? []),
+    ];
+    await route.fulfill({ response: res, json });
+  });
+  await page.route(`**/api/events/${EVENT_ID}/overlaps`, (route) =>
+    route.fulfill({
+      json: {
+        asNew: [{ requestId: null, artistId: "e2e-ov-artist2", artistName: "E2E Booked Since", status: "NEEDS_TIMES", expiresAt: "", sameOrganiser: false, timeline: null, otherShow: { start: T("18:00"), end: T("20:00"), area: "Kothrud" } }],
+        asBooked: [],
+      },
+    })
+  );
+  await gotoDashboard(page, `/dashboard/organiser/events/${EVENT_ID}`);
+  const row = page.locator('[data-afa-application="e2e-ov-app2"]');
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("data-afa-overlap-row", "blocked");
+  await expect(row.locator("[data-afa-overlap-other-show]")).toHaveText("Other show: 6:00 pm to 8:00 pm, Kothrud.");
+  await expect(row.locator("[data-afa-overlap-timeline]")).toHaveCount(0);
+  await expect(row.locator("[data-afa-overlap-reason]")).toHaveText("This artist is now booked for another show at that time. They must give their times first.");
+  await expect(row.locator('[data-afa-review="approve"]')).toBeDisabled();
+  await expect(row.locator('[data-afa-review="reject"]')).toBeEnabled();
+  const box = await row.boundingBox();
+  expect(box!.x + box!.width, "the row stays inside the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  await hideFloatingOverlays(page);
+  await expectIsolatedShot(row, `organiser-overlap-needs-times-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+});
