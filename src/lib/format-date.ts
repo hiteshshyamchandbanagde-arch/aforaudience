@@ -76,7 +76,58 @@ export function formatDate(
   if (value === null || value === undefined || value === '') return ''
   const d = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(d.getTime())) return ''
+  // One clock style (owner, 25 Dec 2026): every time a person reads is
+  // "9:00 pm", whatever the language (Intl gives "9:00 PM", "0:00 AM" or
+  // "p. m." depending on the locale, and a narrow no-break space).
+  if (style === 'time') return formatTime(d)
+  if (style === 'dateTime') return `${formatterFor('medium', uiLocale).format(d)}, ${formatTime(d)}`
   return formatterFor(style, uiLocale).format(d)
+}
+
+// ---- One clock style: am/pm, India time (owner, 25 Dec 2026) ----
+//
+// Stored values, APIs and sums keep "21:00"; only the text a person reads
+// goes through these. Small letters, one plain space: "9:00 pm". The same
+// in every language. scripts/clock-style.test.ts fails when a page prints a
+// raw "HH:MM" again.
+
+const HHMM = /^(\d{1,2}):(\d{2})/
+
+/** "21:00" (India time, as stored on an event) -> "9:00 pm". Anything else comes back unchanged. */
+export function formatClock(hhmm: string | null | undefined): string {
+  if (!hhmm) return ''
+  const m = HHMM.exec(hhmm)
+  if (!m) return hhmm
+  const h = Number(m[1])
+  if (h > 23 || Number(m[2]) > 59) return hhmm
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return `${h12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`
+}
+
+/** An instant as "9:00 pm" in India time, whatever the machine's zone. '' for a missing or invalid one. */
+export function formatTime(value: Date | string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  const ist = new Date(d.getTime() + 330 * 60_000)
+  return formatClock(`${ist.getUTCHours()}:${String(ist.getUTCMinutes()).padStart(2, '0')}`)
+}
+
+/** True when an "HH:MM" end is at or before the start (the show runs past midnight). */
+export function endsNextDay(startTime: string, endTime: string): boolean {
+  const a = HHMM.exec(startTime)
+  const b = HHMM.exec(endTime)
+  if (!a || !b) return false
+  return Number(b[1]) * 60 + Number(b[2]) <= Number(a[1]) * 60 + Number(a[2])
+}
+
+/**
+ * "6:30 pm – 9:00 pm"; an end after midnight reads "9:00 pm – 12:30 am (next day)".
+ * `nextDay` is the translated "next day" (English by default).
+ */
+export function formatTimeRange(startTime: string, endTime: string, nextDay = 'next day'): string {
+  const range = `${formatClock(startTime)} – ${formatClock(endTime)}`
+  return endsNextDay(startTime, endTime) ? `${range} (${nextDay})` : range
 }
 
 /**

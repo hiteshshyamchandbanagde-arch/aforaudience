@@ -5,6 +5,7 @@
 // Pure (no prisma) so it is self-tested in scripts/artist-overlap.test.ts.
 // Show windows come from venue-slot's bookingWindow (real IST start/end,
 // past midnight, back-to-back is not an overlap).
+import { formatClock, formatTime } from '@/lib/format-date'
 import { bookingWindow, windowsOverlap, type SlotWindow } from '@/lib/venue-slot'
 
 const IST_OFFSET_MS = 330 * 60 * 1000
@@ -178,22 +179,14 @@ export function canAskAgain(
 
 // ---- Text (every time is am/pm, India time) ----
 
-/** "7:45 pm" in India time, whatever the machine's time zone. */
+/** "7:45 pm" in India time, whatever the machine's time zone (the shared formatter). */
 export function formatAmPm(t: Date | string | number): string {
-  const d = new Date(new Date(t).getTime() + IST_OFFSET_MS)
-  const h = d.getUTCHours()
-  const m = d.getUTCMinutes()
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
+  return formatTime(t)
 }
 
-/** An "HH:MM" (India time, as stored on an event) as "7:00 pm". */
+/** An "HH:MM" (India time, as stored on an event) as "7:00 pm" (the shared formatter). */
 export function hhmmAmPm(hhmm: string): string {
-  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm)
-  if (!m) return hhmm
-  const h = Number(m[1])
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`
+  return formatClock(hhmm)
 }
 
 /** The epoch ms of "HH:MM" India time inside a show's window (past midnight goes to the next day). */
