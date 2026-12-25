@@ -63,4 +63,11 @@ test('api/artists/me sends changeOffer on each slot', () => {
   assert.match(src, /changeOffer: p\.cancelledAt \? \{ open: false \} : lineupChangeCard\(/)
 })
 
+test('the box is on the dashboard AND the events list; Stay = keep-schedule, Leave = the existing cancel route', () => {
+  for (const f of ['src/app/dashboard/artist/page.tsx', 'src/app/dashboard/artist/events/page.tsx']) assert.match(readFileSync(f, 'utf8'), /<LineupChangeBox/, f)
+  const box = readFileSync('src/components/dashboard/LineupChangeBox.tsx', 'utf8')
+  assert.match(box, /send\('keep-schedule'\)/)
+  assert.match(box, /send\('cancel'\)/)
+})
+
 console.log(`\n${passed} passed.`)

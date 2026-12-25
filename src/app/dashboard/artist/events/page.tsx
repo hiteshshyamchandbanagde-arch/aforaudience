@@ -28,6 +28,8 @@ import { pickCity } from '@/lib/city-english'
 import { guardSignIn } from '@/lib/sign-in-guard'
 import OverlapTimesStep, { type OverlapStepData } from '@/components/OverlapTimesStep'
 import type { OverlapTimesInput } from '@/lib/artist-overlap'
+import LineupChangeBox from '@/components/dashboard/LineupChangeBox'
+import type { LineupChangeCard } from '@/lib/lineup-change-card'
 
 interface EventItem {
   id: string
@@ -109,6 +111,9 @@ export default function BrowseEventsToApplyPage() {
   const [gigByEvent, setGigByEvent] = useState<Record<string, GigState>>({})
   // B8 - a buy-in already paid online for the show (counts if approved again), paise per event.
   const [creditByEvent, setCreditByEvent] = useState<Record<string, number>>({})
+  // Batch 4 C2 item 1 - the Stay / Leave box on a booked slot the organiser changed (server-built offer).
+  const [changeByEvent, setChangeByEvent] = useState<Record<string, { performanceId: string; offer: Extract<LineupChangeCard, { open: true }>; orgName: string }>>({})
+  const [profileKey, setProfileKey] = useState(0)
   // 23 Dec B2-C3 - the auto-applied home city had no events: show all
   // cities with a note. The filter keeps the home city; the list is the
   // last All Cities load (no extra request).
@@ -276,11 +281,14 @@ export default function BrowseEventsToApplyPage() {
 
           const perfMap: Record<string, string> = {}
           const rowsByEvent: Record<string, GigPerformance[]> = {}
+          const changes: typeof changeByEvent = {}
           for (const p of profile.performances || []) {
             if (!p.cancelledAt) perfMap[p.event.id] = p.id
+            if (!p.cancelledAt && p.changeOffer?.open) changes[p.event.id] = { performanceId: p.id, offer: p.changeOffer, orgName: p.event.organiser?.orgName || '' }
             rowsByEvent[p.event.id] = [...(rowsByEvent[p.event.id] || []), p]
           }
           setPerformanceIdByEvent(perfMap)
+          setChangeByEvent(changes)
           const gigs: Record<string, GigState> = {}
           for (const [eventId, st] of Object.entries(statusMap)) gigs[eventId] = gigState(st, rowsByEvent[eventId] || [])
           setGigByEvent(gigs)
@@ -299,7 +307,7 @@ export default function BrowseEventsToApplyPage() {
     if (session?.user) {
       fetchProfile()
     }
-  }, [session])
+  }, [session, profileKey])
 
   const apply = async (eventId: string, overlapTimes?: OverlapTimesInput) => {
     setApplying(eventId)
@@ -494,6 +502,16 @@ export default function BrowseEventsToApplyPage() {
                                 {a.overlapAskAgain}
                               </Button>
                             )}
+                          </div>
+                        )}
+                        {changeByEvent[event.id] && (
+                          <div style={{ marginTop: 'var(--afa-space-14px)' }}>
+                            <LineupChangeBox
+                              performanceId={changeByEvent[event.id].performanceId}
+                              offer={changeByEvent[event.id].offer}
+                              orgName={changeByEvent[event.id].orgName}
+                              onDone={() => setProfileKey((n) => n + 1)}
+                            />
                           </div>
                         )}
                         {performanceIdByEvent[event.id] && (
