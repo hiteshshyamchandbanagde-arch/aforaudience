@@ -251,25 +251,45 @@ jobs:
           E2E_JSON_OUT: e2e-results/tier1-phone-6.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-phone-6
 
-      - name: e2e tier 1 - changed specs, both sizes 1/2
+      - name: e2e tier 1 - changed specs, both sizes 1/4
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=1/2
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=1/4
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/tier1-both-1.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-1
 
-      - name: e2e tier 1 - changed specs, both sizes 2/2
+      - name: e2e tier 1 - changed specs, both sizes 2/4
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
         timeout-minutes: 15
-        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=2/2
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=2/4
         env:
           CI: true
           E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
           E2E_JSON_OUT: e2e-results/tier1-both-2.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-2
+
+      - name: e2e tier 1 - changed specs, both sizes 3/4
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=3/4
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-both-3.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-3
+
+      - name: e2e tier 1 - changed specs, both sizes 4/4
+        if: ${{ !cancelled() && steps.select.outputs.tier == '1' && steps.select.outputs.specs_both != '' }}
+        timeout-minutes: 15
+        run: npx playwright test ${{ steps.select.outputs.specs_both }} --shard=4/4
+        env:
+          CI: true
+          E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+          E2E_JSON_OUT: e2e-results/tier1-both-4.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/tier1-both-4
 
       - name: e2e tier 1 - smoke against the preview
         if: ${{ !cancelled() && steps.select.outputs.tier == '1' }}
