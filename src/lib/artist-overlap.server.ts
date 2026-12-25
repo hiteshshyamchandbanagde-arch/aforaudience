@@ -124,11 +124,13 @@ export async function planOverlapAsk(
   artistId: string,
   eventId: string,
   rawTimes: unknown,
-  now: Date
+  now: Date,
+  opts: { force?: boolean } = {}
 ): Promise<null | { status: number; body: Record<string, unknown> } | { asks: OverlapAsk[] }> {
   const { event, blocking } = await findBlockingPerformances(db, artistId, eventId)
   if (!event || blocking.length === 0) return null
-  const gate = await checkArtistOverlap(db, artistId, eventId, now)
+  // force (asking again with new times): every blocking show is asked again.
+  const gate = opts.force ? { ok: false as const, missing: blocking.map((p: any) => p.id) } : await checkArtistOverlap(db, artistId, eventId, now)
   if (gate.ok) return null
   const missing = blocking.filter((p: any) => gate.missing.includes(p.id))
   const times = parseOverlapTimes(rawTimes)

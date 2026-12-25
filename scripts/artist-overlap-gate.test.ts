@@ -158,6 +158,12 @@ async function main() {
     r.status = 'APPROVED'
     assert.deepEqual(await S.checkArtistOverlap(db, 'art', 'b', now), { ok: true })
     assert.equal(await S.planOverlapAsk(db, 'art', 'b', undefined, now), null)
+    // asking again with new times after a yes: planned anyway (the yes stops counting)
+    const again = (await S.planOverlapAsk(db, 'art', 'b', { p1: { leave: '19:40', arrive: '20:10' } }, now, { force: true })) as any
+    assert.equal(again.asks.length, 1)
+    const artistRoute = read('src/app/api/artist-overlap/route.ts')
+    assert.match(artistRoute, /planOverlapAsk\(prisma, me\.artist\.id, eventId, overlapTimes, now, \{ force: true \}\)/)
+    assert.match(artistRoute, /if \(yesVoided && event\)/)
   })
 
   await test('two approvals at the same moment (two overlapping new shows, same artist): only one passes', async () => {
