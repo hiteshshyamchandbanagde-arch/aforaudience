@@ -6,6 +6,7 @@
 import { formatHours } from './venue-billing'
 import { formatINR } from './money-display'
 import { hireHoursAndRate } from './venue-hire-snapshot'
+import { formatTimeRange } from './format-date'
 
 export interface PendingCardInput {
   /** The booking date, already formatted for display (e.g. "27 Dec 2026"). */
@@ -35,10 +36,10 @@ export interface PendingCardUnits {
 
 const EN_UNITS: PendingCardUnits = { hr: 'hr', day: 'day', days: 'days' }
 
-/** "20:00–23:00", or null when either time is missing. */
+/** "8:00 pm – 11:00 pm" (am/pm, one clock style), or null when either time is missing. */
 export function timeRange(startTime?: string | null, endTime?: string | null): string | null {
   if (!startTime || !endTime) return null
-  return `${startTime}–${endTime}`
+  return formatTimeRange(startTime, endTime)
 }
 
 /**

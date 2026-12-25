@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/lib/i18n/translate'
 import Button from '@/components/ui/Button'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { eventCity } from '@/lib/event-city'
 
 // GEN-2608-032 (session 3rd iteration): combines what were two separate
@@ -56,7 +56,7 @@ function formatEventDate(iso: string, startTime: string, locale: string): string
   tomorrow.setDate(tomorrow.getDate() + 1)
   const isTomorrow = d.toDateString() === tomorrow.toDateString()
   const dayLabel = isToday ? 'Today' : isTomorrow ? 'Tomorrow' : formatDate(d, 'withWeekday', locale)
-  return `${dayLabel} · ${startTime}`
+  return `${dayLabel} · ${formatClock(startTime)}`
 }
 
 function initials(name: string): string {
