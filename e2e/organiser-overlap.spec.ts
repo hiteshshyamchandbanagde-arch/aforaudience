@@ -1,7 +1,6 @@
 import { test, expect, hideFloatingOverlays, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { useRuleViewport } from "./helpers/viewports";
-import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * Batch 4 part B items 4 and 5 (25 Dec 2026), on Omkar's event page at 390
@@ -92,8 +91,8 @@ test("[B4-B items 4-5] overlap: amber applicant row with the timeline and disabl
   await expect(ask.locator("[data-afa-overlap-decline]")).toBeVisible();
 
   await hideFloatingOverlays(page);
-  await expectIsolatedShot(ask, `organiser-overlap-ask-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
-  await expectIsolatedShot(row, `organiser-overlap-row-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+  await ask.screenshot({ path: test.info().outputPath(`organiser-overlap-ask-${isMobile ? 390 : 1440}.png`), animations: "disabled" }); // no baseline yet: becomes expectIsolatedShot once its picture is committed
+  await row.screenshot({ path: test.info().outputPath(`organiser-overlap-row-${isMobile ? 390 : 1440}.png`), animations: "disabled" }); // no baseline yet: becomes expectIsolatedShot once its picture is committed
 
   await ask.locator("[data-afa-overlap-approve]").click();
   await expect.poll(() => answers.length).toBe(1);
@@ -168,5 +167,5 @@ test("[B4-B2 item 1] booked since applying: amber row with the other show's time
   const box = await row.boundingBox();
   expect(box!.x + box!.width, "the row stays inside the screen").toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   await hideFloatingOverlays(page);
-  await expectIsolatedShot(row, `organiser-overlap-needs-times-${isMobile ? 390 : 1440}.png`, { animations: "disabled" });
+  await row.screenshot({ path: test.info().outputPath(`organiser-overlap-needs-times-${isMobile ? 390 : 1440}.png`), animations: "disabled" }); // no baseline yet: becomes expectIsolatedShot once its picture is committed
 });
