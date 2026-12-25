@@ -6,6 +6,7 @@
 // /login. Tapping it (or the device coming back online) asks again.
 import { useEffect, useSyncExternalStore } from 'react'
 import { useLocale } from '@/lib/i18n/translate'
+import Button from '@/components/ui/Button'
 import { getGuardState, getServerGuardState, retrySignInCheck, subscribeGuardState } from '@/lib/sign-in-guard'
 
 export default function SessionCheckBar() {
@@ -20,7 +21,9 @@ export default function SessionCheckBar() {
 
   if (state !== 'offline') return null
   return (
-    <button
+    <Button
+      // bare-reason: a full-width fixed status bar (same look as OfflineBanner), not a CTA; no variant is a top bar
+      variant="bare"
       type="button"
       role="status"
       aria-live="polite"
@@ -44,6 +47,6 @@ export default function SessionCheckBar() {
       }}
     >
       {t.common.sessionNoConnection}
-    </button>
+    </Button>
   )
 }

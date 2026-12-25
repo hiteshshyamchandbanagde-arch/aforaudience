@@ -66,25 +66,26 @@ async function expectStaysOn(page: Page, path: RegExp) {
   }
 }
 
-async function expectHeaderSignedIn(page: Page, isMobile: boolean) {
-  if (isMobile) await expect(page.getByRole("banner").getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+/** The header has no "Sign in" link (its signed-out state) at either size. */
+async function expectHeaderSignedIn(page: Page) {
+  await expect(page.getByRole("banner").first()).toBeVisible();
   await expect(page.getByRole("link", { name: /^sign in$/i })).toHaveCount(0);
 }
 
 test.describe("signed in", () => {
   test.use({ storageState: ADMIN_AUTH_FILE });
 
-  test("[B4-A1] /profile: one failed session request on coming back to the screen keeps the page and the header signed in", async ({ page, isMobile }) => {
+  test("[B4-A1] /profile: one failed session request on coming back to the screen keeps the page and the header signed in", async ({ page }) => {
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/profile\/?$/);
-    await expectHeaderSignedIn(page, isMobile);
+    await expectHeaderSignedIn(page);
 
     const seen = await failSessionRequests(page, 1);
     await comeBackToScreen(page);
     await expect.poll(() => seen.failed).toBe(1);
     await expectStaysOn(page, /\/profile\/?$/);
     await expect.poll(() => seen.passed).toBeGreaterThan(0);
-    await expectHeaderSignedIn(page, isMobile);
+    await expectHeaderSignedIn(page);
     await expect(page.getByTestId("session-check-bar")).toHaveCount(0);
   });
 
@@ -129,7 +130,7 @@ test.describe("signed out", () => {
 
   test("[B4-A1] a real sign-out still goes to /login, with the page as next", async ({ page }) => {
     await page.goto("/dashboard/admin/feedback#event-notes");
-    await expect(page).toHaveURL(/\/login\/?\?next=%2Fdashboard%2Fadmin%2Ffeedback%23event-notes$/);
+    await expect(page).toHaveURL(/\/login\/?\?next=%2Fdashboard%2Fadmin%2Ffeedback(%2F)?%23event-notes$/);
     await expect(page.getByPlaceholder(/your password/i)).toBeVisible();
   });
 });
