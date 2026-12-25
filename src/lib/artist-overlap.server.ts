@@ -21,7 +21,13 @@ import {
   NON_BLOCKING_EVENT_STATUSES,
   overlapGate,
   type GateResult,
+  OPEN_APPLICATION_STATUSES,
+  overlapGaps,
+  showWindow,
+  bookedOverlapPush,
+  type OverlapGapStatus,
 } from '@/lib/artist-overlap'
+import { windowsOverlap } from '@/lib/venue-slot'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -341,7 +347,7 @@ export async function overlapNoAnswerPass(
 function overlapNoAnswerPushFor(newTitle: string) {
   return {
     title: 'No answer from the other organiser',
-    body: `No answer in 24 hours means no, so the artist can't be confirmed for "${newTitle}".`,
+    body: `No answer in time means no, so the artist can't be confirmed for "${newTitle}".`,
   }
 }
 
@@ -421,4 +427,149 @@ export function overlapViewFor(rows: OverlapViewRow[], side: 'new' | 'booked', n
     })
   }
   return out.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))
+}
+
+
+// ---- Batch 4 B2 (25 Dec 2026) ----
+
+const GAP_REQUEST_SELECT = { id: true, blockingPerformanceId: true, status: true, expiresAt: true, leaveAt: true, arriveAt: true, createdAt: true } as const
+
+type GapDb = OverlapDb & { application: { findMany: (args: any) => Promise<any[]> } }
+
+export type OverlapGap = { eventId: string; artistId: string; status: OverlapGapStatus; booked: any; fresh: any }
+
+/** B2 item 1 - the gaps (NEEDS_TIMES / MOVED) of one open application. */
+export async function overlapGapsForApplication(db: OverlapDb, artistId: string, eventId: string, applicationStatus: string, now: Date): Promise<OverlapGap[]> {
+  if (!(OPEN_APPLICATION_STATUSES as readonly string[]).includes(applicationStatus)) return []
+  const { event, blocking } = await findBlockingPerformances(db, artistId, eventId)
+  if (!event || blocking.length === 0) return []
+  const requests = await db.artistOverlapRequest.findMany({ where: { artistId, newEventId: eventId }, select: GAP_REQUEST_SELECT })
+  return overlapGaps(applicationStatus, event, blocking, requests, now).map((g) => ({ eventId, artistId, status: g.status, booked: g.perf.event, fresh: event }))
+}
+
+/** B2 item 1 - the artist's own open applications that need (new) times: both shows are theirs. */
+export async function artistOverlapGaps(db: GapDb, artistId: string, now: Date): Promise<Record<string, Array<{ status: OverlapGapStatus; show: string }>>> {
+  const apps = await db.application.findMany({
+    where: { artistId, status: { in: [...OPEN_APPLICATION_STATUSES] }, event: { status: { notIn: [...NON_BLOCKING_EVENT_STATUSES] } } },
+    select: { eventId: true, status: true },
+    take: 50,
+  })
+  const out: Record<string, Array<{ status: OverlapGapStatus; show: string }>> = {}
+  for (const a of apps) {
+    for (const g of await overlapGapsForApplication(db, artistId, a.eventId, a.status, now)) {
+      ;(out[a.eventId] ||= []).push({ status: g.status, show: g.booked.title })
+    }
+  }
+  return out
+}
+
+export type OverlapNeedsTimesItem = {
+  requestId: null
+  artistId: string
+  artistName: string
+  status: 'NEEDS_TIMES'
+  expiresAt: string
+  sameOrganiser: boolean
+  timeline: null
+  /** The other show: only its time and area, never its title, id or organiser. */
+  otherShow: { start: string; end: string; area: string }
+}
+
+/**
+ * B2 item 1 - B's list: open applicants booked elsewhere since applying,
+ * with no request yet (MOVED ones already come from overlapViewFor).
+ */
+export async function eventOverlapNeedsTimes(db: GapDb, eventId: string, now: Date): Promise<OverlapNeedsTimesItem[]> {
+  const apps = await db.application.findMany({
+    where: { eventId, status: { in: [...OPEN_APPLICATION_STATUSES] } },
+    select: { artistId: true, status: true, artist: { select: { stageName: true, user: { select: { displayName: true, name: true } } } } },
+    take: 200,
+  })
+  const out: OverlapNeedsTimesItem[] = []
+  for (const a of apps) {
+    for (const g of await overlapGapsForApplication(db, a.artistId, eventId, a.status, now)) {
+      if (g.status !== 'NEEDS_TIMES') continue
+      const w = showWindow(g.booked)
+      out.push({
+        requestId: null,
+        artistId: a.artistId,
+        artistName: a.artist?.stageName || a.artist?.user?.displayName || a.artist?.user?.name || '',
+        status: 'NEEDS_TIMES',
+        expiresAt: '',
+        sameOrganiser: !!g.fresh.organiserId && g.fresh.organiserId === g.booked.organiserId,
+        timeline: null,
+        otherShow: { start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(), area: overlapArea(g.booked.venue) },
+      })
+    }
+  }
+  return out
+}
+
+/**
+ * B2 item 1 - after a booking on `bookedEventId`: the artist's other open
+ * applications whose shows now overlap it. One push (all titles), or null.
+ */
+export async function bookedOverlapPushFor(
+  db: { event: { findUnique: (a: any) => Promise<any> }; application: { findMany: (a: any) => Promise<any[]> } },
+  artistId: string,
+  bookedEventId: string
+): Promise<{ title: string; body: string; url: string } | null> {
+  const booked = await db.event.findUnique({ where: { id: bookedEventId }, select: { id: true, title: true, date: true, startTime: true, endTime: true } })
+  if (!booked) return null
+  const d = new Date(booked.date).getTime()
+  const apps = await db.application.findMany({
+    where: {
+      artistId,
+      eventId: { not: bookedEventId },
+      status: { in: [...OPEN_APPLICATION_STATUSES] },
+      event: { status: { notIn: [...NON_BLOCKING_EVENT_STATUSES] }, date: { gte: new Date(d - 2 * DAY_MS), lte: new Date(d + 2 * DAY_MS) } },
+    },
+    select: { event: { select: { id: true, title: true, date: true, startTime: true, endTime: true, status: true } } },
+  })
+  const w = showWindow(booked)
+  const titles = apps
+    .map((a) => a.event)
+    .filter((e) => e && e.id !== bookedEventId && !(NON_BLOCKING_EVENT_STATUSES as readonly string[]).includes(String(e.status ?? '')) && windowsOverlap(w, showWindow(e)))
+    .map((e) => e.title)
+  return titles.length ? bookedOverlapPush(booked.title, titles) : null
+}
+
+/**
+ * Sends bookedOverlapPushFor's push after the response. Never throws: a
+ * failing lookup or push never breaks the booking.
+ */
+export function notifyBookedOverlap(
+  db: Parameters<typeof bookedOverlapPushFor>[0],
+  send: (userId: string, push: { title: string; body: string; url: string }) => Promise<unknown>,
+  after: (fn: () => Promise<void>, label: string) => void,
+  artistUserId: string,
+  artistId: string,
+  bookedEventId: string
+): void {
+  try {
+    after(async () => {
+      try {
+        const push = await bookedOverlapPushFor(db, artistId, bookedEventId)
+        if (push) await send(artistUserId, push)
+      } catch (err) {
+        console.error('[overlap booked push] skipped:', err)
+      }
+    }, 'overlap-booked')
+  } catch (err) {
+    console.error('[overlap booked push] skipped:', err)
+  }
+}
+
+/**
+ * B2 item 4 - the new show's organiser rejects the application: its open
+ * requests close (WITHDRAWN) so the other organiser is not asked for
+ * nothing and no "no answer" push goes out. Runs in the rejection's write.
+ */
+export function closeRequestsForApplication(
+  db: { artistOverlapRequest: { updateMany: (a: any) => any } },
+  artistId: string,
+  newEventId: string,
+  now: Date
+) {
+  return db.artistOverlapRequest.updateMany({ where: { artistId, newEventId, status: 'PENDING' }, data: { status: 'WITHDRAWN', decidedAt: now } })
 }

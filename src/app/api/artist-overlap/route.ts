@@ -4,13 +4,17 @@
 // POST { eventId, overlapTimes }: ask again with new times (after a no only
 // with different times). A yes given earlier no longer counts once the
 // times change: both organisers are told.
+// Batch 4 B2 - GET also holds NEEDS_TIMES (booked elsewhere since applying,
+// no request yet) and MOVED (a yes whose times no longer fit) for the
+// artist's open applications; the POST takes PENDING and WAITLISTED, and
+// also changes times while waiting or after a yes.
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
-import { effectiveOverlapStatus, latestRequestFor, overlapAskPush } from '@/lib/artist-overlap'
-import { createOverlapRequests, planOverlapAsk } from '@/lib/artist-overlap.server'
+import { artistRequestStatus, effectiveOverlapStatus, latestRequestFor, overlapAskPush, OPEN_APPLICATION_STATUSES } from '@/lib/artist-overlap'
+import { artistOverlapGaps, createOverlapRequests, planOverlapAsk } from '@/lib/artist-overlap.server'
 
 async function currentArtist() {
   const session = await getServerSession(authOptions)
@@ -31,7 +35,11 @@ export async function GET() {
       where: { artistId: me.artist.id },
       orderBy: { createdAt: 'desc' },
       take: 100,
-      select: { newEventId: true, blockingPerformanceId: true, status: true, expiresAt: true, leaveAt: true, arriveAt: true, createdAt: true, blockingEvent: { select: { title: true } } },
+      select: {
+        newEventId: true, blockingPerformanceId: true, status: true, expiresAt: true, leaveAt: true, arriveAt: true, createdAt: true,
+        blockingEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true } },
+        newEvent: { select: { id: true, date: true, startTime: true, endTime: true } },
+      },
     })
     const byEvent: Record<string, Array<{ status: string; show: string; expiresAt: string }>> = {}
     const seen = new Set<string>()
@@ -39,9 +47,15 @@ export async function GET() {
       const k = `${r.newEventId}:${r.blockingPerformanceId}`
       if (seen.has(k)) continue // newest first: the latest request per pair decides
       seen.add(k)
-      const status = effectiveOverlapStatus(r, now)
-      if (status === 'WITHDRAWN') continue
+      // B2 item 1 - a yes whose times no longer fit reads MOVED, not Approved.
+      const status = artistRequestStatus(r, r.blockingEvent, r.newEvent, now)
+      if (status === 'WITHDRAWN' || status === 'MOVED') continue // MOVED comes from the gaps below
       ;(byEvent[r.newEventId] ||= []).push({ status, show: r.blockingEvent.title, expiresAt: r.expiresAt.toISOString() })
+    }
+    // B2 item 1 - open applications booked elsewhere since: NEEDS_TIMES / MOVED.
+    const gaps = await artistOverlapGaps(prisma, me.artist.id, now)
+    for (const [eventId, list] of Object.entries(gaps)) {
+      for (const g of list) (byEvent[eventId] ||= []).push({ status: g.status, show: g.show, expiresAt: '' })
     }
     return NextResponse.json(byEvent)
   } catch (err) {
@@ -56,7 +70,8 @@ export async function POST(req: Request) {
     if ('error' in me) return me.error
     const { eventId, overlapTimes } = await req.json().catch(() => ({}))
     if (!eventId) return NextResponse.json({ error: 'Missing eventId' }, { status: 400 })
-    const application = await prisma.application.findFirst({ where: { eventId, artistId: me.artist.id, status: 'PENDING' }, select: { id: true } })
+    // B2 item 2 - a waitlisted artist may ask too; the waitlist status stays.
+    const application = await prisma.application.findFirst({ where: { eventId, artistId: me.artist.id, status: { in: [...OPEN_APPLICATION_STATUSES] } }, select: { id: true } })
     if (!application) return NextResponse.json({ error: 'No open application for this show' }, { status: 409 })
 
     const now = new Date()
@@ -77,7 +92,7 @@ export async function POST(req: Request) {
     for (const a of plan.asks) {
       const prev = latestRequestFor(a.performanceId, before)
       if (prev && effectiveOverlapStatus(prev, now) === 'APPROVED') yesVoided = true
-      const push = overlapAskPush(artistName, a.perf.event, event!, a.leaveAt, a.arriveAt, a.expiresAt)
+      const push = overlapAskPush(artistName, a.perf.event, event!, a.leaveAt, a.arriveAt, a.expiresAt, now)
       notifyAfterResponse(() => sendPushToUser(a.perf.event.organiser.userId, { ...push, url: '/dashboard/organiser' }), 'overlap-ask-again')
     }
     if (yesVoided && event) {

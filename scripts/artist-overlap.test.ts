@@ -179,10 +179,10 @@ test('shared timeline: own show named with "your show", the other only time and 
 test('push to the booked organiser holds the time that matters to them', () => {
   const booked = ev('a', '19:00', '21:00')
   const fresh = ev('b', '18:00', '20:00')
-  assert.match(overlapAskPush('Asha', booked, fresh, ist('19:45'), ist('20:15'), ist('18:00')).body, /^Asha arrives at your show at 8:15 pm \(starts 7:00 pm\)\. Answer by 6:00 pm\.$/)
+  assert.match(overlapAskPush('Asha', booked, fresh, ist('19:45'), ist('20:15'), ist('18:00'), new Date(ist('10:00'))).body, /^Asha arrives at your show at 8:15 pm \(starts 7:00 pm\)\. Answer by 6:00 pm today\.$/)
   const earlyBooked = ev('a', '18:00', '20:00')
   const laterFresh = ev('b', '19:00', '21:00')
-  assert.match(overlapAskPush('Asha', earlyBooked, laterFresh, ist('19:45'), ist('20:15'), ist('18:00')).body, /^Asha leaves your show at 7:45 pm \(ends 8:00 pm\)/)
+  assert.match(overlapAskPush('Asha', earlyBooked, laterFresh, ist('19:45'), ist('20:15'), ist('18:00'), new Date(ist('10:00'))).body, /^Asha leaves your show at 7:45 pm \(ends 8:00 pm\)/)
 })
 
 test('Approve is disabled with a reason while waiting, declined or expired', () => {

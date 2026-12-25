@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { OVERLAP_VIEW_SELECT, overlapViewFor, type OverlapViewRow } from '@/lib/artist-overlap.server'
+import { eventOverlapNeedsTimes, OVERLAP_VIEW_SELECT, overlapViewFor, type OverlapViewRow } from '@/lib/artist-overlap.server'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,12 +21,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     if (user.role !== 'ADMIN' && event.organiser.userId !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const now = new Date()
-    const [asNewRows, asBookedRows] = await Promise.all([
+    // B2 item 1 - asNew also holds open applicants booked elsewhere since
+    // applying, with no request yet (NEEDS_TIMES: only the other show's time and area).
+    const [asNewRows, asBookedRows, needsTimes] = await Promise.all([
       prisma.artistOverlapRequest.findMany({ where: { newEventId: id }, select: OVERLAP_VIEW_SELECT, orderBy: { createdAt: 'desc' }, take: 200 }),
       prisma.artistOverlapRequest.findMany({ where: { blockingEventId: id }, select: OVERLAP_VIEW_SELECT, orderBy: { createdAt: 'desc' }, take: 200 }),
+      eventOverlapNeedsTimes(prisma, id, now),
     ])
     return NextResponse.json({
-      asNew: overlapViewFor(asNewRows as unknown as OverlapViewRow[], 'new', now),
+      asNew: [...overlapViewFor(asNewRows as unknown as OverlapViewRow[], 'new', now), ...needsTimes],
       asBooked: overlapViewFor(asBookedRows as unknown as OverlapViewRow[], 'booked', now),
     })
   } catch (err) {

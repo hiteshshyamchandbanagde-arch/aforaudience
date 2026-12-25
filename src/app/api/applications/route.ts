@@ -129,7 +129,7 @@ export async function POST(req: Request) {
     })
     const artistName = user.displayName || user.name || 'An artist'
     for (const a of overlapAsks) {
-      const push = overlapAskPush(artistName, a.perf.event, event, a.leaveAt, a.arriveAt, a.expiresAt)
+      const push = overlapAskPush(artistName, a.perf.event, event, a.leaveAt, a.arriveAt, a.expiresAt, now)
       notifyAfterResponse(
         () => sendPushToUser(a.perf.event.organiser.userId, { ...push, url: '/dashboard/organiser#needs-action' }),
         'overlap-ask'

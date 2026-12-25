@@ -245,14 +245,15 @@ export function overlapAskPush(
   fresh: OverlapShow,
   leaveAt: Date | string | number,
   arriveAt: Date | string | number,
-  expiresAt: Date | string | number
+  expiresAt: Date | string | number,
+  now: Date
 ): { title: string; body: string } {
   const { bookedIsEarlier } = eveningOrder(booked, fresh)
   const w = showWindow(booked)
   const line = bookedIsEarlier
     ? `${artistName} leaves your show at ${formatAmPm(leaveAt)} (ends ${formatAmPm(w.end)})`
     : `${artistName} arrives at your show at ${formatAmPm(arriveAt)} (starts ${formatAmPm(w.start)})`
-  return { title: 'Artist has another show', body: `${line}. Answer by ${formatAmPm(expiresAt)}.` }
+  return { title: 'Artist has another show', body: `${line}. Answer by ${answerByText(expiresAt, now)}.` }
 }
 
 export const OVERLAP_STATUS_TEXT: Record<OverlapStatus, string> = {
@@ -335,4 +336,112 @@ export function overlapTimelineView(a: TimelineShow, b: TimelineShow, leaveAt: D
     return { n, start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(), area: s.area ?? '', title: s.mine ? (s.title ?? null) : null, mine: s.mine }
   }
   return { shows: [show(earlier, 1), show(later, 2)], leaveAt: new Date(leaveAt).toISOString(), arriveAt: new Date(arriveAt).toISOString() }
+}
+
+// ---- Batch 4 B2 (25 Dec 2026) ----
+
+/** Application statuses that are still open: the artist may still be confirmed. */
+export const OPEN_APPLICATION_STATUSES = ['PENDING', 'WAITLISTED'] as const
+
+export function isOpenApplication(status: string | null | undefined): boolean {
+  return (OPEN_APPLICATION_STATUSES as readonly string[]).includes(String(status ?? ''))
+}
+
+/** NEEDS_TIMES: booked elsewhere since applying, no request asks yet. MOVED: a yes whose times no longer fit. */
+export type OverlapGapStatus = 'NEEDS_TIMES' | 'MOVED'
+
+/**
+ * B2 item 1 - an open (PENDING or WAITLISTED) application whose blocking
+ * performances have no request that still counts: none or only WITHDRAWN
+ * (NEEDS_TIMES), or an APPROVED one whose times no longer fit the shows as
+ * they are now (MOVED). A request waiting, declined or expired still
+ * counts (it has its own status). Nothing for a closed application.
+ */
+export function overlapGaps<P extends OverlapPerformance>(
+  applicationStatus: string,
+  fresh: OverlapShow,
+  blocking: P[],
+  requests: OverlapRequestLite[],
+  now: Date
+): Array<{ perf: P; status: OverlapGapStatus }> {
+  if (!isOpenApplication(applicationStatus)) return []
+  const out: Array<{ perf: P; status: OverlapGapStatus }> = []
+  for (const p of blocking) {
+    const r = latestRequestFor(p.id, requests)
+    const st = r ? effectiveOverlapStatus(r, now) : null
+    if (!r || st === 'WITHDRAWN') out.push({ perf: p, status: 'NEEDS_TIMES' })
+    else if (st === 'APPROVED' && !approvalStillCounts(r, p.event, fresh, now)) out.push({ perf: p, status: 'MOVED' })
+  }
+  return out
+}
+
+/** The artist's card status for one request: an APPROVED yes whose times no longer fit reads MOVED. */
+export function artistRequestStatus(r: OverlapRequestLite, booked: OverlapShow, fresh: OverlapShow, now: Date): OverlapStatus | 'MOVED' {
+  const st = effectiveOverlapStatus(r, now)
+  if (st === 'APPROVED' && !approvalStillCounts(r, booked, fresh, now)) return 'MOVED'
+  return st
+}
+
+/**
+ * B2 item 6 - "8:15 pm today", "8:15 pm tomorrow", else "8:15 pm, 31 Jan"
+ * (India time; the day is counted from `now` in India time).
+ */
+export function answerByText(expiresAt: Date | string | number, now: Date): string {
+  const dayOf = (t: number) => Math.floor((t + IST_OFFSET_MS) / (24 * HOUR_MS))
+  const e = new Date(expiresAt).getTime()
+  const diff = dayOf(e) - dayOf(now.getTime())
+  const time = formatAmPm(e)
+  if (diff === 0) return `${time} today`
+  if (diff === 1) return `${time} tomorrow`
+  const d = new Date(e + IST_OFFSET_MS)
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${time}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+}
+
+/** B2 item 1 - the push to the artist when a booking makes other open applications overlap. */
+export function bookedOverlapPush(bookedTitle: string, otherTitles: string[]): { title: string; body: string; url: string } {
+  const list = otherTitles.map((t) => `"${t}"`)
+  const others = list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`
+  return {
+    title: 'Say when you are free',
+    body: `You are booked for "${bookedTitle}". You also applied for ${others} at the same time: say when you are free.`,
+    url: '/dashboard/artist/events',
+  }
+}
+
+export type OverlapReasonKey =
+  | 'overlapWaitingOther'
+  | 'overlapOtherNo'
+  | 'overlapOtherNoAnswer'
+  | 'overlapOtherYes'
+  | 'overlapYouApproved'
+  | 'overlapYouDeclined'
+  | 'overlapMoved'
+  | 'overlapNeedsTimesRow'
+
+/**
+ * B2 item 5 - the dictionary key of the line under an overlap applicant on
+ * the new show's page. Same organiser for both shows: never an "other
+ * organiser" line (waiting or expired: their one confirm is the yes).
+ */
+export function overlapReasonKey(o: { status: string; sameOrganiser: boolean }): OverlapReasonKey | null {
+  if (o.status === 'NEEDS_TIMES') return 'overlapNeedsTimesRow'
+  if (o.status === 'MOVED') return 'overlapMoved'
+  if (o.sameOrganiser) {
+    if (o.status === 'APPROVED') return 'overlapYouApproved'
+    if (o.status === 'DECLINED') return 'overlapYouDeclined'
+    return null
+  }
+  if (o.status === 'PENDING') return 'overlapWaitingOther'
+  if (o.status === 'DECLINED') return 'overlapOtherNo'
+  if (o.status === 'EXPIRED') return 'overlapOtherNoAnswer'
+  if (o.status === 'APPROVED') return 'overlapOtherYes'
+  return null
+}
+
+/** Whether the line blocks Approve on the new show's page. */
+export function isOverlapBlocking(o: { status: string; sameOrganiser: boolean }): boolean {
+  if (o.status === 'APPROVED') return false
+  if (o.sameOrganiser && (o.status === 'PENDING' || o.status === 'EXPIRED')) return false
+  return overlapReasonKey(o) !== null
 }
