@@ -140,6 +140,15 @@ test('Leave writes: online buy-in refunded automatically (nothing due by hand); 
   assert.deepEqual(lineupLeaveData({ directPayStatus: null, compensationType: 'FREE' }, now), { cancelledAt: now, cancelledBy: 'ARTIST' })
 })
 
+// Batch 4 C2 item 5 - PAID_MARKED ended the step with nothing due, so money really sent was forgotten.
+test('Leave with the payment marked as paid, not yet confirmed: DUE like a confirmed one; awaiting payment: nothing due', () => {
+  const now = new Date('2027-01-28T10:00:00Z')
+  const done = { cancelledAt: now, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED' }
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'PAID_MARKED', compensationType: 'BUY_IN', buyInAmount: 500 }, now), { ...done, directRefundStatus: 'DUE' })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'PAID_MARKED', compensationType: 'PAID', feeAmount: 1000 }, now), { ...done, directRefundStatus: 'DUE' })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'AWAITING_PAYMENT', compensationType: 'BUY_IN', buyInAmount: 500 }, now), done)
+})
+
 test('organiser push: names the artist, says who pays back, waitlist fill', () => {
   const fmt = (n: number) => `Rs ${n}`
   assert.equal(

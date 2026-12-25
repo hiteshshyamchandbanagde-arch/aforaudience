@@ -334,6 +334,7 @@ export function lineupOfferUntil(o: HolderOffer, eventStart: Date, venueConfirme
  *     schedule_changed), so nothing is due by hand;
  *   - confirmed, any other money (cash / UPI either way, or a fee the
  *     organiser paid online): DUE within 7 days from the one who received it;
+ *   - marked as paid, not yet confirmed (PAID_MARKED): DUE too (C2 item 5);
  *   - still waiting for payment: nothing was paid, the step ends CANCELLED;
  *   - an older row without direct pay: a buy-in is marked REFUNDED (as today).
  */
@@ -343,11 +344,13 @@ export function lineupLeaveData(
 ): { cancelledAt: Date; cancelledBy: 'ARTIST'; directPayStatus?: 'CANCELLED'; directRefundStatus?: 'DUE' | null; buyInRefundStatus?: 'REFUNDED' } {
   const base = { cancelledAt: now, cancelledBy: 'ARTIST' as const }
   const amount = row.compensationType === 'BUY_IN' ? row.buyInAmount ?? 0 : row.compensationType === 'PAID' ? row.feeAmount ?? 0 : 0
-  if (row.directPayStatus === 'CONFIRMED') {
+  // Batch 4 C2 item 5 - marked as paid but not yet confirmed (PAID_MARKED):
+  // the money may really have been sent, so it is DUE like a confirmed one.
+  if (row.directPayStatus === 'CONFIRMED' || row.directPayStatus === 'PAID_MARKED') {
     const autoRefund = !!row.onlinePaymentId && row.compensationType === 'BUY_IN'
     return { ...base, directPayStatus: 'CANCELLED', directRefundStatus: amount > 0 && !autoRefund ? 'DUE' : null }
   }
-  if (row.directPayStatus === 'AWAITING_PAYMENT' || row.directPayStatus === 'PAID_MARKED') return { ...base, directPayStatus: 'CANCELLED' }
+  if (row.directPayStatus === 'AWAITING_PAYMENT') return { ...base, directPayStatus: 'CANCELLED' }
   if (row.compensationType === 'BUY_IN' && amount > 0) return { ...base, buyInRefundStatus: 'REFUNDED' }
   return base
 }
