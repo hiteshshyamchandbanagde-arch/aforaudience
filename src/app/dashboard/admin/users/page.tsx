@@ -132,7 +132,7 @@ export default function AdminUsersPage() {
         <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6)' }}>
           {/* lg:hidden - now redundant on desktop once DashboardShell's sidebar is there; still the only way back on mobile */}
           <div className="lg:hidden">
-            <BackLink href="/dashboard/admin/feedback" label="Back to Dashboard" />
+            <BackLink href="/dashboard/admin" label="Back to Dashboard" />
           </div>
 
           <PageTitle style={{ marginTop: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-2)' }}>

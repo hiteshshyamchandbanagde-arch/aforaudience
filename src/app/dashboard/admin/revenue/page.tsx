@@ -149,7 +149,7 @@ export default function AdminRevenueOverviewPage() {
           `}</style>
           {/* lg:hidden - now redundant on desktop once DashboardShell's sidebar is there; still the only way back on mobile */}
           <div className="lg:hidden">
-            <BackLink href="/dashboard/admin/feedback" label="Back to Dashboard" />
+            <BackLink href="/dashboard/admin" label="Back to Dashboard" />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-5)', flexWrap: 'wrap', gap: 'var(--afa-space-3)' }}>

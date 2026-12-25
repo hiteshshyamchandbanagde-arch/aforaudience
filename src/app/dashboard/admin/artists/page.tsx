@@ -184,7 +184,7 @@ export default function AdminArtistsPage() {
         <div style={{ maxWidth: '1000px', margin: '0 auto', padding: 'var(--afa-space-48px) var(--afa-space-6) 96px' }}>{/* token-ok(spacing-literal): 96px used under 10 times, no exact token (GEN-2609-107) */}
           {/* lg:hidden - now redundant on desktop once DashboardShell's sidebar is there; still the only way back on mobile */}
           <div className="lg:hidden">
-            <BackLink href="/dashboard/admin/feedback" label="Back to Dashboard" />
+            <BackLink href="/dashboard/admin" label="Back to Dashboard" />
           </div>
 
           <PageTitle style={{ marginTop: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-2)' }}>

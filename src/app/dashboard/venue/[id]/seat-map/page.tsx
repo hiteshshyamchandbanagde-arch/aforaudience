@@ -1452,7 +1452,7 @@ export default function SeatMapBuilderPage({ params }: { params: Promise<{ id: s
       <SiteNav />
       <main style={{ minHeight: '100vh', background: 'var(--afa-surface-page)', color: 'var(--afa-text-primary)', fontFamily: 'var(--font-sans)' }}>
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: 'var(--afa-space-32px) var(--afa-space-5)' }}>
-        <BackLink href={`/dashboard/venue/${id}/edit`} label="Back to Venue" />
+        <BackLink href={`/dashboard/venue/${id}`} label="Back to Venue" />
 
         {/* BUG-2608-100 - round-2 visual-polish pass: this entry moment had
             zero glow/accent treatment despite being the same "which mode"
