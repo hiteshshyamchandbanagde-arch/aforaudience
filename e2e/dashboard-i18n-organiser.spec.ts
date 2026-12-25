@@ -166,6 +166,9 @@ async function englishLeftIn(region: Locator, locale: Locale, data: Set<string>)
           continue;
         }
         if (!latinCheck) continue;
+        // One clock style (batch 4 D, 25 Dec 2026): a show time reads "7:00 pm"
+        // in every language, so am / pm right after a time is not left-over English.
+        rest = rest.replace(/\b(\d{1,2}:\d{2}) [ap]m\b/g, "$1");
         const words = rest.match(/[A-Za-z]{2,}/g);
         if (words) bad.push(`Latin text "${words.join(" ")}" in "${t}"`);
       }

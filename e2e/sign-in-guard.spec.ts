@@ -68,7 +68,8 @@ async function expectStaysOn(page: Page, path: RegExp) {
 
 /** The header has no "Sign in" link (its signed-out state) at either size. */
 async function expectHeaderSignedIn(page: Page) {
-  await expect(page.getByRole("banner").first()).toBeVisible();
+  // The phone's top bar is a <header>; the computer's is a <nav> (SiteNav).
+  await expect(page.locator("header, nav").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /^sign in$/i })).toHaveCount(0);
 }
 
