@@ -229,7 +229,7 @@ async function main() {
     assert.equal(calls[0].data.status, 'WITHDRAWN')
     assert.match(read('src/lib/event-cancel.server.ts'), /await closeOpenOverlapRequests\(tx, \{ eventId: id \}, now\)/)
     const cancel = read('src/app/api/performances/[id]/cancel/route.ts')
-    assert.equal(cancel.match(/closeOpenOverlapRequests\(prisma, \{ blockingPerformanceId: performance\.id \}/g)?.length, 2)
+    assert.equal(cancel.match(/closeOpenOverlapRequests\(prisma, \{ blockingPerformanceId: performance\.id \}/g)?.length, 3) // Batch 4 C: the leave inside the change offer closes them too
   })
 
   await test('no-answer pass: one push to the artist and the new organiser, once (claim on noAnswerPushAt)', async () => {

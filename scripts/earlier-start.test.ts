@@ -6,6 +6,7 @@
 //   npx tsx scripts/earlier-start.test.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { holdingBookingWhere } from '../src/lib/event-occupancy'
 import { eventStartInstant } from '../src/lib/refund-policy'
 import { EARLIER_START_BLOCKED, EARLIER_START_MESSAGE, earlierStartGate } from '../src/lib/venue-change-refund'
 
@@ -46,11 +47,12 @@ test('past midnight India time: 00:30 on the 31st is later than 23:30 on the 30t
   assert.ok(earlierStartGate({ currentStart: eventStartInstant('2027-01-31T00:00:00.000Z', '00:30'), nextStart: late, booked: true }))
 })
 
-test('bookings count: CONFIRMED, unexpired PENDING and lineup slots not cancelled', () => {
+test('bookings count: CONFIRMED (seats held), unexpired PENDING and lineup slots not cancelled', () => {
+  const now = new Date('2027-01-20T10:00:00Z')
+  assert.deepEqual(holdingBookingWhere(now), { OR: [{ status: 'CONFIRMED', doorReleasedAt: null }, { status: 'PENDING', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] })
   const src = read('src/lib/schedule-change.server.ts')
   const fn = src.slice(src.indexOf('export async function eventHasBookings'))
-  assert.match(fn, /status: 'CONFIRMED'/)
-  assert.match(fn, /status: 'PENDING', OR: \[\{ expiresAt: null \}, \{ expiresAt: \{ gt: now \} \}\]/)
+  assert.match(fn, /prisma\.booking\.count\(\{ where: \{ eventId, \.\.\.holdingBookingWhere\(now\) \} \}\)/)
   assert.match(fn, /prisma\.performance\.count\(\{ where: \{ eventId, cancelledAt: null \} \}\)/)
 })
 
