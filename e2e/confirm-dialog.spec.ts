@@ -87,6 +87,8 @@ test.describe("My Tickets cancel sheet @needs-db", () => {
       expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(2);
       expect(box.y + box.height).toBeLessThan(vp.height - 40);
     }
+    // Picture renewed 25 Dec 2026 (refund-7 part B): the sheet grew 23 px (390) /
+    // 24 px (1440) for the "Refund policy" link; the refund line reads "7 or more days".
     await expect(sheet).toHaveScreenshot(`cancel-sheet-${isMobile ? 390 : 1440}.png`, { maxDiffPixelRatio: 0.02 });
 
     // Focus stays in the sheet.
