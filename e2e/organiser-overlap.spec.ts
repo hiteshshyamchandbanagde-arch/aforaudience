@@ -99,3 +99,33 @@ test("[B4-B items 4-5] overlap: amber applicant row with the timeline and disabl
   await expect.poll(() => answers.length).toBe(1);
   expect(answers[0]).toEqual({ decision: "APPROVE" });
 });
+
+test("[B4-B item 4] lineup: after a yes both times stay on that artist's row", async ({ page, isMobile }) => {
+  await useRuleViewport(page, isMobile);
+  // A lineup row added in the browser (route.fetch + edit): nothing written.
+  await page.route(`**/api/events/${EVENT_ID}/lineup`, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const res = await route.fetch();
+    const json = await res.json();
+    json.lineup = [
+      { id: "e2e-ov-perf", slot: 1, duration: 10, artistId: "e2e-ov-artist", artistName: "E2E Overlap Artist", compensationType: "FREE", feeAmount: null, buyInAmount: null, startLabel: null, endLabel: null, isFeaturedVouch: false },
+      ...(json.lineup ?? []),
+    ];
+    await route.fulfill({ response: res, json });
+  });
+  await page.route(`**/api/events/${EVENT_ID}/overlaps`, (route) =>
+    route.fulfill({ json: { asNew: [{ requestId: null, artistId: "e2e-ov-artist", artistName: "E2E Overlap Artist", status: "APPROVED", expiresAt: T("18:00"), sameOrganiser: false, timeline: timeline(2, "Improv Theatre Jam") }], asBooked: [] } })
+  );
+  await gotoDashboard(page, `/dashboard/organiser/events/${EVENT_ID}/lineup`);
+  const row = page.locator('[data-afa-lineup-row="e2e-ov-perf"]');
+  await expect(row).toBeVisible();
+  await expect(row.locator("[data-afa-lineup-overlap] li")).toHaveText([
+    "Show 1: 6:00 pm to 8:00 pm, Kothrud.",
+    "Leaves at 7:45 pm.",
+    "Arrives at 8:15 pm.",
+    "Show 2 (Improv Theatre Jam, your show): 7:00 pm to 9:00 pm, Baner.",
+  ]);
+  const box = await row.boundingBox();
+  const vw = page.viewportSize()!.width;
+  expect(box!.x + box!.width, "the row stays inside the screen").toBeLessThanOrEqual(vw + 1);
+});
