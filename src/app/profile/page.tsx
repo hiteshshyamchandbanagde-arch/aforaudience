@@ -26,6 +26,7 @@ import { STATUS_TONE } from '@/lib/statusStyle'
 import AddPhoneCard from '@/components/AddPhoneCard'
 import { createLoadGate, partnerApplyDecision, type PhoneFacts } from '@/lib/partner-apply-gate'
 import { maskIndianMobile } from '@/lib/add-phone'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 type PartnerKind = 'organiser' | 'venue' | 'artist'
 
@@ -346,7 +347,7 @@ function ProfileContent() {
   const currencyDirty = displayCurrency !== initialDisplayCurrency
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

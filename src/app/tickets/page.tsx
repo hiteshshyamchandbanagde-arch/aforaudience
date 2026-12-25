@@ -34,6 +34,7 @@ import { bookingPeople } from '@/lib/checkin-counts'
 import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
 import { istClock } from '@/lib/door-release'
 import RefundPolicyLink from '@/components/RefundPolicyLink'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -370,20 +371,6 @@ function offlineToBooking(t: OfflineTicket): BookingItem {
   }
 }
 
-// BUG-2610-001 - "no network" as opposed to "signed out". Offline, the
-// next-auth session fetch fails and useSession reports unauthenticated,
-// exactly like a real sign-out; a failed request (TypeError, no response
-// at all) is what tells them apart. /api is never served from the SW cache.
-async function isNetworkDown(): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
-  try {
-    await fetch('/api/auth/session', { cache: 'no-store' })
-    return false
-  } catch {
-    return true
-  }
-}
-
 export default function MyTicketsPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -426,14 +413,16 @@ export default function MyTicketsPage() {
   }
 
   // BUG-2610-001 - signed out while online still goes to /login; with no
-  // network it shows the saved tickets instead.
+  // network it shows the saved tickets instead. Batch 4 A1 - the shared
+  // guard (src/lib/sign-in-guard.ts) asks /api/auth/session again and
+  // tells "no network" from "signed out"; offline it calls back here.
   useEffect(() => {
     if (status !== 'unauthenticated') return
     let cancelled = false
-    isNetworkDown().then((down) => {
-      if (cancelled) return
-      if (down) showOffline(lastSignedInUserId())
-      else router.push('/login')
+    guardSignIn(router, {
+      onOffline: () => {
+        if (!cancelled) showOffline(lastSignedInUserId())
+      },
     })
     return () => {
       cancelled = true

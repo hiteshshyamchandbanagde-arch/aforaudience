@@ -20,6 +20,7 @@ import CompanionTagger from '@/components/CompanionTagger'
 import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/format-date'
 import RefundPolicyLink from '@/components/RefundPolicyLink'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // Checkout page — order summary + Pay button.
 //
@@ -114,7 +115,7 @@ export default function CheckoutPage() {
   // anonymous user can't do anything useful on this page.
   useEffect(() => {
     if (authStatus === 'unauthenticated') {
-      router.push(`/login?next=/checkout/${bookingId}`)
+      guardSignIn(router)
     }
   }, [authStatus, router, bookingId])
 

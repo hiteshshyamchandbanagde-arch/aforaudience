@@ -12,6 +12,7 @@ import type { Dictionary } from '@/lib/i18n/translate'
 import { STATUS_TONE, type StatusToneStyle } from '@/lib/statusStyle'
 import { formatDate } from '@/lib/format-date'
 import { startsAtLeftEdge } from '@/lib/ios-back'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 type FeedbackCategory = 'BUG' | 'FEATURE_IDEA' | 'QUESTION' | 'GENERAL' | 'OTHER'
 type FeedbackStatus =
@@ -278,7 +279,7 @@ export default function MyFeedbackPage() {
 
   useEffect(() => {
     if (sessionStatus === 'unauthenticated') {
-      router.replace('/login?callbackUrl=/my-feedback')
+      guardSignIn(router)
     }
   }, [sessionStatus, router])
 

@@ -7,6 +7,7 @@ import SiteNav from '@/components/SiteNav'
 import BrandLoader from '@/components/BrandLoader'
 import { EventRow, type EventItem } from '@/components/EventCard'
 import { HeartIcon } from '@/components/icons/EventIcons'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // Mobile Redesign Phase 4b (GEN-2609-007) - replaces the Phase 1
 // ComingSoon placeholder now that the real Follow(targetType=EVENT)
@@ -31,7 +32,7 @@ export default function SavedPage() {
   }
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login?next=/saved')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {
