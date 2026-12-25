@@ -11,6 +11,7 @@ import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit } from '@/lib/buyin-carry.server'
 import { assertNoArtistOverlap, isArtistOverlapError } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 /**
  * Promotes the oldest WAITLISTED application for an event into the slot
@@ -55,6 +56,8 @@ export async function promoteNextWaitlisted(event: {
       const carry = carryApproval({ compensationType: terms.compensationType, buyInAmount: terms.buyInAmount, credit })
       const promotedSlot = await tx.performance.create({
         data: {
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          ...(await lineupAgreedSchedule(tx, event.id)),
           eventId: event.id,
           artistId: candidate.artistId,
           slot: lineupCount + 1,

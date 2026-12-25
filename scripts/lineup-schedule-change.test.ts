@@ -6,16 +6,25 @@
 // Fails on origin/qa: lineupRefundOffer and the schedule_changed trigger do not exist.
 //   npx tsx scripts/lineup-schedule-change.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { artistRefundDecision } from '../src/lib/artist-online-pay'
 import { carryRefundQualifies, carryRefundTargets } from '../src/lib/buyin-carry'
 import { eventStartInstant } from '../src/lib/refund-policy'
 import { lineupOfferUntil, lineupRefundOffer } from '../src/lib/venue-change-refund'
 
+// The back-fill test imports a server file (prisma client, never connected).
+process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:1/none'
+
 let passed = 0
-function test(name: string, fn: () => void) {
-  fn()
-  passed++
-  console.log(`ok - ${name}`)
+const queue: Promise<void> = Promise.resolve()
+let chain = queue
+function test(name: string, fn: () => void | Promise<void>) {
+  chain = chain.then(async () => {
+    await fn()
+    passed++
+    console.log(`ok - ${name}`)
+  })
 }
 
 const H = 3_600_000
@@ -82,4 +91,47 @@ test('carried buy-in: the chain comes back once, rows already refunding are skip
   assert.deepEqual(carryRefundTargets(afterFirst, 'c'), [], 'a second tap finds nothing left to refund')
 })
 
-console.log(`\n${passed} passed.`)
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+
+test('agreed start and city set on EVERY place that creates a Performance', () => {
+  const files: string[] = []
+  const walk = (d: string) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n)
+      if (statSync(p).isDirectory()) walk(p)
+      else if (/\.tsx?$/.test(n) && /\.performance\.create\(/.test(readFileSync(p, 'utf8'))) files.push(p)
+    }
+  }
+  walk('src')
+  assert.equal(files.length, 5, `five creation paths, found: ${files.join(', ')}`)
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8')
+    let at = src.indexOf('.performance.create(')
+    while (at !== -1) {
+      const data = src.slice(at, at + 400)
+      assert.match(data, /\.\.\.\(await lineupAgreedSchedule\(tx, /, `${f} spreads the agreed values`)
+      at = src.indexOf('.performance.create(', at + 1)
+    }
+  }
+})
+
+test('change saved: active lineup rows never back-filled get the OLD values, in the same transaction', async () => {
+  const { backfillAgreedSchedule } = await import('../src/lib/schedule-change.server')
+  const calls: { table: string; arg: any }[] = []
+  const tx = {
+    booking: { updateMany: async (arg: unknown) => void calls.push({ table: 'booking', arg }) },
+    performance: { updateMany: async (arg: unknown) => void calls.push({ table: 'performance', arg }) },
+  }
+  const old = { startAt: new Date('2027-01-30T13:30:00Z'), city: 'Pune' }
+  await backfillAgreedSchedule(tx, 'ev1', old)
+  const perf = calls.find((c) => c.table === 'performance')!
+  assert.deepEqual(perf.arg, { where: { eventId: 'ev1', agreedStartAt: null, cancelledAt: null }, data: { agreedStartAt: old.startAt, agreedCity: 'Pune' } })
+  const patch = read('src/app/api/events/[id]/route.ts')
+  const txAt = patch.indexOf('prisma.$transaction(async (tx: any)')
+  assert.ok(patch.indexOf('backfillAgreedSchedule(tx, id, schedulePlan.old)', txAt) > txAt, 'inside the PATCH transaction')
+})
+
+void chain.then(() => console.log(`\n${passed} passed.`), (err) => {
+  console.error(err)
+  process.exit(1)
+})

@@ -10,6 +10,7 @@ import { sendPushToUser } from '@/lib/push'
 import { eventStartInstant } from '@/lib/refund-policy'
 import {
   type AgreedSchedule,
+  agreedScheduleOf,
   scheduleChangeKind,
   scheduleChangePush,
   scheduleChangeRefundOffer,
@@ -54,11 +55,18 @@ export async function planScheduleChange(eventId: string, old: AgreedSchedule, n
 }
 
 /** Older bookings: store the OLD values as agreed. Call inside the change's transaction, before saving it. */
-export async function backfillAgreedSchedule(tx: { booking: { updateMany: (a: unknown) => Promise<unknown> } }, eventId: string, old: AgreedSchedule): Promise<void> {
+export async function backfillAgreedSchedule(tx: { booking: { updateMany: (a: unknown) => Promise<unknown> }; performance?: { updateMany: (a: unknown) => Promise<unknown> } }, eventId: string, old: AgreedSchedule): Promise<void> {
   await tx.booking.updateMany({
     where: { eventId, agreedStartAt: null, status: { in: ['PENDING', 'CONFIRMED'] } },
     data: { agreedStartAt: old.startAt, agreedCity: old.city },
   })
+  // Batch 4 C item 3 - every active lineup row (free, fee or buy-in) too.
+  if (tx.performance) {
+    await tx.performance.updateMany({
+      where: { eventId, agreedStartAt: null, cancelledAt: null },
+      data: { agreedStartAt: old.startAt, agreedCity: old.city },
+    })
+  }
 }
 
 /** One push per holder (CONFIRMED, not checked in) and per guest. */
@@ -110,4 +118,16 @@ export async function eventHasBookings(eventId: string, now: Date): Promise<bool
     prisma.performance.count({ where: { eventId, cancelledAt: null } }),
   ])
   return tickets + slots > 0
+}
+
+type EventReader = { event: { findUnique: (a: any) => Promise<any> } }
+
+/**
+ * Batch 4 C item 3 - the start and city a new lineup row agrees to: the
+ * event's CURRENT values, read inside the creating transaction. Every one
+ * of the five places that create a Performance spreads this into its data.
+ */
+export async function lineupAgreedSchedule(tx: EventReader, eventId: string): Promise<{ agreedStartAt: Date; agreedCity: string | null } | Record<string, never>> {
+  const ev = await tx.event.findUnique({ where: { id: eventId }, select: { date: true, startTime: true, venue: { select: { city: true } } } })
+  return ev ? agreedScheduleOf(ev) : {}
 }

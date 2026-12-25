@@ -10,6 +10,7 @@ import { venueLostBody } from '@/lib/venue-lost'
 import { canReapply } from '@/lib/artist-gig-state'
 import { overlapAskPush } from '@/lib/artist-overlap'
 import { assertNoArtistOverlap, createOverlapRequests, isArtistOverlapError, planOverlapAsk } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function POST(req: Request) {
   try {
@@ -155,7 +156,8 @@ export async function POST(req: Request) {
         await assertNoArtistOverlap(tx, artist.id, eventId, now)
         const lineupCount = await tx.performance.count({ where: { eventId, cancelledAt: null } })
         await tx.performance.create({
-          data: { eventId, artistId: artist.id, slot: lineupCount + 1, duration: 10, compensationType: 'FREE' },
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          data: { ...(await lineupAgreedSchedule(tx, eventId)), eventId, artistId: artist.id, slot: lineupCount + 1, duration: 10, compensationType: 'FREE' },
         })
         return true
       }).catch(async (err: unknown) => {

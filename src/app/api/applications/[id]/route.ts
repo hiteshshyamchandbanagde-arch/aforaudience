@@ -12,6 +12,7 @@ import { findCarryCredit, isCarryClash } from '@/lib/buyin-carry.server'
 import { atVenueApprovalData } from '@/lib/artist-payment-mode'
 import { APPROVE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
 import { approveOwnOverlapRequests, assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -137,6 +138,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           const carry = carryApproval({ compensationType: validCompType, buyInAmount: resolvedBuyInAmount, credit })
           const row = await tx.performance.create({
           data: {
+            // Batch 4 C item 3 - what the artist agreed to (start and city).
+            ...(await lineupAgreedSchedule(tx, application.eventId)),
             ...direct,
             ...(carry.mode !== 'none' ? carry.data : {}),
             eventId: application.eventId,

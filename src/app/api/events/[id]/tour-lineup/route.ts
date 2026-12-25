@@ -9,6 +9,7 @@ import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { INVITE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
 import { assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 // POST /api/events/[id]/tour-lineup
 // body: { artistId: string }
@@ -97,6 +98,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       })
       const performance = await tx.performance.create({
         data: {
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          ...(await lineupAgreedSchedule(tx, eventId)),
           eventId,
           artistId,
           slot: lineupCount + 1,
