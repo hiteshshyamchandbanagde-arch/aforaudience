@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/format-date'
 import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { adminApprovalConfirm, adminGenreConfirm, adminNoteConfirm } from '@/lib/confirm-action-copy'
 import { noteReviewToast } from '@/lib/event-note-review'
+import { sectionFromHash } from '@/lib/admin-queue'
 
 // /dashboard/admin/feedback — Admin Dashboard v1 (design.md §9.1)
 //
@@ -194,6 +195,35 @@ function AdminFeedbackBoard() {
   const [eventNotes, setEventNotes] = useState<EventNoteItem[]>([])
   const [eventNotesOpen, setEventNotesOpen] = useState(true)
   const [actioningEventNoteId, setActioningEventNoteId] = useState<string | null>(null)
+
+  // 25 Dec 2026 - "Needs your action" Review and the Command Center rows
+  // link to #approvals / #genre-requests / #event-notes. Once the lists
+  // have loaded, unfold that section and scroll it in below the header
+  // (scrollMarginTop on the section). Also when the hash changes while
+  // this page is already open (hashchange, back/forward).
+  const [hashTick, setHashTick] = useState(0)
+  useEffect(() => {
+    const bump = () => setHashTick((n) => n + 1)
+    window.addEventListener('hashchange', bump)
+    window.addEventListener('popstate', bump)
+    return () => {
+      window.removeEventListener('hashchange', bump)
+      window.removeEventListener('popstate', bump)
+    }
+  }, [])
+  useEffect(() => {
+    if (loading) return
+    const section = sectionFromHash(window.location.hash)
+    if (!section) return
+    if (section === 'approvals') setApprovalsOpen(true)
+    if (section === 'genre-requests') setGenreRequestsOpen(true)
+    if (section === 'event-notes') setEventNotesOpen(true)
+    // After the unfold has rendered.
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(section)?.scrollIntoView({ block: 'start' })
+    }))
+    return () => cancelAnimationFrame(raf)
+  }, [loading, hashTick])
 
   const [showResolved, setShowResolved] = useState(false)
   const [categoryFilter, setCategoryFilter] = useState('ALL')
@@ -625,6 +655,7 @@ function AdminFeedbackBoard() {
               f96a1262). Collapsible like Trends below, so an admin who
               just wants the feedback board isn't forced to scroll past
               it every time. */}
+          <section id="approvals" style={{ scrollMarginTop: 'var(--afa-space-80px)' }}>
           <Button
             variant="disclosure"
             fullWidth={false}
@@ -677,6 +708,7 @@ function AdminFeedbackBoard() {
               ))}
             </div>
           )}
+          </section>
 
           {/* Pending Genre Requests (session 39, PR #224) - approving one
               adds it to /api/genres/approved's list, making it a public
@@ -684,6 +716,7 @@ function AdminFeedbackBoard() {
               that shared list. The submitting artist's own profile
               already shows their genre regardless - this only gates the
               GLOBAL filter surface. */}
+          <section id="genre-requests" style={{ scrollMarginTop: 'var(--afa-space-80px)' }}>
           <Button
             variant="disclosure"
             fullWidth={false}
@@ -711,11 +744,13 @@ function AdminFeedbackBoard() {
               ))}
             </div>
           )}
+          </section>
 
           {/* FEAT-2608-045 (11 Aug) - pending event "special notes" -
               organiser-authored free text, never auto-visible. Approving
               shows it on the event's public page; rejecting requires a
               reason so the organiser knows what to fix. */}
+          <section id="event-notes" style={{ scrollMarginTop: 'var(--afa-space-80px)' }}>
           <Button
             variant="disclosure"
             fullWidth={false}
@@ -747,6 +782,7 @@ function AdminFeedbackBoard() {
               ))}
             </div>
           )}
+          </section>
 
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-subtitle)', fontWeight: 700, color: 'var(--afa-text-primary)', marginBottom: 'var(--afa-space-1)' }}>
             Feedback
