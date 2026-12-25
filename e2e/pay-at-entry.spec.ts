@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect, gotoDashboard } from "./helpers/test";
 import { authFile } from "./helpers/personas";
 import { withQaDb } from "./helpers/qa-db";
@@ -12,8 +13,11 @@ import { contrastOf } from "./helpers/contrast";
  * one ticket per person); a second guest holds 1 seat. The event page
  * shows "pay <organiser> at entry", the no-collect line and a Reserve
  * button (no Pay/checkout); My Tickets shows the "Pay at entry" badge.
- * Omkar checks the first booking in from the guest list (Attended) and
- * marks the second one No-show.
+ * On the show day, before the door release, Omkar checks the first booking
+ * in from the guest list (Attended). Then the show has started: the second
+ * guest, still unpaid, was released 30 min before the start (batch 3,
+ * owner's rule) and reads No-show by itself; Omkar marks a free booking
+ * No-show with the row button.
  *
  * Regression shape: on origin/qa there is no paymentMode, a priced event
  * is refused while the paid switch is off and nothing renders the
@@ -28,6 +32,41 @@ test.use({ storageState: authFile("omkar") });
 function ymd(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+const MIN_MS = 60_000;
+const IST_OFFSET_MS = 330 * MIN_MS;
+
+/** India-time day (stored as UTC midnight, like the create form) and "HH:MM" of an instant. */
+function istClock(at: Date): { date: Date; startTime: string; dayKey: string } {
+  const ist = new Date(at.getTime() + IST_OFFSET_MS);
+  const p = (n: number) => String(n).padStart(2, "0");
+  const dayKey = `${ist.getUTCFullYear()}-${p(ist.getUTCMonth() + 1)}-${p(ist.getUTCDate())}`;
+  return { date: new Date(`${dayKey}T00:00:00Z`), startTime: `${p(ist.getUTCHours())}:${p(ist.getUTCMinutes())}`, dayKey };
+}
+
+/**
+ * A start TODAY (India time) far enough ahead that no pay-at-door seat is
+ * due for release during the check-in part (release = start - 30 min):
+ * 45 min from now, or 23:59 when that would cross midnight. Near midnight
+ * India time, when even 23:59 is too close, the spec stops with a message.
+ */
+function showTodayAhead(now: Date): { date: Date; startTime: string } {
+  const today = istClock(now);
+  const ahead = istClock(new Date(now.getTime() + 45 * MIN_MS));
+  if (ahead.dayKey === today.dayKey) return ahead;
+  const lastStart = new Date(`${today.dayKey}T23:59:00+05:30`);
+  if (lastStart.getTime() - 30 * MIN_MS - now.getTime() >= 10 * MIN_MS) return { date: today.date, startTime: "23:59" };
+  throw new Error(
+    `[D1] it is ${today.startTime} India time: no start today leaves 10 min before the 30-min door release. Run this spec after 00:00 India time.`
+  );
+}
+
+/** Reloads the check-in page and opens the guest list. */
+async function openAttendeeList(page: Page, eventId: string) {
+  await gotoDashboard(page, `/dashboard/organiser/events/${eventId}/checkin`);
+  await page.getByRole("button", { name: /Attendee list/i }).click();
+  await expect(page.locator("[data-afa-attendance-counts]")).toBeVisible();
 }
 
 test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = Attended, second booking No-show @needs-db", async ({ page, browser, isMobile }) => {
@@ -127,16 +166,15 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
       );
     });
 
-    // --- Event has started: Omkar's guest list (check in, mark no-show) ---
+    // --- Show day, before the release time: Omkar's guest list (check in) ---
+    // Batch 3 (owner's rule): unpaid pay-at-door seats are released 30 min
+    // before the start, so the check-in part runs TODAY (India time) with the
+    // start far enough ahead that nothing is due for release yet.
+    const showDay = showTodayAhead(new Date());
     await withQaDb(async (db) => {
-      const start = new Date(Date.now() - 60 * 60 * 1000);
-      const hh = String(start.getHours()).padStart(2, "0");
-      const mm = String(start.getMinutes()).padStart(2, "0");
-      const day = new Date(start);
-      day.setHours(0, 0, 0, 0);
       await db.query(
         `UPDATE "Event" SET date = $2, "startTime" = $3, "endTime" = '23:59' WHERE id = $1`,
-        [eventId, day, `${hh}:${mm}`]
+        [eventId, showDay.date, showDay.startTime]
       );
     });
 
@@ -184,20 +222,54 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     const inRowName = page.locator('[data-afa-checkin-row="in"] p').first();
     await expect(inRowName).toBeVisible();
     expect(await contrastOf(inRowName), "checked-in row name contrast").toBeGreaterThanOrEqual(4.5);
-    await page.locator("[data-afa-row-no-show]").first().click();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
     await page.screenshot({ path: `test-results/d1-guest-list-${vp}.png`, fullPage: false });
 
+    // --- The show started 1 hour ago: the second guest, still unpaid, was
+    // released 30 min before the start and reads No-show by itself ---
+    const started = istClock(new Date(Date.now() - 60 * 60 * 1000));
+    await withQaDb(async (db) => {
+      await db.query(
+        `UPDATE "Event" SET date = $2, "startTime" = $3, "endTime" = '23:59' WHERE id = $1`,
+        [eventId, started.date, started.startTime]
+      );
+    });
+    await openAttendeeList(page, eventId!);
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
+    await expect(page.locator('[data-afa-attendance="NO_SHOW"]')).toHaveCount(1);
+    await expect(page.locator("[data-afa-row-no-show]"), "a released booking has no No-show button").toHaveCount(0);
+
+    // The No-show button, on a booking it still applies to: a free door
+    // ticket (never released) made by the test for Shahrukh.
+    const freeId = `e2e-d1-free-guest-${vp}-${Date.now()}`;
+    await withQaDb(async (db) => {
+      await db.query(
+        `INSERT INTO "Booking" (id, "userId", "eventId", seats, "totalAmount", "subtotalAmount", status, "paymentMethod")
+         SELECT $1, u.id, $2, '{"General": 1}', 0, 0, 'CONFIRMED', 'AT_ENTRY' FROM "User" u WHERE u.email = 'shahrukh.artist@aforaudience.qa'`,
+        [freeId, eventId]
+      );
+    });
+    await openAttendeeList(page, eventId!);
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 1");
+    await expect(page.locator("[data-afa-row-no-show]")).toHaveCount(1);
+    await page.locator("[data-afa-row-no-show]").first().click();
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 2");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
+    await page.screenshot({ path: `test-results/d1-guest-list-started-${vp}.png`, fullPage: false });
+
     const states = await withQaDb(async (db) => {
-      const { rows } = await db.query<{ attendance: string; checkedInAt: Date | null; totalAmount: number }>(
-        `SELECT attendance, "checkedInAt", "totalAmount" FROM "Booking" WHERE "eventId" = $1 ORDER BY "totalAmount" DESC`,
+      const { rows } = await db.query<{ id: string; attendance: string; checkedInAt: Date | null; totalAmount: number }>(
+        `SELECT id, attendance, "checkedInAt", "totalAmount" FROM "Booking" WHERE "eventId" = $1 AND "totalAmount" <> 300 ORDER BY "totalAmount" DESC`,
         [eventId]
       );
       return rows;
     });
+    // The two bookings the organiser acted on: Atul's (checked in) and the
+    // free one (marked No-show). The released one is read lazily as No-show
+    // (checked on screen above); the cron may or may not have written it yet.
     expect(states.map((r) => r.attendance).sort()).toEqual(["ATTENDED", "NO_SHOW"]);
     expect(states.find((r) => r.attendance === "ATTENDED")?.checkedInAt).toBeTruthy();
+    expect(states.find((r) => r.attendance === "NO_SHOW")?.id).toBe(freeId);
   } finally {
     if (eventId) {
       await withQaDb(async (db) => {
