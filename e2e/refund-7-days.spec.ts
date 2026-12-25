@@ -114,6 +114,9 @@ test.describe("tickets", () => {
       }
       await expect(sheet).not.toContainText("50%");
       await expect(sheet).not.toContainText("14+");
+      // Part B item 3 - the sheet links the policy (new tab). The 390 picture
+      // below was re-made for this link (the only change in it).
+      await expectPolicyLink(sheet);
       if (n === 8 && isMobile) await expectIsolatedShot(sheet, "refund7-ticket-sheet-8-days-390.png", { maxDiffPixelRatio: 0.02 });
       await sheet.getByRole("button", { name: "Keep ticket" }).click();
       expect(writes).toEqual([]);
@@ -141,6 +144,8 @@ test.describe("tickets", () => {
         await expect(line).toHaveAttribute("data-afa-pay-refund-line", "none");
         await expect(line).toHaveText(PAY_NONE);
       }
+      // Part B item 3 - the pay line links the policy in a new tab.
+      await expectPolicyLink(page.locator("main"));
     });
   }
 });
