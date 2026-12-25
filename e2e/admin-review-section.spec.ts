@@ -109,7 +109,19 @@ test.describe("Back to Dashboard", () => {
     await page.goto("/dashboard/admin/revenue");
     const back = page.locator("[data-afa-backlink]", { hasText: "Back to Dashboard" });
     await expect(back).toHaveAttribute("href", /^\/dashboard\/admin\/?$/);
-    await back.click();
+    // The link is lg:hidden on purpose: at desktop the sidebar is the way
+    // back, so there the sidebar's Overview link must work instead.
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+    if (desktop) {
+      await expect(back).toBeHidden();
+      const overview = page.locator('[data-afa-dashboard-sidebar] [data-afa-role-section="admin"] a', { hasText: "Overview" });
+      await expect(overview).toHaveAttribute("href", /^\/dashboard\/admin\/?$/);
+      await expect(overview).toBeVisible();
+      await overview.click();
+    } else {
+      await expect(back).toBeVisible();
+      await back.click();
+    }
     await expect(page).toHaveURL(/\/dashboard\/admin\/?$/);
   });
 
