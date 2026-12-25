@@ -294,3 +294,46 @@ export async function closeOpenOverlapRequests(
   const res = await db.artistOverlapRequest.updateMany({ where, data: { status: 'WITHDRAWN', decidedAt: now } })
   return res.count
 }
+
+/**
+ * Batch 4 B item 6 - the cron's "no answer" pass: a PENDING request past
+ * expiresAt gets one push to the artist and to the new show's organiser.
+ * noAnswerPushAt is claimed with a guarded write, so it goes out once even
+ * when two runs overlap. Reads already treat the row as expired.
+ */
+export async function overlapNoAnswerPass(
+  db: {
+    artistOverlapRequest: { findMany: (a: any) => Promise<any[]>; updateMany: (a: any) => Promise<{ count: number }> }
+  },
+  send: (userId: string, push: { title: string; body: string; url: string }) => Promise<unknown>,
+  now: Date,
+  take: number
+): Promise<number> {
+  const due = await db.artistOverlapRequest.findMany({
+    where: { status: 'PENDING', expiresAt: { lte: now }, noAnswerPushAt: null },
+    orderBy: { expiresAt: 'asc' },
+    take,
+    select: {
+      id: true,
+      newEvent: { select: { id: true, title: true, organiser: { select: { userId: true } } } },
+      artist: { select: { userId: true } },
+    },
+  })
+  let sent = 0
+  for (const r of due) {
+    const claim = await db.artistOverlapRequest.updateMany({ where: { id: r.id, noAnswerPushAt: null }, data: { noAnswerPushAt: now } })
+    if (claim.count === 0) continue
+    const push = overlapNoAnswerPushFor(r.newEvent.title)
+    await send(r.artist.userId, { ...push, url: '/dashboard/artist/events' }).catch(() => null)
+    await send(r.newEvent.organiser.userId, { ...push, url: `/dashboard/organiser/events/${r.newEvent.id}` }).catch(() => null)
+    sent++
+  }
+  return sent
+}
+
+function overlapNoAnswerPushFor(newTitle: string) {
+  return {
+    title: 'No answer from the other organiser',
+    body: `No answer in 24 hours means no, so the artist can't be confirmed for "${newTitle}".`,
+  }
+}

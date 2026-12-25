@@ -272,11 +272,6 @@ export function approveBlockedReason(st: OverlapStatus | null): string | null {
   return 'The artist withdrew the request.'
 }
 
-/** The "no answer" push, sent once by the hourly job. */
-export function overlapNoAnswerPush(): { title: string; body: string } {
-  return { title: 'No answer from the other organiser', body: 'No answer in 24 hours means no, so this show can\'t confirm the artist.' }
-}
-
 /**
  * The area shown for the other organiser's show: the address part just
  * before the city (e.g. "Kothrud" in "12 Lane 5, Kothrud, Pune 411038"),

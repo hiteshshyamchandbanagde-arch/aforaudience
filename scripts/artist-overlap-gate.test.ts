@@ -226,6 +226,27 @@ async function main() {
     assert.equal(cancel.match(/closeOpenOverlapRequests\(prisma, \{ blockingPerformanceId: performance\.id \}/g)?.length, 2)
   })
 
+  await test('no-answer pass: one push to the artist and the new organiser, once (claim on noAnswerPushAt)', async () => {
+    const rows: any[] = [{ id: 'r1', noAnswerPushAt: null, newEvent: { id: 'b', title: 'Show b', organiser: { userId: 'uB' } }, artist: { userId: 'uArt' } }]
+    const db = {
+      artistOverlapRequest: {
+        findMany: async () => rows.filter((r) => r.noAnswerPushAt === null),
+        updateMany: async ({ where, data }: any) => {
+          const r = rows.find((x) => x.id === where.id && x.noAnswerPushAt === null)
+          if (!r) return { count: 0 }
+          Object.assign(r, data)
+          return { count: 1 }
+        },
+      },
+    }
+    const sent: string[] = []
+    const send = async (u: string) => void sent.push(u)
+    assert.equal(await S.overlapNoAnswerPass(db, send, now, 200), 1)
+    assert.equal(await S.overlapNoAnswerPass(db, send, now, 200), 0)
+    assert.deepEqual(sent, ['uArt', 'uB'])
+    assert.match(read('src/app/api/cron/post-show-rating-prompts/route.ts'), /overlapNoAnswer = await overlapNoAnswerPass\(prisma, sendPushToUser, now, CRON_BATCH\)/)
+  })
+
   // ---- wiring ----
   const handlerBody = (src: string, fn: string) => src.slice(src.indexOf(`export async function ${fn}`))
   const firstWrite = (src: string) => {
