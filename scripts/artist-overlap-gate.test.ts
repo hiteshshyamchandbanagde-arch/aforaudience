@@ -283,6 +283,19 @@ async function main() {
     assert.match(route, /event\.organiser\.userId !== user\.id\) return NextResponse\.json\(\{ error: 'Forbidden' \}, \{ status: 403 \}\)/)
   })
 
+  await test('Needs your action: an open request is an action item for the booked show\'s organiser, with the deadline, gone once expired', async () => {
+    const N = await import('../src/lib/needs-action')
+    const src = { kind: 'ORG_ANSWER_OVERLAP' as const, id: 'req-1', eventId: 'a', eventTitle: 'Show a', eventDate: new Date('2027-01-30T00:00:00Z'), eventStartTime: '18:00', eventStatus: 'APPROVED', deadline: ist('18:00') }
+    const r = N.buildNeedsAction([src], now)
+    assert.equal(r.action.length, 1)
+    assert.equal(r.action[0].href, '/dashboard/organiser/events/a#overlap-requests')
+    assert.equal(N.buildNeedsAction([src], ist('18:01')).action.length, 0)
+    const api = read('src/app/api/needs-action/route.ts')
+    assert.match(api, /where: \{ status: 'PENDING', expiresAt: \{ gt: now \}, blockingEvent: \{ organiserId \} \}/)
+    const en = read('src/lib/i18n/dictionaries/en.ts')
+    assert.match(en, /ORG_ANSWER_OVERLAP: \{ text: "Artist asks to play another show at the same time", button: "Answer" \}/)
+  })
+
   // ---- wiring ----
   const handlerBody = (src: string, fn: string) => src.slice(src.indexOf(`export async function ${fn}`))
   const firstWrite = (src: string) => {

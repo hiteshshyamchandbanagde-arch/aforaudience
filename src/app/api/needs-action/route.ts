@@ -37,7 +37,7 @@ function isLostVenue(b: { status: string; directPayStatus: string | null }): boo
 async function organiserSources(organiserId: string, now: Date): Promise<NeedsActionSource[]> {
   const recent = new Date(now.getTime() - RECENT_MS)
   const upcoming = { organiserId, date: { gte: recent }, status: { notIn: ['CANCELLED', 'COMPLETED'] as ('CANCELLED' | 'COMPLETED')[] } }
-  const [apps, venueBookings, ticketRefunds, buyInRefunds] = await Promise.all([
+  const [apps, venueBookings, ticketRefunds, buyInRefunds, overlapAsks] = await Promise.all([
     prisma.application.groupBy({
       by: ['eventId'],
       where: { status: 'PENDING', event: upcoming },
@@ -61,6 +61,13 @@ async function organiserSources(organiserId: string, now: Date): Promise<NeedsAc
       select: { id: true, onlineRefundOwedPaise: true, onlineRefundedPaise: true, event: { select: EVENT_SELECT } },
       take: LIMIT,
     }),
+    // Batch 4 B - overlap requests this organiser must answer (deadline = expiresAt).
+    prisma.artistOverlapRequest.findMany({
+      where: { status: 'PENDING', expiresAt: { gt: now }, blockingEvent: { organiserId } },
+      select: { id: true, expiresAt: true, blockingEvent: { select: EVENT_SELECT } },
+      orderBy: { expiresAt: 'asc' },
+      take: LIMIT,
+    }),
   ])
 
   // Latest venue booking per event decides that event's venue state.
@@ -77,6 +84,7 @@ async function organiserSources(organiserId: string, now: Date): Promise<NeedsAc
     const e = byId.get(a.eventId)
     if (e) out.push({ kind: 'ORG_REVIEW_APPLICATIONS', id: a.eventId, ...fromEvent(e), count: a._count._all })
   }
+  for (const r of overlapAsks) out.push({ kind: 'ORG_ANSWER_OVERLAP', id: r.id, ...fromEvent(r.blockingEvent), deadline: r.expiresAt })
   for (const b of latest.values()) {
     const e = byId.get(b.eventId!)
     if (!e) continue
