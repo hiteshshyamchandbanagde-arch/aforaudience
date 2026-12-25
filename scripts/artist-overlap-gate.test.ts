@@ -256,16 +256,16 @@ async function main() {
   await test('organiser views: B never gets A\'s show title, id or organiser, A never gets B\'s; both see both times', async () => {
     const row: any = {
       id: 'req-1', artistId: 'art', blockingPerformanceId: 'perf-A', status: 'PENDING', expiresAt: ist('18:00'), leaveAt: ist('19:45'), arriveAt: ist('20:15'), createdAt: ist('09:00'),
-      newEvent: { id: 'event-B-id', title: 'B Title Secret', date: D, startTime: '19:00', endTime: '21:00', venue: { address: 'X, Baner, Pune', city: 'Pune' } },
-      blockingEvent: { id: 'event-A-id', title: 'A Title Secret', date: D, startTime: '18:00', endTime: '20:00', venue: { address: 'Y, Kothrud, Pune', city: 'Pune' } },
+      newEvent: { id: 'event-B-id', organiserId: 'org-B-id', title: 'B Title Secret', date: D, startTime: '19:00', endTime: '21:00', venue: { address: 'X, Baner, Pune', city: 'Pune' } },
+      blockingEvent: { id: 'event-A-id', organiserId: 'org-A-id', title: 'A Title Secret', date: D, startTime: '18:00', endTime: '20:00', venue: { address: 'Y, Kothrud, Pune', city: 'Pune' } },
       artist: { stageName: 'Asha', user: { displayName: null, name: null } },
     }
     const forB = S.overlapViewFor([row], 'new', now)
     const forA = S.overlapViewFor([row], 'booked', now)
     const b = JSON.stringify(forB)
     const a = JSON.stringify(forA)
-    for (const secret of ['A Title Secret', 'event-A-id', 'perf-A', 'organiser']) assert.ok(!b.includes(secret), `B body leaks ${secret}`)
-    for (const secret of ['B Title Secret', 'event-B-id', 'organiser']) assert.ok(!a.includes(secret), `A body leaks ${secret}`)
+    for (const secret of ['A Title Secret', 'event-A-id', 'perf-A', 'org-A-id', 'org-B-id']) assert.ok(!b.includes(secret), `B body leaks ${secret}`)
+    for (const secret of ['B Title Secret', 'event-B-id', 'org-B-id', 'org-A-id']) assert.ok(!a.includes(secret), `A body leaks ${secret}`)
     assert.equal(forB[0].requestId, null)
     assert.equal(forA[0].requestId, 'req-1')
     assert.deepEqual(forB[0].timeline.shows.map((x: any) => [x.n, x.area, x.title, x.mine]), [[1, 'Kothrud', null, false], [2, 'Baner', 'B Title Secret', true]])
@@ -277,6 +277,12 @@ async function main() {
     const moved = { ...row, status: 'APPROVED', blockingEvent: { ...row.blockingEvent, startTime: '17:00', endTime: '19:30' } }
     assert.equal(S.overlapViewFor([moved], 'new', now)[0].status, 'MOVED')
     assert.equal(S.overlapViewFor([{ ...row, status: 'WITHDRAWN' }], 'new', now).length, 0)
+    assert.equal(forB[0].sameOrganiser, false)
+    // same organiser for both shows: flagged, and both shows are "your show"
+    const same = { ...row, blockingEvent: { ...row.blockingEvent, organiserId: 'org-B-id' } }
+    const sv = S.overlapViewFor([same], 'new', now)[0]
+    assert.equal(sv.sameOrganiser, true)
+    assert.deepEqual(sv.timeline.shows.map((x: any) => x.mine), [true, true])
     const route = read('src/app/api/events/[id]/overlaps/route.ts')
     assert.match(route, /asNew: overlapViewFor\(.*'new', now\)/)
     assert.match(route, /asBooked: overlapViewFor\(.*'booked', now\)/)

@@ -354,8 +354,8 @@ export const OVERLAP_VIEW_SELECT = {
   leaveAt: true,
   arriveAt: true,
   createdAt: true,
-  newEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, venue: { select: { address: true, city: true, state: true } } } },
-  blockingEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, venue: { select: { address: true, city: true, state: true } } } },
+  newEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, organiserId: true, venue: { select: { address: true, city: true, state: true } } } },
+  blockingEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, organiserId: true, venue: { select: { address: true, city: true, state: true } } } },
   artist: { select: { stageName: true, user: { select: { displayName: true, name: true } } } },
 } as const
 
@@ -368,8 +368,8 @@ export type OverlapViewRow = {
   leaveAt: Date
   arriveAt: Date
   createdAt: Date
-  newEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; venue: { address: string; city: string; state?: string | null } | null }
-  blockingEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; venue: { address: string; city: string; state?: string | null } | null }
+  newEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; organiserId?: string; venue: { address: string; city: string; state?: string | null } | null }
+  blockingEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; organiserId?: string; venue: { address: string; city: string; state?: string | null } | null }
   artist: { stageName?: string | null; user: { displayName?: string | null; name?: string | null } | null }
 }
 
@@ -379,6 +379,8 @@ export type OverlapViewItem = {
   artistName: string
   status: string
   expiresAt: string
+  /** Both shows are this organiser's: one confirm on the new show is their yes. */
+  sameOrganiser: boolean
   timeline: TimelineView
 }
 
@@ -409,7 +411,13 @@ export function overlapViewFor(rows: OverlapViewRow[], side: 'new' | 'booked', n
       artistName: r.artist.stageName || r.artist.user?.displayName || r.artist.user?.name || '',
       status,
       expiresAt: new Date(r.expiresAt).toISOString(),
-      timeline: overlapTimelineView(booked, fresh, r.leaveAt, r.arriveAt),
+      sameOrganiser: !!r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent.organiserId,
+      timeline: overlapTimelineView(
+        { ...booked, mine: booked.mine || (side === 'new' && !!r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent.organiserId) },
+        { ...fresh, mine: fresh.mine || (side === 'booked' && !!r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent.organiserId) },
+        r.leaveAt,
+        r.arriveAt
+      ),
     })
   }
   return out.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))
