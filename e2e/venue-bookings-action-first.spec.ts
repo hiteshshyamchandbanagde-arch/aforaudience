@@ -93,7 +93,7 @@ test("[BUG-2612-019] Needs your action is above the tiles and calendar; card sho
   const card = main.locator("div").filter({ hasText: TITLE }).filter({ has: page.locator("[data-afa-pending-line]") }).last();
   await expect(card.locator("[data-afa-pending-line]")).toHaveText("27 Dec 2026 · 8:00 pm – 11:00 pm · 3 hr × ₹2,500 = ₹7,500"); // batch 4 D item 3: was 20:00–23:00 (one clock style)
   // Exact text, not whitespace-normalised: no leading space before the date.
-  expect(await card.locator("[data-afa-pending-line]").evaluate((el) => el.textContent)).toBe("27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500");
+  expect(await card.locator("[data-afa-pending-line]").evaluate((el) => el.textContent)).toBe("27 Dec 2026 · 8:00 pm – 11:00 pm · 3 hr × ₹2,500 = ₹7,500"); // batch 4 D2 item 1: was 20:00–23:00
   await expect(card.locator("[data-afa-capacity-warning]")).toHaveText("This event is selling 100 seats — your venue holds 80.");
 
   // With UPI on file: Confirm stays the primary button, no add-UPI link.
