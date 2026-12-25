@@ -770,6 +770,7 @@ model Artist {
 
   // R4 / GEN-2612-025 - the artist's own Razorpay (OAuth) connection.
   razorpayConnections OrganiserRazorpayConnection[]
+  overlapRequests ArtistOverlapRequest[]
 }
 
 // FEAT-2608-046 (11 Aug) - corporate show booking, scoped as inquiry-only
@@ -1633,6 +1634,12 @@ model Event {
   openSlotCount        Int?
   slotDuration         Int?
   applicationDeadline  DateTime?
+
+  // Batch 4 (25 Dec, migration 20261227100000_batch4) - set when the
+  // system (not the organiser) cancelled the event.
+  autoCancelledAt         DateTime?
+  overlapRequestsNew      ArtistOverlapRequest[] @relation("OverlapNewEvent")
+  overlapRequestsBlocking ArtistOverlapRequest[] @relation("OverlapBlockingEvent")
 }
 
 // Accept-to-Appear (reputation epic §8, session 57) - shared status enum
@@ -1828,8 +1835,42 @@ model Performance {
   // chain on repeat returns; the money sits on the first paid row.
   buyInCarriedFromId String? @unique
 
+  // Batch 4 (25 Dec) - what the artist agreed to (start time and city).
+  agreedStartAt   DateTime?
+  agreedCity      String?
+  overlapRequests ArtistOverlapRequest[]
+
   @@index([directPayStatus, expiresAt])
   @@index([onlineRefundStatus, onlineRefundLastTriedAt])
+}
+
+// Batch 4 (25 Dec, migration 20261227100000_batch4). The already-booked
+// organiser approves an artist's overlapping show; leaveAt / arriveAt are
+// shown to both organisers. status: PENDING | APPROVED | DECLINED | EXPIRED.
+// NOTE: the partial unique index "ArtistOverlapRequest_one_pending_key"
+// (newEventId, blockingPerformanceId) WHERE status = 'PENDING' lives in the
+// migration SQL only; Prisma cannot express a partial index.
+model ArtistOverlapRequest {
+  id                    String      @id @default(cuid())
+  artistId              String
+  artist                Artist      @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  newEventId            String
+  newEvent              Event       @relation("OverlapNewEvent", fields: [newEventId], references: [id], onDelete: Cascade)
+  blockingEventId       String
+  blockingEvent         Event       @relation("OverlapBlockingEvent", fields: [blockingEventId], references: [id], onDelete: Cascade)
+  blockingPerformanceId String
+  blockingPerformance   Performance @relation(fields: [blockingPerformanceId], references: [id], onDelete: Cascade)
+  leaveAt               DateTime
+  arriveAt              DateTime
+  status                String      @default("PENDING")
+  createdAt             DateTime    @default(now())
+  expiresAt             DateTime
+  decidedAt             DateTime?
+  decidedByUserId       String?
+  noAnswerPushAt        DateTime?
+
+  @@index([newEventId, artistId])
+  @@index([blockingEventId, status])
 }
 
 enum BuyInRefundStatus {
