@@ -333,8 +333,8 @@ export default function SeatSelectionClientPage({ event }: { event: EventData | 
             </div>
           ) : (
             <>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6px)" }}>
-                <span style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-subheading)", color: "var(--afa-text-primary)" }}>
+              <div className="afa-seat-heading" data-afa-seat-heading style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--afa-space-3)", marginBottom: "var(--afa-space-6px)" }}>
+                <span data-afa-seat-title style={{ fontFamily: "var(--font-ui)", fontSize: "var(--afa-text-subheading)", color: "var(--afa-text-primary)" }}>
                   {event.isFree ? tr.eventDetailPage.freeEntry : event.ticketTiers.length > 0 ? (isNumbered ? tr.eventDetailPage.chooseSeats : tr.eventDetailPage.chooseSection) : event.ticketPrice ? `₹${event.ticketPrice} / ${tr.eventDetailPage.seatSingular}` : tr.eventDetailPage.priceTBD}
                 </span>
                 <SeatStateDot totalSeats={event.totalSeats} availableSeats={event.availableSeats} showCount />

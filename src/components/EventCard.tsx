@@ -246,7 +246,7 @@ export function SeatStateDot({ totalSeats, availableSeats, showCount = false }: 
   const color = status === "filling-fast" ? "var(--afa-fill-solid)" : status === "sold-out" ? "var(--afa-text-muted)" : "var(--afa-text-secondary)"
   return (
     // B9-8 - data-afa-avoid: the floating chat button never rests over this label (useActionRowClearance rule 5).
-    <span data-afa-avoid="" style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
+    <span data-afa-avoid="" data-afa-seat-state="" style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
       <span style={{ position: "relative", display: "inline-flex", width: "8px", height: "8px", flexShrink: 0 }}>
         {status === "filling-fast" && (
           <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--afa-fill-solid)", opacity: 0.6, animation: "afa-ping 1.6s cubic-bezier(0,0,0.2,1) infinite" }} />
