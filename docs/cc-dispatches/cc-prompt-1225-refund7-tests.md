@@ -1,0 +1,11 @@
+# CC dispatch: refund rule, three tests to correct (test files only)
+
+> Continue on the EXISTING branch **`feat/refund-7-days`** (head `c621ca17`, PR 872 open into qa). No rebase, no force-push. **45-min limit.** Only files under `e2e/` may change. No PR, no merge, no edits under .github/workflows/. Commit and push; `[wip]` on all but the LAST commit. If you find a cause in app code, do not change it: report it.
+
+Short test 51699094132 on the branch preview: 318 passed, 6 failed = 3 tests at both sizes. All causes are known:
+1. `legal-pages.spec.ts` "payment types follow the QA flags (online ON)" and "In short box, the 7-day table": they expect the flags-ON text. The payment flags (`FLAG_RAZORPAY_CONNECT`, `FLAG_AUDIENCE_UPI`) are set in Vercel for the `qa` branch only, so every branch preview has them OFF and the page correctly shows the version without online payments. Make both tests follow the state the target is really in, with the existing helper (`e2e/helpers/flags.ts`), and assert the full text of THAT state strictly (ON: the online lines and the fee sentence are there, "processes no payments" is not; OFF: the reverse, and no online or UPI payment is named). A test must never pass by skipping an assertion silently.
+   Pictures: the "In short" box and the whole page differ per state, so give them a name per state (`-online` / `-offline`) and commit both sets at 390 and 1440. OFF from the branch preview, ON from a local build with the flags on, against the same content; the table is the same in both, keep one.
+2. `confirm-dialog.spec.ts:62` `cancel-sheet-390.png` and `cancel-sheet-1440.png`: the sheet is 23 px taller because of the new "Refund policy" link (part B, item 3). Look at old, new and difference picture first: the link must be the ONLY change. Then renew these two pictures from the preview.
+
+**Prove it:** `legal-pages.spec.ts` and `confirm-dialog.spec.ts`, complete, both sizes, retries 0, **twice in a row** on the branch preview (the link in the PR 872 comment; open, no bypass needed), and `legal-pages` once against a local build with the flags ON.
+Status file (up to 25 lines): head; what changed per test; what the picture difference showed; results of every run; anything not run.
