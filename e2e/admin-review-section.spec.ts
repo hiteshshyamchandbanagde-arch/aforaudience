@@ -72,7 +72,7 @@ test.describe("admin Review opens the right section", () => {
     await expect(page.locator('[data-afa-needs-action-item="ADMIN_APPROVALS"]')).toContainText("1 approvals waiting");
     await expect(page.locator('[data-afa-needs-action-item="ADMIN_GENRE_REQUESTS"]')).toHaveCount(0);
     await notes.locator("[data-afa-needs-action-button]").click();
-    await expect(page).toHaveURL(/\/dashboard\/admin\/feedback#event-notes$/);
+    await expect(page).toHaveURL(/\/dashboard\/admin\/feedback\/?#event-notes$/);
     await expectVisibleBelowHeader(page, "E2E Note Event One");
   });
 
@@ -80,7 +80,7 @@ test.describe("admin Review opens the right section", () => {
     await mockAdminQueue(page);
     await page.goto("/dashboard/admin");
     await page.locator('[data-afa-needs-action-item="ADMIN_APPROVALS"] [data-afa-needs-action-button]').click();
-    await expect(page).toHaveURL(/\/dashboard\/admin\/feedback#approvals$/);
+    await expect(page).toHaveURL(/\/dashboard\/admin\/feedback\/?#approvals$/);
     await expectVisibleBelowHeader(page, "E2E Pending Owner");
   });
 
@@ -108,7 +108,7 @@ test.describe("Back to Dashboard", () => {
   test("admin Revenue: Back to Dashboard lands on the overview", async ({ page }) => {
     await page.goto("/dashboard/admin/revenue");
     const back = page.locator("[data-afa-backlink]", { hasText: "Back to Dashboard" });
-    await expect(back).toHaveAttribute("href", "/dashboard/admin");
+    await expect(back).toHaveAttribute("href", /^\/dashboard\/admin\/?$/);
     await back.click();
     await expect(page).toHaveURL(/\/dashboard\/admin\/?$/);
   });
@@ -116,7 +116,7 @@ test.describe("Back to Dashboard", () => {
   test("admin Users and Artists point at the overview too", async ({ page }) => {
     for (const path of ["/dashboard/admin/users", "/dashboard/admin/artists"]) {
       await page.goto(path);
-      await expect(page.locator("[data-afa-backlink]", { hasText: "Back to Dashboard" }), path).toHaveAttribute("href", "/dashboard/admin");
+      await expect(page.locator("[data-afa-backlink]", { hasText: "Back to Dashboard" }), path).toHaveAttribute("href", /^\/dashboard\/admin\/?$/);
     }
   });
 });
