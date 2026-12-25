@@ -277,3 +277,20 @@ export async function approveOwnOverlapRequests(
   })
   return res.count
 }
+
+/**
+ * Batch 4 B item 7 - the blocking show is cancelled or the artist left it:
+ * the block is gone (the gate reads live rows) and an open request closes
+ * (WITHDRAWN). Also used when the new show is cancelled.
+ */
+export async function closeOpenOverlapRequests(
+  db: { artistOverlapRequest: { updateMany: (a: any) => Promise<{ count: number }> } },
+  by: { blockingPerformanceId: string } | { eventId: string },
+  now: Date
+): Promise<number> {
+  const where = 'eventId' in by
+    ? { status: 'PENDING', OR: [{ blockingEventId: by.eventId }, { newEventId: by.eventId }] }
+    : { status: 'PENDING', blockingPerformanceId: by.blockingPerformanceId }
+  const res = await db.artistOverlapRequest.updateMany({ where, data: { status: 'WITHDRAWN', decidedAt: now } })
+  return res.count
+}

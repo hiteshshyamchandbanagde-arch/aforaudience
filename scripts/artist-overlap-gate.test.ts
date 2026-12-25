@@ -213,6 +213,19 @@ async function main() {
     assert.match(read('src/app/api/applications/[id]/route.ts'), /if \(confirmOverlap === true\) \{\n\s+await approveOwnOverlapRequests\(prisma, application\.event\.organiserId/)
   })
 
+  await test('first show cancelled or left: open requests close (WITHDRAWN); event cancel closes both sides', async () => {
+    const calls: any[] = []
+    const db = { artistOverlapRequest: { updateMany: async (a: any) => (calls.push(a), { count: 2 }) } }
+    assert.equal(await S.closeOpenOverlapRequests(db, { blockingPerformanceId: 'p1' }, now), 2)
+    await S.closeOpenOverlapRequests(db, { eventId: 'a' }, now)
+    assert.deepEqual(calls[0].where, { status: 'PENDING', blockingPerformanceId: 'p1' })
+    assert.deepEqual(calls[1].where, { status: 'PENDING', OR: [{ blockingEventId: 'a' }, { newEventId: 'a' }] })
+    assert.equal(calls[0].data.status, 'WITHDRAWN')
+    assert.match(read('src/lib/event-cancel.server.ts'), /await closeOpenOverlapRequests\(tx, \{ eventId: id \}, now\)/)
+    const cancel = read('src/app/api/performances/[id]/cancel/route.ts')
+    assert.equal(cancel.match(/closeOpenOverlapRequests\(prisma, \{ blockingPerformanceId: performance\.id \}/g)?.length, 2)
+  })
+
   // ---- wiring ----
   const handlerBody = (src: string, fn: string) => src.slice(src.indexOf(`export async function ${fn}`))
   const firstWrite = (src: string) => {

@@ -5,6 +5,7 @@
 // bookings, applications, lineup), then full refunds incl. the fee (tickets,
 // venue, artist buy-ins), audit line and notices. Cancelling twice is a
 // no-op (guarded flip). `by: 'system'` only changes the notice wording.
+import { closeOpenOverlapRequests } from '@/lib/artist-overlap.server'
 import prisma from '@/lib/prisma'
 import { isFlagOn } from '@/lib/feature-flags'
 import { autoCancelData, cancellationMessage, planEventCancellation, planPerformanceCancellations } from '@/lib/event-cancellation'
@@ -99,6 +100,8 @@ export async function cancelEvent(p: {
         },
       })
     }
+    // Batch 4 B - overlap requests on this show (either side) close.
+    await closeOpenOverlapRequests(tx, { eventId: id }, now)
     return { ...plan, artistRefundIds: perf.onlineRefundIds }
   })
 

@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { cancelConfirmedPerformanceSlot, promoteNextWaitlisted } from '@/lib/performance-direct-pay.server'
+import { closeOpenOverlapRequests } from '@/lib/artist-overlap.server'
 import { isWaitingDirectPay } from '@/lib/venue-direct-pay'
 import { performanceCancelConfirmedData, performanceCancelOutcome, performanceCancelledPushBody, performanceDirection } from '@/lib/performance-direct-pay'
 import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, outcomeChanged, refundDueByLabel } from '@/lib/refund-rule'
@@ -77,6 +78,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     const data = performanceCancelConfirmedData(performance, performance.event.date, 'ARTIST', cancelNow)
     const { released, promoted } = await cancelConfirmedPerformanceSlot(performance.id, data)
+    // Batch 4 B - the artist left this show: open requests it blocked close.
+    if (released) await closeOpenOverlapRequests(prisma, { blockingPerformanceId: performance.id }, new Date())
     if (!released) {
       return NextResponse.json({ error: 'This slot just changed - refresh and try again.' }, { status: 409 })
     }
@@ -127,6 +130,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       ...(directWaiting && { directPayStatus: 'CANCELLED' }),
     },
   })
+
+  // Batch 4 B - the artist left this show: open requests it blocked close.
+  await closeOpenOverlapRequests(prisma, { blockingPerformanceId: performance.id }, withdrawNow)
 
   // B8 - withdrawing from a carried slot still waiting on the difference:
   // 7+ days before = the earlier online buy-in comes back; under 7 it stays
