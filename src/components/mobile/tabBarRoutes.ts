@@ -236,7 +236,14 @@ export const ROLE_BAR_MORE_TABS: Record<RoleBarKind, string[]> = {
  * width. Audience keeps Saved in the bar and gets no Saved row; its
  * Dashboard/Messages rows stay phone-only (the desktop sidebar has them).
  */
-export type ProfileQuickLinkId = 'dashboard' | 'messages' | 'saved' | 'help'
+export type ProfileQuickLinkId = 'dashboard' | 'messages' | 'saved' | 'help' | 'refund-policy'
+/**
+ * Batch 4 A2 item 7 - the refund policy could not be found on a phone (the
+ * only general link is the small print at the foot of the home page). Every
+ * role gets a "Refund & Cancellation" row last, phone size only (the
+ * desktop footer has it).
+ */
+const REFUND_POLICY_ROW = { id: 'refund-policy' as const, desktop: false }
 export function profileQuickLinksFor(role: string | undefined, faqOn = false): { id: ProfileQuickLinkId; desktop: boolean }[] {
   // BUG-2612-059 (Hitesh 22 Dec) - partners' Dashboard and Messages are in
   // their phone bar (BUG-2612-033) and the desktop sidebar, so their quick
@@ -244,10 +251,12 @@ export function profileQuickLinksFor(role: string | undefined, faqOn = false): {
   if (isPartnerRole(role)) {
     const rows: { id: ProfileQuickLinkId; desktop: boolean }[] = [{ id: 'saved', desktop: true }]
     if (faqOn) rows.push({ id: 'help', desktop: true })
+    rows.push(REFUND_POLICY_ROW)
     return rows
   }
   return [
     { id: 'dashboard', desktop: false },
     { id: 'messages', desktop: false },
+    REFUND_POLICY_ROW,
   ]
 }

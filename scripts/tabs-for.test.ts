@@ -9,7 +9,7 @@
 // Fails on origin/qa (tabsFor/primaryTabsFor did not exist there).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { tabsFor, primaryTabsFor, isPartnerRole, profileQuickLinksFor } from '../src/components/mobile/tabBarRoutes'
+import { tabsFor, primaryTabsFor, isPartnerRole, profileQuickLinksFor, isTabRootPage } from '../src/components/mobile/tabBarRoutes'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -71,10 +71,26 @@ test('MobileTabBar renders the primary bar from primaryTabsFor (one source)', ()
 // BUG-2612-059 (Hitesh 22 Dec) - partners' Dashboard/Messages rows duplicated
 // their phone bar; their quick links are now Saved only (+ Help & FAQ when
 // FLAG_FAQ is on). Replaces FIX-1's dashboard+messages+saved expectation.
+const REFUND = { id: 'refund-policy', desktop: false }
+
+test('Batch 4 A2 item 7: every role (and signed out) ends with the phone-only Refund policy row', () => {
+  for (const role of ['AUDIENCE', 'ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN', undefined]) {
+    for (const faq of [false, true]) {
+      const rows = profileQuickLinksFor(role, faq)
+      assert.deepEqual(rows[rows.length - 1], REFUND, `${role} faq=${faq}`)
+      assert.equal(rows.filter((r) => r.id === 'refund-policy').length, 1)
+    }
+  }
+  assert.equal(isTabRootPage('/refund-policy/', 'AUDIENCE'), false, 'not a tab root: the iPhone back arrow shows')
+  assert.match(readFileSync('src/app/help/page.tsx', 'utf8'), /<HelpRefundLink \/>/)
+  assert.match(readFileSync('src/app/help/HelpRefundLink.tsx', 'utf8'), /href=\{REFUND_POLICY_HREF\}[\s\S]*t\.homePage\.footerRefundPolicy/)
+})
+
 test('Profile quick links: every partner role gets Saved only, shown at every width (BUG-2612-059)', () => {
   for (const role of ['ORGANISER', 'VENUE_OWNER', 'ARTIST', 'ADMIN']) {
-    assert.deepEqual(profileQuickLinksFor(role), [{ id: 'saved', desktop: true }], role)
-    assert.deepEqual(profileQuickLinksFor(role, false), [{ id: 'saved', desktop: true }], role)
+    // Batch 4 A2 item 7 - plus the phone-only Refund policy row, last.
+    assert.deepEqual(profileQuickLinksFor(role), [{ id: 'saved', desktop: true }, REFUND], role)
+    assert.deepEqual(profileQuickLinksFor(role, false), [{ id: 'saved', desktop: true }, REFUND], role)
   }
 })
 
@@ -83,6 +99,7 @@ test('Profile quick links: partners get Help & FAQ after Saved when FLAG_FAQ is 
     assert.deepEqual(profileQuickLinksFor(role, true), [
       { id: 'saved', desktop: true },
       { id: 'help', desktop: true },
+      REFUND,
     ], role)
   }
 })
@@ -92,6 +109,7 @@ test('Profile quick links: audience and signed-out unchanged (no Saved row, phon
     assert.deepEqual(profileQuickLinksFor(role, faq), [
       { id: 'dashboard', desktop: false },
       { id: 'messages', desktop: false },
+      REFUND,
     ], `${role} faq=${faq}`)
   }
 })
@@ -101,6 +119,8 @@ test('Profile renders its quick links from profileQuickLinksFor, Saved row to /s
   assert.match(src, /profileQuickLinksFor\(activeRole, faqOn\)/)
   assert.match(src, /saved: \{[^\n]*href: '\/saved' \}/)
   assert.match(src, /help: \{[^\n]*href: '\/help\/' \}/)
+  // Batch 4 A2 item 7 - the footer's text, to the policy page.
+  assert.match(src, /'refund-policy': \{[^\n]*title: tr\.homePage\.footerRefundPolicy[^\n]*href: REFUND_POLICY_HREF \}/)
   // The block is only phone-only when no row is a desktop row.
   assert.match(src, /quickLinks\.some\(\(r\) => r\.desktop\) \? undefined : 'lg:hidden'/)
 })
