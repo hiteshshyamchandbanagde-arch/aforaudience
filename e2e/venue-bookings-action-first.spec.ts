@@ -14,7 +14,7 @@ import type { Page } from "@playwright/test";
  * - on a phone the month calendar is collapsed to a one-line toggle.
  *
  * As Vinayak. Read-only: the browser's copy of /api/venues/my-bookings
- * gets one PENDING booking built from his real one (event 20:00–23:00,
+ * gets one PENDING booking built from his real one (event 8:00 pm – 11:00 pm,
  * 100 seats; venue HOURLY ₹2,500, capacity 80), and the browser's copy
  * of /api/venue-owners/me says whether he has UPI. Nothing is clicked
  * that writes. At 390 and 1440. Part B (UTR proof) tests are at the bottom.
