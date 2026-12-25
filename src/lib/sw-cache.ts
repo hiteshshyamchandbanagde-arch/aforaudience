@@ -1,6 +1,7 @@
 import { signOut } from 'next-auth/react'
 import { clearOfflineTickets } from './offline-tickets'
 import { releasePushSubscription } from './push-subscribe'
+import { performSignOut, type SignOutKind } from './sign-out-flow'
 
 // BUG-2609-088. The service worker's runtime cache (public/sw.js,
 // `afora-runtime-<CACHE_VERSION>`) holds the navigation HTML it falls
@@ -63,23 +64,24 @@ export async function clearSwRuntimeCache(): Promise<void> {
 // person on this device does not start in the last account's city.
 // BUG-2610-001 - and the offline tickets snapshot, so the next person
 // never sees the previous user's tickets.
-export async function signOutAndClearCache(options?: Parameters<typeof signOut>[0]) {
-  clearOfflineTickets()
-  await Promise.all([
-    // BUG-2612-048 - this device's push row leaves with the session.
-    releasePushSubscription(),
-    clearSwRuntimeCache(),
-    fetch('/api/user/location', { method: 'DELETE' }).catch(() => {
-      // Offline: the cookie stays, the sign-out must still happen.
-    }),
-  ])
+export async function signOutAndClearCache(options?: Parameters<typeof signOut>[0], kind: SignOutKind = 'manual') {
+  // BUG-2612-048 - this device's push row leaves with the session, except
+  // on an idle sign-out (Batch 4 A1, src/lib/sign-out-flow.ts).
   // BUG-2612-045 - end the server session first (no client redirect), then
   // a hard navigation: a full page load from the network, so no client
   // router state or cached page can keep the old account on screen.
-  const target = options?.callbackUrl ?? '/'
-  const result = await signOut({ ...options, redirect: false })
-  hardNavigate(target)
-  return result
+  return performSignOut(
+    {
+      clearOfflineTickets,
+      releasePushSubscription: () => releasePushSubscription(),
+      clearSwRuntimeCache,
+      clearLocationCookie: () => fetch('/api/user/location', { method: 'DELETE' }),
+      signOut: () => signOut({ ...options, redirect: false }),
+      navigate: hardNavigate,
+    },
+    options?.callbackUrl ?? '/',
+    kind,
+  )
 }
 
 /** A full document load (not the client router), replacing this history entry. */

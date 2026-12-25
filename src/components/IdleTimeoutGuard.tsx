@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { signOutAndClearCache } from '@/lib/sw-cache'
+import { idleSignOutUrl } from '@/lib/sign-out-flow'
 
 // Feedback a3630648: no session timeout enforced anywhere. Originally
 // scoped Admin-only (PR #203); extended here per Hitesh's follow-up
@@ -41,7 +42,10 @@ export default function IdleTimeoutGuard() {
     const resetTimer = () => {
       if (timerRef.current) clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => {
-        signOutAndClearCache({ callbackUrl: '/login?idle=1' })
+        // Batch 4 A1 item 3 - an idle sign-out keeps this device's push
+        // registration (src/lib/sign-out-flow.ts) and comes back here
+        // after the next sign-in.
+        signOutAndClearCache({ callbackUrl: idleSignOutUrl(window.location.pathname + window.location.search + window.location.hash) }, 'idle')
       }, limit)
     }
 
