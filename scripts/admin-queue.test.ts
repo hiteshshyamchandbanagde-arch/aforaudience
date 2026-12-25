@@ -21,7 +21,12 @@ const file = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'u
 // A tiny in-memory "database" with a where-matcher, used for BOTH the list
 // (filter) and the count, so the test proves count === list length.
 type Row = Record<string, unknown>
-const matches = (row: Row, where: Record<string, unknown>) => Object.entries(where).every(([k, v]) => row[k] === v)
+// Supports Prisma's `{ not: X }` too (batch 4 A2: cancelled shows).
+const matchOne = (val: unknown, cond: unknown) =>
+  cond !== null && typeof cond === 'object' && 'not' in (cond as Record<string, unknown>)
+    ? val !== (cond as { not: unknown }).not
+    : val === cond
+const matches = (row: Row, where: Record<string, unknown>) => Object.entries(where).every(([k, v]) => matchOne(row[k], v))
 const DATA: Record<'organiser' | 'venueOwner' | 'genreRequest' | 'event', Row[]> = {
   organiser: [{ id: 'o1', isApproved: false }, { id: 'o2', isApproved: true }],
   venueOwner: [{ id: 'v1', isApproved: true }],
@@ -33,6 +38,8 @@ const DATA: Record<'organiser' | 'venueOwner' | 'genreRequest' | 'event', Row[]>
     // A note to review: counted.
     { id: 'e3', status: 'APPROVED', specialNotesStatus: 'PENDING' },
     { id: 'e4', status: 'PENDING_APPROVAL', specialNotesStatus: 'PENDING' },
+    // Batch 4 A2 item 2: a cancelled show's note waits for nobody.
+    { id: 'e5', status: 'CANCELLED', specialNotesStatus: 'PENDING' },
   ],
 }
 const model = (rows: Row[]) => ({
@@ -57,6 +64,15 @@ async function main() {
     assert.deepEqual(c, { organisers: 0, venueOwners: 0, genreRequests: 0, eventNotes: 0 })
     assert.equal(buildNeedsAction(adminNeedsActionSources(c)).count, 0, 'no "approvals waiting" line')
     assert.ok(!JSON.stringify(ADMIN_QUEUE_WHERE).includes('PENDING_APPROVAL'))
+  })
+
+  await test("a cancelled show's pending note is not in the list, the count or Needs your action", async () => {
+    const only = { ...db, organiser: model([]), genreRequest: model([]), event: model([{ id: 'c1', status: 'CANCELLED', specialNotesStatus: 'PENDING' }]) }
+    const c = await countAdminQueue(only as unknown as AdminQueueDb)
+    assert.equal(c.eventNotes, 0)
+    assert.equal(only.event.list(ADMIN_QUEUE_WHERE.eventNotes).length, 0, 'the list (same where) is empty too')
+    assert.equal(buildNeedsAction(adminNeedsActionSources(c)).count, 0)
+    assert.deepEqual(ADMIN_QUEUE_WHERE.eventNotes.status, { not: 'CANCELLED' })
   })
 
   await test('one line per kind that has any, each with its own Review link to its section', () => {
