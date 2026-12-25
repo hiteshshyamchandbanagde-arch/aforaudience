@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { artistRefundDecision } from '../src/lib/artist-online-pay'
 import { carryRefundQualifies, carryRefundTargets } from '../src/lib/buyin-carry'
 import { eventStartInstant } from '../src/lib/refund-policy'
-import { lineupOfferUntil, lineupRefundOffer } from '../src/lib/venue-change-refund'
+import { lineupLeaveData, lineupLeftOrganiserPush, lineupOfferUntil, lineupRefundOffer } from '../src/lib/venue-change-refund'
 
 // The back-fill test imports a server file (prisma client, never connected).
 process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:1/none'
@@ -129,6 +129,42 @@ test('change saved: active lineup rows never back-filled get the OLD values, in 
   const patch = read('src/app/api/events/[id]/route.ts')
   const txAt = patch.indexOf('prisma.$transaction(async (tx: any)')
   assert.ok(patch.indexOf('backfillAgreedSchedule(tx, id, schedulePlan.old)', txAt) > txAt, 'inside the PATCH transaction')
+})
+
+test('Leave writes: online buy-in refunded automatically (nothing due by hand); cash/UPI or a paid fee: DUE in 7 days', () => {
+  const now = new Date('2027-01-28T10:00:00Z')
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 500, onlinePaymentId: 'pay_1' }, now), { cancelledAt: now, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', directRefundStatus: null })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'CONFIRMED', compensationType: 'BUY_IN', buyInAmount: 500 }, now), { cancelledAt: now, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', directRefundStatus: 'DUE' })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'CONFIRMED', compensationType: 'PAID', feeAmount: 1000, onlinePaymentId: 'pay_2' }, now), { cancelledAt: now, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED', directRefundStatus: 'DUE' })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: 'AWAITING_PAYMENT', compensationType: 'PAID', feeAmount: 1000 }, now), { cancelledAt: now, cancelledBy: 'ARTIST', directPayStatus: 'CANCELLED' })
+  assert.deepEqual(lineupLeaveData({ directPayStatus: null, compensationType: 'FREE' }, now), { cancelledAt: now, cancelledBy: 'ARTIST' })
+})
+
+test('organiser push: names the artist, says who pays back, waitlist fill', () => {
+  const fmt = (n: number) => `Rs ${n}`
+  assert.equal(
+    lineupLeftOrganiserPush({ artistName: 'Asha', eventTitle: 'Open Mic', amount: 500, kind: 'BUY_IN', autoRefund: true, filledFromWaitlist: true, formatMoney: fmt }).body,
+    'Asha left Open Mic after the change. The Rs 500 buy-in goes back to them in full from your Razorpay account. A spot was filled from the waitlist.',
+  )
+  assert.match(lineupLeftOrganiserPush({ artistName: 'Asha', eventTitle: 'Open Mic', amount: 1000, kind: 'PAID', autoRefund: false, filledFromWaitlist: false, formatMoney: fmt }).body, /they pay it back in full within 7 days\.$/)
+  assert.equal(lineupLeftOrganiserPush({ artistName: 'Asha', eventTitle: 'Open Mic', amount: 0, kind: null, autoRefund: false, filledFromWaitlist: false, formatMoney: fmt }).body, 'Asha left Open Mic after the change.')
+})
+
+test('cancel route: the open offer is checked before the 24 h block; one leave per row; refund trigger schedule_changed; waitlist', () => {
+  const src = read('src/app/api/performances/[id]/cancel/route.ts')
+  const offer = src.indexOf('lineupRefundOffer(')
+  assert.ok(offer > 0 && offer < src.indexOf('TWENTY_FOUR_HOURS_MS)'), 'offer before the 24 h block')
+  const branch = src.slice(offer, src.indexOf('TWENTY_FOUR_HOURS_MS)'))
+  assert.match(branch, /updateMany\(\{ where: \{ id, cancelledAt: null \}, data \}\)/)
+  assert.match(branch, /refundArtistPayment\(performance\.id, 'schedule_changed'/)
+  assert.match(branch, /promoteNextWaitlisted\(performance\.event\)/)
+  assert.ok(branch.indexOf('res.count === 0') < branch.indexOf('refundArtistPayment('), 'a second tap stops before any refund')
+})
+
+test('Stay route: the current start and city become the agreed values', () => {
+  const src = read('src/app/api/performances/[id]/keep-schedule/route.ts')
+  assert.match(src, /prisma\.performance\.update\(\{ where: \{ id \}, data: agreedScheduleOf\(row\.event\) \}\)/)
+  assert.match(src, /row\.artist\.userId !== user\.id && user\.role !== 'ADMIN'/)
 })
 
 void chain.then(() => console.log(`\n${passed} passed.`), (err) => {

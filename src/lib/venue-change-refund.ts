@@ -305,3 +305,43 @@ export function lineupOfferUntil(o: HolderOffer, eventStart: Date, venueConfirme
   if (o.kind === 'venue_lost') return eventStart
   return offerUntil(eventStart, venueConfirmedAt)
 }
+
+/**
+ * Batch 4 C item 3 - what "Leave" writes on a lineup row while the offer is
+ * open. Whoever received money gives everything back, whatever the 7-day
+ * rule says, and leaving never counts against the artist:
+ *   - confirmed, paid online buy-in: refunded automatically (trigger
+ *     schedule_changed), so nothing is due by hand;
+ *   - confirmed, any other money (cash / UPI either way, or a fee the
+ *     organiser paid online): DUE within 7 days from the one who received it;
+ *   - still waiting for payment: nothing was paid, the step ends CANCELLED;
+ *   - an older row without direct pay: a buy-in is marked REFUNDED (as today).
+ */
+export function lineupLeaveData(
+  row: { directPayStatus?: string | null; compensationType?: string | null; feeAmount?: number | null; buyInAmount?: number | null; onlinePaymentId?: string | null },
+  now: Date,
+): { cancelledAt: Date; cancelledBy: 'ARTIST'; directPayStatus?: 'CANCELLED'; directRefundStatus?: 'DUE' | null; buyInRefundStatus?: 'REFUNDED' } {
+  const base = { cancelledAt: now, cancelledBy: 'ARTIST' as const }
+  const amount = row.compensationType === 'BUY_IN' ? row.buyInAmount ?? 0 : row.compensationType === 'PAID' ? row.feeAmount ?? 0 : 0
+  if (row.directPayStatus === 'CONFIRMED') {
+    const autoRefund = !!row.onlinePaymentId && row.compensationType === 'BUY_IN'
+    return { ...base, directPayStatus: 'CANCELLED', directRefundStatus: amount > 0 && !autoRefund ? 'DUE' : null }
+  }
+  if (row.directPayStatus === 'AWAITING_PAYMENT' || row.directPayStatus === 'PAID_MARKED') return { ...base, directPayStatus: 'CANCELLED' }
+  if (row.compensationType === 'BUY_IN' && amount > 0) return { ...base, buyInRefundStatus: 'REFUNDED' }
+  return base
+}
+
+/** To the organiser when an artist leaves inside the change offer. */
+export function lineupLeftOrganiserPush(p: { artistName: string; eventTitle: string; amount: number; kind: 'BUY_IN' | 'PAID' | null; autoRefund: boolean; filledFromWaitlist: boolean; formatMoney: (n: number) => string }): { title: string; body: string } {
+  const head = `${p.artistName} left ${p.eventTitle} after the change.`
+  const money = !p.kind || p.amount <= 0
+    ? ''
+    : p.kind === 'BUY_IN'
+      ? p.autoRefund
+        ? ` The ${p.formatMoney(p.amount)} buy-in goes back to them in full from your Razorpay account.`
+        : ` Pay the ${p.formatMoney(p.amount)} buy-in back to them in full within 7 days.`
+      : ` If you already paid the ${p.formatMoney(p.amount)} fee, they pay it back in full within 7 days.`
+  const fill = p.filledFromWaitlist ? ' A spot was filled from the waitlist.' : ''
+  return { title: 'Artist left after the change', body: `${head}${money}${fill}` }
+}

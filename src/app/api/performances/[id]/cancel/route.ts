@@ -12,6 +12,8 @@ import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, outcomeChanged, refundDueB
 import { refundArtistPayment } from '@/lib/artist-online-pay.server'
 import { artistCancelOutcome, artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
 import { publicName } from '@/lib/public-name'
+import { lineupLeaveData, lineupLeftOrganiserPush, lineupRefundOffer } from '@/lib/venue-change-refund'
+import { formatINR } from '@/lib/money-display'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
 
@@ -41,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const performance = await prisma.performance.findUnique({
     where: { id },
-    include: { artist: { include: { user: { select: { name: true, displayName: true } } } }, event: { include: { organiser: true } } },
+    include: { artist: { include: { user: { select: { name: true, displayName: true } } } }, event: { include: { organiser: true, venue: { select: { city: true } } } } },
   })
   if (!performance) {
     return NextResponse.json({ error: 'Performance not found' }, { status: 404 })
@@ -51,6 +53,41 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   if (performance.cancelledAt) {
     return NextResponse.json({ error: 'Already cancelled' }, { status: 400 })
+  }
+
+  // Batch 4 C item 3 (25 Dec) - the organiser changed the date, time, city
+  // or venue: while the offer is open the artist may leave with everything
+  // back, the 24 h block does not apply and it never counts against them.
+  const leaveNow = new Date()
+  const venueRows = await prisma.venueBooking.findMany({ where: { eventId: performance.eventId }, select: { status: true, confirmedAt: true, venueId: true } })
+  const changeOffer = lineupRefundOffer({ performance, event: performance.event, venueBookings: venueRows, now: leaveNow })
+  if (changeOffer.open) {
+    const data = lineupLeaveData(performance, leaveNow)
+    // One leave per row: the guard on cancelledAt makes a double tap a no-op (refund once).
+    const res = await prisma.performance.updateMany({ where: { id, cancelledAt: null }, data })
+    if (res.count === 0) return NextResponse.json({ error: 'This slot just changed - refresh and try again.' }, { status: 409 })
+    await closeOpenOverlapRequests(prisma, { blockingPerformanceId: performance.id }, leaveNow)
+    const autoRefund = !!performance.onlinePaymentId && performance.compensationType === 'BUY_IN'
+    if (autoRefund || performance.buyInCarriedFromId) {
+      await refundArtistPayment(performance.id, 'schedule_changed', { eventDate: performance.event.date, now: leaveNow }).catch((err: unknown) =>
+        console.error('[performance-cancel] schedule-change refund failed (kept owed)', { performanceId: performance.id }, err))
+    }
+    // The freed slot goes to the waitlist as today (overlap gate inside).
+    const promoted = await promoteNextWaitlisted(performance.event)
+    const dir = performanceDirection(performance)
+    const push = lineupLeftOrganiserPush({
+      artistName: publicName(performance.artist.user, 'The artist'),
+      eventTitle: performance.event.title,
+      amount: dir?.amount ?? 0,
+      kind: dir ? (performance.compensationType === 'BUY_IN' ? 'BUY_IN' : 'PAID') : null,
+      autoRefund,
+      filledFromWaitlist: !!promoted,
+      formatMoney: formatINR,
+    })
+    notifyAfterResponse(async () => {
+      await sendPushToUser(performance.event.organiser.userId, { ...push, url: `/dashboard/organiser/events/${performance.eventId}` })
+    }, 'performance-left-after-change')
+    return NextResponse.json(await prisma.performance.findUnique({ where: { id } }))
   }
 
   const eventStart = eventStartInstant(performance.event.date, performance.event.startTime)
