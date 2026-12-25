@@ -581,6 +581,7 @@ const te: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "నిర్వాహకుడు రద్దు చేశారు",
+    cancelledAutomatically: "ఆటోమేటిక్‌గా రద్దు: సమయానికి ఏ వేదికా ఖరారు కాలేదు.",
     notFound: "ఈవెంట్ కనుగొనబడలేదు.",
     pricePerSeat: "సీటుకు {price}",
     tabOverview: "అవలోకనం",

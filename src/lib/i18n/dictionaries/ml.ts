@@ -581,6 +581,7 @@ const ml: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "സംഘാടകൻ റദ്ദാക്കി",
+    cancelledAutomatically: "സ്വയമേവ റദ്ദാക്കി: സമയത്തിനുള്ളിൽ വേദി ഉറപ്പായില്ല.",
     notFound: "ഇവന്റ് കണ്ടെത്തിയില്ല.",
     pricePerSeat: "ഒരു സീറ്റിന് {price}",
     tabOverview: "അവലോകനം",

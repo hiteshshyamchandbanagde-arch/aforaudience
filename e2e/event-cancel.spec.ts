@@ -170,3 +170,47 @@ test("[BUG-2612-053/054] pay-at-entry cancel sheet, Unpublish blocked with count
     }
   }
 });
+
+/**
+ * Batch 4 A2 item 4 (25 Dec 2026) - the venue-lost automatic cancel said
+ * "Cancelled by the organiser". cancelEvent({ by: 'system' }) now writes
+ * Event.autoCancelledAt; the public page then says "Cancelled automatically:
+ * no venue was confirmed in time." The same event with autoCancelledAt null
+ * (the organiser's cancel) keeps "Cancelled by the organiser".
+ * Writes data: one event (no bookings), deleted in finally (T6). The cancel
+ * itself is written in the DB like the cron does (status + autoCancelledAt):
+ * the cron path is covered by scripts/event-cancellation.test.ts.
+ */
+test("[B4-A2] automatic cancel: the public page says Cancelled automatically, not by the organiser @needs-db", async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  const vp = isMobile ? 390 : 1440;
+  const title = `E2E B4A2 auto cancel ${vp} ${Date.now()}`;
+  let eventId: string | null = null;
+  try {
+    const future = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
+    const create = await page.request.post("/api/events", {
+      data: { title, description: "Batch 4 A2 e2e - an event cancelled automatically.", type: "OPEN_MIC", date: ymd(future), startTime: "19:00", endTime: "21:00", isFree: true, totalSeats: 20 },
+    });
+    expect(create.status(), await create.text()).toBeLessThan(300);
+    const created = await create.json();
+    eventId = (created.event?.id ?? created.id) as string;
+    expect(eventId).toBeTruthy();
+
+    await withQaDb((db) => db.query(`UPDATE "Event" SET status = 'CANCELLED', "autoCancelledAt" = NOW() WHERE id = $1`, [eventId]));
+    await page.goto(`/events/${eventId}`);
+    const banner = page.locator("[data-afa-event-cancelled] [role=status]");
+    await expect(banner).toHaveText("Cancelled automatically: no venue was confirmed in time.", { timeout: 20_000 });
+    await expect(banner).toHaveAttribute("data-afa-cancelled-by", "auto");
+
+    await withQaDb((db) => db.query(`UPDATE "Event" SET "autoCancelledAt" = NULL WHERE id = $1`, [eventId]));
+    await page.goto(`/events/${eventId}`);
+    await expect(banner).toHaveText("Cancelled by the organiser", { timeout: 20_000 });
+  } finally {
+    if (eventId) {
+      await withQaDb(async (db) => {
+        await db.query(`DELETE FROM "TicketTier" WHERE "eventId" = $1`, [eventId]);
+        await db.query(`DELETE FROM "Event" WHERE id = $1`, [eventId]);
+      });
+    }
+  }
+});

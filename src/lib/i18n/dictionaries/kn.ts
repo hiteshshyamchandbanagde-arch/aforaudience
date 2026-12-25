@@ -581,6 +581,7 @@ const kn: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "ಆಯೋಜಕರು ರದ್ದುಗೊಳಿಸಿದ್ದಾರೆ",
+    cancelledAutomatically: "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರದ್ದು: ಸಮಯಕ್ಕೆ ಯಾವುದೇ ಸ್ಥಳ ಖಚಿತವಾಗಲಿಲ್ಲ.",
     notFound: "ಈವೆಂಟ್ ಕಂಡುಬಂದಿಲ್ಲ.",
     pricePerSeat: "ಪ್ರತಿ ಸೀಟಿಗೆ {price}",
     tabOverview: "ಅವಲೋಕನ",

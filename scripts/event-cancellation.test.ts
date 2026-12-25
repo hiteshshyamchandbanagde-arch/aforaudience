@@ -2,8 +2,13 @@
 // guard (unpublishBlockers) and the Cancel-event plan (planEventCancellation).
 //   npx tsx scripts/event-cancellation.test.ts
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
+  AUTO_CANCELLED_LINE_EN,
+  autoCancelData,
   cancellationMessage,
+  eventAutoCancelled,
+  rowCancelledAutomatically,
   isActiveBooking,
   isActiveVenueBooking,
   parseCancelReason,
@@ -291,6 +296,48 @@ test('refund-7: artist fee paid in cash/UPI -> DUE at 7+ days, nothing at 6; buy
     const r = planPerformanceCancellations([row('fee', 'PAID'), row('buy', 'BUY_IN')], { eventDate: at(days), now: NOW })
     assert.equal(r.updates.find((u) => u.id === 'fee')!.directRefundStatus, feeDue ? 'DUE' : null, `fee ${days}`)
     assert.equal(r.updates.find((u) => u.id === 'buy')!.directRefundStatus, 'DUE', `buy-in ${days}`)
+  }
+})
+
+// Batch 4 A2 item 4 - the automatic cancel must not say "Cancelled by the organiser".
+test('autoCancelData: system cancel writes autoCancelledAt = now; the organiser cancel leaves it unset', () => {
+  const now = new Date('2026-12-25T10:00:00.000Z')
+  assert.deepEqual(autoCancelData('system', now), { status: 'CANCELLED', autoCancelledAt: now })
+  assert.deepEqual(autoCancelData('organiser', now), { status: 'CANCELLED' })
+})
+
+test('public page: only a cancelled event with autoCancelledAt reads as automatic', () => {
+  assert.equal(eventAutoCancelled({ status: 'CANCELLED', autoCancelledAt: '2026-12-25T10:00:00.000Z' }), true)
+  assert.equal(eventAutoCancelled({ status: 'CANCELLED', autoCancelledAt: null }), false)
+  assert.equal(eventAutoCancelled({ status: 'APPROVED', autoCancelledAt: '2026-12-25T10:00:00.000Z' }), false)
+  assert.equal(AUTO_CANCELLED_LINE_EN, 'Cancelled automatically: no venue was confirmed in time.')
+})
+
+test('cards: automatic only when cancelledBy is ORGANISER and cancelledAt equals the event autoCancelledAt', () => {
+  const auto = '2026-12-25T10:00:00.000Z'
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ORGANISER', cancelledAt: auto }, auto), true)
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ORGANISER', cancelledAt: new Date(auto) }, new Date(auto)), true)
+  // The organiser cancelled this booking earlier: its own line stays.
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ORGANISER', cancelledAt: '2026-12-20T10:00:00.000Z' }, auto), false)
+  // Cancelled by the venue owner / the artist: their own line.
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'VENUE_OWNER', cancelledAt: auto }, auto), false)
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ARTIST', cancelledAt: auto }, auto), false)
+  // The organiser's own event cancel (autoCancelledAt null).
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ORGANISER', cancelledAt: auto }, null), false)
+  assert.equal(rowCancelledAutomatically({ cancelledBy: 'ORGANISER', cancelledAt: null }, auto), false)
+})
+
+test('cancelEvent uses autoCancelData in the flip, the screens read the flag, the APIs send it', () => {
+  const f = (x: string) => readFileSync(new URL(`../${x}`, import.meta.url), 'utf8')
+  assert.match(f('src/lib/event-cancel.server.ts'), /status: \{ not: 'CANCELLED' \} \}, data: autoCancelData\(by, now\) \}\)/)
+  assert.match(f('src/app/(public)/events/[id]/page.tsx'), /auto: eventAutoCancelled\(event\)/)
+  assert.match(f('src/app/(public)/events/[id]/EventDetailClientPage.tsx'), /cancelled\.auto \? tr\.eventDetailPage\.cancelledAutomatically/)
+  assert.match(f('src/components/dashboard/DirectPayBookings.tsx'), /rowCancelledAutomatically\(b, b\.event\?\.autoCancelledAt\)/)
+  assert.match(f('src/components/dashboard/PerformanceDirectPay.tsx'), /rowCancelledAutomatically\(p, p\.event\.autoCancelledAt\)/)
+  assert.match(f('src/app/api/venue-bookings/direct-pay/route.ts'), /autoCancelledAt: evById\.get\(b\.eventId\)!\.autoCancelledAt/)
+  assert.match(f('src/app/api/performances/direct-pay/route.ts'), /autoCancelledAt: p\.event\.autoCancelledAt/)
+  for (const lang of ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'de', 'fr', 'es']) {
+    assert.match(f(`src/lib/i18n/dictionaries/${lang}.ts`), /cancelledAutomatically: "[^"]+"/, lang)
   }
 })
 

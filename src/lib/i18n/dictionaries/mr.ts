@@ -581,6 +581,7 @@ const mr: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "आयोजकाने रद्द केले",
+    cancelledAutomatically: "आपोआप रद्द: वेळेत कोणतेही ठिकाण निश्चित झाले नाही.",
     notFound: "इव्हेंट सापडला नाही.",
     pricePerSeat: "प्रति सीट {price}",
     tabOverview: "माहिती",

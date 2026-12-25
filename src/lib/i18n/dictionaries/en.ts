@@ -616,6 +616,8 @@ const en = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "Cancelled by the organiser",
+    // Batch 4 A2 item 4 - the venue-lost auto-cancel (also on the venue / artist booking cards).
+    cancelledAutomatically: "Cancelled automatically: no venue was confirmed in time.",
     notFound: "Event not found.",
     pricePerSeat: "{price} per seat",
     tabOverview: "Overview",

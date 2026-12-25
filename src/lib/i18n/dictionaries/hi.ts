@@ -580,6 +580,7 @@ const hi: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "आयोजक ने रद्द किया",
+    cancelledAutomatically: "अपने आप रद्द: समय पर कोई वेन्यू पक्का नहीं हुआ।",
     notFound: "इवेंट नहीं मिला।",
     pricePerSeat: "{price} प्रति सीट",
     tabOverview: "अवलोकन",

@@ -105,7 +105,7 @@ export async function GET() {
     // VenueBooking has no event relation: load the events by id once.
     const evIds = [...new Set([...asOrganiser, ...asOwner].map((b) => b.eventId).filter((x): x is string => Boolean(x)))]
     const events = evIds.length
-      ? await prisma.event.findMany({ where: { id: { in: evIds } }, select: { id: true, title: true, date: true, startTime: true, endTime: true } })
+      ? await prisma.event.findMany({ where: { id: { in: evIds } }, select: { id: true, title: true, date: true, startTime: true, endTime: true, autoCancelledAt: true } })
       : []
     const evById = new Map(events.map((e) => [e.id, e]))
     const waiting = [...asOrganiser, ...asOwner].filter((b) => b.directPayStatus === 'AWAITING_PAYMENT' || b.directPayStatus === 'PAID_MARKED')
@@ -127,7 +127,8 @@ export async function GET() {
       paidOnline: isPaidOnline(b),
       slotTaken: taken.has(b.id),
       ticketsSold: b.eventId ? soldByEvent.get(b.eventId) ?? 0 : 0,
-      event: b.eventId && evById.get(b.eventId) ? { title: evById.get(b.eventId)!.title } : null,
+      // Batch 4 A2 item 4 - autoCancelledAt: the card says "Cancelled automatically".
+      event: b.eventId && evById.get(b.eventId) ? { title: evById.get(b.eventId)!.title, autoCancelledAt: evById.get(b.eventId)!.autoCancelledAt } : null,
       refundLine: onlineRefundCardLine(b),
       payOnline: (() => {
         if (!forOrganiser || !flagOn) return null

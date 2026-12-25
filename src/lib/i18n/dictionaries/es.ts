@@ -585,6 +585,7 @@ const es: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "Cancelado por el organizador",
+    cancelledAutomatically: "Cancelado automáticamente: no se confirmó ningún lugar a tiempo.",
     notFound: "Evento no encontrado.",
     pricePerSeat: "{price} por asiento",
     tabOverview: "Resumen",

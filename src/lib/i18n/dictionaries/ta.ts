@@ -581,6 +581,7 @@ const ta: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "ஏற்பாட்டாளரால் ரத்து செய்யப்பட்டது",
+    cancelledAutomatically: "தானாக ரத்து: நேரத்திற்குள் எந்த இடமும் உறுதி செய்யப்படவில்லை.",
     notFound: "நிகழ்வு கிடைக்கவில்லை.",
     pricePerSeat: "இருக்கைக்கு {price}",
     tabOverview: "மேலோட்டம்",

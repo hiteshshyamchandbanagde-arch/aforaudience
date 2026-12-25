@@ -586,6 +586,7 @@ const fr: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "Annulé par l'organisateur",
+    cancelledAutomatically: "Annulé automatiquement : aucun lieu n'a été confirmé à temps.",
     notFound: "Événement introuvable.",
     pricePerSeat: "{price} par place",
     tabOverview: "Aperçu",

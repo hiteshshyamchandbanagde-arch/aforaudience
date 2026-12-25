@@ -321,3 +321,34 @@ export function planPerformanceCancellations(rows: PerformanceCancelRow[], when:
     buyInRefunds: { count: buyIns.length, paise: buyIns.reduce((n, p) => n + paiseOf(p), 0) },
   }
 }
+
+// --- Batch 4 A2 item 4 (25 Dec 2026): automatic cancel wording ---
+// The cron's venue-lost cancel went through the organiser's path, so every
+// screen said "Cancelled by the organiser". cancelEvent({ by: 'system' })
+// now writes Event.autoCancelledAt = the same `now` it writes on the rows'
+// cancelledAt; the organiser's cancel leaves it null. No backfill.
+
+/** The Event update for the cancel flip. */
+export function autoCancelData(by: 'organiser' | 'system', now: Date): { status: 'CANCELLED'; autoCancelledAt?: Date } {
+  return by === 'system' ? { status: 'CANCELLED', autoCancelledAt: now } : { status: 'CANCELLED' }
+}
+
+/** Public event page: the show itself was cancelled automatically. */
+export function eventAutoCancelled(ev: { status?: string | null; autoCancelledAt?: Date | string | null }): boolean {
+  return ev.status === 'CANCELLED' && !!ev.autoCancelledAt
+}
+
+/**
+ * A booking card (venue / artist): the row was cancelled BY the automatic
+ * event cancel - stored as ORGANISER, at exactly the event's autoCancelledAt.
+ * A booking the organiser cancelled earlier keeps its own line.
+ */
+export function rowCancelledAutomatically(
+  row: { cancelledBy?: string | null; cancelledAt?: Date | string | null },
+  eventAutoCancelledAt: Date | string | null | undefined,
+): boolean {
+  if (row.cancelledBy !== 'ORGANISER' || !row.cancelledAt || !eventAutoCancelledAt) return false
+  return new Date(row.cancelledAt).getTime() === new Date(eventAutoCancelledAt).getTime()
+}
+
+export const AUTO_CANCELLED_LINE_EN = 'Cancelled automatically: no venue was confirmed in time.'

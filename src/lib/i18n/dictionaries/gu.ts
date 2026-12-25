@@ -581,6 +581,7 @@ const gu: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "આયોજકે રદ કર્યું",
+    cancelledAutomatically: "આપમેળે રદ: સમયસર કોઈ સ્થળ નક્કી થયું નહીં.",
     notFound: "ઇવેન્ટ મળ્યો નથી.",
     pricePerSeat: "પ્રતિ સીટ {price}",
     tabOverview: "ઝાંખી",

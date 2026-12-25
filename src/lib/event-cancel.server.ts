@@ -7,7 +7,7 @@
 // no-op (guarded flip). `by: 'system'` only changes the notice wording.
 import prisma from '@/lib/prisma'
 import { isFlagOn } from '@/lib/feature-flags'
-import { cancellationMessage, planEventCancellation, planPerformanceCancellations } from '@/lib/event-cancellation'
+import { autoCancelData, cancellationMessage, planEventCancellation, planPerformanceCancellations } from '@/lib/event-cancellation'
 import { countLineupArtists, loadCommitmentRows, loadPerformanceRows } from '@/lib/event-cancellation.server'
 import { organiserCancelRefundPaise } from '@/lib/razorpay-oauth-payments'
 import { refundOAuthBooking } from '@/lib/razorpay-oauth-payments.server'
@@ -57,7 +57,11 @@ export async function cancelEvent(p: {
     const plan = planEventCancellation(current ?? { status: 'CANCELLED' }, rows.bookings, rows.venueBookings, rows.applications, { now, oauthRefundableIds, lineupArtists: await countLineupArtists(id, tx) })
     if (!plan.ok || plan.noop) return plan
     // Guarded on "not yet cancelled" so a double tap cancels once.
-    const flipped = await tx.event.updateMany({ where: { id, status: { not: 'CANCELLED' } }, data: { status: 'CANCELLED' } })
+    // Batch 4 A2 item 4 - the automatic cancel records when it happened (same
+    // instant as the rows' cancelledAt), so the screens can say "Cancelled
+    // automatically" instead of "by the organiser". The organiser's cancel
+    // leaves it null.
+    const flipped = await tx.event.updateMany({ where: { id, status: { not: 'CANCELLED' } }, data: autoCancelData(by, now) })
     if (flipped.count === 0) return { ok: true as const, noop: true as const }
     if (plan.bookingIds.length > 0) {
       await tx.booking.updateMany({

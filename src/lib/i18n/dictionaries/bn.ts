@@ -581,6 +581,7 @@ const bn: Dictionary = {
   },
   eventDetailPage: {
     cancelledByOrganiser: "আয়োজক বাতিল করেছেন",
+    cancelledAutomatically: "স্বয়ংক্রিয়ভাবে বাতিল: সময়মতো কোনো ভেন্যু নিশ্চিত হয়নি।",
     notFound: "ইভেন্ট পাওয়া যায়নি।",
     pricePerSeat: "প্রতি সিট {price}",
     tabOverview: "ওভারভিউ",

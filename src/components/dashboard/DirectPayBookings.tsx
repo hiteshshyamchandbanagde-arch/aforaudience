@@ -16,6 +16,7 @@ import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { REFUND_CHANGED_REASON, lastFullRefundLabel, payerGetsFullRefund, refundDueByLabel } from '@/lib/refund-rule'
 import { formatDate } from '@/lib/format-date'
+import { rowCancelledAutomatically } from '@/lib/event-cancellation'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
@@ -65,7 +66,7 @@ type Item = {
   /** B1 - another CONFIRMED booking now holds this slot: no pay step. */
   slotTaken?: boolean
   /** Part C - the event this booking is for (title shown first). */
-  event?: { title: string } | null
+  event?: { title: string; autoCancelledAt?: string | null } | null
   /** Part C - CONFIRMED tickets on the event (cancel popup mentions them). */
   ticketsSold?: number
 }
@@ -455,10 +456,13 @@ export default function DirectPayBookings({
                 </div>
               )}
               {chip === 'cancelled' && b.cancelledBy && b.cancelledAt && (
-                <div data-afa-cancelled-by={b.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
-                  {s.cancelledByLine
-                    .replace('{who}', b.cancelledBy === 'ORGANISER' ? s.partyOrganiser : s.partyVenueOwner)
-                    .replace('{date}', formatDate(b.cancelledAt, 'medium', locale))}
+                // Batch 4 A2 item 4 - the automatic cancel, not "by the organiser".
+                <div data-afa-cancelled-by={rowCancelledAutomatically(b, b.event?.autoCancelledAt) ? 'AUTO' : b.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {rowCancelledAutomatically(b, b.event?.autoCancelledAt)
+                    ? t.eventDetailPage.cancelledAutomatically
+                    : s.cancelledByLine
+                        .replace('{who}', b.cancelledBy === 'ORGANISER' ? s.partyOrganiser : s.partyVenueOwner)
+                        .replace('{date}', formatDate(b.cancelledAt, 'medium', locale))}
                 </div>
               )}
 
