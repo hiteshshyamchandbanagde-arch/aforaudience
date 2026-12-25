@@ -76,6 +76,19 @@
   "tier2KeywordPaths": ["src/**", "prisma/**"],
   "areas": [
     {
+      "name": "auth: sign-in guard (batch 4 A1)",
+      "paths": [
+        "src/app/(auth)/login/**",
+        "src/lib/session-check.ts",
+        "src/lib/sign-in-guard.ts",
+        "src/components/SessionCheckBar.tsx"
+      ],
+      "specs": [
+        "e2e/sign-in-guard.spec.ts",
+        "e2e/admin-review-section.spec.ts"
+      ]
+    },
+    {
       "name": "public: home",
       "paths": [
         "src/app/page.tsx",
