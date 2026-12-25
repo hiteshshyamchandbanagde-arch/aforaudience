@@ -62,10 +62,13 @@ export default function TermsPage() {
           <Link href="/refund-policy/">Refund &amp; Cancellation Policy</Link>.
         </LI>
         <LI>Free events are ticketed the same way (PDF + QR) but are never charged a platform fee.</LI>
-        <LI>
-          Events may be rescheduled, relocated, or cancelled by the Organiser. We'll make reasonable efforts to
-          notify you, but timing/availability of the underlying live event is the Organiser's responsibility, not
-          ours.
+        {/* Batch 4 D item 2 (25 Dec 2026): the plain section-2 text of the refund policy. */}
+        <LI data-afa-terms-show-change>
+          <strong>If the show is cancelled,</strong> you get everything back, including the AforAudience fee.{" "}
+          <strong>If the date, venue or city changes, or the show starts more than 45 minutes later,</strong> you
+          choose: keep your booking, or cancel and get everything back. You can cancel until 24 hours before the new
+          start. If the change comes in the last 48 hours, you can cancel until the show starts. If you do nothing,
+          your booking stays. This is the same for artists in the lineup.
         </LI>
       </UL>
 

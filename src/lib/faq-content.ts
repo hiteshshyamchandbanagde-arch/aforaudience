@@ -105,8 +105,9 @@ export const FAQ_SECTIONS: FaqSection[] = [
         id: 'booking-event-changed',
         q: 'What if the date, time, city or venue changes?',
         a: [
-          "If the show moves by 30 minutes or more (a new date included), moves to another city or venue, or loses its venue, you can keep your ticket or get a **full refund, booking fee included**. Your ticket card in **Tickets** shows both options and the deadline: 24 hours before the new start, or the new start itself if the change was made later than that. Doing nothing keeps your ticket. For a free or pay-at-entry ticket, tap **Can't make it** to free your seats. A smaller time change is only a notice.",
-          "If no new venue is confirmed in time, the show is cancelled automatically and everything paid is refunded in full.",
+          // Batch 4 D item 2 (25 Dec 2026): the plain section-2 text (was "moves by 30 minutes or more").
+          "**If the show is cancelled,** you get everything back, including the AforAudience fee.",
+          "**If the date, venue or city changes, or the show starts more than 45 minutes later,** you choose: keep your booking, or cancel and get everything back. You can cancel until 24 hours before the new start. If the change comes in the last 48 hours, you can cancel until the show starts. If you do nothing, your booking stays. This is the same for artists in the lineup. Your ticket card in **Tickets** shows both choices and the last time to cancel.",
         ],
       },
     ],

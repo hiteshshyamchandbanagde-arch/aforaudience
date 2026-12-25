@@ -13,7 +13,7 @@ import {
   IN_SHORT_LINES,
   inShortFeeNote,
   paymentsLine,
-  showChangeLines,
+  showChangeParts,
   ticketLines,
   whoPaysLines,
   type RefundPolicyFlags,
@@ -92,11 +92,13 @@ export default async function RefundPolicyPage() {
       </UL>
 
       <H2 id="organiser-cancels">2. If the show is cancelled or changes</H2>
-      <UL>
-        {showChangeLines(f).map((l, i) => (
-          <LI key={l}>{i === 1 ? <span id="event-changed">{l}</span> : l}</LI>
-        ))}
-      </UL>
+      {showChangeParts(f).map((p, i) => (
+        <P key={p.lead}>
+          <span data-afa-refund-show-change id={i === 1 ? "event-changed" : undefined}>
+            <strong>{p.lead}</strong> {p.text}
+          </span>
+        </P>
+      ))}
 
       <H2 id="standard-term">3. Venue hire, artist fees and buy-ins</H2>
       <div style={{ maxWidth: "100%", marginBottom: "var(--afa-space-4)" }}>

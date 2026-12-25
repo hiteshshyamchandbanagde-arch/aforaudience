@@ -129,15 +129,20 @@ test("refund page: In short box, the 7-day table, and the rule from refund-rule.
   for (const id of ["no-payments", "audience-cancels", "organiser-cancels", "event-changed", "standard-term", "what-afa-does", "how-to-cancel", "contact"]) {
     await expect(main.locator(`#${id}`), `#${id}`).toHaveCount(1);
   }
-  await expect(main.locator("#event-changed")).toContainText(
-    state.online ? "keep the ticket or take a full refund, fee included" : "keep the ticket or take a full refund",
-  );
+  // Batch 4 D item 2 (25 Dec 2026) - changed test: section 2 is the plain text
+  // (was "keep the ticket or take a full refund, fee included").
+  const changes = main.locator("[data-afa-refund-show-change]");
+  await expect(changes).toHaveText([
+    state.online ? "If the show is cancelled, you get everything back, including the AforAudience fee." : "If the show is cancelled, you get everything back.",
+    "If the date, venue or city changes, or the show starts more than 45 minutes later, you choose: keep your booking, or cancel and get everything back. You can cancel until 24 hours before the new start. If the change comes in the last 48 hours, you can cancel until the show starts. If you do nothing, your booking stays. This is the same for artists in the lineup.",
+  ]);
+  await expect(main.locator("#event-changed")).toContainText("keep your booking, or cancel and get everything back");
   // No old rule anywhere on the page.
   const text = await main.innerText();
   expect(text).not.toContain("50%");
   expect(text).not.toMatch(/as agreed/i);
   expect(text).not.toMatch(/\b(14|15) days\b/);
-  if (!state.online) expect(text, "OFF: no fee is named").not.toContain("fee included");
+  if (!state.online) expect(text, "OFF: no fee is named").not.toContain("AforAudience fee");
   // No sideways scroll (390 is the phone check).
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

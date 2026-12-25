@@ -74,13 +74,27 @@ export function ticketLines(f: RefundPolicyFlags): string[] {
   ]
 }
 
-export function showChangeLines(f: RefundPolicyFlags): string[] {
-  const fee = f.online ? ', fee included' : ''
+// Section 2 (batch 4 D item 2, 25 Dec 2026): plain words, "not for lawyers".
+// The same text is in the FAQ, the terms and the chat assistant. The fee is
+// named only when tickets can be paid online (the fee exists only then).
+export type ShowChangePart = { lead: string; text: string }
+
+export function showChangeParts(f: RefundPolicyFlags): ShowChangePart[] {
   return [
-    `Cancelled: everything paid comes back${fee}.`,
-    `New date, city or venue, or a time change of more than ${MOVE_MIN} minutes: keep the ticket or take a full refund${fee}, until ${CUTOFF_H} hours before the new start (until the new start if the change came ${LATE_H} hours or less before it). Doing nothing keeps the ticket.`,
-    'Venue lost and no new one confirmed in time: the show is cancelled automatically and everyone is refunded.',
+    {
+      lead: 'If the show is cancelled,',
+      text: f.online ? 'you get everything back, including the AforAudience fee.' : 'you get everything back.',
+    },
+    {
+      lead: `If the date, venue or city changes, or the show starts more than ${MOVE_MIN} minutes later,`,
+      text: `you choose: keep your booking, or cancel and get everything back. You can cancel until ${CUTOFF_H} hours before the new start. If the change comes in the last ${LATE_H} hours, you can cancel until the show starts. If you do nothing, your booking stays. This is the same for artists in the lineup.`,
+    },
   ]
+}
+
+/** Section 2 as plain sentences (self-test, FAQ, chat assistant). */
+export function showChangeLines(f: RefundPolicyFlags): string[] {
+  return showChangeParts(f).map((p) => `${p.lead} ${p.text}`)
 }
 
 export type RefundTableRow = { who: string; when: string; refund: string }

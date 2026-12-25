@@ -23,7 +23,7 @@ import fr from '../src/lib/i18n/dictionaries/fr'
 import es from '../src/lib/i18n/dictionaries/es'
 import { directPayCancelledPush } from '../src/lib/direct-pay-honesty'
 import { performanceCancelledPushBody } from '../src/lib/performance-direct-pay'
-import { IN_SHORT_LINES, inShort, inShortFeeNote, paymentsLine, refundPolicyText, ticketLines, whoPaysLines } from '../src/lib/refund-policy-page'
+import { IN_SHORT_LINES, inShort, inShortFeeNote, paymentsLine, showChangeLines, refundPolicyText, ticketLines, whoPaysLines } from '../src/lib/refund-policy-page'
 import { REFUND_FULL_MIN_DAYS } from '../src/lib/refund-rule'
 import { FAQ_SECTIONS } from '../src/lib/faq-content'
 import { SITE_KNOWLEDGE } from '../src/lib/site-knowledge'
@@ -165,6 +165,38 @@ test('/refund-policy "In short": three short lines, the fee note only when onlin
   const page = readFileSync('src/app/refund-policy/page.tsx', 'utf8')
   assert.match(page, /<strong>\{l\.lead\}<\/strong> \{l\.text\}/)
   assert.match(page, /IN_SHORT_NOTE/)
+})
+
+// Batch 4 D item 2 (25 Dec 2026): section 2 in plain words, the same in the
+// FAQ, the terms and the chat assistant; nobody says "30 minutes" for a moved
+// show any more (the rule is MORE than 45). The pay-at-the-door release is
+// 30 minutes and stays. Fails on origin/qa (old section 2, FAQ "moves by 30
+// minutes"); passes on the branch.
+const SECTION2_CANCELLED = 'If the show is cancelled, you get everything back, including the AforAudience fee.'
+const SECTION2_CHANGED =
+  'If the date, venue or city changes, or the show starts more than 45 minutes later, you choose: keep your booking, or cancel and get everything back. You can cancel until 24 hours before the new start. If the change comes in the last 48 hours, you can cancel until the show starts. If you do nothing, your booking stays. This is the same for artists in the lineup.'
+const unbold = (x: string) => x.replace(/\*\*/g, '')
+const flat = (x: string) => x.replace(/<[^>]+>/g, '').replace(/\{" "\}/g, ' ').replace(/\s+/g, ' ')
+
+test('section 2: the plain text, the fee named only when online', () => {
+  assert.deepEqual(showChangeLines({ online: true, audienceUpi: true }), [SECTION2_CANCELLED, SECTION2_CHANGED])
+  assert.deepEqual(showChangeLines({ online: false, audienceUpi: false }), ['If the show is cancelled, you get everything back.', SECTION2_CHANGED])
+})
+
+test('FAQ, terms and chat assistant carry the section-2 text; no "30 minutes" for a moved show', () => {
+  const faq = FAQ_SECTIONS.flatMap((sec) => sec.items).find((i) => i.id === 'booking-event-changed')!
+  const faqText = unbold(faq.a.join(' '))
+  assert.ok(faqText.includes(SECTION2_CANCELLED), 'faq cancelled')
+  assert.ok(faqText.includes(SECTION2_CHANGED), 'faq changed')
+  const terms = flat(readFileSync('src/app/terms/page.tsx', 'utf8'))
+  assert.ok(terms.includes(SECTION2_CANCELLED), 'terms cancelled')
+  assert.ok(terms.includes(SECTION2_CHANGED), 'terms changed')
+  const kb = JSON.stringify(SITE_KNOWLEDGE)
+  assert.ok(kb.includes(SECTION2_CHANGED), 'chat knowledge')
+  const MOVE_30 = /(moves?|changes?|later|earlier)[^.]{0,40}30 ?min|30 ?min[^.]{0,40}(move|change)/i
+  for (const [name, text] of [['faq', JSON.stringify(FAQ_SECTIONS)], ['terms', terms], ['chat', kb]] as const) {
+    assert.doesNotMatch(text, MOVE_30, name)
+  }
 })
 
 test('terms, FAQ and the chat assistant state no old rule', () => {
