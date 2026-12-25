@@ -19,14 +19,25 @@ const MOVE_MIN = Math.round(SCHEDULE_MOVE_MIN_MS / 60_000)
 const CUTOFF_H = Math.round(VENUE_MOVED_OFFER_CUTOFF_MS / 3_600_000)
 const LATE_H = Math.round(LATE_CHANGE_WINDOW_MS / 3_600_000)
 
+// The "In short" box (owner: ok, 25 Dec 2026): one short line per case, the
+// case in bold, then the fee note under it in smaller text.
+export type InShortLine = { lead: string; text: string }
+
+export const IN_SHORT_LINES: InShortLine[] = [
+  { lead: `You cancel ${D} days or more before the show:`, text: 'you get your money back.' },
+  { lead: 'You cancel later:', text: 'no refund.' },
+  { lead: 'The other side cancels:', text: 'you get everything back.' },
+]
+
+/** The fee note under the lines; only when tickets can be paid online (the fee exists only then). */
+export function inShortFeeNote(f: RefundPolicyFlags): string | null {
+  return f.online ? 'Tickets: if you cancel, the AforAudience fee is not refunded.' : null
+}
+
+/** The box as plain sentences (self-test, handoff). */
 export function inShort(f: RefundPolicyFlags): string[] {
-  return [
-    `If you cancel ${D} days or more before the show, you get a full refund.`,
-    'If you cancel later, there is no refund.',
-    'If the other side cancels, you always get a full refund.',
-    // The fee exists only when tickets can be paid online.
-    ...(f.online ? ['For tickets, the AforAudience fee is not refunded when you cancel.'] : []),
-  ]
+  const fee = inShortFeeNote(f)
+  return [...IN_SHORT_LINES.map((l) => `${l.lead} ${l.text}`), ...(fee ? [fee] : [])]
 }
 
 export const IN_SHORT_NOTE = 'This is a summary. The sections below are the full policy.'

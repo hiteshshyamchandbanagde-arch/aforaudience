@@ -98,11 +98,20 @@ test("refund page: In short box, the 7-day table, and the rule from refund-rule.
   const d = REFUND_FULL_MIN_DAYS;
   const box = main.locator("[data-afa-refund-in-short]");
   await expect(box.getByRole("heading", { name: "In short" })).toBeVisible();
-  const rule = `If you cancel ${d} days or more before the show, you get a full refund. If you cancel later, there is no refund. If the other side cancels, you always get a full refund.`;
-  // ON: the fee sentence follows the rule; OFF: there is no fee, the rule is all.
-  await expect(box.locator("[data-afa-refund-in-short-text]")).toHaveText(
-    state.online ? `${rule} For tickets, the AforAudience fee is not refunded when you cancel.` : rule,
-  );
+  // Batch 4 D item 1 (owner: ok, 25 Dec 2026) - changed test: the box was one
+  // block ("If you cancel 7 days or more ... you get a full refund. ...");
+  // now one short line per case, the case in bold, the fee note under it.
+  const lines = box.locator("[data-afa-refund-in-short-line]");
+  await expect(lines).toHaveText([
+    `You cancel ${d} days or more before the show: you get your money back.`,
+    "You cancel later: no refund.",
+    "The other side cancels: you get everything back.",
+  ]);
+  await expect(lines.locator("strong")).toHaveText([`You cancel ${d} days or more before the show:`, "You cancel later:", "The other side cancels:"]);
+  // ON: the fee note under the lines; OFF: there is no fee, so no note.
+  const feeNote = box.locator("[data-afa-refund-in-short-fee]");
+  if (state.online) await expect(feeNote).toHaveText("Tickets: if you cancel, the AforAudience fee is not refunded.");
+  else await expect(feeNote).toHaveCount(0);
   await expect(box).toContainText("This is a summary. The sections below are the full policy.");
   await expect(main).toContainText("Last updated: 25 December 2026");
   // Section 3: a real table, three rows.

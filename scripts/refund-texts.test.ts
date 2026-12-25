@@ -23,7 +23,7 @@ import fr from '../src/lib/i18n/dictionaries/fr'
 import es from '../src/lib/i18n/dictionaries/es'
 import { directPayCancelledPush } from '../src/lib/direct-pay-honesty'
 import { performanceCancelledPushBody } from '../src/lib/performance-direct-pay'
-import { inShort, paymentsLine, refundPolicyText, ticketLines, whoPaysLines } from '../src/lib/refund-policy-page'
+import { IN_SHORT_LINES, inShort, inShortFeeNote, paymentsLine, refundPolicyText, ticketLines, whoPaysLines } from '../src/lib/refund-policy-page'
 import { REFUND_FULL_MIN_DAYS } from '../src/lib/refund-rule'
 import { FAQ_SECTIONS } from '../src/lib/faq-content'
 import { SITE_KNOWLEDGE } from '../src/lib/site-knowledge'
@@ -125,8 +125,8 @@ test('/refund-policy text: the 7-day rule, never 14 / 15, 50% or "as agreed", fo
     const text = refundPolicyText(f).join('\n')
     assert.ok(!OLD_DAYS.test(text), `old day number (${JSON.stringify(f)})`)
     assert.ok(!OLD_RULE.test(text), `old rule (${JSON.stringify(f)})`)
-    assert.ok(text.includes(`If you cancel ${REFUND_FULL_MIN_DAYS} days or more before the show, you get a full refund.`))
-    assert.ok(text.includes('If the other side cancels, you always get a full refund.'))
+    assert.ok(text.includes(`You cancel ${REFUND_FULL_MIN_DAYS} days or more before the show: you get your money back.`))
+    assert.ok(text.includes('The other side cancels: you get everything back.'))
   }
 })
 
@@ -141,9 +141,30 @@ test('/refund-policy never names a payment type that is off', () => {
   assert.ok(ticketLines(on).some((l) => l.startsWith('Paid online:')))
   assert.ok(ticketLines(on).some((l) => l.startsWith('Paid by UPI to the organiser:')))
   assert.ok(whoPaysLines(on).includes('Online: started automatically, usually 5 to 7 working days.'))
-  assert.ok(inShort(on).includes('For tickets, the AforAudience fee is not refunded when you cancel.'))
+  assert.ok(inShort(on).includes('Tickets: if you cancel, the AforAudience fee is not refunded.'))
+  assert.equal(inShortFeeNote(off), null)
   // Only UPI on: still no online claim.
   assert.doesNotMatch(paymentsLine({ online: false, audienceUpi: true }), /online/i)
+})
+
+// Batch 4 D item 1 (owner: ok, 25 Dec 2026): the "In short" box is short
+// lines, the case first. Fails on origin/qa (one block of sentences, no
+// IN_SHORT_LINES); passes on the branch.
+test('/refund-policy "In short": three short lines, the fee note only when online', () => {
+  assert.deepEqual(
+    IN_SHORT_LINES.map((l) => `${l.lead} ${l.text}`),
+    [
+      `You cancel ${REFUND_FULL_MIN_DAYS} days or more before the show: you get your money back.`,
+      'You cancel later: no refund.',
+      'The other side cancels: you get everything back.',
+    ],
+  )
+  for (const l of IN_SHORT_LINES) assert.ok(l.lead.endsWith(':'), l.lead)
+  assert.deepEqual(inShort({ online: false, audienceUpi: true }), IN_SHORT_LINES.map((l) => `${l.lead} ${l.text}`))
+  assert.equal(inShortFeeNote({ online: true, audienceUpi: false }), 'Tickets: if you cancel, the AforAudience fee is not refunded.')
+  const page = readFileSync('src/app/refund-policy/page.tsx', 'utf8')
+  assert.match(page, /<strong>\{l\.lead\}<\/strong> \{l\.text\}/)
+  assert.match(page, /IN_SHORT_NOTE/)
 })
 
 test('terms, FAQ and the chat assistant state no old rule', () => {
