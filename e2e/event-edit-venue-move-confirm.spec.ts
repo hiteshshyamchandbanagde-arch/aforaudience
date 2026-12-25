@@ -57,7 +57,10 @@ const LIVE_EVENT = {
 
 type Call = { method: string; path: "event" | "venue"; body: Record<string, unknown> };
 
-async function stub(page: Page) {
+type Offer = { count: number; artists?: number; maxAmount: number };
+const TWO_BOOKINGS: Offer = { count: 2, maxAmount: 1040 };
+
+async function stub(page: Page, offer: Offer = TWO_BOOKINGS) {
   const calls: Call[] = [];
   await page.route("**/api/platform-settings/launch-waves**", (route) =>
     route.fulfill({ json: { W1: true, W2: true, W3: true, W4: true } })
@@ -71,7 +74,7 @@ async function stub(page: Page) {
     if (body.confirmScheduleRefund !== true) {
       return route.fulfill({
         status: 409,
-        json: { error: "2 bookings will be offered a full refund (up to ₹1,040, from your Razorpay account).", code: "SCHEDULE_REFUND_CONFIRM", count: 2, maxAmount: 1040 },
+        json: { error: "Confirm the refund offer.", code: "SCHEDULE_REFUND_CONFIRM", artists: 0, ...offer },
       });
     }
     return route.fulfill({ json: LIVE_EVENT });
@@ -87,9 +90,9 @@ async function stub(page: Page) {
   return calls;
 }
 
-async function openAndMove(page: Page, isMobile: boolean) {
+async function openAndMove(page: Page, isMobile: boolean, offer?: Offer) {
   await useRuleViewport(page, isMobile);
-  const calls = await stub(page);
+  const calls = await stub(page, offer);
   await page.goto(`/dashboard/organiser/events/${EVENT_ID}/edit/`);
   await hideFloatingOverlays(page);
   const select = page.locator("[data-afa-venue-select]");
@@ -110,7 +113,8 @@ test.describe("Batch 2: venue move to another city asks first (Omkar, stubbed)",
     const { calls, dialog } = await openAndMove(page, isMobile);
 
     await expect(dialog).toContainText("Save this change?");
-    await expect(dialog).toContainText("2 booking(s) will be offered a full refund (up to ₹1,040, from your Razorpay account).");
+    // Batch 4 C2 item 2 - the count reads "2 bookings" (was "2 booking(s)").
+    await expect(dialog).toContainText("2 bookings will be offered a full refund (up to ₹1,040, from your Razorpay account).");
     await expect(dialog.getByRole("button", { name: "Save and offer refunds" })).toBeVisible();
     await page.screenshot({ path: `test-results/batch2-venue-move-confirm-${vp}.png`, fullPage: false });
 
@@ -135,5 +139,23 @@ test.describe("Batch 2: venue move to another city asks first (Omkar, stubbed)",
     expect(calls[2]).toMatchObject({ method: "POST", path: "venue", body: { venueId: MUMBAI.id, eventId: EVENT_ID, confirmScheduleRefund: true } });
     // One popup only: no second dialog for the venue step.
     await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  // Batch 4 C2 item 2 - the confirm names tickets AND artists, never "0 bookings";
+  // nothing online can come back: no amount, no "from your Razorpay account".
+  test("[C2] artists in the lineup: \"3 bookings and 2 artists\" with the highest amount; artists alone, nothing online: no Razorpay line", async ({ page, isMobile }) => {
+    const vp = isMobile ? 390 : 1440;
+    const both = await openAndMove(page, isMobile, { count: 3, artists: 2, maxAmount: 2000 });
+    await expect(both.dialog).toContainText("3 bookings and 2 artists will be offered a full refund (up to ₹2,000, from your Razorpay account).");
+    await page.screenshot({ path: `test-results/c2-confirm-bookings-artists-${vp}.png`, fullPage: false });
+    await both.dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(both.dialog).toBeHidden();
+  });
+
+  test("[C2] only artists, no online money: \"2 artists will be offered a full refund.\"", async ({ page, isMobile }) => {
+    const { dialog } = await openAndMove(page, isMobile, { count: 0, artists: 2, maxAmount: 0 });
+    await expect(dialog).toContainText("2 artists will be offered a full refund.");
+    await expect(dialog).not.toContainText("Razorpay");
+    await expect(dialog).not.toContainText("0 bookings");
   });
 });
