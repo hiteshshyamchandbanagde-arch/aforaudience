@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef, Suspense } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { signIn } from "next-auth/react"
+import { signIn, useSession } from "next-auth/react"
 import EnvBadge from "@/components/EnvBadge"
 import BrandLoader from '@/components/BrandLoader'
 import AuthLayout from '@/components/AuthLayout'
@@ -12,6 +12,7 @@ import { FAQ_LINKS } from '@/lib/faq-content'
 import Button from '@/components/ui/Button'
 import { isOfflineFailure } from '@/lib/network-error'
 import NewLogoMark from '@/components/brand/NewLogoMark'
+import { postLoginTarget } from '@/lib/session-check'
 
 type Mode = "password" | "otp-request" | "otp-verify"
 
@@ -91,8 +92,19 @@ function LoginForm() {
   // read. Registered fine, verified fine, then landed on a completely
   // generic profile page with no highlighted card and nothing focused -
   // exactly what was reported. Now forwards the value.
-  const intendedRole = searchParams.get("role")
-  const postLoginRedirect = () => router.push(intendedRole ? `/profile?role=${intendedRole}` : "/")
+  // Batch 4 A1 (25 Dec) - an own-site `next` (or `callbackUrl`) wins, so a
+  // notification tapped while signed out lands on its page after sign-in;
+  // otherwise the `role` behaviour above, otherwise home.
+  const target = postLoginTarget(searchParams)
+  const postLoginRedirect = () => router.push(target)
+  // Batch 4 A1 - /login while already signed in goes straight on. Not for
+  // a suspended / invalidated session: SessionGuard signs that one out
+  // (back to /login), so going on would loop.
+  const { data: currentSession, status: sessionStatus } = useSession()
+  const sessionError = (currentSession as { error?: string } | null)?.error
+  useEffect(() => {
+    if (sessionStatus === "authenticated" && currentSession?.user && !sessionError) router.replace(target)
+  }, [sessionStatus, currentSession, sessionError, router, target])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [identifier, setIdentifier] = useState("")
@@ -416,7 +428,7 @@ function LoginForm() {
               variant="outline-neutral"
               size="lg"
               type="button"
-              onClick={() => signIn("google", { callbackUrl: intendedRole ? `/profile?role=${intendedRole}` : "/" })}
+              onClick={() => signIn("google", { callbackUrl: target })}
             >
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                 <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.68-3.88 2.68-6.62z"/>{/* token-ok(hex-color-literal): Google brand logo, fixed official 4-color palette, cannot be tokenized */}
