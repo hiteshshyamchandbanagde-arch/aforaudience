@@ -68,8 +68,8 @@ test('pay at entry: collect for all seats, then "Already paid ₹1,000 at 20:49"
   assert.equal(collectForAllLine(1000, 2, copy), 'Collect ₹1,000 for all 2 seats')
   const at = '2026-12-23T15:19:00.000Z'
   assert.deepEqual(doorPayment({ kind: 'alreadyPaid', amount: 1000, at }), { kind: 'alreadyPaid', amount: 1000, at })
-  assert.equal(doorPaymentLine(doorPayment({ kind: 'alreadyPaid', amount: 1000, at }), copy), 'Already paid ₹1,000 at 20:49')
-  assert.equal(doorPaymentLine(doorPayment({ kind: 'record', amount: 123456 }, new Date(at)), copy), 'Already paid ₹1,23,456 at 20:49')
+  assert.equal(doorPaymentLine(doorPayment({ kind: 'alreadyPaid', amount: 1000, at }), copy), 'Already paid ₹1,000 at 8:49 pm') // batch 4 D item 3: was 20:49 (one clock style)
+  assert.equal(doorPaymentLine(doorPayment({ kind: 'record', amount: 123456 }, new Date(at)), copy), 'Already paid ₹1,23,456 at 8:49 pm')
 })
 
 test('paid online or free, or still due: no paid line on the banner', () => {

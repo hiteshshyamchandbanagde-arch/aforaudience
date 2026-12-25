@@ -9,7 +9,7 @@ import { expectIsolatedShot } from "./helpers/isolated-shot";
  * (T8): no QA rows are read or written, persona state is never touched.
  *   - door screen (Omkar): "Unpaid seats are released at 6:30 pm." and
  *     "Wait 15 more minutes" once (then 6:45 pm, button gone);
- *   - scanning a released ticket with seats left: "Released at 18:30. Seats
+ *   - scanning a released ticket with seats left: "Released at 6:30 pm. Seats
  *     left: 3" above "Collect ₹500 for all 1 seats"; "Paid, let in" resends
  *     with entryPaid: true and the person is let in;
  *   - a released ticket with not enough seats: a clear refusal banner;
@@ -53,10 +53,10 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
       const body = route.request().postDataJSON() as { code: string; entryPaid?: boolean };
       posts.push(body);
       if (body.code === FULL) {
-        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "DOOR_RELEASED_FULL", released: { at: RELEASED_AT, seatsLeft: 0 }, attendeeName: "Atul", message: "Released at 18:30. Seats left: 0. Not enough seats left for this booking: do not admit." }) });
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "DOOR_RELEASED_FULL", released: { at: RELEASED_AT, seatsLeft: 0 }, attendeeName: "Atul", message: "Released at 6:30 pm. Seats left: 0. Not enough seats left for this booking: do not admit." }) });
       }
       if (!body.entryPaid) {
-        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "PAYMENT_DUE", amount: 500, seatCount: 1, attendeeName: "Atul", released: { at: RELEASED_AT, seatsLeft: 3 }, message: "Released at 18:30. Seats left: 3. Collect ₹500 for all 1 seats." }) });
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "PAYMENT_DUE", amount: 500, seatCount: 1, attendeeName: "Atul", released: { at: RELEASED_AT, seatsLeft: 3 }, message: "Released at 6:30 pm. Seats left: 3. Collect ₹500 for all 1 seats." }) });
       }
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, attendeeName: "Atul", seats: { General: 1 }, admit: 1, payment: { kind: "alreadyPaid", amount: 500, at: AT }, guests: [], checkedInAt: AT }) });
     });
@@ -85,7 +85,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
     await input.fill(LATE);
     await checkIn.click();
     await expect(due).toBeVisible();
-    await expect(due.locator("[data-afa-door-released]")).toHaveText("Released at 18:30. Seats left: 3");
+    await expect(due.locator("[data-afa-door-released]")).toHaveText("Released at 6:30 pm. Seats left: 3"); // batch 4 D item 3: was 18:30 (one clock style)
     await expect(due.locator("[data-afa-door-collect]")).toHaveText("Collect ₹500 for all 1 seats");
     await expectIsolatedShot(due, `door-release-late-${vp}.png`, { grayscaleText: !isMobile });
     await due.locator("[data-afa-door-paid]").click();
@@ -101,7 +101,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
       await checkIn.click();
       await expect(banner).toHaveAttribute("data-afa-checkin-result", "DOOR_RELEASED_FULL", { timeout: 1_000 });
     }).toPass({ timeout: 15_000 });
-    await expect(banner).toContainText("Released at 18:30. Seats left: 0. Not enough seats left for this booking: do not admit.");
+    await expect(banner).toContainText("Released at 6:30 pm. Seats left: 0. Not enough seats left for this booking: do not admit.");
     await expect(due).toHaveCount(0);
     await page.screenshot({ path: `test-results/b3-door-release-full-${vp}.png`, fullPage: false });
   });

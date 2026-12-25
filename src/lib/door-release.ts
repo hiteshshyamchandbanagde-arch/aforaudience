@@ -99,12 +99,6 @@ export function istClock(at: Date): string {
   return `${h12}:${String(m).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`
 }
 
-/** "18:30" in India time (door staff screen). */
-export function istClock24(at: Date): string {
-  const ist = new Date(at.getTime() + 330 * MIN_MS)
-  return `${String(ist.getUTCHours()).padStart(2, '0')}:${String(ist.getUTCMinutes()).padStart(2, '0')}`
-}
-
 export const DOOR_RELEASE_NOTE_EN = 'Reach the door and pay by {time}. After that your seats are released.'
 export const DOOR_RELEASE_LATE_NOTE_EN =
   'You booked less than 30 minutes before the start: reach the door and pay by {time}, when the show starts. After that your seats are released.'
@@ -163,7 +157,7 @@ export function inDoorReminderWindow(releaseAt: Date, now: Date): boolean {
 
 /** Door staff answer for a released ticket: "Released at 18:30. Seats left: 4". */
 export function releasedDoorMessage(releasedAt: Date, seatsLeft: number): string {
-  return `Released at ${istClock24(releasedAt)}. Seats left: ${Math.max(0, seatsLeft)}`
+  return `Released at ${istClock(releasedAt)}. Seats left: ${Math.max(0, seatsLeft)}`
 }
 
 /** Door reasons: PAYMENT_DUE (with `released`) when the seats can be re-claimed, else this. */

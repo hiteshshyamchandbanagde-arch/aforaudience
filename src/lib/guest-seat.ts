@@ -1,5 +1,6 @@
 import { randomInt } from 'crypto'
 import { TICKET_CODE_ALPHABET } from './ticket-code'
+import { formatTime } from './format-date'
 
 // B3 (23 Dec) - one person, one seat + guest tickets. Pure (no Prisma)
 // so scripts/guest-seat.test.ts can load it.
@@ -112,9 +113,9 @@ export type DoorDecision =
   | { ok: true; admit: number; inAfter: number }
   | { ok: false; reason: 'CANCELLED' | 'NOT_CONFIRMED' | 'ALREADY_CHECKED_IN' | 'FULL'; message: string; at?: Date | string | null }
 
-/** "18:05" in IST. */
+/** "6:05 pm" in India time (one clock style). */
 export function doorTime(at: Date | string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date(at))
+  return formatTime(at)
 }
 export const alreadyInMessage = (at: Date | string) => `Already checked in at ${doorTime(at)}.`
 

@@ -54,7 +54,7 @@ test('numbered: the booking\'s own seats must be free', () => {
 })
 
 test('door messages', () => {
-  assert.equal(releasedDoorMessage(new Date('2026-12-24T18:30:00+05:30'), 3), 'Released at 18:30. Seats left: 3')
+  assert.equal(releasedDoorMessage(new Date('2026-12-24T18:30:00+05:30'), 3), 'Released at 6:30 pm. Seats left: 3') // batch 4 D item 3: was 18:30 (one clock style)
   assert.equal(DOOR_RELEASED_FULL, 'DOOR_RELEASED_FULL')
 })
 

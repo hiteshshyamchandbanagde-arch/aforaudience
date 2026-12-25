@@ -122,12 +122,12 @@ test('door FIX-1: 3 seats, 1 guest - buyer brings 1 unnamed person', () => {
 })
 
 test('door FIX-1: re-scan of each QR shows the time, never more than seats', () => {
-  assert.equal(alreadyInMessage(at), 'Already checked in at 18:05.')
+  assert.equal(alreadyInMessage(at), 'Already checked in at 6:05 pm.')
   const b = buyerDoorDecision({ ...base, bookingCheckedInAt: at })
   assert.equal(!b.ok && b.reason, 'ALREADY_CHECKED_IN')
-  assert.equal(!b.ok && b.message, 'Already checked in at 18:05.')
+  assert.equal(!b.ok && b.message, 'Already checked in at 6:05 pm.')
   const g = guestDoorDecision({ ...base, bookingCheckedInAt: at, guestsIn: 1, guestCheckedInAt: at })
-  assert.equal(!g.ok && g.message, 'Already checked in at 18:05.')
+  assert.equal(!g.ok && g.message, 'Already checked in at 6:05 pm.')
   // inconsistent data (more accepted than free seats): still capped at seats
   const over = guestDoorDecision({ ...base, seats: 2, acceptedGuests: 1, guestsIn: 0, bookingCheckedInAt: at, guestCheckedInAt: null })
   assert.ok(over.ok)

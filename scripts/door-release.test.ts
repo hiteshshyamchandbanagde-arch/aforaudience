@@ -10,7 +10,6 @@ import {
   isDoorReleased,
   bookedLate,
   istClock,
-  istClock24,
   doorReleaseNote,
   releasedDoorMessage,
   canReadmitReleased,
@@ -81,7 +80,6 @@ test('show just after midnight: release lands on the previous India day', () => 
   const at = doorReleaseAt(night, early)
   assert.equal(at.toISOString(), new Date('2026-12-24T23:45:00+05:30').toISOString())
   assert.equal(istClock(at), '11:45 pm')
-  assert.equal(istClock24(at), '23:45')
 })
 
 test('extra 15 min moves the release to 18:45 (and only 0/15 counts)', () => {
@@ -135,8 +133,8 @@ test('texts: ticket line in India time, door staff message', () => {
   assert.equal(doorReleaseNote(ev, early), 'Reach the door and pay by 6:30 pm. After that your seats are released.')
   assert.equal(doorReleaseNote({ ...ev, startTime: '12:15' }, early), 'Reach the door and pay by 11:45 am. After that your seats are released.')
   assert.equal(doorReleaseNote({ ...ev, startTime: '12:45' }, early), 'Reach the door and pay by 12:15 pm. After that your seats are released.')
-  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), 4), 'Released at 18:30. Seats left: 4')
-  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), -2), 'Released at 18:30. Seats left: 0')
+  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), 4), 'Released at 6:30 pm. Seats left: 4') // batch 4 D item 3: was 18:30 (one clock style)
+  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), -2), 'Released at 6:30 pm. Seats left: 0')
 })
 
 test('late arrival: let in only when enough seats are left', () => {

@@ -2,7 +2,7 @@
 
 import { CHECKIN_NOT_OPEN, checkinPeopleLine } from '@/lib/checkin-window'
 import { admitLine, collectForAllLine, doorBannerStyle, doorPaymentLine, type DoorPayment } from '@/lib/door-banner'
-import { formatDate } from '@/lib/format-date'
+import { formatDate, formatTime } from '@/lib/format-date'
 import { canExtendDoorRelease, doorReleaseAt, istClock, DOOR_RELEASED_FULL } from '@/lib/door-release'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -39,9 +39,9 @@ type ScanResult = {
 // all seats. Which check-in to repeat with entryPaid: true on "Paid, let in".
 type PaymentDue = { amount: number; seats: number; name?: string; released?: { at: string; seatsLeft: number }; target: { kind: 'code'; code: string } | { kind: 'row'; code: string } | { kind: 'guest'; id: string } }
 
-/** "18:05" in IST, like the server's door messages. */
+/** "6:05 pm" in India time, like the server's door messages (one clock style). */
 function doorClock(at: string) {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date(at))
+  return formatTime(at)
 }
 
 type Attendee = {

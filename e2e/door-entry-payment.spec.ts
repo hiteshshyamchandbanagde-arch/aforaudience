@@ -12,7 +12,7 @@ import { useRuleViewport } from "./helpers/viewports";
  *     "Paid, let in" and "Not paid", and nobody is checked in;
  *   - "Not paid" closes and sends nothing more;
  *   - "Paid, let in" sends the same code again with entryPaid: true and the
- *     guest is let in with "Already paid ₹1,000 at 20:49";
+ *     guest is let in with "Already paid ₹1,000 at 8:49 pm";
  *   - the buyer after that is let in normally with the same line.
  * The rule itself (buyer first, guest first, re-scan, refused before
  * payment, two at once, old rows, sales, cancel block) is
@@ -20,7 +20,7 @@ import { useRuleViewport } from "./helpers/viewports";
  */
 
 const EVENT = "evt-b7-pay";
-const AT = "2026-12-23T15:19:00.000Z"; // 20:49 IST
+const AT = "2026-12-23T15:19:00.000Z"; // 8:49 pm IST
 const GUEST = "AFG-2345-6789";
 const BUYER = "AFA-2345-6789";
 
@@ -85,7 +85,7 @@ test.describe("B7 FIX-1 door: first person in pays for all seats", () => {
     await due.locator("[data-afa-door-paid]").click();
     await expect(due).toHaveCount(0);
     await expect(banner).toHaveAttribute("data-afa-checkin-result", "ok");
-    await expect(banner.locator("[data-afa-checkin-payment]")).toHaveText("Already paid ₹1,000 at 20:49");
+    await expect(banner.locator("[data-afa-checkin-payment]")).toHaveText("Already paid ₹1,000 at 8:49 pm");
     expect(posts[posts.length - 1]).toEqual({ code: GUEST, entryPaid: true });
     await page.screenshot({ path: `test-results/b7-fix1-door-paid-${vp}.png`, fullPage: false });
 
@@ -97,7 +97,7 @@ test.describe("B7 FIX-1 door: first person in pays for all seats", () => {
     await checkIn.click();
     await expect(banner).toHaveAttribute("data-afa-checkin-result", "ok");
     await expect(due).toHaveCount(0);
-    await expect(banner.locator("[data-afa-checkin-payment]")).toHaveText("Already paid ₹1,000 at 20:49");
+    await expect(banner.locator("[data-afa-checkin-payment]")).toHaveText("Already paid ₹1,000 at 8:49 pm");
     expect(posts[posts.length - 1]).toEqual({ code: BUYER });
     await page.screenshot({ path: `test-results/b7-fix1-door-second-${vp}.png`, fullPage: false });
   });
