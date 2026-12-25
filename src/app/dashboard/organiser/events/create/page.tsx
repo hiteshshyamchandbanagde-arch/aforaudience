@@ -34,6 +34,7 @@ import { useLaunchWaves } from '@/hooks/useLaunchWaves'
 import { WAVE_BLOCKED_CONTROL_STYLE, paymentTypeBlocked, venueAmountBlocked, waveErrorMessage } from '@/lib/launch-waves-ui'
 import WaveSoonNote from '@/components/WaveSoonNote'
 import { guardSignIn } from '@/lib/sign-in-guard'
+import TimeAmPmHint from '@/components/TimeAmPmHint'
 
 interface SeatSection {
   id?: string
@@ -701,10 +702,12 @@ export default function CreateEventPage() {
                     style={inputStyle}
                     required
                   />
+                  <TimeAmPmHint value={formData.startTime} />
                 </div>
                 <div>
                   <label style={labelStyle}>{f.endTimeLabel}</label>
                   <input type="time" name="endTime" value={formData.endTime} onChange={handleChange} style={inputStyle} required />
+                  <TimeAmPmHint value={formData.endTime} />
                 </div>
               </div>
               {timeWarning && (

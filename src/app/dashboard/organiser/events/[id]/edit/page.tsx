@@ -37,6 +37,7 @@ import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { SPECIAL_NOTES_ANCHOR } from '@/lib/event-note-review'
 import { guardSignIn } from '@/lib/sign-in-guard'
 import { scheduleRefundConfirmText, type ScheduleRefundPre } from '@/lib/schedule-refund-confirm-text'
+import TimeAmPmHint from '@/components/TimeAmPmHint'
 
 interface SeatSection {
   id?: string
@@ -871,10 +872,12 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     required
                     disabled={venuePaidLocked}
                   />
+                  <TimeAmPmHint value={formData.startTime} />
                 </div>
                 <div>
                   <label style={labelStyle}>{f.endTimeLabel}</label>
                   <input type="time" name="endTime" value={formData.endTime} onChange={handleChange} style={inputStyle} required disabled={venuePaidLocked} />
+                  <TimeAmPmHint value={formData.endTime} />
                 </div>
               </div>
               {/* Batch 3 item 1 - a paid venue locks date, times and venue (the server answers 409 too). */}

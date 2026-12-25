@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button'
 import { eveningOrder, hhmmAmPm, resolveOverlapTimes, type OverlapTimesInput } from '@/lib/artist-overlap'
 import { formatDate } from '@/lib/format-date'
 import type { Dictionary } from '@/lib/i18n/translate'
+import TimeAmPmHint from '@/components/TimeAmPmHint'
 
 export type OverlapShowInfo = { title: string; date: string; startTime: string; endTime: string }
 export type OverlapStepData = { newShow: OverlapShowInfo; shows: Array<OverlapShowInfo & { performanceId: string }> }
@@ -83,10 +84,12 @@ export default function OverlapTimesStep({
             <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
               {a.overlapLeave.replace('{show}', earlier.title)}
               <input type="time" data-afa-overlap-leave value={t.leave} onChange={(e) => set('leave', e.target.value)} style={inputStyle} />
+              <TimeAmPmHint value={t.leave} />
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)', fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
               {a.overlapArrive.replace('{show}', later.title)}
               <input type="time" data-afa-overlap-arrive value={t.arrive} onChange={(e) => set('arrive', e.target.value)} style={inputStyle} />
+              <TimeAmPmHint value={t.arrive} />
             </label>
             <p style={{ margin: 0, fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>{a.overlapTravel}</p>
             <p data-afa-overlap-ask-note style={{ margin: 0, fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)' }}>{a.overlapAskNote.replace('{show}', s.title)}</p>
