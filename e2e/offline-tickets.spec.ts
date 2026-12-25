@@ -225,7 +225,7 @@ test("[BUG-2610-001] reached by the Tickets tab, offline My Tickets reopens with
   // and a new date ("Sun, 4 Jan" vs "Mon, 21 Dec") moved the venue beside it:
   // red nightly 21 Oct-8 Nov. Pinned to one fixed text before the shot.
   const dateLine = card.locator("span").filter({ hasText: /\d{1,2}:\d{2}/ }).first();
-  await dateLine.evaluate((el) => (el.textContent = "Sat, 20 Dec 2026 · 19:30"));
+  await dateLine.evaluate((el) => (el.textContent = "Sat, 20 Dec 2026 · 7:30 pm"));
   await page.evaluate(() => document.fonts.ready);
   await expect(card).toHaveScreenshot(`offline-ticket-card-${isMobile ? 390 : 1440}.png`, {
     animations: "disabled",
