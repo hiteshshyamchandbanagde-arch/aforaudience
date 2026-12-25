@@ -82,11 +82,20 @@ test('approve push names the event, taps to the organiser event page', () => {
 test('admin push names event and organiser, taps to the notes queue', () => {
   const m = buildNotePendingAdminMessage({ eventTitle: 'Radhe Open Mic Jan', organiserName: 'Omkar Events' })
   assert.equal(m.title, 'New note to review')
-  assert.equal(m.body, "New note to review on 'Radhe Open Mic Jan' by Omkar Events")
+  // Batch 4 A2 item 5 - the text no longer repeats the title.
+  assert.equal(m.body, "'Radhe Open Mic Jan' by Omkar Events")
+  assert.doesNotMatch(m.body, /New note to review/)
   assert.equal(m.url, ADMIN_NOTES_QUEUE_URL)
   // Batch 4 A1 - the tap opens the Event notes section, not the page top.
   assert.equal(m.url, '/dashboard/admin/feedback#event-notes')
   assert.match(buildNotePendingAdminMessage({ eventTitle: '', organiserName: null }).body, /'an event' by an organiser/)
+})
+
+test('admin push: repeated spaces in the organiser name collapse (the QA case)', () => {
+  const m = buildNotePendingAdminMessage({ eventTitle: '2026 farewell Open mic', organiserName: 'Radhe Mausami  Organisation' })
+  assert.equal(m.title, 'New note to review')
+  assert.equal(m.body, "'2026 farewell Open mic' by Radhe Mausami Organisation")
+  assert.equal(buildNotePendingAdminMessage({ eventTitle: 'X', organiserName: '  A \t  B  ' }).body, "'X' by A B")
 })
 
 test('admin push only for a changed note that is pending', () => {
