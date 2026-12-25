@@ -8,6 +8,7 @@ import {
   performanceActor,
   performanceCancelConfirmedData,
   performanceCancelledPushBody,
+  performanceCancelOutcome,
   performanceDirection,
   performanceDirectPayTransition,
   performanceRefundTransition,
@@ -18,10 +19,11 @@ import {
   releaseDirectPaySlot,
 } from '@/lib/performance-direct-pay.server'
 import { eventStartInstant } from '@/lib/refund-policy'
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { REFUND_CHANGED_ERROR, REFUND_CHANGED_REASON, outcomeChanged, refundDueByLabel } from '@/lib/refund-rule'
+import type { CancelConfirmedOutcome } from '@/lib/venue-direct-pay'
 import { formatINR } from '@/lib/money-display'
 import { refundArtistPayment } from '@/lib/artist-online-pay.server'
-import { artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
+import { artistCancelOutcome, artistWithdrawRefundTerms, artistWithdrewOrganiserPush } from '@/lib/artist-online-pay'
 import { publicName } from '@/lib/public-name'
 
 const ACTIONS: readonly DirectPayAction[] = ['markPaid', 'confirmReceived', 'cancel', 'cancelConfirmed', 'refundReceived']
@@ -113,16 +115,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const from = perf.directPayStatus as 'AWAITING_PAYMENT' | 'PAID_MARKED'
     let moved: boolean
-    let refundOutcome: 'DUE' | 'AS_AGREED' | null = null
+    let refundOutcome: CancelConfirmedOutcome = null
     if (action === 'cancelConfirmed') {
       const data = performanceCancelConfirmedData(perf, perf.event.date, actor, now)
-      refundOutcome = data.directRefundStatus
+      // One 7-day rule - DUE or NO_REFUND for the push (NO_REFUND is stored as null).
+      refundOutcome = performanceCancelOutcome(perf, perf.event.date, actor, now, { onlineFee: true })
+      // Item 6 - what the popup showed vs the answer now (online buy-in: its own rule).
+      const popupAnswer = perf.onlinePaymentId && perf.compensationType === 'BUY_IN'
+        ? (artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: actor, eventDate: perf.event.date, now }) === 'FULL' ? 'DUE' : 'NO_REFUND')
+        : refundOutcome
+      if (outcomeChanged(body, popupAnswer)) {
+        return NextResponse.json({ error: REFUND_CHANGED_ERROR, reason: REFUND_CHANGED_REASON, outcome: popupAnswer }, { status: 409 })
+      }
       moved = (await cancelConfirmedPerformanceSlot(perf.id, data)).released
       // R4 / GEN-2612-025 - paid online: refund per the decision table
       // (organiser cancels a buy-in slot = full; artist withdraws = the
       // window rule; fees: none). Failure stays owed; never blocks the cancel.
       if (moved && (perf.onlinePaymentId || perf.buyInCarriedFromId)) {
-        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date }).catch((err: unknown) =>
+        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date, now }).catch((err: unknown) =>
           console.error('[performance-direct-pay] artist online refund failed (kept owed)', { performanceId: perf.id }, err))
       }
     } else if (t.next === 'CANCELLED') {
@@ -131,7 +141,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // declines = the earlier online buy-in comes back in full; the artist
       // cancelling = the 7-day withdraw rule (under 7 it stays as credit).
       if (moved && perf.buyInCarriedFromId) {
-        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date }).catch((err: unknown) =>
+        await refundArtistPayment(perf.id, actor === 'ORGANISER' ? 'organiser_cancelled' : 'artist_withdrew', { eventDate: perf.event.date, now }).catch((err: unknown) =>
           console.error('[performance-direct-pay] carried buy-in refund failed (kept owed)', { performanceId: perf.id }, err))
       }
     } else {
@@ -169,7 +179,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         : action === 'cancelConfirmed'
         ? {
             title: 'Slot cancelled',
-            body: performanceCancelledPushBody(title, dir?.amount ?? 0, refundOutcome, DIRECT_PAY_FULL_REFUND_MIN_DAYS),
+            body: performanceCancelledPushBody(title, dir?.amount ?? 0, refundOutcome, refundDueByLabel(now)),
             url: otherUrl,
           }
         : t.next === 'PAID_MARKED'

@@ -20,7 +20,7 @@ export type DirectPayAction = 'markPaid' | 'confirmReceived' | 'cancel' | 'cance
 export type DirectRefundStatus = 'DUE' | 'AS_AGREED' | 'RECEIVED'
 type Fail = { ok: false; status: 400 | 403; error: string }
 
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from './direct-pay-terms'
+import { refundOutcome, type CancelSide } from './refund-rule'
 
 export const DIRECT_PAY_EXPIRY_HOURS = 48
 export const DIRECT_PAY_EXPIRY_MS = DIRECT_PAY_EXPIRY_HOURS * 60 * 60 * 1000
@@ -166,23 +166,54 @@ export function istCalendarDaysUntil(date: Date | string | number, now: Date | s
 }
 
 /**
- * Refund outcome when a CONFIRMED direct-pay booking is cancelled
- * (/refund-policy §3, src/lib/direct-pay-terms.ts):
- *   DUE        an advance was paid and the booked date is
- *              DIRECT_PAY_FULL_REFUND_MIN_DAYS+ IST calendar days away
- *   AS_AGREED  an advance was paid, cancelled inside that window
+ * Refund outcome when a CONFIRMED direct-pay (cash / UPI) booking is
+ * cancelled - the one 7-day rule (owner, 24 Dec 2026, src/lib/refund-rule.ts):
+ *   DUE        an advance was paid and either the one who RECEIVED it
+ *              cancelled (any time), or the one who PAID cancelled 7+ India
+ *              calendar days before the date
+ *   NO_REFUND  an advance was paid and the payer cancelled under 7 days
+ *              (stored as directRefundStatus null; the row shows a clear
+ *              "No refund" line, see directPayNoRefund)
  *   null       nothing was paid, so there is nothing to refund
- * "Advance paid" = the venue owner confirmed receipt (confirmedAt set,
- * which is what makes a direct booking CONFIRMED). The organiser's
- * "I've paid" tap (paidMarkedAt) alone is only a claim.
+ * AS_AGREED is never written again; old rows keep their old label.
+ * "Advance paid" = the payee confirmed receipt (confirmedAt set, which is
+ * what makes a direct booking CONFIRMED). The payer's "I've paid" tap
+ * (paidMarkedAt) alone is only a claim. `cancelledBySide` defaults to
+ * PAYER (the stricter reading).
  */
+export type CancelConfirmedOutcome = 'DUE' | 'NO_REFUND' | null
+
 export function cancelConfirmedOutcome(
   fromDate: Date | string | number,
   now: Date | string | number,
-  advancePaid: boolean
-): 'DUE' | 'AS_AGREED' | null {
+  advancePaid: boolean,
+  cancelledBySide: CancelSide = 'PAYER'
+): CancelConfirmedOutcome {
   if (!advancePaid) return null
-  return istCalendarDaysUntil(fromDate, now) >= DIRECT_PAY_FULL_REFUND_MIN_DAYS ? 'DUE' : 'AS_AGREED'
+  return refundOutcome({ cancelledBySide, showDate: fromDate, now }) === 'FULL' ? 'DUE' : 'NO_REFUND'
+}
+
+/** What is stored in directRefundStatus for an outcome (NO_REFUND has no enum value: null). */
+export function storedRefundStatus(o: CancelConfirmedOutcome): 'DUE' | null {
+  return o === 'DUE' ? 'DUE' : null
+}
+
+/**
+ * A cancelled row with a confirmed advance, nothing refunding online and no
+ * refund status: the rule said no refund (or an old row cancelled before
+ * the rule). Shown as "No refund: cancelled less than 7 days before the show".
+ * Part B item 0: a row paid ONLINE counts too when no online refund was
+ * started (the payer cancelled late, alone or by cancelling the whole event).
+ */
+export function directPayNoRefund(b: {
+  cancelledAt?: Date | string | null
+  confirmedAt?: Date | string | null
+  directRefundStatus?: string | null
+  paidOnline?: boolean | null
+  onlineRefundStatus?: string | null
+}): boolean {
+  if (b.paidOnline && b.onlineRefundStatus) return false
+  return !!b.cancelledAt && !!b.confirmedAt && !b.directRefundStatus
 }
 
 /** Has the booked date started (or passed)? Measured in real time against fromDate. */

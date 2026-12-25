@@ -10,9 +10,10 @@
 //   from BUG-2612-047), in paise. No AforAudience fee on venue payments.
 // - A verified capture ends where the owner's "Confirm payment received"
 //   ends: status CONFIRMED + directPayStatus CONFIRMED.
-// - Any cancel of an online-paid booking refunds it in full from the
-//   owner's account (organiser cancels = full refund; owner cancels after
-//   payment = full refund). Idempotent via onlineRefundStatus.
+// - A cancel of an online-paid booking refunds it from the
+//   owner's account (one 7-day rule, 24 Dec 2026: owner cancels = full; organiser
+//   cancels = full at 7+ India days, none under 7). Idempotent via onlineRefundStatus.
+import { refundOutcome, type CancelSide } from './refund-rule'
 import { formatINR } from '@/lib/money-display'
 
 /** Razorpay's minimum order is ₹1 (100 paise). */
@@ -129,21 +130,41 @@ export type RefundTrigger = 'event_cancelled' | 'organiser_cancelled' | 'owner_c
 
 export type RefundDecision =
   | { refund: true; amountPaise: number }
-  | { refund: false; reason: 'not_paid_online' | 'already_refunding' }
+  | { refund: false; reason: 'not_paid_online' | 'already_refunding' | 'no_refund_by_rule' }
 
 /**
- * Refund decision table: an online-paid venue booking is refunded IN FULL
- * whoever cancels (product rule, Hitesh 22 Dec: organiser cancels = full
- * refund; owner cancels/declines after payment = full refund). Not paid
- * online -> nothing (the direct-pay refund line stays as today). A refund
- * already PENDING / PROCESSED -> nothing (idempotent).
+ * Who paid, per trigger: the organiser paid the venue, so an organiser
+ * cancel (the booking or the whole event, including the automatic
+ * venue-lost cancel) is the PAYER cancelling; the owner cancelling is the
+ * RECEIVER. Money captured after a cancel or for a taken slot always goes
+ * back in full.
+ */
+export function venueRefundSide(trigger: RefundTrigger): CancelSide | 'ALWAYS_FULL' {
+  if (trigger === 'organiser_cancelled' || trigger === 'event_cancelled') return 'PAYER'
+  if (trigger === 'owner_cancelled') return 'RECEIVER'
+  return 'ALWAYS_FULL'
+}
+
+/**
+ * Refund decision table (one 7-day rule, owner 24 Dec 2026 - it replaced
+ * "full whoever cancels"):
+ *   owner cancels                            -> full
+ *   organiser cancels booking / whole event  -> full at 7+ India days, none under 7
+ *   captured_after_cancel / slot_conflict    -> full
+ * Not paid online -> nothing (the direct-pay refund line handles it). A
+ * refund already PENDING / PROCESSED -> nothing (idempotent).
  */
 export function venueRefundDecision(
   b: { onlinePaymentId: string | null; onlineAmountPaise: number | null; onlineRefundStatus: string | null },
-  _trigger: RefundTrigger,
+  trigger: RefundTrigger,
+  when: { showDate: Date | string | number; now?: Date | string | number },
 ): RefundDecision {
   if (!b.onlinePaymentId || !b.onlineAmountPaise || b.onlineAmountPaise <= 0) return { refund: false, reason: 'not_paid_online' }
   if (b.onlineRefundStatus) return { refund: false, reason: 'already_refunding' }
+  const side = venueRefundSide(trigger)
+  if (side !== 'ALWAYS_FULL' && refundOutcome({ cancelledBySide: side, showDate: when.showDate, now: when.now }) === 'NONE') {
+    return { refund: false, reason: 'no_refund_by_rule' }
+  }
   return { refund: true, amountPaise: b.onlineAmountPaise }
 }
 

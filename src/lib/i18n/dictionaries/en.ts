@@ -826,16 +826,12 @@ const en = {
     failedToCancelFallback: "Failed to cancel",
     refundEventHappened: "This event has already happened",
     refundFreeTicket: "Free ticket - nothing to refund",
-    refund14PlusTemplate: "₹{amount} refund (14+ days out)",
-    refund50PercentTemplate: "₹{amount} refund - 50% (7-14 days out)",
     refundLessThan7Days: "No refund - less than 7 days out",
     // BUG-2609-086 - in-app cancel sheet: paid / refund / non-refundable fee as separate lines.
     cancelSheetTitle: "Cancel this ticket?",
     cancelSheetPaidLabel: "Paid",
     cancelSheetRefundLabel: "Refund",
     cancelSheetFeeLineTemplate: "AforAudience fee ₹{amount}, not refundable",
-    cancelSheetRule14Plus: "14+ days before the show",
-    cancelSheetRule50: "50%, 7-14 days before the show",
     cancelSheetRuleUnder7: "Less than 7 days before the show",
     cancelSheetNoUndo: "This can't be undone.",
     cancelSheetKeep: "Keep ticket",
@@ -1235,7 +1231,7 @@ const en = {
     faqQ3: "Can I set my own rate?",
     faqA3: "The organiser sets the fee or Buy-in amount when they list the event, and you see the exact number before you apply — no negotiating blind, no surprise deduction after you've already said yes.",
     faqQ4: "What happens if I need to cancel?",
-    faqA4: "Cancel any time up to 24 hours before the event, no penalty — a cancelled Buy-in is refunded automatically, so you're never punished for cancelling in time. Inside that 24-hour window, cancellation isn't allowed, no exceptions.",
+    faqA4: "Cancel 7 days or more before the show and your Buy-in comes back in full; later, it is not refunded. If the organiser cancels, it always comes back in full. Inside 24 hours of the show, cancelling isn't allowed.",
     finalCtaEyebrow: "Ready when you are",
     finalCtaHeading: "Take the stage.",
     finalCtaSubtitle: "Join the artists already performing, getting paid in full, on their own terms.",
@@ -2726,7 +2722,6 @@ const en = {
     // Owner side, after the organiser marks a cash booking paid (no UTR to check).
     markedPaidCash: "Marked paid in cash — confirm once you have the money in hand.",
     // 12 Nov - the direct-pay standard term; {days} = DIRECT_PAY_FULL_REFUND_MIN_DAYS.
-    refundTermLine: "Cancel {days}+ days before the date: full refund of any advance. Inside {days} days: as you both agree.",
     amount: "Amount",
     upiLabel: "UPI ID",
     copy: "Copy",
@@ -2766,8 +2761,6 @@ const en = {
     upiQrAlt: "UPI QR code for {payee}",
     // 12 Nov - cancel after CONFIRMED + refund tracking. {days} = DIRECT_PAY_FULL_REFUND_MIN_DAYS, {amount} = the advance (₹).
     cancelConfirmedTitle: "Cancel this confirmed booking?",
-    cancelOutcomeDue: "You are cancelling {days}+ days before the date, so the {amount} advance is due back in full under the {days}-day term.",
-    cancelOutcomeAsAgreed: "You are cancelling inside {days} days of the date, so any refund of the {amount} advance is as you both agree.",
     cancelOutcomeNone: "No advance was paid, so there is nothing to refund.",
     refundSlotConflict: "Refund of {amount} in progress — slot already booked",
     slotTakenLine: "This slot is already booked. Payment is closed.",
@@ -2778,7 +2771,7 @@ const en = {
     cancelOutcomeNote: "AforAudience does not hold this money. The venue owner refunds the organiser directly.",
     keepBooking: "Keep booking",
     chipRefundDue: "Refund due",
-    chipRefundAsAgreed: "Refund as agreed",
+    chipRefundAsAgreed: "Refund under the old terms",
     // {date}: when the organiser confirmed it.
     chipRefundReceived: "Refund received ✓ {date}",
     // {who}: partyOrganiser / partyVenueOwner; {date}: when.
@@ -2817,7 +2810,6 @@ const en = {
     eventCancelled: "Event cancelled",
     eventCancelledRefunding: "{amount} is being refunded to you in full.",
     onlineWithdrawBy: "Withdraw by {date} for a full refund. No refund after that.",
-    onlineWithdrawNone: "No refund if you withdraw: the show is less than {days} days away.",
     cancelOnlineFull: "{amount} will be refunded in full.",
     cancelOnlineNone: "Your {amount} will not be refunded.",
     cancelledNoRefundOnline: "No refund: withdrew less than {days} days before the show",
@@ -2826,7 +2818,6 @@ const en = {
     payOnlineDone: "Paid. The slot is confirmed.",
     payOnlinePending: "Payment received. The slot confirms in a moment.",
     payOnlineFailed: "Online payment didn't go through. Try again, or pay directly.",
-    paidOnlineAgreeRefund: "any refund is as you agree with the artist",
     paymentsHeading: "Payments",
     rzpArtistConnectBody: "Organisers can pay your performance fees online, straight into your own Razorpay account. AforAudience never holds it and takes no fee.",
     rzpArtistDisconnectBody: "Organisers won't see Pay artist online until you connect again. Direct UPI or cash still works.",
@@ -2928,6 +2919,20 @@ const en = {
       AUDIENCE_GUEST_REQUEST: { text: "Guest request to accept or decline", button: "Respond" },
       ADMIN_APPROVALS: { text: "{count} approvals waiting", button: "Review" },
     },
+  },
+  // One 7-day refund rule (24 Dec 2026, src/lib/refund-rule.ts). {amount}
+  // already formatted (₹), {date} a formatted day ("13 January").
+  refundRule: {
+    ticketFullTemplate: "₹{amount} refund (7+ days before the show)",
+    ruleFull: "7 or more days before the show",
+    noRefundLine: "No refund: cancelled less than 7 days before the show",
+    payBackBy: "Due back by {date}",
+    payLineFull: "Full refund if you cancel by {date}. After that, no refund.",
+    payLineNone: "No refund if you cancel: the show is less than 7 days away.",
+    refundChanged: "The refund changed since you opened this. Check the new amount and confirm again.",
+    popupFull: "{amount} comes back in full.",
+    popupNone: "No refund: the show is less than 7 days away.",
+    policyLink: "Refund policy",
   },
 }
 

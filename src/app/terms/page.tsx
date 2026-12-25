@@ -54,10 +54,11 @@ export default function TermsPage() {
           in at the venue in your place, and check-in is first-come, first-served.
         </LI>
         <LI>
-          <strong>Refunds and cancellations:</strong> you can cancel a booking from My Tickets. AforAudience holds no
-          money, so it does not issue refunds. Venue hire and artist fees follow the standard term: cancelled{" "}
-          {DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more before the booked date, any advance is refunded in full by the
-          party who received it; inside that, as agreed between the parties. The full rules are in our{" "}
+          <strong>Refunds and cancellations:</strong> you can cancel a booking from My Tickets. One rule applies to
+          tickets, venue hire, artist fees and buy-ins: if you cancel {DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more
+          before the show, you get a full refund; if you cancel later, there is no refund; if the other side cancels,
+          you always get a full refund. For tickets, the AforAudience fee is not refunded when you cancel.
+          AforAudience never holds the money: the person who received it pays it back. The full rules are in our{" "}
           <Link href="/refund-policy/">Refund &amp; Cancellation Policy</Link>.
         </LI>
         <LI>Free events are ticketed the same way (PDF + QR) but are never charged a platform fee.</LI>

@@ -10,6 +10,7 @@ import {
   performanceActor,
   performanceCancelConfirmedData,
   performanceCancelledPushBody,
+  performanceCancelOutcome,
   performanceDirection,
   performanceDirectPayTransition,
   performanceRefundTransition,
@@ -109,17 +110,40 @@ test('actor for a user on both sides: cancelConfirmed / refundReceived act as th
 })
 
 // ---- the outcome data ----
-test(`cancel ${DIRECT_PAY_FULL_REFUND_MIN_DAYS}+ IST days before the event date -> DUE`, () => {
+// One 7-day rule (24 Dec 2026) - changed expectations: the 15-day term with
+// AS_AGREED inside it is gone. The payer cancelling: DUE at 7+ India days,
+// else no refund (stored null). The payee (receiver) cancelling: DUE.
+test(`the term is ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days`, () => assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 7))
+
+test('payer cancels 8 or 7 India days before -> DUE; 6 -> no refund (null), never AS_AGREED', () => {
   const now = new Date(NOW)
-  const d = performanceCancelConfirmedData({ confirmedAt: new Date(NOW - D) }, IST(2026, 10, 16), 'ORGANISER', now)
-  assert.deepEqual(d, { cancelledAt: now, cancelledBy: 'ORGANISER', directPayStatus: 'CANCELLED', directRefundStatus: 'DUE' })
-  assert.equal('buyInRefundStatus' in d, false)
+  // PAID: the organiser pays.
+  const d8 = performanceCancelConfirmedData({ ...PAID, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 9), 'ORGANISER', now)
+  assert.deepEqual(d8, { cancelledAt: now, cancelledBy: 'ORGANISER', directPayStatus: 'CANCELLED', directRefundStatus: 'DUE' })
+  assert.equal('buyInRefundStatus' in d8, false)
+  assert.equal(performanceCancelConfirmedData({ ...PAID, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 8), 'ORGANISER', now).directRefundStatus, 'DUE')
+  assert.equal(performanceCancelConfirmedData({ ...PAID, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 7), 'ORGANISER', now).directRefundStatus, null)
+  assert.equal(performanceCancelOutcome({ ...PAID, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 7), 'ORGANISER', now), 'NO_REFUND')
+  // BUY_IN: the artist pays.
+  assert.equal(performanceCancelOutcome({ ...BUY_IN, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 8), 'ARTIST', now), 'DUE')
+  assert.equal(performanceCancelOutcome({ ...BUY_IN, confirmedAt: new Date(NOW - D) }, IST(2026, 10, 7), 'ARTIST', now), 'NO_REFUND')
 })
 
-test('cancel inside the window -> AS_AGREED, cancelledBy is the actor', () => {
-  const d = performanceCancelConfirmedData({ confirmedAt: new Date(NOW - D) }, IST(2026, 10, 15), 'ARTIST', new Date(NOW))
-  assert.equal(d.directRefundStatus, 'AS_AGREED')
-  assert.equal(d.cancelledBy, 'ARTIST')
+test('payee (receiver) cancels -> DUE at 8, 7 and 6 days', () => {
+  const now = new Date(NOW)
+  for (const day of [9, 8, 7]) {
+    assert.equal(performanceCancelOutcome({ ...PAID, confirmedAt: new Date(NOW - D) }, IST(2026, 10, day), 'ARTIST', now), 'DUE')
+    assert.equal(performanceCancelOutcome({ ...BUY_IN, confirmedAt: new Date(NOW - D) }, IST(2026, 10, day), 'ORGANISER', now), 'DUE')
+  }
+})
+
+test('an artist fee paid online reads DUE / no refund for the texts (onlineFee), stores nothing', () => {
+  const now = new Date(NOW)
+  const row = { ...PAID, confirmedAt: new Date(NOW - D), onlinePaymentId: 'pay_1' }
+  assert.equal(performanceCancelOutcome(row, IST(2026, 10, 7), 'ORGANISER', now), null)
+  assert.equal(performanceCancelOutcome(row, IST(2026, 10, 7), 'ORGANISER', now, { onlineFee: true }), 'NO_REFUND')
+  assert.equal(performanceCancelOutcome(row, IST(2026, 10, 7), 'ARTIST', now, { onlineFee: true }), 'DUE')
+  assert.equal(performanceCancelConfirmedData(row, IST(2026, 10, 9), 'ORGANISER', now).directRefundStatus, null)
 })
 
 test('no confirmed receipt -> no refund status', () => {
@@ -127,10 +151,11 @@ test('no confirmed receipt -> no refund status', () => {
   assert.equal(d.directRefundStatus, null)
 })
 
-test('push copy states the outcome', () => {
-  assert.match(performanceCancelledPushBody('Open Mic', 200, 'DUE', 15), /₹200 .*due under the 15-day term/)
-  assert.match(performanceCancelledPushBody('Open Mic', 200, 'AS_AGREED', 15), /inside 15 days.*as you both agree/)
-  assert.equal(performanceCancelledPushBody('Open Mic', 200, null, 15), 'The confirmed slot at "Open Mic" was cancelled.')
+test('push copy states the outcome and the pay-back day', () => {
+  assert.match(performanceCancelledPushBody('Open Mic', 200, 'DUE', '8 Nov 2026'), /₹200 paid comes back in full\. Due back by 8 Nov 2026\./)
+  assert.match(performanceCancelledPushBody('Open Mic', 200, 'NO_REFUND'), /No refund: cancelled less than 7 days before the show\./)
+  assert.equal(performanceCancelledPushBody('Open Mic', 200, null), 'The confirmed slot at "Open Mic" was cancelled.')
+  assert.doesNotMatch(performanceCancelledPushBody('Open Mic', 200, 'NO_REFUND'), /as you both agree/)
 })
 
 test('23 Dec B2-B: a slot paid ONLINE never stores the cash/UPI DUE / AS_AGREED outcome', () => {

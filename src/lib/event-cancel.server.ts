@@ -83,7 +83,7 @@ export async function cancelEvent(p: {
     }
     // 23 Dec B2-A1 - the lineup rows go too (cancelled by the ORGANISER),
     // so no artist sees CONFIRMED / Pay buy-in on a cancelled event.
-    const perf = planPerformanceCancellations(await loadPerformanceRows(id, tx))
+    const perf = planPerformanceCancellations(await loadPerformanceRows(id, tx), { eventDate: event.date, now })
     for (const u of perf.updates) {
       await tx.performance.updateMany({
         where: { id: u.id, cancelledAt: null },
@@ -118,12 +118,14 @@ export async function cancelEvent(p: {
   }
 
   // R3 / GEN-2612-024 - a venue booking paid online into the owner's
-  // Razorpay account is refunded in full from that account (organiser
-  // cancels = full refund). Idempotent (onlineRefundStatus claim); does
+  // Razorpay account is refunded from that account by the one 7-day rule
+  // (the organiser cancelling = the payer: full at 7+ India days, none
+  // under 7; the automatic venue-lost cancel counts the same, and a venue
+  // the owner cancelled was already refunded in full). Idempotent (onlineRefundStatus claim); does
   // nothing for direct-pay bookings. refund.processed marks it RECEIVED.
   for (const u of outcome.venueBookings) {
     try {
-      await refundVenueBooking(u.id, 'event_cancelled')
+      await refundVenueBooking(u.id, 'event_cancelled', undefined, now)
     } catch (err) {
       refundsFailed++
       console.error('[event-cancel] venue online refund failed', { eventId: id, venueBookingId: u.id }, err)
@@ -138,7 +140,7 @@ export async function cancelEvent(p: {
   // artist who withdrew earlier (e.g. under 7 days = no refund) keeps it.
   for (const apId of outcome.artistRefundIds) {
     try {
-      await refundArtistPayment(apId, 'event_cancelled')
+      await refundArtistPayment(apId, 'event_cancelled', { now })
     } catch (err) {
       refundsFailed++
       console.error('[event-cancel] artist online refund failed', { eventId: id, performanceId: apId }, err)

@@ -1,15 +1,13 @@
-// Audience ticket cancellation - graduated refund tiers (design.md
-// "Refund policy", session 47, 29 Jul - the four-actor framework's
-// audience half; Venue/Organiser/Artist tiers are a separate, larger
-// build, not touched here).
+// Audience ticket cancellation - the one 7-day refund rule (owner,
+// 24 Dec 2026, src/lib/refund-rule.ts). It replaced the 14/7-day tiers
+// with a 50% middle tier.
 //
-//   >=14 days before show: full amount minus booking fee and taxes
-//   7-14 days before show: 50% of (amount paid minus booking fee)
-//   <7 days before show:   no refund
+//   7 or more India calendar days before the show: full amount minus the
+//     booking fee and taxes (the ticket holder is the one who paid)
+//   fewer than 7: no refund
 //
 // DECIDED (Hitesh, 23 Dec 2026, B4): when the TICKET HOLDER cancels, the
-// platform (booking) fee is never refunded, in any tier - so the 50% tier
-// is half of the ticket part, not half of totalAmount. In every other case
+// platform (booking) fee is never refunded. In every other case
 // (organiser, venue or the system cancels) the refund is full, fee included
 // - that path does not use this module (organiserCancelRefundPaise etc.).
 //
@@ -19,23 +17,22 @@
 //
 // BUG-2609-086 - one module for both sides: PATCH /api/bookings/[id]
 // refunds with it, and GET /api/bookings/[id] returns its preview so the
-// My Tickets confirm sheet shows the exact numbers the refund will use
-// (it used to keep a hand-synced copy in the page).
+// My Tickets confirm sheet shows the exact numbers the refund will use.
 import { istInstant } from './event-instant'
+import { REFUND_FULL_MIN_DAYS, refundOutcome } from './refund-rule'
 
 export const TAX_DEDUCTION_PLACEHOLDER = 0
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
-// Day thresholds, exported so /refund-policy (and its e2e spec) state the
-// same tiers the refund API applies.
-export const REFUND_FULL_MIN_DAYS = 14
-export const REFUND_HALF_MIN_DAYS = 7
+// Re-exported so /refund-policy (and its e2e spec) state the same day the
+// refund API applies.
+export { REFUND_FULL_MIN_DAYS }
 
 // BUG-2612-053 - 'atEntry': a pay-at-entry reservation. Nothing was paid on
 // AFA (the money was due at the venue), so nothing is refunded - even when
 // totalAmount carries the ticket price the person would have paid at the door.
-export type RefundTier = 'past' | 'free' | 'atEntry' | '14plus' | '50pct' | 'under7'
+export type RefundTier = 'past' | 'free' | 'atEntry' | 'full' | 'under7'
 
 export type RefundPreview = {
   tier: RefundTier
@@ -69,14 +66,9 @@ export function computeRefund(
   if (daysBefore <= 0) return { ...base, tier: 'past', refund: 0 }
   if (atEntry) return { ...base, tier: 'atEntry', refund: 0 }
   if (paid <= 0) return { ...base, tier: 'free', refund: 0 }
-  if (daysBefore >= REFUND_FULL_MIN_DAYS) {
+  if (refundOutcome({ cancelledBySide: 'PAYER', showDate: eventStart, now }) === 'FULL') {
     const refund = Math.max(0, paid - bookingFee - TAX_DEDUCTION_PLACEHOLDER)
-    return { ...base, tier: '14plus', refund, feeWithheld: bookingFee > 0 }
-  }
-  if (daysBefore >= REFUND_HALF_MIN_DAYS) {
-    // B4 (23 Dec 2026) - half of the ticket part; the fee is kept.
-    const refund = Math.round(Math.max(0, paid - bookingFee - TAX_DEDUCTION_PLACEHOLDER) * 50) / 100
-    return { ...base, tier: '50pct', refund, feeWithheld: bookingFee > 0 }
+    return { ...base, tier: 'full', refund, feeWithheld: bookingFee > 0 }
   }
   return { ...base, tier: 'under7', refund: 0 }
 }

@@ -74,37 +74,32 @@ test('the three pay screens render the disclosure line', () => {
 
 // 12 Nov (Hitesh) - the direct-pay 15-day standard term, shown under the
 // disclosure line on both direct-pay screens.
-test('standard term is 15 days', () => {
-  assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 15)
+// One 7-day rule (24 Dec 2026) - changed expectation: was 15.
+test('standard term is 7 days', () => {
+  assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 7)
 })
 
-test('en refundTermLine is the agreed wording', () => {
-  assert.equal(
-    en.venueDirectPay.refundTermLine,
-    'Cancel {days}+ days before the date: full refund of any advance. Inside {days} days: as you both agree.',
-  )
-})
-
-test('every dictionary has refundTermLine with {days} twice, no hard-coded 15', () => {
+// Part B (25 Dec 2026) - changed tests: refundTermLine ("Inside {days}
+// days: as you both agree") was no longer shown anywhere after part A and
+// the dispatch removes every "as agreed" text, so the three tests that
+// pinned its wording now check that it is gone from all 12 dictionaries.
+test('refundTermLine ("as you both agree") is gone from every dictionary', () => {
   for (const [id, d] of Object.entries(ALL)) {
-    const line = d.venueDirectPay.refundTermLine
-    assert.equal(line.split('{days}').length - 1, 2, `${id} refundTermLine keeps {days} twice`)
-    assert.ok(!/15|१५|౧౫/.test(line), `${id} refundTermLine has no hard-coded 15`)
-    if (id !== 'en') assert.notEqual(line, en.venueDirectPay.refundTermLine, `${id} translated`)
+    assert.ok(!('refundTermLine' in (d.venueDirectPay as Record<string, unknown>)), `${id} still has refundTermLine`)
   }
 })
 
-test('hi + mr: no English in refundTermLine', () => {
-  for (const d of [hi, mr]) {
-    const s = d.venueDirectPay.refundTermLine.replaceAll('{days}', '')
-    assert.deepEqual(latinWords(s), [], s)
-  }
-})
-
-test('both direct-pay screens render the refund term from the constant', () => {
+// One 7-day rule (24 Dec 2026) - changed expectation: the term line used
+// to be refundTermLine with the 15-day constant ("as you both agree"). Both
+// screens now show the item-7 pay line from src/lib/refund-rule.ts.
+test('both direct-pay screens render the 7-day pay line from refund-rule', () => {
   const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
-  assert.match(read('src/components/dashboard/DirectPayBookings.tsx'), /data-afa-direct-pay-refund-term[^\n]*s\.refundTermLine\.replaceAll\('\{days\}', String\(DIRECT_PAY_FULL_REFUND_MIN_DAYS\)\)/)
-  assert.match(read('src/components/dashboard/PerformanceDirectPay.tsx'), /data-afa-direct-pay-refund-term[^\n]*v\.refundTermLine\.replaceAll\('\{days\}', String\(DIRECT_PAY_FULL_REFUND_MIN_DAYS\)\)/)
+  const venue = read('src/components/dashboard/DirectPayBookings.tsx')
+  const perf = read('src/components/dashboard/PerformanceDirectPay.tsx')
+  assert.match(venue, /data-afa-direct-pay-refund-term data-afa-pay-refund-line=\{payerGetsFullRefund\(b\.fromDate\)/)
+  assert.match(venue, /t\.refundRule\.payLineFull\.replace\('\{date\}', lastFullRefundLabel\(b\.fromDate, locale\)\) : t\.refundRule\.payLineNone/)
+  assert.match(perf, /data-afa-direct-pay-refund-term data-afa-pay-refund-line=\{payerGetsFullRefund\(p\.event\.date\)[^\n]*\{payRefundLine\}/)
+  for (const src of [venue, perf]) assert.doesNotMatch(src, /refundTermLine/)
 })
 
 console.log(`\n${passed} passed`)

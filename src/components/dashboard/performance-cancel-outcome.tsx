@@ -1,16 +1,16 @@
-// 23 Dec B2-B - a buy-in paid ONLINE uses the online rule instead (7 days,
-// artistWithdrawRefundTerms): "₹X will be refunded in full." / "Your ₹X
-// will not be refunded." The 15-day text stays for cash/UPI only.
-// 12 Nov - the ConfirmDialog body for cancelling a CONFIRMED direct-pay
-// performance: states the refund outcome (same helper the API uses, 15-day
-// term vs the event date) before anything changes. Shared by the direct-pay
+// One 7-day rule (24 Dec 2026) - the ConfirmDialog body for cancelling a
+// CONFIRMED direct-pay performance states the exact amount coming back (and
+// the pay-back day), or "No refund", with the same helpers the API uses,
+// before anything changes. A buy-in paid online: "₹X will be refunded in
+// full." or "No refund". Shared by the direct-pay
 // panel (PerformanceDirectPay) and the artist's own upcoming list, which
 // cancels through POST /api/performances/[id]/cancel.
-import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from '@/lib/direct-pay-terms'
+import { refundDueByLabel } from '@/lib/refund-rule'
 import { formatINR } from '@/lib/money-display'
 import type { Dictionary } from '@/lib/i18n/translate'
-import { cancelConfirmedOutcome } from '@/lib/venue-direct-pay'
-import { artistWithdrawRefundTerms } from '@/lib/artist-online-pay'
+import { cancelConfirmedOutcome, type CancelConfirmedOutcome } from '@/lib/venue-direct-pay'
+import { artistCancelOutcome } from '@/lib/artist-online-pay'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 export function performanceCancelOutcomeBody(opts: {
   eventDate: string | Date
@@ -20,31 +20,73 @@ export function performanceCancelOutcomeBody(opts: {
   payerName: string
   v: Dictionary['venueDirectPay']
   s: Dictionary['performanceDirectPay']
+  /** One 7-day rule texts (t.refundRule). */
+  r: Dictionary['refundRule']
+  locale?: string | null
   /** 23 Dec B2-B - a buy-in paid online: the online rule (same function as the refund). */
   onlineBuyIn?: boolean
-  /** Who cancels: the organiser cancelling an online buy-in = full refund. Default ARTIST. */
+  /** Item 4 - an artist fee paid online: repaid by hand, DUE or no refund by the rule. */
+  onlineFee?: boolean
+  /** Who cancels. Default ARTIST. */
   actor?: 'ARTIST' | 'ORGANISER'
+  /** BUY_IN: the artist pays; PAID: the organiser pays. Default from onlineBuyIn, else BUY_IN. */
+  kind?: 'BUY_IN' | 'PAID'
 }) {
-  const { v, s } = opts
+  const { v, s, r } = opts
+  const actor = opts.actor ?? 'ARTIST'
+  const kind = opts.kind ?? 'BUY_IN'
   if (opts.onlineBuyIn) {
-    const full = opts.actor === 'ORGANISER' || artistWithdrawRefundTerms(opts.eventDate).full
+    const full = artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: actor, eventDate: opts.eventDate }) === 'FULL'
     return (
-      <span data-afa-cancel-outcome={full ? 'ONLINE_FULL' : 'ONLINE_NONE'}>
-        {(full ? s.cancelOnlineFull : s.cancelOnlineNone).replaceAll('{amount}', formatINR(opts.amount))}
-      </span>
+      <>
+        <span data-afa-cancel-outcome={full ? 'ONLINE_FULL' : 'ONLINE_NONE'}>
+          {full ? s.cancelOnlineFull.replaceAll('{amount}', formatINR(opts.amount)) : r.popupNone}
+        </span>
+        <br />
+        <RefundPolicyLink />
+      </>
     )
   }
-  const outcome = cancelConfirmedOutcome(opts.eventDate, Date.now(), opts.confirmedAt != null)
-  const line = outcome === 'DUE' ? v.cancelOutcomeDue : outcome === 'AS_AGREED' ? v.cancelOutcomeAsAgreed : v.cancelOutcomeNone
+  const payer = kind === 'BUY_IN' ? 'ARTIST' : 'ORGANISER'
+  const outcome = cancelConfirmedOutcome(opts.eventDate, Date.now(), opts.onlineFee || opts.confirmedAt != null, actor === payer ? 'PAYER' : 'RECEIVER')
+  const line =
+    outcome === 'DUE'
+      ? `${r.popupFull.replace('{amount}', formatINR(opts.amount))} ${r.payBackBy.replace('{date}', refundDueByLabel(Date.now(), opts.locale ?? 'en'))}`
+      : outcome === 'NO_REFUND'
+        ? r.popupNone
+        : v.cancelOutcomeNone
   return (
-    <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
-      {line.replaceAll('{days}', String(DIRECT_PAY_FULL_REFUND_MIN_DAYS)).replaceAll('{amount}', formatINR(opts.amount))}
-      {outcome && (
-        <>
-          <br />
-          {s.cancelOutcomeNote.replace('{payee}', opts.payeeName).replace('{payer}', opts.payerName)}
-        </>
-      )}
-    </span>
+    <>
+      <span data-afa-cancel-outcome={outcome ?? 'NONE'}>
+        {line}
+        {outcome === 'DUE' && (
+          <>
+            <br />
+            {s.cancelOutcomeNote.replace('{payee}', opts.payeeName).replace('{payer}', opts.payerName)}
+          </>
+        )}
+      </span>
+      <br />
+      <RefundPolicyLink />
+    </>
   )
+}
+
+/**
+ * Item 6 - the outcome the popup above showed, sent with the cancel as
+ * `expectedOutcome`. The server answers 409 REFUND_CHANGED when its own
+ * answer at the time of the cancel differs (midnight passed).
+ */
+export function performancePopupOutcome(opts: {
+  eventDate: string | Date
+  confirmedAt: string | Date | null | undefined
+  onlineBuyIn?: boolean
+  onlineFee?: boolean
+  actor?: 'ARTIST' | 'ORGANISER'
+  kind?: 'BUY_IN' | 'PAID'
+}): CancelConfirmedOutcome {
+  const actor = opts.actor ?? 'ARTIST'
+  if (opts.onlineBuyIn) return artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: actor, eventDate: opts.eventDate }) === 'FULL' ? 'DUE' : 'NO_REFUND'
+  const payer = (opts.kind ?? 'BUY_IN') === 'BUY_IN' ? 'ARTIST' : 'ORGANISER'
+  return cancelConfirmedOutcome(opts.eventDate, Date.now(), !!opts.onlineFee || opts.confirmedAt != null, actor === payer ? 'PAYER' : 'RECEIVER')
 }

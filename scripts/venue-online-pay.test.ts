@@ -137,19 +137,34 @@ test('captureOutcome: waiting -> confirm; same payment again -> already; cancell
 })
 
 // --- refund decision table --------------------------------------------------
-test('refund decision: paid online -> full amount for every trigger', () => {
+// One 7-day rule (24 Dec 2026) - changed expectation: "full for every
+// trigger" became the rule below (the trigger used to be ignored).
+const SHOW = new Date('2027-01-20T00:00:00Z')
+const istAt = (d: string) => new Date(`${d}T12:00:00+05:30`)
+const D8 = { showDate: SHOW, now: istAt('2027-01-12') }
+const D7 = { showDate: SHOW, now: istAt('2027-01-13') }
+const D6 = { showDate: SHOW, now: istAt('2027-01-14') }
+test('refund decision: owner cancels / captured after cancel / slot conflict -> full at 8, 7, 6 days', () => {
   const paid = { onlinePaymentId: 'pay_1', onlineAmountPaise: 750000, onlineRefundStatus: null }
-  for (const t of ['event_cancelled', 'organiser_cancelled', 'owner_cancelled', 'captured_after_cancel'] as const) {
-    assert.deepEqual(venueRefundDecision(paid, t), { refund: true, amountPaise: 750000 })
+  for (const t of ['owner_cancelled', 'captured_after_cancel', 'slot_conflict'] as const) {
+    for (const w of [D8, D7, D6]) assert.deepEqual(venueRefundDecision(paid, t, w), { refund: true, amountPaise: 750000 })
+  }
+})
+test('refund decision: organiser cancels booking or whole event -> full at 8 and 7 days, none at 6', () => {
+  const paid = { onlinePaymentId: 'pay_1', onlineAmountPaise: 750000, onlineRefundStatus: null }
+  for (const t of ['organiser_cancelled', 'event_cancelled'] as const) {
+    assert.deepEqual(venueRefundDecision(paid, t, D8), { refund: true, amountPaise: 750000 })
+    assert.deepEqual(venueRefundDecision(paid, t, D7), { refund: true, amountPaise: 750000 })
+    assert.deepEqual(venueRefundDecision(paid, t, D6), { refund: false, reason: 'no_refund_by_rule' })
   }
 })
 test('refund decision: not paid online -> none (direct refund line unchanged)', () => {
-  assert.deepEqual(venueRefundDecision({ onlinePaymentId: null, onlineAmountPaise: 750000, onlineRefundStatus: null }, 'event_cancelled'), { refund: false, reason: 'not_paid_online' })
-  assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: null, onlineRefundStatus: null }, 'owner_cancelled'), { refund: false, reason: 'not_paid_online' })
+  assert.deepEqual(venueRefundDecision({ onlinePaymentId: null, onlineAmountPaise: 750000, onlineRefundStatus: null }, 'event_cancelled', D8), { refund: false, reason: 'not_paid_online' })
+  assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: null, onlineRefundStatus: null }, 'owner_cancelled', D8), { refund: false, reason: 'not_paid_online' })
 })
 test('refund decision: idempotent - PENDING or PROCESSED -> none', () => {
   for (const s of ['PENDING', 'PROCESSED']) {
-    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 750000, onlineRefundStatus: s }, 'event_cancelled'), { refund: false, reason: 'already_refunding' })
+    assert.deepEqual(venueRefundDecision({ onlinePaymentId: 'pay_1', onlineAmountPaise: 750000, onlineRefundStatus: s }, 'event_cancelled', D8), { refund: false, reason: 'already_refunding' })
   }
 })
 test('isPaidOnline needs both the paid time and the payment id', () => {

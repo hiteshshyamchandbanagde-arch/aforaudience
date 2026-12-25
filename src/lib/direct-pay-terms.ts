@@ -7,4 +7,5 @@
 // /refund-policy, /terms and the direct-pay disclosure lines all read this
 // constant so the page and the in-app copy can't drift.
 // (The online-payment tiers in src/lib/refund-policy.ts stay dormant.)
-export const DIRECT_PAY_FULL_REFUND_MIN_DAYS = 15
+// One 7-day refund rule (24 Dec 2026): reads src/lib/refund-rule.ts.
+export { REFUND_FULL_MIN_DAYS as DIRECT_PAY_FULL_REFUND_MIN_DAYS } from './refund-rule'

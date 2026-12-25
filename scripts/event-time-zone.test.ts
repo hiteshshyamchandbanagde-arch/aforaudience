@@ -97,16 +97,21 @@ if (!process.env.EVENT_TZ_CHILD) {
   // 30 Jan 6:00 PM India, written out: the boundaries are fixed instants.
   const S = new Date('2027-01-30T12:30:00.000Z').getTime()
 
-  test('[FIX-1] 14-day boundary is 14 days before 6:00 PM India, not 11:30 PM', () => {
+  // One 7-day rule (24 Dec 2026): the 14-day / 50% tiers are gone. The
+  // boundary is the India calendar day (show day minus 7), not the clock.
+  test('[refund-7] 8 days before 6:00 PM India -> full', () => {
     const s = S
-    assert.equal(computeRefund(PAID, start(), new Date(s - 14 * DAY)).tier, '14plus')
-    assert.equal(computeRefund(PAID, start(), new Date(s - 14 * DAY + 1000)).tier, '50pct')
+    assert.equal(computeRefund(PAID, start(), new Date(s - 8 * DAY)).tier, 'full')
   })
 
-  test('[FIX-1] 7-day boundary', () => {
+  test('[refund-7] 7-day boundary is the India day, whatever the clock', () => {
     const s = S
-    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY)).tier, '50pct')
-    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY + 1000)).tier, 'under7')
+    const H = 60 * 60 * 1000
+    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY)).tier, 'full')
+    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY + 1000)).tier, 'full')
+    // 23:59 India on day -7 still full; 00:00 India on day -6 none.
+    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY + 6 * H - 60_000)).tier, 'full')
+    assert.equal(computeRefund(PAID, start(), new Date(s - 7 * DAY + 6 * H)).tier, 'under7')
   })
 
   test('[FIX-1] "show has started" at 6:00 PM India', () => {

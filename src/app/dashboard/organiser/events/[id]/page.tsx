@@ -1,5 +1,6 @@
 'use client'
 
+import { REFUND_CHANGED_REASON } from '@/lib/refund-rule'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, use } from 'react'
@@ -377,6 +378,9 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       counts?: { tickets: number; seats?: number; venueBookings: number; artists: number }; code?: string; alreadyCancelled?: boolean
       // R2 fix - present only with RAZORPAY_CONNECT on and something paid online.
       onlineRefunds?: { tickets: { count: number; paise: number }; venue: { count: number; paise: number }; artists?: { count: number; paise: number } }
+      // Item 6 (one 7-day rule) - per venue / artist fee the organiser paid: back in full or not.
+      organiserMoney?: { kind: 'venue' | 'artist'; id: string; name: string; amount: number; back: boolean }[]
+      refundKey?: string
     } = {}
     try {
       const res = await fetch(`/api/events/${event.id}/cancel`)
@@ -421,6 +425,11 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                 {d.cancelEventOnlineArtistsLine.replace('{count}', String(preview.onlineRefunds.artists.count)).replace('{amount}', formatINR(preview.onlineRefunds.artists.paise / 100))}
               </p>
             )}
+            {(preview.organiserMoney ?? []).map((m) => (
+              <p key={m.id} data-afa-cancel-organiser-money={m.kind} data-afa-refund-back={m.back ? 'full' : 'none'} style={{ margin: 'var(--afa-space-3) 0 0' }}>
+                {m.name}: {m.back ? tr.refundRule.popupFull.replace('{amount}', formatINR(m.amount)) : tr.refundRule.popupNone}
+              </p>
+            ))}
             {tooShortOrLong && <p role="alert" style={{ margin: 'var(--afa-space-3) 0 0', color: 'var(--afa-error-bright)' }}>{d.cancelEventReasonError}</p>}
           </div>
         ),
@@ -441,10 +450,11 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
       const res = await fetch(`/api/events/${event.id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ reason, ...(preview.refundKey !== undefined ? { expectedRefundKey: preview.refundKey } : {}) }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || d.cancelEventFailed)
+      // Item 6 - the refunds changed since the popup opened (midnight passed): nothing was cancelled.
+      if (!res.ok) throw new Error(data.reason === REFUND_CHANGED_REASON ? tr.refundRule.refundChanged : data.error || d.cancelEventFailed)
       await fetchEvent()
       const pending = data.refundsPending as { count: number; paise: number } | undefined
       showToast(

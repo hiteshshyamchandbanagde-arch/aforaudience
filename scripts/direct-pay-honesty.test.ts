@@ -102,14 +102,14 @@ test('push copy prints ₹7,500, never a bare ₹7500', () => {
     counterOfferPush('Blue Room', 7500, null),
     directPayPaidMarkedPush('Blue Room', 7500),
     directPayConfirmedPush('Blue Room', 7500),
-    directPayCancelledPush('Blue Room', 7500, 'DUE', 7),
+    directPayCancelledPush('Blue Room', 7500, 'DUE', '3 Jan 2027'), // refund-7: was (…, 'DUE', 7)
   ]
   for (const p of all) {
     assert.match(p.body, /₹7,500/, p.body)
     assert.doesNotMatch(p.body, /₹7500/, p.body)
   }
   assert.equal(venueDirectAcceptPush('Blue Room', 125000).body.includes('₹1,25,000'), true)
-  assert.match(performanceCancelledPushBody('Gig', 7500, 'DUE', 7), /₹7,500/)
+  assert.match(performanceCancelledPushBody('Gig', 7500, 'DUE', '3 Jan 2027'), /₹7,500/) // refund-7: was (…, 'DUE', 7)
 })
 
 test('push routes build rupee copy through formatINR (no raw ₹${...})', () => {

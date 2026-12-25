@@ -16,6 +16,7 @@ import {
   artistPayDirection,
   artistPayOnlineDecision,
   artistRefundDecision,
+  artistCancelOutcome,
   artistWebhookMatches,
   artistWithdrawRefundTerms,
   artistWithdrewOrganiserPush,
@@ -186,11 +187,33 @@ test(`refund BUY_IN: artist withdraws >= ${ARTIST_WITHDRAW_FULL_REFUND_MIN_DAYS}
   assert.deepEqual(artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: new Date(NOW + 2 * day), now: NOW }), { refund: false, reason: 'inside_window' })
   assert.deepEqual(artistRefundDecision({ row: paidBuyIn, trigger: 'artist_withdrew', eventDate: null, now: NOW }), { refund: false, reason: 'inside_window' })
 })
-test('refund PAID (organiser paid artist): no automatic refund on any cancel, except money landing after cancel', () => {
+// One 7-day rule (24 Dec 2026) - changed expectation: the PAID reason was
+// 'agree_with_artist' for every cancel. Still no automatic refund (the
+// artist repays by hand), but the reason now says DUE or no refund.
+test('refund PAID (organiser paid artist): never automatic; DUE / no refund by the rule', () => {
   for (const t of ['event_cancelled', 'organiser_cancelled', 'artist_withdrew'] as const) {
-    assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: t, eventDate: new Date(NOW + 30 * day), now: NOW }), { refund: false, reason: 'agree_with_artist' })
+    assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: t, eventDate: new Date(NOW + 30 * day), now: NOW }), { refund: false, reason: 'fee_repay_due' })
   }
+  // Organiser cancels under 7 days: the fee stays with the artist.
+  for (const t of ['event_cancelled', 'organiser_cancelled'] as const) {
+    assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: t, eventDate: new Date(NOW + 3 * day), now: NOW }), { refund: false, reason: 'fee_no_refund' })
+  }
+  // Artist withdraws under 7 days: still due in full (the receiver cancelled).
+  assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: 'artist_withdrew', eventDate: new Date(NOW + 3 * day), now: NOW }), { refund: false, reason: 'fee_repay_due' })
   assert.deepEqual(artistRefundDecision({ row: paidFee, trigger: 'captured_after_cancel' }), { refund: true, amountPaise: 250000 })
+})
+
+test('artistCancelOutcome at 8 / 7 / 6 India days, both kinds and both sides', () => {
+  const show = new Date('2027-01-20T00:00:00Z')
+  const at = (d: string) => new Date(`${d}T12:00:00+05:30`)
+  const days = { 8: at('2027-01-12'), 7: at('2027-01-13'), 6: at('2027-01-14') } as const
+  for (const [n, now] of Object.entries(days)) {
+    const rule = Number(n) >= 7 ? 'FULL' : 'NONE'
+    assert.equal(artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: 'ARTIST', eventDate: show, now }), rule, `buy-in artist ${n}`)
+    assert.equal(artistCancelOutcome({ kind: 'BUY_IN', cancelledBy: 'ORGANISER', eventDate: show, now }), 'FULL', `buy-in organiser ${n}`)
+    assert.equal(artistCancelOutcome({ kind: 'PAID', cancelledBy: 'ORGANISER', eventDate: show, now }), rule, `fee organiser ${n}`)
+    assert.equal(artistCancelOutcome({ kind: 'PAID', cancelledBy: 'ARTIST', eventDate: show, now }), 'FULL', `fee artist ${n}`)
+  }
 })
 
 // --- misc -------------------------------------------------------------------

@@ -1,6 +1,10 @@
+import type { APIRequestContext } from "@playwright/test";
 import { test, expect } from "./helpers/test";
+import { serverFlags } from "./helpers/flags";
 import { useRuleViewport } from "./helpers/viewports";
 import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from "../src/lib/direct-pay-terms";
+import { REFUND_DUE_AFTER_DAYS, REFUND_FULL_MIN_DAYS } from "../src/lib/refund-rule";
+import { expectIsolatedShot } from "./helpers/isolated-shot";
 
 /**
  * L1 (8 Nov 2026) - legal pages for Razorpay website verification.
@@ -12,6 +16,8 @@ import { DIRECT_PAY_FULL_REFUND_MIN_DAYS } from "../src/lib/direct-pay-terms";
  * 12 Nov 2026: AFA processes no payments, so the refund page now states
  * the direct-pay 15-day standard term (direct-pay-terms.ts) and no online
  * tiers; the online tiers stay dormant in refund-policy.ts.
+ * 25 Dec 2026 (one 7-day rule, part B): the page states the 7-day rule
+ * from refund-rule.ts, an "In short" box and a three-row table.
  *
  * Guest; nothing is written. At 390 and 1440 (one project each).
  */
@@ -55,30 +61,133 @@ test("contact page shows the support email, address and grievance officer", asyn
   });
 });
 
-test("refund page states the direct-pay standard term from direct-pay-terms.ts", async ({ page, isMobile }) => {
+// Part B of the one 7-day refund rule (25 Dec 2026) - changed test: the page
+// was rewritten by the dispatch (old: "standard term ... as agreed between the
+// parties", "charges no fee and processes no payments"). The new page reads
+// the days from refund-rule.ts and the payment types from the flags.
+// 25 Dec 2026 (test corrections): the payment flags (FLAG_RAZORPAY_CONNECT,
+// FLAG_AUDIENCE_UPI) are set in Vercel for the qa branch only, so a branch
+// preview shows the version without online payments. Both refund-page tests
+// read the target's real state (e2e/helpers/flags.ts) and assert the full text
+// of THAT state; the pictures are named per state (-online / -offline).
+
+type RefundPageState = { online: boolean; audienceUpi: boolean; name: "online" | "offline" };
+
+/** The state the target's /refund-policy/ renders (page.tsx readFlags). */
+async function refundPageState(request: APIRequestContext): Promise<RefundPageState> {
+  const f = await serverFlags(request);
+  // online = FLAG_RAZORPAY_CONNECT or the Paid bookings switch (page.tsx).
+  // The orchestrator stops a run when the switch is ON, so it is OFF here;
+  // read it anyway so a wrong state can never pass.
+  const res = await request.get("/api/platform-settings/paid-bookings/");
+  expect(res.status(), "/api/platform-settings/paid-bookings/ status").toBe(200);
+  const paid = (await res.json()).paidBookingsEnabled;
+  expect(typeof paid, "paidBookingsEnabled is a boolean").toBe("boolean");
+  const online = f.razorpayConnect || paid === true;
+  // Only the two states the dispatch defines have pictures: qa (both ON) and
+  // a branch preview (both OFF). A mixed state fails here, it never skips.
+  expect(online === f.audienceUpi, `payment flags agree (online ${online}, audience UPI ${f.audienceUpi})`).toBe(true);
+  return { online, audienceUpi: f.audienceUpi, name: online ? "online" : "offline" };
+}
+
+test("refund page: In short box, the 7-day table, and the rule from refund-rule.ts", async ({ page, isMobile, request }) => {
   await useRuleViewport(page, isMobile);
+  const state = await refundPageState(request);
   await page.goto("/refund-policy/");
   const main = page.locator("main");
-  const days = DIRECT_PAY_FULL_REFUND_MIN_DAYS;
-  await expect(main).toContainText("AforAudience charges no fee and processes no payments");
-  await expect(main).toContainText(
-    `Cancelled ${days} days or more before the booked date: any advance is refunded in full by the party who received it.`,
+  const d = REFUND_FULL_MIN_DAYS;
+  const box = main.locator("[data-afa-refund-in-short]");
+  await expect(box.getByRole("heading", { name: "In short" })).toBeVisible();
+  const rule = `If you cancel ${d} days or more before the show, you get a full refund. If you cancel later, there is no refund. If the other side cancels, you always get a full refund.`;
+  // ON: the fee sentence follows the rule; OFF: there is no fee, the rule is all.
+  await expect(box.locator("[data-afa-refund-in-short-text]")).toHaveText(
+    state.online ? `${rule} For tickets, the AforAudience fee is not refunded when you cancel.` : rule,
   );
-  await expect(main).toContainText(`Cancelled less than ${days} days before the booked date: as agreed between the parties.`);
-  // B4 part 2 (Batch 2): the event-change section, the only addition to the picture.
-  await expect(main.getByRole("heading", { name: "4a. If the date, time, city or venue changes" })).toBeVisible();
-  await expect(main.locator("#event-changed + p")).toContainText("full refund, booking fee included");
-  // The dormant online tiers and Razorpay refund timing are no longer shown.
+  await expect(box).toContainText("This is a summary. The sections below are the full policy.");
+  await expect(main).toContainText("Last updated: 25 December 2026");
+  // Section 3: a real table, three rows.
+  const table = main.locator("[data-afa-refund-table]");
+  await expect(table.locator("thead th")).toHaveText(["Who cancels", "When", "Refund"]);
+  await expect(table.locator("tbody tr")).toHaveCount(3);
+  await expect(table.locator("tbody tr").nth(0)).toContainText(`The one who paid${d} days or more before the showFull refund`);
+  await expect(table.locator("tbody tr").nth(1)).toContainText(`The one who paidLess than ${d} days before the showNo refund`);
+  await expect(table.locator("tbody tr").nth(2)).toContainText("The one who was paidAny timeFull refund");
+  await expect(main).toContainText(`Days are calendar days in India time. Exactly ${d} days before counts as full.`);
+  await expect(main.locator("[data-afa-refund-example]")).toHaveText(
+    "Example: an artist pays a ₹500 buy-in. Withdraws 10 days before: refunded. Withdraws 3 days before: not refunded. The organiser cancels: always refunded.",
+  );
+  // The anchors other pages link to still exist.
+  for (const id of ["no-payments", "audience-cancels", "organiser-cancels", "event-changed", "standard-term", "what-afa-does", "how-to-cancel", "contact"]) {
+    await expect(main.locator(`#${id}`), `#${id}`).toHaveCount(1);
+  }
+  await expect(main.locator("#event-changed")).toContainText(
+    state.online ? "keep the ticket or take a full refund, fee included" : "keep the ticket or take a full refund",
+  );
+  // No old rule anywhere on the page.
   const text = await main.innerText();
   expect(text).not.toContain("50%");
-  expect(text).not.toMatch(/Razorpay/i);
-  expect(text).not.toContain("5–7 working days");
+  expect(text).not.toMatch(/as agreed/i);
+  expect(text).not.toMatch(/\b(14|15) days\b/);
+  if (!state.online) expect(text, "OFF: no fee is named").not.toContain("fee included");
+  // No sideways scroll (390 is the phone check).
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const tableBox = await table.boundingBox();
+  const vw = page.viewportSize()!.width;
+  expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(vw);
+  // Pictures of the box and the table (isolated: no other page content in them).
+  // The box and the page differ per state; the table is the same in both.
+  const size = isMobile ? 390 : 1440;
+  await expectIsolatedShot(box, `refund-policy-in-short-${state.name}-${size}.png`, { animations: "disabled", ...(isMobile ? {} : { grayscaleText: true }) });
+  await expectIsolatedShot(table, `refund-policy-table-${size}.png`, { animations: "disabled", ...(isMobile ? {} : { grayscaleText: true }) });
   await page.addStyleTag({ content: HIDE_OVERLAYS });
   const content = page.locator("h1").locator("xpath=..");
-  await expect(content).toHaveScreenshot(`refund-policy-${isMobile ? 390 : 1440}.png`, {
+  await expect(content).toHaveScreenshot(`refund-policy-${state.name}-${size}.png`, {
     animations: "disabled",
     maxDiffPixelRatio: 0.02,
   });
+});
+
+// 25 Dec 2026 (test corrections) - changed test: was "follow the QA flags
+// (online ON)" and asserted only the ON text, so it failed on every branch
+// preview (flags OFF there). Now it asserts the full text of the target's state.
+test("refund page: payment types follow the target's flags and say who pays back", async ({ page, isMobile, request }) => {
+  await useRuleViewport(page, isMobile);
+  const state = await refundPageState(request);
+  await page.goto("/refund-policy/");
+  const main = page.locator("main");
+  const payments = main.locator("[data-afa-refund-payments]");
+  const d = REFUND_FULL_MIN_DAYS;
+  const online = [
+    "Some payments can be made online. An online payment goes straight into the account of the person being paid (the organiser, venue owner or artist), never to AforAudience.",
+    `Paid online: cancel ${d} days or more before the show and the ticket price is refunded. Later, it is not.`,
+    "Online: started automatically, usually 5 to 7 working days.",
+  ];
+  const upi = [
+    "Some shows let you pay the organiser by UPI before the show.",
+    `Paid by UPI to the organiser: the same rule. Cancel ${d} days or more before the show and the organiser pays the ticket price back. Later, there is no refund.`,
+  ];
+  const fee = "The AforAudience fee is not refunded when you cancel.";
+  if (state.online) {
+    // ON (qa): the online and UPI lines and the fee sentence; never "processes no payments".
+    await expect(payments).toHaveText(`${online[0]} ${upi[0]} Other payments are made directly between the people involved, by cash, UPI or bank transfer.`);
+    await expect(payments).not.toContainText("processes no payments");
+    for (const l of [...online.slice(1), ...upi.slice(1), fee]) await expect(main, l).toContainText(l);
+  } else {
+    // OFF (branch previews): "processes no payments", and no online or UPI payment, no fee.
+    await expect(payments).toHaveText(
+      "AforAudience charges no fee and processes no payments. Every payment (tickets paid at the door, venue hire, artist fees and buy-ins) is made directly between the people involved, by cash, UPI or bank transfer.",
+    );
+    const text = await main.innerText();
+    for (const l of [...online, ...upi, fee]) expect(text, `OFF: not "${l}"`).not.toContain(l);
+    expect(text, "OFF: no online payment is named").not.toMatch(/online/i);
+    expect(text, "OFF: no UPI payment to the organiser is named").not.toMatch(/UPI (to|before)|organiser by UPI/i);
+    expect(text, "OFF: no AforAudience fee is named").not.toMatch(/AforAudience fee/i);
+  }
+  // Who pays back: the same in both states (plus the online line when ON, checked above).
+  await expect(main).toContainText("AforAudience never holds the money. The person who received it pays it back.");
+  await expect(main).toContainText(`Cash or UPI: within ${REFUND_DUE_AFTER_DAYS} days of the cancellation.`);
+  await expect(main).toContainText("An artist fee is repaid directly by the artist.");
 });
 
 test("terms links its refund section to /refund-policy/", async ({ page, isMobile }) => {
@@ -87,13 +196,16 @@ test("terms links its refund section to /refund-policy/", async ({ page, isMobil
   await expect(page.locator('main a[href="/refund-policy/"]')).toBeVisible();
 });
 
-test("terms refund bullet states the direct-pay standard term, not the online tiers", async ({ page, isMobile }) => {
+test("terms refund bullet states the one 7-day rule, not the online tiers", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
   await page.goto("/terms/");
   const bullet = page.locator("main li").filter({ hasText: "Refunds and cancellations:" });
+  // Part B (25 Dec 2026) - changed expectation: the one 7-day rule replaces
+  // "cancelled 7 days or more before the booked date, any advance is refunded in full ... as agreed".
   await expect(bullet).toContainText(
-    `cancelled ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more before the booked date, any advance is refunded in full`,
+    `if you cancel ${DIRECT_PAY_FULL_REFUND_MIN_DAYS} days or more before the show, you get a full refund; if you cancel later, there is no refund; if the other side cancels, you always get a full refund.`,
   );
+  await expect(bullet).not.toContainText("as agreed");
   await expect(bullet).not.toContainText("how far ahead of the show");
 });
 
@@ -111,11 +223,12 @@ test("terms cover pay at entry and direct payments between users", async ({ page
   await expect(main).toContainText("pay the Organiser directly at the venue");
 });
 
-test("refund page covers pay at entry", async ({ page, isMobile }) => {
+test("refund page covers pay at the door", async ({ page, isMobile }) => {
   await useRuleViewport(page, isMobile);
   await page.goto("/refund-policy/");
   const main = page.locator("main");
-  await expect(main).toContainText("pay at entry");
-  // The deployed build once dropped the space after </strong> here.
-  await expect(main).toContainText("free or pay at entry, so nothing is paid in advance");
+  // Part B (25 Dec 2026) - changed expectation: the dispatch's wording is
+  // "Free or pay at the door: nothing is paid in advance" (was "free or pay
+  // at entry, so nothing is paid in advance").
+  await expect(main).toContainText("Free or pay at the door: nothing is paid in advance, so there is nothing to refund.");
 });

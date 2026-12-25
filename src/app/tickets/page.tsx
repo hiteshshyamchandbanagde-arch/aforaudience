@@ -21,6 +21,7 @@ import StubRow from '@/components/ui/StubRow'
 import { formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
+import { REFUND_CHANGED_REASON } from '@/lib/refund-rule'
 import { cancelSheetCopy, cancelSheetLines, computeRefund, isCheckedIn, eventStartInstant as refundStartInstant, type RefundPreview } from '@/lib/refund-policy'
 import { splitUnfinishedCheckouts } from '@/lib/unfinished-checkout'
 import { readOfflineTickets, saveOfflineTickets, type OfflineTicket, type OfflineTicketsSnapshot } from '@/lib/offline-tickets'
@@ -32,6 +33,7 @@ import { dueAtDoor, rupees } from '@/lib/door-entry-payment'
 import { bookingPeople } from '@/lib/checkin-counts'
 import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
 import { istClock } from '@/lib/door-release'
+import RefundPolicyLink from '@/components/RefundPolicyLink'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -180,13 +182,11 @@ function previewRefund(b: BookingItem, tr: Dictionary): { amount: number; label:
     case 'past': return { amount: 0, label: tr.ticketsPage.refundEventHappened }
     case 'free': return { amount: 0, label: tr.ticketsPage.refundFreeTicket }
     case 'atEntry': return { amount: 0, label: tr.ticketsPage.refundNothingPaidAtEntry }
-    case '14plus': return { amount: p.refund, label: tr.ticketsPage.refund14PlusTemplate.replace('{amount}', amount) }
-    case '50pct': return { amount: p.refund, label: tr.ticketsPage.refund50PercentTemplate.replace('{amount}', amount) }
-    default: return { amount: 0, label: tr.ticketsPage.refundLessThan7Days }
+    case 'full': return { amount: p.refund, label: tr.refundRule.ticketFullTemplate.replace('{amount}', amount) }
+    default: return { amount: 0, label: tr.refundRule.noRefundLine }
   }
 }
 
-const RULE_KEY = { '14plus': 'cancelSheetRule14Plus', '50pct': 'cancelSheetRule50', under7: 'cancelSheetRuleUnder7' } as const
 
 // The cancel sheet's body: paid, refund (with its rule) and, when the tier
 // keeps it, the booking fee - three separate lines.
@@ -214,7 +214,9 @@ function RefundLines({ p, tr, seats }: { p: RefundPreview; tr: Dictionary; seats
     )
   }
   const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
-  const rule = p.tier in RULE_KEY ? tr.ticketsPage[RULE_KEY[p.tier as keyof typeof RULE_KEY]] : null
+  // One 7-day rule (24 Dec 2026) - full at 7+ India days, else a clear
+  // "No refund" line (never nothing).
+  const rule = p.tier === 'full' ? tr.refundRule.ruleFull : p.tier === 'under7' ? tr.refundRule.noRefundLine : null
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 'var(--afa-space-3)', padding: 'var(--afa-space-2) 0', borderBottom: '1px solid var(--afa-border-resting)' }
   return (
     <div data-afa-refund-lines data-afa-cancel-copy="refund">
@@ -235,6 +237,7 @@ function RefundLines({ p, tr, seats }: { p: RefundPreview; tr: Dictionary; seats
         </div>
       )}
       <p style={{ margin: 'var(--afa-space-3) 0 0', fontSize: 'var(--afa-text-small)' }}>{tr.ticketsPage.cancelSheetNoUndo}</p>
+      <RefundPolicyLink />
     </div>
   )
 }
@@ -611,6 +614,7 @@ export default function MyTicketsPage() {
       if (ok) await venueChangeRefund(b)
       return
     }
+    let shownRefund: number | null = null
     if (b.status === 'CONFIRMED') {
       if (isPastEvent(b)) {
         setError(tr.ticketsPage.eventAlreadyHappenedCancelError)
@@ -636,13 +640,21 @@ export default function MyTicketsPage() {
         destructive: true,
       })
       if (!ok) return
+      shownRefund = preview.refund
     }
     setCancelling(b.id)
     setError('')
     try {
-      const res = await fetch(`/api/bookings/${b.id}`, { method: 'PATCH' })
+      // Item 6 - send the refund the popup showed; a 409 REFUND_CHANGED
+      // (midnight passed) cancels nothing and shows the new amount.
+      const res = await fetch(`/api/bookings/${b.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(shownRefund === null ? {} : { expectedRefund: shownRefund }),
+      })
       if (!res.ok) {
         const data = await res.json()
+        if (data?.reason === REFUND_CHANGED_REASON) throw new Error(`${tr.refundRule.refundChanged} (₹${Number(data.refund ?? 0).toLocaleString('en-IN')})`)
         throw new Error(data.error || tr.ticketsPage.failedToCancelFallback)
       }
       await load()

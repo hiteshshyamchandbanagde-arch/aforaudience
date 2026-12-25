@@ -19,42 +19,35 @@ const daysOut = (d: number) => new Date(NOW.getTime() + d * DAY)
 // Hitesh's 7 Oct booking: ₹1,000 ticket + ₹20 booking fee.
 const PAID = { totalAmount: 1020, bookingFeeAmount: 20 }
 
-test('[BUG-2609-086] 14+ days out: refund is paid minus the booking fee, fee is named as withheld', () => {
-  assert.deepEqual(computeRefund(PAID, daysOut(30), NOW), { tier: '14plus', paid: 1020, refund: 1000, bookingFee: 20, feeWithheld: true })
+// One 7-day refund rule (24 Dec 2026) - changed expectations: the old
+// 14+ / 50% (7-14) / under-7 tiers are gone. 7+ India calendar days before
+// the show = full (minus the booking fee, B4), fewer = none.
+test('[refund-7] 7+ days out: refund is paid minus the booking fee, fee is named as withheld', () => {
+  assert.deepEqual(computeRefund(PAID, daysOut(30), NOW), { tier: 'full', paid: 1020, refund: 1000, bookingFee: 20, feeWithheld: true })
 })
 
-test('exactly 14 days out is still the 14+ tier', () => {
-  assert.equal(computeRefund(PAID, daysOut(14), NOW).tier, '14plus')
-})
-
-// B4 (23 Dec 2026) - changed expectation: the 50% tier used to be half of
-// totalAmount (510, half the fee refunded). Hitesh decided a holder's cancel
-// never refunds the fee, so it is half of (paid - fee) = 500, fee withheld.
-test('[B4] just under 14 days out is the 50% tier, on the amount paid minus the booking fee', () => {
-  const r = computeRefund(PAID, daysOut(13.99), NOW)
-  assert.equal(r.tier, '50pct')
-  assert.equal(r.refund, 500)
-  assert.equal(r.feeWithheld, true)
-})
-
-test('[B4] 50% tier: no fee -> half of paid, nothing withheld; odd paise round to the paisa', () => {
-  assert.deepEqual(computeRefund({ totalAmount: 250, bookingFeeAmount: 0 }, daysOut(10), NOW), { tier: '50pct', paid: 250, refund: 125, bookingFee: 0, feeWithheld: false })
-  assert.equal(computeRefund({ totalAmount: 100.01, bookingFeeAmount: 0 }, daysOut(10), NOW).refund, 50.01)
-  assert.equal(computeRefund({ totalAmount: 10, bookingFeeAmount: 20 }, daysOut(10), NOW).refund, 0)
-})
-
-test('[B4] 50% tier on the platform path equals the OAuth (connected account) refund for the same booking', () => {
-  // OAuth refunds half of subtotal (= paid - fee); both paths must agree.
-  const r = computeRefund({ totalAmount: 410, bookingFeeAmount: 10 }, daysOut(10), NOW)
-  assert.equal(r.refund, 200)
-  assert.equal(r.feeWithheld, true)
-})
-
-test('exactly 7 days out is the 50% tier; just under is no refund', () => {
-  assert.equal(computeRefund(PAID, daysOut(7), NOW).tier, '50pct')
-  const r = computeRefund(PAID, daysOut(6.99), NOW)
+test('[refund-7] 8, 7 days out are full; 6 is none (old: 7-14 was 50%)', () => {
+  assert.equal(computeRefund(PAID, daysOut(8), NOW).tier, 'full')
+  assert.equal(computeRefund(PAID, daysOut(7), NOW).refund, 1000)
+  const r = computeRefund(PAID, daysOut(6), NOW)
   assert.equal(r.tier, 'under7')
   assert.equal(r.refund, 0)
+})
+
+test('[refund-7] the India calendar day counts, not the clock: 6.99 days later is still day 7', () => {
+  // NOW is 11:30 India; +6.99 days is 11:15 India on day 7 -> full.
+  assert.equal(computeRefund(PAID, daysOut(6.99), NOW).tier, 'full')
+  // A show at 00:30 India on day 7 (6 d 13 h away) is still day 7 -> full.
+  assert.equal(computeRefund(PAID, new Date('2026-10-13T19:00:00.000Z'), NOW).tier, 'full')
+  // 23:00 India on day 6 -> none.
+  assert.equal(computeRefund(PAID, new Date('2026-10-13T17:30:00.000Z'), NOW).tier, 'under7')
+})
+
+test('[refund-7] full tier on the platform path equals the OAuth (connected account) refund for the same booking', () => {
+  // OAuth refunds subtotal (= paid - fee); both paths must agree.
+  const r = computeRefund({ totalAmount: 410, bookingFeeAmount: 10 }, daysOut(10), NOW)
+  assert.equal(r.refund, 400)
+  assert.equal(r.feeWithheld, true)
 })
 
 test('a show that has started is past, never "less than 7 days"', () => {
@@ -66,7 +59,7 @@ test('a free ticket refunds nothing and withholds nothing', () => {
   assert.deepEqual(computeRefund({ totalAmount: 0, bookingFeeAmount: 0 }, daysOut(30), NOW), { tier: 'free', paid: 0, refund: 0, bookingFee: 0, feeWithheld: false })
 })
 
-test('no booking fee: 14+ tier refunds everything and names no withheld fee', () => {
+test('no booking fee: full tier refunds everything and names no withheld fee', () => {
   const r = computeRefund({ totalAmount: 250, bookingFeeAmount: 0 }, daysOut(30), NOW)
   assert.equal(r.refund, 250)
   assert.equal(r.feeWithheld, false)
@@ -102,7 +95,7 @@ test('BUG-2612-053: a pay-at-entry booking after the show is still past', () => 
 
 test('BUG-2612-053: ONLINE paid bookings keep the paid/refund numbers', () => {
   const r = computeRefund({ ...PAID, paymentMethod: 'ONLINE' }, daysOut(30), NOW)
-  assert.equal(r.tier, '14plus')
+  assert.equal(r.tier, 'full') // refund-7: was '14plus'
   assert.equal(r.paid, PAID.totalAmount)
   assert.equal(cancelSheetCopy(r), 'refund')
   // A legacy row with no paymentMethod behaves as before.

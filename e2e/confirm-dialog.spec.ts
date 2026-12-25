@@ -14,7 +14,7 @@ import { withQaDb } from "./helpers/qa-db";
  * all close it without cancelling anything. The booking is a fixture
  * this spec writes on Atul's account and deletes again (T6): Hitesh's
  * 7 Oct case, ₹1,020 paid with a ₹20 booking fee, on Jaipur Mic Gala 100
- * (kept 45+ days ahead by global-setup, so always the 14+ day tier).
+ * (kept 45+ days ahead by global-setup, so always the full-refund (7+ day) tier).
  *
  * Seat Map Builder: a stale (10-day-old) local draft is dropped without
  * asking; a fresh one is offered in the in-app dialog with its age in
@@ -72,7 +72,8 @@ test.describe("My Tickets cancel sheet @needs-db", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.locator('[data-afa-refund-line="paid"]')).toContainText("₹1,020");
     await expect(sheet.locator('[data-afa-refund-line="refund"]')).toContainText("₹1,000");
-    await expect(sheet.locator('[data-afa-refund-line="refund"]')).toContainText("14+ days before the show");
+    // refund-7 (24 Dec 2026): was "14+ days before the show".
+    await expect(sheet.locator('[data-afa-refund-line="refund"]')).toContainText("7 or more days before the show");
     await expect(sheet.locator('[data-afa-refund-line="fee"]')).toHaveText("AforAudience fee ₹20, not refundable"); // B6 item 7: the fee is named "AforAudience fee"
     await expect(sheet.getByRole("button", { name: "Cancel ticket" }), "destructive confirm").toBeVisible();
 
@@ -86,6 +87,8 @@ test.describe("My Tickets cancel sheet @needs-db", () => {
       expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(2);
       expect(box.y + box.height).toBeLessThan(vp.height - 40);
     }
+    // Picture renewed 25 Dec 2026 (refund-7 part B): the sheet grew 23 px (390) /
+    // 24 px (1440) for the "Refund policy" link; the refund line reads "7 or more days".
     await expect(sheet).toHaveScreenshot(`cancel-sheet-${isMobile ? 390 : 1440}.png`, { maxDiffPixelRatio: 0.02 });
 
     // Focus stays in the sheet.
