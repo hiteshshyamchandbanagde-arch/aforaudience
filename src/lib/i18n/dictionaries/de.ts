@@ -2440,6 +2440,7 @@ const de: Dictionary = {
     badge: "Zahlung am Einlass · ₹{amount}",
     attended: "Anwesend",
     noShow: "Nicht erschienen",
+    released: "Freigegeben",
     reserved: "Reserviert",
     dueAtEntry: "Am Einlass fällig: ₹{amount}",
     markNoShow: "Als nicht erschienen markieren",

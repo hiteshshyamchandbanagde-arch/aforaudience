@@ -2431,6 +2431,7 @@ const bn: Dictionary = {
     badge: "প্রবেশে পেমেন্ট · ₹{amount}",
     attended: "উপস্থিত",
     noShow: "আসেননি",
+    released: "ছেড়ে দেওয়া",
     reserved: "রিজার্ভড",
     dueAtEntry: "প্রবেশে দেয়: ₹{amount}",
     markNoShow: "আসেননি চিহ্নিত করুন",

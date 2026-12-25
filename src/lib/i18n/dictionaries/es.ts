@@ -2435,6 +2435,7 @@ const es: Dictionary = {
     badge: "Pago en la entrada · ₹{amount}",
     attended: "Asistió",
     noShow: "No asistió",
+    released: "Liberada",
     reserved: "Reservado",
     dueAtEntry: "A pagar en la entrada: ₹{amount}",
     markNoShow: "Marcar como no asistió",

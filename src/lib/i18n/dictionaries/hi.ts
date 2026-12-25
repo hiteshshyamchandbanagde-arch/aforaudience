@@ -2430,6 +2430,7 @@ const hi: Dictionary = {
     badge: "प्रवेश पर भुगतान · ₹{amount}",
     attended: "उपस्थित",
     noShow: "नहीं आए",
+    released: "छोड़ी गई",
     reserved: "रिज़र्व्ड",
     dueAtEntry: "प्रवेश पर देय: ₹{amount}",
     markNoShow: "नहीं आए चिह्नित करें",

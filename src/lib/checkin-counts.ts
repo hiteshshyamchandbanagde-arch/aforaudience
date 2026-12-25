@@ -7,6 +7,8 @@ export type CheckinBooking = {
   seats: unknown
   checkedInAt: Date | string | null
   attendance?: 'RESERVED' | 'ATTENDED' | 'NO_SHOW' | string | null
+  /** Batch 4 A2 item 3 - an unpaid pay-at-door booking whose seats were released. */
+  released?: boolean
   companions?: { checkedInAt: Date | string | null }[]
 }
 
@@ -55,11 +57,20 @@ export function checkinCounts(bookings: CheckinBooking[]): CheckinCounts {
   return { tickets: bookings.length, checkedInTickets, people, checkedInPeople }
 }
 
-/** Reserved / Attended / No-show, in people. */
-export function attendancePeople(bookings: CheckinBooking[]): { reserved: number; attended: number; noShow: number } {
-  const out = { reserved: 0, attended: 0, noShow: 0 }
+/**
+ * Reserved / Attended / No-show / Released, in people. Batch 4 A2 item 3 -
+ * a released door booking (stored NO_SHOW) counts under Released only, so
+ * nobody is counted twice. A booking with anyone checked in is never
+ * released (door-release.ts), so Attended wins anyway.
+ */
+export function attendancePeople(bookings: CheckinBooking[]): { reserved: number; attended: number; noShow: number; released: number } {
+  const out = { reserved: 0, attended: 0, noShow: 0, released: 0 }
   for (const b of bookings) {
     const n = bookingPeople(b.seats)
+    if (b.released && b.attendance !== 'ATTENDED' && !b.checkedInAt) {
+      out.released += n
+      continue
+    }
     if (b.attendance === 'ATTENDED') {
       // B3 FIX-1 - an accepted guest not yet in is still expected.
       const inNow = b.checkedInAt ? bookingPeopleCheckedIn(b) : n

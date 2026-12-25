@@ -2429,6 +2429,7 @@ const mr: Dictionary = {
     badge: "प्रवेशावेळी पेमेंट · ₹{amount}",
     attended: "उपस्थित",
     noShow: "आले नाहीत",
+    released: "सोडल्या",
     reserved: "राखीव",
     dueAtEntry: "प्रवेशावेळी देय: ₹{amount}",
     markNoShow: "आले नाहीत म्हणून नोंदवा",

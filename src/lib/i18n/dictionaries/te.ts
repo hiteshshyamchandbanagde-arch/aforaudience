@@ -2431,6 +2431,7 @@ const te: Dictionary = {
     badge: "ప్రవేశం వద్ద చెల్లింపు · ₹{amount}",
     attended: "హాజరయ్యారు",
     noShow: "రాలేదు",
+    released: "విడుదల చేశారు",
     reserved: "రిజర్వ్ అయింది",
     dueAtEntry: "ప్రవేశం వద్ద చెల్లించాల్సింది: ₹{amount}",
     markNoShow: "రాలేదని గుర్తించండి",

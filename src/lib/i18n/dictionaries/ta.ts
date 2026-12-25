@@ -2431,6 +2431,7 @@ const ta: Dictionary = {
     badge: "நுழைவில் கட்டணம் · ₹{amount}",
     attended: "வந்தார்",
     noShow: "வரவில்லை",
+    released: "விடுவிக்கப்பட்டது",
     reserved: "முன்பதிவு",
     dueAtEntry: "நுழைவில் செலுத்த வேண்டியது: ₹{amount}",
     markNoShow: "வரவில்லை எனக் குறி",

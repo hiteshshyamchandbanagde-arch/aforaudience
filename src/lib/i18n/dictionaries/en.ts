@@ -2676,6 +2676,8 @@ const en = {
     badge: "Pay at entry · ₹{amount}",
     attended: "Attended",
     noShow: "No-show",
+    // Batch 4 A2 item 3 - a released unpaid door seat on the door list.
+    released: "Released",
     reserved: "Reserved",
     dueAtEntry: "Due at entry: ₹{amount}",
     markNoShow: "Mark no-show",

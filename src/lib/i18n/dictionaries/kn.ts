@@ -2431,6 +2431,7 @@ const kn: Dictionary = {
     badge: "ಪ್ರವೇಶದಲ್ಲಿ ಪಾವತಿ · ₹{amount}",
     attended: "ಹಾಜರಾಗಿದ್ದಾರೆ",
     noShow: "ಬರಲಿಲ್ಲ",
+    released: "ಬಿಡುಗಡೆಯಾಗಿದೆ",
     reserved: "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ",
     dueAtEntry: "ಪ್ರವೇಶದಲ್ಲಿ ಪಾವತಿಸಬೇಕು: ₹{amount}",
     markNoShow: "ಬರಲಿಲ್ಲ ಎಂದು ಗುರುತಿಸಿ",

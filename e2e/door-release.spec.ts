@@ -155,3 +155,40 @@ test.describe("Batch 3 item 2 - My Tickets: pay-at-door release time", () => {
     await page.screenshot({ path: `test-results/b3-ticket-door-release-${vp}.png`, fullPage: true });
   });
 });
+
+/**
+ * Batch 4 A2 item 3 (25 Dec 2026) - the door list printed "No-show" for an
+ * unpaid door seat released 30 min before the start. The attendees API now
+ * sends `released` (isDoorReleased, guests counted) and the row says
+ * "Released"; the counts add "Released N" in people, nobody twice. Stored
+ * data stays NO_SHOW. Mocked (T8): no rows read or written.
+ */
+test.describe("Batch 4 A2 item 3 - door list: Released", () => {
+  test.use({ storageState: authFile("omkar") });
+
+  test("[B4-A2 door list] a released unpaid seat says Released, a real no-show stays No-show, counts in people", async ({ page, isMobile }) => {
+    await useRuleViewport(page, isMobile);
+    const row = (over: Record<string, unknown>) => ({ ticketCode: null, seatLabel: null, checkedInAt: null, paymentMethod: "AT_ENTRY", amountDueAtEntry: 0, companions: [], ...over });
+    const attendees = [
+      row({ bookingId: "b4a2-rel", name: "Released Guest", seats: { General: 3 }, attendance: "NO_SHOW", released: true, amountDueAtEntry: 1500 }),
+      row({ bookingId: "b4a2-ns", name: "Absent Guest", seats: { General: 1 }, attendance: "NO_SHOW", released: false }),
+      row({ bookingId: "b4a2-res", name: "Waiting Guest", seats: { General: 2 }, attendance: "RESERVED", released: false }),
+    ];
+    await page.route(`**/api/events/${EVENT}/owner**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: EVENT, title: "B3 Door Show", paymentMode: "PAY_AT_ENTRY", date: DATE, startTime: "19:00", endTime: "21:00", doorReleaseExtraMin: 0 }) })
+    );
+    await page.route(`**/api/events/${EVENT}/attendees**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ total: 3, checkedIn: 0, reserved: 2, attended: 0, noShow: 1, released: 3, canMarkNoShow: false, attendees }) })
+    );
+    await page.route(`**/api/events/${EVENT}/checkin`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ total: 3, checkedIn: 0, people: 6, checkedInPeople: 0, checkInOpen: true }) })
+    );
+    await gotoDashboard(page, `/dashboard/organiser/events/${EVENT}/checkin`);
+    await page.getByRole("button", { name: /Attendee List/ }).click({ timeout: 20_000 });
+    await expect(page.locator("[data-afa-attendance-counts]")).toHaveText("People: Reserved 2 · Attended 0 · No-show 1 · Released 3");
+    await expect(page.locator('[data-afa-attendance="RELEASED"]')).toHaveText("Released");
+    await expect(page.locator('[data-afa-attendance="RELEASED"]')).toHaveCount(1);
+    await expect(page.locator('[data-afa-attendance="NO_SHOW"]')).toHaveText("No-show");
+    await expect(page.locator('[data-afa-attendance="RESERVED"]')).toHaveCount(1);
+  });
+});

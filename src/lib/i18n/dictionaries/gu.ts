@@ -2431,6 +2431,7 @@ const gu: Dictionary = {
     badge: "પ્રવેશ પર ચુકવણી · ₹{amount}",
     attended: "હાજર",
     noShow: "ગેરહાજર",
+    released: "છોડી દેવાઈ",
     reserved: "રિઝર્વ્ડ",
     dueAtEntry: "પ્રવેશ પર ચૂકવવાના: ₹{amount}",
     markNoShow: "ગેરહાજર ચિહ્નિત કરો",

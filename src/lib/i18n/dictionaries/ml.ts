@@ -2431,6 +2431,7 @@ const ml: Dictionary = {
     badge: "പ്രവേശനത്തിൽ പേയ്‌മെന്റ് · ₹{amount}",
     attended: "പങ്കെടുത്തു",
     noShow: "വന്നില്ല",
+    released: "ഒഴിവാക്കി",
     reserved: "റിസർവ് ചെയ്തു",
     dueAtEntry: "പ്രവേശനത്തിൽ നൽകേണ്ടത്: ₹{amount}",
     markNoShow: "വന്നില്ല എന്ന് അടയാളപ്പെടുത്തുക",
