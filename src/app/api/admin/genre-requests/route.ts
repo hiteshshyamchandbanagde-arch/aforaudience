@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { ADMIN_QUEUE_WHERE } from '@/lib/admin-queue'
 import prisma from '@/lib/prisma'
 
 async function requireAdmin() {
@@ -21,7 +22,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
   const pending = await prisma.genreRequest.findMany({
-    where: { status: 'PENDING' },
+    where: ADMIN_QUEUE_WHERE.genreRequests,
     orderBy: { createdAt: 'asc' },
   })
   return NextResponse.json({ pending })

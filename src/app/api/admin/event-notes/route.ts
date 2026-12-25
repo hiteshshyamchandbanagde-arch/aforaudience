@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { ADMIN_QUEUE_WHERE } from '@/lib/admin-queue'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { sendNoteRejectedEmail } from '@/lib/email'
@@ -25,7 +26,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
   const pending = await prisma.event.findMany({
-    where: { specialNotesStatus: 'PENDING' },
+    where: ADMIN_QUEUE_WHERE.eventNotes,
     select: {
       id: true,
       title: true,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { adminQueueHref, adminQueueLines, countAdminQueue, type AdminQueueSection } from '@/lib/admin-queue'
 import prisma from '@/lib/prisma'
 
 // GET /api/admin/command-center
@@ -46,10 +47,7 @@ export async function GET() {
 
   const [
     feedbackAll,
-    pendingOrganisers,
-    pendingVenueOwners,
-    pendingGenreRequests,
-    pendingEventNotes,
+    queue,
     erroredDeliveries,
     monthBookings,
   ] = await Promise.all([
@@ -57,12 +55,9 @@ export async function GET() {
       where: { createdAt: { gte: fourteenDaysAgo } },
       select: { category: true, status: true, severity: true, createdAt: true, resolvedAt: true },
     }),
-    prisma.organiser.count({ where: { isApproved: false } }),
-    prisma.venueOwner.count({ where: { isApproved: false } }),
-    prisma.genreRequest.count({ where: { status: 'PENDING' } }).catch(() => 0),
-    // FEAT-2608-045 (11 Aug) - pending event special notes, same
-    // attention-queue treatment as pending genre requests above.
-    prisma.event.count({ where: { specialNotesStatus: 'PENDING' } }).catch(() => 0),
+    // 25 Dec 2026 - same counts as the lists on the Feedback page and the
+    // "Needs your action" lines (src/lib/admin-queue.ts).
+    countAdminQueue(prisma),
     prisma.booking.count({ where: { status: 'CONFIRMED', deliveredAt: null, deliveryError: { not: null } } }),
     prisma.booking.findMany({
       where: { status: 'CONFIRMED', createdAt: { gte: monthStart } },
@@ -124,15 +119,14 @@ export async function GET() {
   if (erroredDeliveries > 0) {
     attention.push({ label: 'Ticket deliveries errored', count: erroredDeliveries, href: '/dashboard/admin/bookings', tone: 'critical' })
   }
-  const pendingApprovals = pendingOrganisers + pendingVenueOwners
-  if (pendingApprovals > 0) {
-    attention.push({ label: 'Approvals waiting', count: pendingApprovals, href: '/dashboard/admin/feedback', tone: 'warning' })
+  const pendingApprovals = queue.organisers + queue.venueOwners
+  const ATTENTION_LABEL: Record<AdminQueueSection, string> = {
+    approvals: 'Approvals waiting',
+    'genre-requests': 'Genre requests waiting',
+    'event-notes': 'Event notes waiting',
   }
-  if (pendingGenreRequests > 0) {
-    attention.push({ label: 'Genre requests waiting', count: pendingGenreRequests, href: '/dashboard/admin/feedback', tone: 'warning' })
-  }
-  if (pendingEventNotes > 0) {
-    attention.push({ label: 'Event notes waiting', count: pendingEventNotes, href: '/dashboard/admin/feedback', tone: 'warning' })
+  for (const l of adminQueueLines(queue)) {
+    attention.push({ label: ATTENTION_LABEL[l.section], count: l.count, href: adminQueueHref(l.section), tone: 'warning' })
   }
 
   return NextResponse.json({

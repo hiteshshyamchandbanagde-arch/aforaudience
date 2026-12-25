@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { hasInAppPrevious, isIosDevice, nextNavStack, sectionRoot, showIosBack, startsAtLeftEdge, IOS_EDGE_SWIPE_PX } from '../src/lib/ios-back'
-import { isTabRootPage } from '../src/components/mobile/tabBarRoutes'
+import { isTabRootPage, ROLE_BAR_MORE_TABS } from '../src/components/mobile/tabBarRoutes'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -88,6 +88,54 @@ test('the arrow is mounted in the mobile top bar, 44x44, labelled in all 12 dict
     assert.match(readFileSync(`src/lib/i18n/dictionaries/${l}.ts`, 'utf8'), /\n    goBack: "[^"]+",/, l)
   }
   assert.match(readFileSync('src/components/BackLink.tsx', 'utf8'), /registerBackLink\(\)/)
+})
+
+// 25 Dec 2026 item 2 - a root is only a page with its OWN visible bar item.
+// On origin/qa every exact bar route was a root, so the "More" pages below
+// (admin Feedback included) had no arrow and no BackLink: no way back.
+test('back rule per role: visible bar items are roots, "More" pages and item-less pages get the arrow', () => {
+  const roots: Record<string, string[]> = {
+    ADMIN: ['/dashboard/admin', '/dashboard/admin/bookings', '/dashboard/admin/revenue', '/dashboard/admin/users'],
+    ORGANISER: ['/dashboard/organiser', '/dashboard/organiser/events/create', '/dashboard/organiser/sales', '/dashboard/venue-requests'],
+    VENUE_OWNER: ['/dashboard/venue', '/dashboard/venue/bookings', '/dashboard/venue/sales', '/dashboard/venue-requests'],
+    ARTIST: ['/dashboard/artist', '/dashboard/artist/events', '/dashboard/artist/edit', '/dashboard/artist/corporate-inquiries'],
+    AUDIENCE: ['/', '/events', '/tickets', '/saved', '/profile', '/dashboard/messages'],
+  }
+  const arrow: Record<string, string[]> = {
+    ADMIN: ['/dashboard/admin/feedback', '/dashboard/admin/artists', '/dashboard/admin/diary', '/dashboard/admin/settings', '/dashboard/admin/design-system'],
+    ORGANISER: ['/dashboard/organiser/payouts', '/dashboard/organiser/tours', '/dashboard/organiser/edit'],
+    VENUE_OWNER: ['/dashboard/venue/create', '/dashboard/venue/edit'],
+    ARTIST: [],
+    AUDIENCE: ['/dashboard/audience'],
+  }
+  const base = { standalone: true, ios: true, backLinkOnPage: false }
+  for (const [role, list] of Object.entries(roots)) {
+    for (const p of list) {
+      assert.equal(isTabRootPage(p, role), true, `${role} ${p} is a root`)
+      assert.equal(showIosBack({ ...base, pathname: p, role }), false, `${role} ${p} no arrow`)
+    }
+  }
+  for (const [role, list] of Object.entries(arrow)) {
+    for (const p of list) {
+      assert.equal(isTabRootPage(p, role), false, `${role} ${p} is not a root`)
+      assert.equal(showIosBack({ ...base, pathname: p, role }), true, `${role} ${p} shows the arrow`)
+    }
+  }
+  // Saved is a bar item for audience only; partners reach it from Profile.
+  assert.equal(isTabRootPage('/saved', 'AUDIENCE'), true)
+  assert.equal(isTabRootPage('/saved', 'ADMIN'), false)
+})
+
+test('ROLE_BAR_MORE_TABS matches MobileTabBar\'s More sheets', () => {
+  const bar = readFileSync('src/components/mobile/MobileTabBar.tsx', 'utf8')
+  const ids = (name: string) => {
+    const m = bar.match(new RegExp(`const ${name}: MoreItemDef\\[\\] = \\[([\\s\\S]*?)\\n  \\]`))
+    assert.ok(m, name)
+    return [...m[1].matchAll(/id: '([^']+)'/g)].map((x) => x[1])
+  }
+  assert.deepEqual(ids('organiserMoreItems'), ROLE_BAR_MORE_TABS.ORGANISER)
+  assert.deepEqual(ids('venueOwnerMoreItems'), ROLE_BAR_MORE_TABS.VENUE_OWNER)
+  assert.deepEqual(ids('adminMoreItems'), ROLE_BAR_MORE_TABS.ADMIN)
 })
 
 console.log(`\n${passed} passed`)

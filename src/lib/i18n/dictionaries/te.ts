@@ -2654,6 +2654,8 @@ const te: Dictionary = {
       AUDIENCE_FINISH_PAYMENT: { text: "{amount} చెల్లింపు పూర్తి చేయండి", button: "ఇప్పుడే చెల్లించండి" },
       AUDIENCE_GUEST_REQUEST: { text: "అతిథి అభ్యర్థనను అంగీకరించండి లేదా తిరస్కరించండి", button: "స్పందించండి" },
       ADMIN_APPROVALS: { text: "{count} ఆమోదాలు వేచి ఉన్నాయి", button: "చూడండి" },
+      ADMIN_GENRE_REQUESTS: { text: "{count} శైలి అభ్యర్థనలు వేచి ఉన్నాయి", button: "చూడండి" },
+      ADMIN_EVENT_NOTES: { text: "{count} ఈవెంట్ నోట్స్ వేచి ఉన్నాయి", button: "చూడండి" },
     },
   },
   // One 7-day refund rule (24 Dec 2026).

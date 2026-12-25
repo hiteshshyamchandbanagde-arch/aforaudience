@@ -187,6 +187,46 @@ test.describe("item 7: back arrow in the installed iOS app", () => {
   });
 });
 
+// 25 Dec 2026 (item 2) - a root is only a page with its OWN visible bar
+// item. Pages under the admin bar's "More" (Feedback = Approvals, Diary...)
+// used to count as roots, so they had no arrow and no BackLink: no way back.
+// Overview, Bookings, Revenue, Users are visible bar items (no arrow);
+// Revenue and Users also have their own BackLink.
+test.describe("item 2: pages under More get the arrow (admin)", () => {
+  test.use({ userAgent: IPHONE_UA, storageState: ADMIN_AUTH_FILE });
+
+  test("none on Overview, Bookings, Revenue, Users", async ({ page }) => {
+    await installed(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of ["/dashboard/admin", "/dashboard/admin/bookings", "/dashboard/admin/revenue", "/dashboard/admin/users"]) {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("[data-afa-top-bar]")).toBeVisible();
+      await page.waitForTimeout(500); // the arrow decides after mount
+      await expect(arrow(page), path).toHaveCount(0);
+    }
+  });
+
+  test("Approvals (Feedback) shows the arrow and goes back to the page before", async ({ page }) => {
+    await installed(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/admin/users", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-afa-top-bar]")).toBeVisible();
+    await page.goto("/dashboard/admin/feedback", { waitUntil: "domcontentloaded" });
+    await expect(arrow(page)).toBeVisible();
+    await arrow(page).click();
+    await expect(page).toHaveURL(/\/dashboard\/admin\/users\/?$/);
+  });
+
+  test("Diary (another More page) shows the arrow; opened directly it goes to the admin overview", async ({ page }) => {
+    await installed(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard/admin/diary", { waitUntil: "domcontentloaded" });
+    await expect(arrow(page)).toBeVisible();
+    await arrow(page).click();
+    await expect(page).toHaveURL(/\/dashboard\/admin\/?$/);
+  });
+});
+
 test.describe("item 7: Android installed app unchanged", () => {
   test.use({ userAgent: ANDROID_UA });
 

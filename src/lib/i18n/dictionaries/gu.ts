@@ -2654,6 +2654,8 @@ const gu: Dictionary = {
       AUDIENCE_FINISH_PAYMENT: { text: "{amount} ની ચુકવણી પૂરી કરો", button: "હમણાં ચૂકવો" },
       AUDIENCE_GUEST_REQUEST: { text: "મહેમાન વિનંતી સ્વીકારો અથવા નકારો", button: "જવાબ આપો" },
       ADMIN_APPROVALS: { text: "{count} મંજૂરીઓ બાકી", button: "જુઓ" },
+      ADMIN_GENRE_REQUESTS: { text: "{count} શૈલી વિનંતીઓ બાકી", button: "જુઓ" },
+      ADMIN_EVENT_NOTES: { text: "{count} ઇવેન્ટ નોંધો બાકી", button: "જુઓ" },
     },
   },
   // One 7-day refund rule (24 Dec 2026).

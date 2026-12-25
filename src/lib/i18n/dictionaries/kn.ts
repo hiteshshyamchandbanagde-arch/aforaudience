@@ -2654,6 +2654,8 @@ const kn: Dictionary = {
       AUDIENCE_FINISH_PAYMENT: { text: "{amount} ಪಾವತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ", button: "ಈಗ ಪಾವತಿಸಿ" },
       AUDIENCE_GUEST_REQUEST: { text: "ಅತಿಥಿ ವಿನಂತಿಯನ್ನು ಒಪ್ಪಿ ಅಥವಾ ನಿರಾಕರಿಸಿ", button: "ಉತ್ತರಿಸಿ" },
       ADMIN_APPROVALS: { text: "{count} ಅನುಮೋದನೆಗಳು ಬಾಕಿ", button: "ನೋಡಿ" },
+      ADMIN_GENRE_REQUESTS: { text: "{count} ಪ್ರಕಾರ ವಿನಂತಿಗಳು ಬಾಕಿ", button: "ನೋಡಿ" },
+      ADMIN_EVENT_NOTES: { text: "{count} ಈವೆಂಟ್ ಟಿಪ್ಪಣಿಗಳು ಬಾಕಿ", button: "ನೋಡಿ" },
     },
   },
   // One 7-day refund rule (24 Dec 2026).

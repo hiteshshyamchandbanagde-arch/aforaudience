@@ -42,13 +42,25 @@ export function deriveBarState(pathname: string | null, role: string | undefined
 }
 
 /**
- * Batch 3 item 7 - a tab-bar root page: one of the exact routes a bottom
- * bar lists (not a page reached from one, like an event detail). The iOS
- * installed-app back arrow never shows on these.
+ * Batch 3 item 7 - a tab-bar root page. The iOS installed-app back arrow
+ * never shows on these.
+ *
+ * 25 Dec 2026 (admin Review / way back on iPhone, item 2): a root is only a
+ * page with its OWN visible item in the bottom bar, plus Home ('/'). Pages
+ * listed under a role bar's "More" sheet (admin Feedback, Diary...,
+ * organiser Payouts/Tours/Edit profile, venue owner Register venue/Account
+ * settings) and exact routes with no item at all (/dashboard/audience,
+ * admin design-system) are NOT roots: they used to hide the arrow, which
+ * left them with no way back in the installed iPhone app.
  */
 export function isTabRootPage(pathname: string | null, role: string | undefined): boolean {
   const p = pathname && pathname !== '/' ? pathname.replace(/\/$/, '') : pathname
-  return exactBarState(p, role) !== null
+  const state = exactBarState(p, role)
+  if (!state) return false
+  if (p === '/') return true
+  if (state.kind === 'role') return state.active !== null && ROLE_BAR_TABS[state.role].includes(state.active)
+  if (state.kind === 'primary') return state.active !== null && primaryTabsFor(role).includes(state.active)
+  return true
 }
 
 function exactBarState(p: string | null, role: string | undefined): BarState | null {
@@ -202,6 +214,18 @@ export const ROLE_BAR_TABS: Record<RoleBarKind, string[]> = {
   ORGANISER: ['my-events', 'create', 'sales', 'requests', 'more'],
   VENUE_OWNER: ['my-venues', 'bookings', 'sales', 'requests', 'more'],
   ADMIN: ['overview', 'bookings', 'revenue', 'users', 'more'],
+}
+
+/**
+ * The items of each role bar's "More" sheet, in sheet order. Must match
+ * MobileTabBar's *MoreItems lists (scripts/ios-back.test.ts checks it).
+ * These pages are not roots (isTabRootPage), so they get the iOS arrow.
+ */
+export const ROLE_BAR_MORE_TABS: Record<RoleBarKind, string[]> = {
+  ARTIST: [],
+  ORGANISER: ['payouts', 'tours', 'edit-profile'],
+  VENUE_OWNER: ['register-venue', 'account-settings'],
+  ADMIN: ['artists', 'diary', 'feedback', 'settings'],
 }
 
 /**

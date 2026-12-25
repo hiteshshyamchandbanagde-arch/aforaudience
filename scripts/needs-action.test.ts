@@ -27,7 +27,7 @@ const ALL: NeedsActionKind[] = [
   'ORG_REVIEW_APPLICATIONS', 'ORG_PAY_VENUE', 'ORG_VENUE_LOST', 'ORG_REFUND_BALANCE', 'ORG_WAITING_VENUE',
   'ARTIST_PAY_BUYIN', 'ARTIST_PAY_AT_VENUE', 'ARTIST_APPLICATION_REVIEW',
   'VENUE_ACCEPT_REQUEST', 'VENUE_CONFIRM_PAYMENT', 'VENUE_REFUND_BALANCE',
-  'AUDIENCE_FINISH_PAYMENT', 'AUDIENCE_GUEST_REQUEST', 'ADMIN_APPROVALS',
+  'AUDIENCE_FINISH_PAYMENT', 'AUDIENCE_GUEST_REQUEST', 'ADMIN_APPROVALS', 'ADMIN_GENRE_REQUESTS', 'ADMIN_EVENT_NOTES',
 ]
 const OWED: NeedsActionKind[] = ['ORG_REFUND_BALANCE', 'VENUE_REFUND_BALANCE']
 const WAITING: NeedsActionKind[] = ['ORG_WAITING_VENUE', 'ARTIST_APPLICATION_REVIEW', 'ARTIST_PAY_AT_VENUE']
@@ -97,7 +97,7 @@ test('hrefs open the matching page', () => {
   assert.equal(needsActionHref({ kind: 'ARTIST_PAY_BUYIN', id: 'p1' }), '/dashboard/artist#artist-payments')
   assert.equal(needsActionHref({ kind: 'VENUE_CONFIRM_PAYMENT', id: 'vb1' }), '/dashboard/venue/bookings')
   assert.equal(needsActionHref({ kind: 'AUDIENCE_GUEST_REQUEST', id: 't1' }), '/tickets')
-  assert.equal(needsActionHref({ kind: 'ADMIN_APPROVALS', id: 'a' }), '/dashboard/admin')
+  assert.equal(needsActionHref({ kind: 'ADMIN_APPROVALS', id: 'a' }), '/dashboard/admin/feedback#approvals')
 })
 
 test('deadline is returned as ISO; amount and event carried through', () => {
