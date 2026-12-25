@@ -2660,6 +2660,8 @@ const fr: Dictionary = {
       AUDIENCE_FINISH_PAYMENT: { text: "Terminez le paiement de {amount}", button: "Payer" },
       AUDIENCE_GUEST_REQUEST: { text: "Demande d'invité à accepter ou refuser", button: "Répondre" },
       ADMIN_APPROVALS: { text: "{count} validations en attente", button: "Examiner" },
+      ADMIN_GENRE_REQUESTS: { text: "{count} demandes de genre en attente", button: "Examiner" },
+      ADMIN_EVENT_NOTES: { text: "{count} notes d'événement en attente", button: "Examiner" },
     },
   },
   // One 7-day refund rule (24 Dec 2026).
