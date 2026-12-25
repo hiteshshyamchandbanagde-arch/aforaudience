@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { buildNeedsAction, guestRequestWhere, isActionableGuestRequest, type NeedsActionSource } from '@/lib/needs-action'
+import { countAdminQueue } from '@/lib/admin-queue'
+import { adminNeedsActionSources, buildNeedsAction, guestRequestWhere, isActionableGuestRequest, type NeedsActionSource } from '@/lib/needs-action'
 import { isFlexRequestWaitingOn } from '@/lib/flex-requests'
 
 // B5 (23 Dec 2026) - "Needs your action": the signed-in user's open items
@@ -193,13 +194,12 @@ async function audienceSources(userId: string, now: Date): Promise<NeedsActionSo
   ]
 }
 
+// 25 Dec 2026 - what the admin can really act on (organisers, venue
+// owners, genre requests, event notes), the same counts as the lists on
+// /dashboard/admin/feedback. Events in PENDING_APPROVAL wait for a venue
+// owner, not the admin, and are no longer counted.
 async function adminSources(): Promise<NeedsActionSource[]> {
-  const [orgs, owners, events] = await Promise.all([
-    prisma.organiser.count({ where: { isApproved: false } }),
-    prisma.venueOwner.count({ where: { isApproved: false } }),
-    prisma.event.count({ where: { status: 'PENDING_APPROVAL' } }),
-  ])
-  return [{ kind: 'ADMIN_APPROVALS', id: 'approvals', count: orgs + owners + events }]
+  return adminNeedsActionSources(await countAdminQueue(prisma))
 }
 
 export async function GET(req: Request) {

@@ -13,6 +13,7 @@
 import { isPastEvent } from './application-status'
 import { payNowHref } from './direct-pay-honesty'
 import { ARTIST_PAYMENTS_URL } from './approval-push'
+import { adminQueueHref, adminQueueLines, type AdminQueueCounts, type AdminQueueSection } from './admin-queue'
 
 export type NeedsActionKind =
   // Organiser
@@ -34,6 +35,8 @@ export type NeedsActionKind =
   | 'AUDIENCE_GUEST_REQUEST'
   // Admin
   | 'ADMIN_APPROVALS'
+  | 'ADMIN_GENRE_REQUESTS'
+  | 'ADMIN_EVENT_NOTES'
 
 /** Items that wait on someone else (the quieter second list). */
 export const WAITING_KINDS: ReadonlySet<NeedsActionKind> = new Set<NeedsActionKind>([
@@ -113,8 +116,15 @@ export function needsActionHref(s: Pick<NeedsActionSource, 'kind' | 'id' | 'even
     case 'AUDIENCE_FINISH_PAYMENT':
     case 'AUDIENCE_GUEST_REQUEST':
       return '/tickets'
+    // 25 Dec 2026 - was '/dashboard/admin', the page the panel is on, so
+    // Review did nothing. Each admin line opens its own section on the
+    // Feedback page (src/lib/admin-queue.ts).
     case 'ADMIN_APPROVALS':
-      return '/dashboard/admin'
+      return adminQueueHref('approvals')
+    case 'ADMIN_GENRE_REQUESTS':
+      return adminQueueHref('genre-requests')
+    case 'ADMIN_EVENT_NOTES':
+      return adminQueueHref('event-notes')
   }
 }
 
@@ -184,6 +194,17 @@ export function buildNeedsAction(sources: NeedsActionSource[], now: Date = new D
   const action = open.filter((s) => !WAITING_KINDS.has(s.kind)).map(toItem)
   const waiting = open.filter((s) => WAITING_KINDS.has(s.kind)).map(toItem)
   return { action, waiting, count: action.length }
+}
+
+const ADMIN_KIND: Record<AdminQueueSection, NeedsActionKind> = {
+  approvals: 'ADMIN_APPROVALS',
+  'genre-requests': 'ADMIN_GENRE_REQUESTS',
+  'event-notes': 'ADMIN_EVENT_NOTES',
+}
+
+/** The admin's rows: one per kind with anything waiting (same counts as the Feedback page lists). */
+export function adminNeedsActionSources(c: AdminQueueCounts): NeedsActionSource[] {
+  return adminQueueLines(c).map((l) => ({ kind: ADMIN_KIND[l.section], id: l.section, count: l.count }))
 }
 
 /** Fill {amount} {event} {count} {deadline} in a dictionary line. */

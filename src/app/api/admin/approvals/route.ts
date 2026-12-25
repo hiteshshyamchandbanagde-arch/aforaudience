@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { ADMIN_QUEUE_WHERE } from '@/lib/admin-queue'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { verifiedPhoneOrNull } from '@/lib/phone-gate'
@@ -20,12 +21,12 @@ export async function GET() {
 
   const [organisers, venueOwners] = await Promise.all([
     prisma.organiser.findMany({
-      where: { isApproved: false },
+      where: ADMIN_QUEUE_WHERE.organisers,
       include: { user: { select: { name: true, email: true, createdAt: true, phone: true, isVerified: true } } },
       orderBy: { createdAt: 'asc' },
     }),
     prisma.venueOwner.findMany({
-      where: { isApproved: false },
+      where: ADMIN_QUEUE_WHERE.venueOwners,
       include: { user: { select: { name: true, email: true, createdAt: true, phone: true, isVerified: true } } },
       orderBy: { createdAt: 'asc' },
     }),
