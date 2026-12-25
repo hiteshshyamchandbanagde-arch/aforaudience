@@ -285,7 +285,9 @@ export async function approveOwnOverlapRequests(
   now: Date
 ): Promise<number> {
   const res = await db.artistOverlapRequest.updateMany({
-    where: { artistId, newEventId, status: 'PENDING', expiresAt: { gt: now }, blockingEvent: { organiserId } },
+    // B2 item 5 - also after expiresAt: nobody else had to answer, so the
+    // organiser's own confirm is the yes even when the 24 h have passed.
+    where: { artistId, newEventId, status: 'PENDING', blockingEvent: { organiserId } },
     data: { status: 'APPROVED', decidedAt: now, decidedByUserId: userId },
   })
   return res.count

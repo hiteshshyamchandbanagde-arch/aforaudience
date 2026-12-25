@@ -234,7 +234,7 @@ async function main() {
     assert.equal(state.reqs[0].status, 'WITHDRAWN')
     assert.equal(state.reqs[1].status, 'PENDING', 'another artist untouched')
     const src = read('src/app/api/applications/[id]/route.ts')
-    assert.match(src, /closeRequestsForApplication\(tx, application\.artistId, application\.eventId, now\)/)
+    assert.match(src, /closeRequestsForApplication\(prisma, application\.artistId, application\.eventId, now\)/)
   })
 
   // ---- Item 5: same organiser, expired ----

@@ -10,7 +10,7 @@ import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit } from '@/lib/buyin-carry.server'
-import { assertNoArtistOverlap, isArtistOverlapError } from '@/lib/artist-overlap.server'
+import { assertNoArtistOverlap, isArtistOverlapError, notifyBookedOverlap } from '@/lib/artist-overlap.server'
 import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 /**
@@ -92,6 +92,8 @@ export async function promoteNextWaitlisted(event: {
     // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
     await sendPushToUser(promoted.artist.userId, lineupPush(event.title, promotedSlot, `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`))
   }, 'waitlist-promoted')
+  // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+  notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, promoted.artist.userId, promoted.artistId, event.id)
 
   return promoted
 }

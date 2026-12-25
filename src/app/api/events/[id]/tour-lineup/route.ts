@@ -8,7 +8,7 @@ import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { INVITE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
-import { assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { assertNoArtistOverlap, checkArtistOverlap, notifyBookedOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
 import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 // POST /api/events/[id]/tour-lineup
@@ -163,6 +163,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         'tour-artist-invite'
       )
     }
+
+    // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+    notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, artist.userId, artistId, eventId)
 
     return NextResponse.json({ performanceId: performance.id, consentStatus }, { status: 201 })
   } catch (err) {

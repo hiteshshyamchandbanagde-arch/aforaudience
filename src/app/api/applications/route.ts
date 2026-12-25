@@ -9,7 +9,7 @@ import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { venueLostBody } from '@/lib/venue-lost'
 import { canReapply } from '@/lib/artist-gig-state'
 import { overlapAskPush } from '@/lib/artist-overlap'
-import { assertNoArtistOverlap, createOverlapRequests, isArtistOverlapError, planOverlapAsk } from '@/lib/artist-overlap.server'
+import { assertNoArtistOverlap, createOverlapRequests, notifyBookedOverlap, isArtistOverlapError, planOverlapAsk } from '@/lib/artist-overlap.server'
 import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function POST(req: Request) {
@@ -179,6 +179,8 @@ export async function POST(req: Request) {
           }),
         'application-auto-approve'
       )
+      // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+      notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, user.id, artist.id, eventId)
     } else if (!isWaitlisted) {
       // Manual review needed - this is the Organiser's actual queue, not
       // just Admin's. Skip entirely on auto-approve or waitlist (above) -

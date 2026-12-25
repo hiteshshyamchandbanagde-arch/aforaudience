@@ -214,7 +214,7 @@ async function main() {
     let seen: any = null
     const db = { artistOverlapRequest: { updateMany: async (a: any) => ((seen = a), { count: 1 }) } }
     assert.equal(await S.approveOwnOverlapRequests(db, 'orgX', 'art', 'b', 'uX', now), 1)
-    assert.deepEqual(seen.where, { artistId: 'art', newEventId: 'b', status: 'PENDING', expiresAt: { gt: now }, blockingEvent: { organiserId: 'orgX' } })
+    assert.deepEqual(seen.where, { artistId: 'art', newEventId: 'b', status: 'PENDING', blockingEvent: { organiserId: 'orgX' } }) // B2 item 5: also after expiry
     assert.equal(seen.data.status, 'APPROVED')
     assert.match(read('src/app/api/applications/[id]/route.ts'), /if \(confirmOverlap === true\) \{\n\s+await approveOwnOverlapRequests\(prisma, application\.event\.organiserId/)
   })
@@ -284,7 +284,7 @@ async function main() {
     assert.equal(sv.sameOrganiser, true)
     assert.deepEqual(sv.timeline.shows.map((x: any) => x.mine), [true, true])
     const route = read('src/app/api/events/[id]/overlaps/route.ts')
-    assert.match(route, /asNew: overlapViewFor\(.*'new', now\)/)
+    assert.match(route, /asNew: \[\.\.\.overlapViewFor\(.*'new', now\)/) // B2 item 1: NEEDS_TIMES rows are added after
     assert.match(route, /asBooked: overlapViewFor\(.*'booked', now\)/)
     assert.match(route, /event\.organiser\.userId !== user\.id\) return NextResponse\.json\(\{ error: 'Forbidden' \}, \{ status: 403 \}\)/)
   })

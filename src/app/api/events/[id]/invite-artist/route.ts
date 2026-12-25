@@ -7,7 +7,7 @@ import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { INVITE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
-import { assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { assertNoArtistOverlap, checkArtistOverlap, notifyBookedOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
 import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 // "Book for your event" card (11 Aug, Hitesh: "keep it invite for
@@ -149,6 +149,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         }),
       'artist-invite'
     )
+
+    // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+    notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, artist.userId, artistId, eventId)
 
     return NextResponse.json({ id: application.id }, { status: 201 })
   } catch (err) {

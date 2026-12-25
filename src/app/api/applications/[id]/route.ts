@@ -11,7 +11,7 @@ import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit, isCarryClash } from '@/lib/buyin-carry.server'
 import { atVenueApprovalData } from '@/lib/artist-payment-mode'
 import { APPROVE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
-import { approveOwnOverlapRequests, assertNoArtistOverlap, checkArtistOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { approveOwnOverlapRequests, assertNoArtistOverlap, checkArtistOverlap, closeRequestsForApplication, isArtistOverlapError, notifyBookedOverlap, overlapConflictBody } from '@/lib/artist-overlap.server'
 import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -86,9 +86,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // Approving with a new slot writes the status inside the slot's
     // transaction (after the re-check); every other change writes it here.
+    // B2 item 4 - a rejection closes the application's open overlap requests
+    // in the same write: the other organiser is not asked for nothing.
     let updated: Awaited<ReturnType<typeof prisma.application.update>> | null = status === 'APPROVED' && !activePerformance
       ? null
-      : await prisma.application.update({ where: { id }, data: { status } })
+      : status === 'REJECTED'
+        ? (await prisma.$transaction([
+            prisma.application.update({ where: { id }, data: { status } }),
+            closeRequestsForApplication(prisma, application.artistId, application.eventId, now),
+          ]))[0]
+        : await prisma.application.update({ where: { id }, data: { status } })
 
     // Approving an application books the artist a lineup slot for the event.
     let lineupSlot: { compensationType: string; buyInAmount: number | null; directPayStatus: string | null; expiresAt: Date | null } | null = null
@@ -190,6 +197,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         : { title: 'Application update', body: `Your application to "${application.event.title}" wasn't approved this time.`, url: '/dashboard/artist/events' }
       notifyAfterResponse(() => sendPushToUser(application.artist.userId, push), 'application-decision')
     }
+    // Batch 4 B2 item 1 - a new booking: other open applications at the same time get one push.
+    if (lineupSlot) notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, application.artist.userId, application.artistId, application.eventId)
 
     return NextResponse.json(updated)
   } catch (err) {
