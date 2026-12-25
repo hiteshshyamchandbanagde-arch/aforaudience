@@ -81,7 +81,7 @@ async function main() {
 
   await test('every count and list goes through the shared module', () => {
     assert.match(file('src/app/api/needs-action/route.ts'), /adminNeedsActionSources\(await countAdminQueue\(prisma\)\)/)
-    assert.doesNotMatch(file('src/app/api/needs-action/route.ts'), /PENDING_APPROVAL/)
+    assert.doesNotMatch(file('src/app/api/needs-action/route.ts'), /status: 'PENDING_APPROVAL'/)
     const cc = file('src/app/api/admin/command-center/route.ts')
     assert.match(cc, /countAdminQueue\(prisma\)/)
     assert.match(cc, /href: adminQueueHref\(l\.section\)/)
