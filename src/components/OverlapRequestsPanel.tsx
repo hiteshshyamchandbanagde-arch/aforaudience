@@ -18,7 +18,9 @@ export type OverlapItem = {
   status: string
   expiresAt: string
   sameOrganiser: boolean
-  timeline: TimelineView
+  /** Null for NEEDS_TIMES (B2): no times yet, only the other show's time and area. */
+  timeline: TimelineView | null
+  otherShow?: { start: string; end: string; area: string }
 }
 
 export default function OverlapRequestsPanel({
@@ -63,7 +65,7 @@ export default function OverlapRequestsPanel({
           style={{ background: 'var(--afa-amber-wash)', border: '1px solid var(--afa-amber-border)', borderRadius: 'var(--afa-radius-md)', padding: 'var(--afa-space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}
         >
           <p style={{ margin: 0, fontWeight: 700, fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', overflowWrap: 'anywhere' }}>{a.overlapAskTitle.replace('{artist}', i.artistName)}</p>
-          <OverlapTimeline timeline={i.timeline} a={a} />
+          {i.timeline && <OverlapTimeline timeline={i.timeline} a={a} />}
           {i.status === 'PENDING' && i.requestId ? (
             <>
               <p data-afa-overlap-answer-by style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>

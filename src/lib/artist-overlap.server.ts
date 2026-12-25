@@ -224,8 +224,8 @@ export async function decideOverlapRequest(
       id: true,
       status: true,
       expiresAt: true,
-      blockingEvent: { select: { organiser: { select: { userId: true } } } },
-      newEvent: { select: { id: true, title: true, organiser: { select: { userId: true } } } },
+      blockingEvent: { select: { organiserId: true, organiser: { select: { userId: true } } } },
+      newEvent: { select: { id: true, title: true, organiserId: true, organiser: { select: { userId: true } } } },
       artist: { select: { userId: true, user: { select: { displayName: true, name: true } } } },
     },
   })
@@ -244,6 +244,8 @@ export async function decideOverlapRequest(
   }
   const artistName = r.artist.user?.displayName || r.artist.user?.name || 'The artist'
   const yes = status === 'APPROVED'
+  // B2 item 5 - same organiser for both shows: no "other organiser" push to themselves.
+  const same = !!r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent.organiserId
   return {
     ok: true,
     status,
@@ -268,7 +270,7 @@ export async function decideOverlapRequest(
           url: `/dashboard/organiser/events/${r.newEvent.id}`,
         },
       },
-    ],
+    ].filter((p) => !same || p.userId !== r.newEvent.organiser.userId),
   }
 }
 
@@ -330,7 +332,8 @@ export async function overlapNoAnswerPass(
     take,
     select: {
       id: true,
-      newEvent: { select: { id: true, title: true, organiser: { select: { userId: true } } } },
+      newEvent: { select: { id: true, title: true, organiserId: true, organiser: { select: { userId: true } } } },
+      blockingEvent: { select: { organiserId: true } },
       artist: { select: { userId: true } },
     },
   })
@@ -338,6 +341,9 @@ export async function overlapNoAnswerPass(
   for (const r of due) {
     const claim = await db.artistOverlapRequest.updateMany({ where: { id: r.id, noAnswerPushAt: null }, data: { noAnswerPushAt: now } })
     if (claim.count === 0) continue
+    // B2 item 5 - same organiser for both shows: their own confirm still
+    // works after the limit, so there is no "other organiser" to wait for.
+    if (r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent?.organiserId) continue
     const push = overlapNoAnswerPushFor(r.newEvent.title)
     await send(r.artist.userId, { ...push, url: '/dashboard/artist/events' }).catch(() => null)
     await send(r.newEvent.organiser.userId, { ...push, url: `/dashboard/organiser/events/${r.newEvent.id}` }).catch(() => null)

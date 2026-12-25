@@ -274,6 +274,32 @@ async function main() {
     assert.match(read('src/app/dashboard/organiser/events/[id]/page.tsx'), /overlapReasonKey\(/)
   })
 
+  await test('same organiser: no "no answer" push after the limit, and no "other organiser" push to themselves on an answer', async () => {
+    const claimed: string[] = []
+    const db = {
+      artistOverlapRequest: {
+        findMany: async () => [
+          { id: 'same', newEvent: { id: 'b', title: 'Show b', organiserId: 'org1', organiser: { userId: 'u1' } }, blockingEvent: { organiserId: 'org1' }, artist: { userId: 'u-art' } },
+          { id: 'two', newEvent: { id: 'c', title: 'Show c', organiserId: 'org2', organiser: { userId: 'u2' } }, blockingEvent: { organiserId: 'org1' }, artist: { userId: 'u-art' } },
+        ],
+        updateMany: async ({ where }: any) => (claimed.push(where.id), { count: 1 }),
+      },
+    }
+    const sent: string[] = []
+    assert.equal(await S.overlapNoAnswerPass(db as any, async (u) => { sent.push(u) }, now, 10), 1)
+    assert.deepEqual(claimed, ['same', 'two'], 'both claimed, so never sent later')
+    assert.deepEqual(sent, ['u-art', 'u2'])
+    const one = {
+      id: 'r1', status: 'PENDING', expiresAt: ist('18:00'),
+      blockingEvent: { organiserId: 'org1', organiser: { userId: 'u1' } },
+      newEvent: { id: 'b', title: 'Show b', organiserId: 'org1', organiser: { userId: 'u1' } },
+      artist: { userId: 'u-art', user: { displayName: 'Asha', name: null } },
+    }
+    const ddb = { artistOverlapRequest: { findUnique: async () => one, updateMany: async () => ({ count: 1 }) } }
+    const res = (await S.decideOverlapRequest(ddb, 'r1', { id: 'u1', role: 'ORGANISER' }, 'APPROVE', now)) as any
+    assert.deepEqual(res.pushes.map((p: any) => p.userId), ['u-art'])
+  })
+
   // ---- Item 6: answer-by time ----
   await test('answer by: today, tomorrow, else the date (India time); the no-answer push says "in time"', async () => {
     assert.equal(P.answerByText(ist('20:15'), ist('10:00')), '8:15 pm today')

@@ -43,6 +43,7 @@ import { CANCEL_REASON_MAX, CANCEL_REASON_MIN, EVENT_HAS_COMMITMENTS, SUPPORT_EM
 import { guardSignIn } from '@/lib/sign-in-guard'
 import OverlapRequestsPanel, { type OverlapItem } from '@/components/OverlapRequestsPanel'
 import OverlapTimeline from '@/components/OverlapTimeline'
+import { formatAmPm, isOverlapBlocking, overlapReasonKey } from '@/lib/artist-overlap'
 
 /** B5 - the applicant's photo, or their initial when there is none. */
 function ArtistAvatar({ src, name }: { src: string | null; name: string }) {
@@ -905,14 +906,13 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                   // the shared timeline and why Approve waits (text, not colour alone).
                   const ov = overlaps.asNew.filter((o) => o.artistId === app.artist.id)
                   const ovOpen = app.status === 'PENDING' || app.status === 'WAITLISTED'
-                  const ovText = (o: OverlapItem): string | null =>
-                    o.sameOrganiser && o.status === 'PENDING' ? null
-                      : o.status === 'PENDING' ? tr.artistDashboard.overlapWaitingOther
-                      : o.status === 'DECLINED' ? tr.artistDashboard.overlapOtherNo
-                      : o.status === 'EXPIRED' ? tr.artistDashboard.overlapOtherNoAnswer
-                      : o.status === 'MOVED' ? tr.artistDashboard.overlapMoved
-                      : null
-                  const ovBlock = ovOpen ? ov.map(ovText).find((r) => r) ?? null : null
+                  // B2 - one rule for the line (never "other organiser" when both shows
+                  // are theirs) and for whether it blocks Approve; NEEDS_TIMES blocks.
+                  const ovText = (o: OverlapItem): string | null => {
+                    const k = overlapReasonKey(o)
+                    return k ? tr.artistDashboard[k] : null
+                  }
+                  const ovBlock = ovOpen ? ov.filter(isOverlapBlocking).map(ovText).find((r) => r) ?? null : null
                   return (
                     <div key={app.id} data-afa-application={app.id} data-afa-overlap-row={ov.length > 0 ? (ovBlock ? 'blocked' : 'clear') : undefined} style={{ padding: 'var(--afa-space-14px) var(--afa-space-4)', background: ov.length > 0 ? 'var(--afa-amber-wash)' : 'var(--afa-surface-raised)', border: ov.length > 0 ? '1px solid var(--afa-amber-border)' : undefined, borderRadius: 'var(--afa-radius-md)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-3)', marginBottom: 'var(--afa-space-6px)' }}>
@@ -962,10 +962,16 @@ export default function OrganiserEventDetailPage({ params }: { params: Promise<{
                       })()}
                       {ov.map((o, i) => (
                         <div key={i} data-afa-overlap-applicant={o.status} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-1)', marginBottom: 'var(--afa-space-10px)' }}>
-                          <OverlapTimeline timeline={o.timeline} a={tr.artistDashboard} />
-                          {ovOpen && (o.status === 'APPROVED' || ovText(o)) && (
+                          {o.timeline ? (
+                            <OverlapTimeline timeline={o.timeline} a={tr.artistDashboard} />
+                          ) : o.otherShow ? (
+                            <p data-afa-overlap-other-show style={{ margin: 0, fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)' }}>
+                              {tr.artistDashboard.overlapOtherShowTime.replace('{start}', formatAmPm(o.otherShow.start)).replace('{end}', formatAmPm(o.otherShow.end)).replace('{area}', o.otherShow.area ? `, ${o.otherShow.area}` : '')}
+                            </p>
+                          ) : null}
+                          {ovOpen && ovText(o) && (
                             <p data-afa-overlap-reason style={{ margin: 0, fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-text-primary)' }}>
-                              {o.status === 'APPROVED' ? tr.artistDashboard.overlapOtherYes : ovText(o)}
+                              {ovText(o)}
                             </p>
                           )}
                         </div>
