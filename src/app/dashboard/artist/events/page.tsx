@@ -26,6 +26,8 @@ import { formatINR } from '@/lib/money-display'
 import { isLineupFull } from '@/lib/public-lineup'
 import { pickCity } from '@/lib/city-english'
 import { guardSignIn } from '@/lib/sign-in-guard'
+import OverlapTimesStep, { type OverlapStepData } from '@/components/OverlapTimesStep'
+import type { OverlapTimesInput } from '@/lib/artist-overlap'
 
 interface EventItem {
   id: string
@@ -122,6 +124,7 @@ export default function BrowseEventsToApplyPage() {
   const { showToast } = useToast()
   const [message, setMessage] = useState<Record<string, string>>({})
   const [applying, setApplying] = useState<string | null>(null)
+  const [overlapStep, setOverlapStep] = useState<Record<string, OverlapStepData | null>>({})
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -258,19 +261,26 @@ export default function BrowseEventsToApplyPage() {
     }
   }, [session])
 
-  const apply = async (eventId: string) => {
+  const apply = async (eventId: string, overlapTimes?: OverlapTimesInput) => {
     setApplying(eventId)
     try {
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId, message: message[eventId] || '' }),
+        body: JSON.stringify({ eventId, message: message[eventId] || '', ...(overlapTimes ? { overlapTimes } : {}) }),
       })
       const data = await res.json()
+      // Batch 4 B - another show at this time: open the two-times step.
+      if (res.status === 409 && data.code === 'ARTIST_OVERLAP_TIMES') {
+        setOverlapStep((prev) => ({ ...prev, [eventId]: data }))
+        return
+      }
       if (!res.ok) {
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
         throw errorWithVerifyAction(data.error || a.applyFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
+      if (overlapTimes) showToast(a.overlapSent, 'success')
+      setOverlapStep((prev) => ({ ...prev, [eventId]: null }))
       setApplicationStatus((prev) => ({ ...prev, [eventId]: data.status }))
       setGigByEvent((prev) => ({ ...prev, [eventId]: { kind: 'other' } }))
     } catch (err: any) {
@@ -430,6 +440,15 @@ export default function BrowseEventsToApplyPage() {
                           </div>
                         )}
                       </>
+                    ) : overlapStep[event.id] ? (
+                      <OverlapTimesStep
+                        data={overlapStep[event.id]!}
+                        a={a}
+                        locale={locale}
+                        busy={applying === event.id}
+                        onSend={(times) => apply(event.id, times)}
+                        onCancel={() => setOverlapStep((prev) => ({ ...prev, [event.id]: null }))}
+                      />
                     ) : (
                       <div>
                         {withdrew && (
