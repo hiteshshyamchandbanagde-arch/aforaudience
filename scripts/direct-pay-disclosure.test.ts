@@ -79,26 +79,13 @@ test('standard term is 7 days', () => {
   assert.equal(DIRECT_PAY_FULL_REFUND_MIN_DAYS, 7)
 })
 
-test('en refundTermLine is the agreed wording', () => {
-  assert.equal(
-    en.venueDirectPay.refundTermLine,
-    'Cancel {days}+ days before the date: full refund of any advance. Inside {days} days: as you both agree.',
-  )
-})
-
-test('every dictionary has refundTermLine with {days} twice, no hard-coded 15', () => {
+// Part B (25 Dec 2026) - changed tests: refundTermLine ("Inside {days}
+// days: as you both agree") was no longer shown anywhere after part A and
+// the dispatch removes every "as agreed" text, so the three tests that
+// pinned its wording now check that it is gone from all 12 dictionaries.
+test('refundTermLine ("as you both agree") is gone from every dictionary', () => {
   for (const [id, d] of Object.entries(ALL)) {
-    const line = d.venueDirectPay.refundTermLine
-    assert.equal(line.split('{days}').length - 1, 2, `${id} refundTermLine keeps {days} twice`)
-    assert.ok(!/15|१५|౧౫/.test(line), `${id} refundTermLine has no hard-coded 15`)
-    if (id !== 'en') assert.notEqual(line, en.venueDirectPay.refundTermLine, `${id} translated`)
-  }
-})
-
-test('hi + mr: no English in refundTermLine', () => {
-  for (const d of [hi, mr]) {
-    const s = d.venueDirectPay.refundTermLine.replaceAll('{days}', '')
-    assert.deepEqual(latinWords(s), [], s)
+    assert.ok(!('refundTermLine' in (d.venueDirectPay as Record<string, unknown>)), `${id} still has refundTermLine`)
   }
 })
 
