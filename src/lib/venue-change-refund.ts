@@ -69,14 +69,26 @@ export function venueChangeRefundOffer(p: {
   if (msLeft <= 0) return closed
   const rows = p.venueBookings ?? []
   if (isVenueLost(null, rows)) return { open: true, kind: 'venue_lost' }
-  const bought = t(p.bookingCreatedAt)
-  const lost = rows.filter((r) => (r.status === 'CANCELLED' || r.status === 'REFUNDED') && r.confirmedAt)
-  const moved = rows.find(
-    (r) => r.status === 'CONFIRMED' && t(r.confirmedAt) > bought && lost.some((l) => l.venueId !== r.venueId && t(l.confirmedAt) <= bought),
-  )
+  const moved = venueMovedRow(rows, p.bookingCreatedAt)
   if (!moved) return closed
   // Batch 4 C: the same window as a schedule change, from when the new venue was confirmed.
   return p.now.getTime() < offerUntil(p.eventStart, moved.confirmedAt).getTime() ? { open: true, kind: 'venue_moved' } : closed
+}
+
+/**
+ * The new venue a move counts from: a CONFIRMED venue booking confirmed after
+ * the ticket (or lineup row) was taken, while a different venue confirmed
+ * before it was lost. Batch 4 C2 item 4: moved twice = the one confirmed
+ * LAST (it was the first match in row order, so an older move set the window).
+ */
+export function venueMovedRow(rows: VenueChangeRow[] | null | undefined, bookedAt: Date | string): VenueChangeRow | null {
+  const list = rows ?? []
+  const bought = t(bookedAt)
+  const lost = list.filter((r) => (r.status === 'CANCELLED' || r.status === 'REFUNDED') && r.confirmedAt)
+  const matches = list.filter(
+    (r) => r.status === 'CONFIRMED' && t(r.confirmedAt) > bought && lost.some((l) => l.venueId !== r.venueId && t(l.confirmedAt) <= bought),
+  )
+  return matches.reduce<VenueChangeRow | null>((last, r) => (!last || t(r.confirmedAt) > t(last.confirmedAt) ? r : last), null)
 }
 
 /** Full refund for a venue change: everything paid online, fee included. Nothing for free / pay at entry. */

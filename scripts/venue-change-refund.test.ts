@@ -1,7 +1,7 @@
 // B4 (23 Dec 2026) - self-tests for src/lib/venue-change-refund.ts.
 //   npx tsx scripts/venue-change-refund.test.ts
 import assert from 'node:assert/strict'
-import { venueChangeRefundAmount, venueChangeRefundOffer } from '../src/lib/venue-change-refund'
+import { venueChangeRefundAmount, venueChangeRefundOffer, venueMovedRow } from '../src/lib/venue-change-refund'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -75,6 +75,20 @@ test('full refund amount includes the fee; free and pay-at-entry refund nothing'
   assert.equal(venueChangeRefundAmount({ totalAmount: 1020, paymentMethod: 'ONLINE' }), 1020)
   assert.equal(venueChangeRefundAmount({ totalAmount: 0 }), 0)
   assert.equal(venueChangeRefundAmount({ totalAmount: 300, paymentMethod: 'AT_ENTRY' }), 0)
+})
+
+// Batch 4 C2 item 4 - moved twice: the window counts from the venue
+// confirmed LAST (the first matching row in table order set it before).
+test('moved twice: the window counts from the venue confirmed last, whatever the row order', () => {
+  const start = at(10) // 10 h left
+  const early = { ...NEW_VENUE, venueId: 'v2', confirmedAt: new Date(start.getTime() - 100 * H).toISOString() }
+  const late = { ...NEW_VENUE, venueId: 'v3', confirmedAt: new Date(start.getTime() - 20 * H).toISOString() }
+  // Confirmed 20 h before the start: open until the start (the older move alone would close at 24 h before).
+  assert.deepEqual(venueChangeRefundOffer({ ...base, venueBookings: [LOST, early, late], eventStart: start }), { open: true, kind: 'venue_moved' })
+  assert.deepEqual(venueChangeRefundOffer({ ...base, venueBookings: [LOST, late, early], eventStart: start }), { open: true, kind: 'venue_moved' })
+  assert.equal(venueMovedRow([LOST, early, late], BOUGHT)?.venueId, 'v3')
+  assert.equal(venueMovedRow([LOST, late, early], BOUGHT)?.venueId, 'v3')
+  assert.equal(venueMovedRow([LOST], BOUGHT), null)
 })
 
 console.log(`\n${passed} passed.`)
