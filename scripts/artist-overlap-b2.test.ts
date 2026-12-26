@@ -51,7 +51,7 @@ function fakeDb(events: Ev[], perfs: Perf[], apps: App[], reqs: Req[] = []) {
         state.apps
           .filter((a) => (!where.artistId || a.artistId === where.artistId) && (!where.eventId || (typeof where.eventId === 'string' ? a.eventId === where.eventId : a.eventId !== where.eventId.not)))
           .filter((a) => where.status.in.includes(a.status))
-          .map((a) => ({ ...a, event: state.events.find((e) => e.id === a.eventId)!, artist: { stageName: `Artist ${a.artistId}`, user: null } }))
+          .map((a) => ({ ...a, event: state.events.find((e) => e.id === a.eventId)!, artist: { user: { displayName: `Artist ${a.artistId}`, name: null } } }))
           .filter((a) => evOk(a.event, where.event)),
     },
     artistOverlapRequest: {

@@ -258,7 +258,7 @@ async function main() {
       id: 'req-1', artistId: 'art', blockingPerformanceId: 'perf-A', status: 'PENDING', expiresAt: ist('18:00'), leaveAt: ist('19:45'), arriveAt: ist('20:15'), createdAt: ist('09:00'),
       newEvent: { id: 'event-B-id', organiserId: 'org-B-id', title: 'B Title Secret', date: D, startTime: '19:00', endTime: '21:00', venue: { address: 'X, Baner, Pune', city: 'Pune' } },
       blockingEvent: { id: 'event-A-id', organiserId: 'org-A-id', title: 'A Title Secret', date: D, startTime: '18:00', endTime: '20:00', venue: { address: 'Y, Kothrud, Pune', city: 'Pune' } },
-      artist: { stageName: 'Asha', user: { displayName: null, name: null } },
+      artist: { user: { displayName: 'Asha', name: null } },
     }
     const forB = S.overlapViewFor([row], 'new', now)
     const forA = S.overlapViewFor([row], 'booked', now)
