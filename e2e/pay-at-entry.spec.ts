@@ -225,7 +225,9 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     await page.screenshot({ path: `test-results/d1-guest-list-${vp}.png`, fullPage: false });
 
     // --- The show started 1 hour ago: the second guest, still unpaid, was
-    // released 30 min before the start and reads No-show by itself ---
+    // released 30 min before the start. Batch 4 A2 item 3: a released guest
+    // counts under "Released" only (people, not bookings: 1 seat) and the
+    // row says RELEASED, not No-show ---
     const started = istClock(new Date(Date.now() - 60 * 60 * 1000));
     await withQaDb(async (db) => {
       await db.query(
@@ -234,9 +236,11 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
       );
     });
     await openAttendeeList(page, eventId!);
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 0");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Released 1");
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
-    await expect(page.locator('[data-afa-attendance="NO_SHOW"]')).toHaveCount(1);
+    await expect(page.locator('[data-afa-attendance="RELEASED"]')).toHaveCount(1);
+    await expect(page.locator('[data-afa-attendance="NO_SHOW"]')).toHaveCount(0);
     await expect(page.locator("[data-afa-row-no-show]"), "a released booking has no No-show button").toHaveCount(0);
 
     // The No-show button, on a booking it still applies to: a free door
@@ -253,7 +257,9 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 1");
     await expect(page.locator("[data-afa-row-no-show]")).toHaveCount(1);
     await page.locator("[data-afa-row-no-show]").first().click();
-    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 2");
+    // Only the free ticket counts as No-show; the released guest stays under Released.
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("No-show 1");
+    await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Released 1");
     await expect(page.locator("[data-afa-attendance-counts]")).toContainText("Reserved 0");
     await page.screenshot({ path: `test-results/d1-guest-list-started-${vp}.png`, fullPage: false });
 
@@ -265,8 +271,8 @@ test("[D1] pay-at-entry: reserve 2 seats, ticket says pay at entry, check-in = A
       return rows;
     });
     // The two bookings the organiser acted on: Atul's (checked in) and the
-    // free one (marked No-show). The released one is read lazily as No-show
-    // (checked on screen above); the cron may or may not have written it yet.
+    // free one (marked No-show). The released one shows as Released on screen
+    // (checked above; stored data may stay NO_SHOW); the cron may or may not have written it yet.
     expect(states.map((r) => r.attendance).sort()).toEqual(["ATTENDED", "NO_SHOW"]);
     expect(states.find((r) => r.attendance === "ATTENDED")?.checkedInAt).toBeTruthy();
     expect(states.find((r) => r.attendance === "NO_SHOW")?.id).toBe(freeId);

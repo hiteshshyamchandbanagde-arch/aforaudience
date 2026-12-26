@@ -10,6 +10,8 @@ import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
 import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit } from '@/lib/buyin-carry.server'
+import { assertNoArtistOverlap, isArtistOverlapError, notifyBookedOverlap } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 /**
  * Promotes the oldest WAITLISTED application for an event into the slot
@@ -24,54 +26,76 @@ export async function promoteNextWaitlisted(event: {
   defaultFeeAmount: number | null
   defaultBuyInAmount: number | null
 }) {
-  const nextWaitlisted = await prisma.application.findFirst({
+  // Batch 4 B - an artist with another show at that time (no yes from its
+  // organiser) is skipped and keeps their place in the queue; the next one
+  // is taken. Runs in cancel paths, so an overlap never throws out of here.
+  const queue = await prisma.application.findMany({
     where: { eventId: event.id, status: 'WAITLISTED' },
     orderBy: { createdAt: 'asc' },
     include: { artist: true },
   })
-  if (!nextWaitlisted) return null
+  if (queue.length === 0) return null
 
-  const lineupCount = await prisma.performance.count({
-    where: { eventId: event.id, cancelledAt: null },
-  })
   const terms = {
     compensationType: event.defaultCompensationType,
     feeAmount: event.defaultCompensationType === 'PAID' ? event.defaultFeeAmount : null,
     buyInAmount: event.defaultCompensationType === 'BUY_IN' ? event.defaultBuyInAmount : null,
   }
   const direct = performanceDirectPayCreateData(terms, await getPaidBookingsEnabled())
-  // B8 - a promotion is an approval: a buy-in this artist already paid
-  // online for this show counts (same transaction as the new row).
-  const { promotedSlot, carry, credit } = await prisma.$transaction(async (tx) => {
-    await tx.application.update({ where: { id: nextWaitlisted.id }, data: { status: 'APPROVED' } })
-    const credit = await findCarryCredit(tx, nextWaitlisted.artistId, event.id)
-    const carry = carryApproval({ compensationType: terms.compensationType, buyInAmount: terms.buyInAmount, credit })
-    const promotedSlot = await tx.performance.create({
-      data: {
-        eventId: event.id,
-        artistId: nextWaitlisted.artistId,
-        slot: lineupCount + 1,
-        duration: 10,
-        // Same fallback-to-event-default as a normal approval.
-        ...terms,
-        ...direct,
-        ...(carry.mode !== 'none' ? carry.data : {}),
-      },
+  const now = new Date()
+  let nextWaitlisted: (typeof queue)[number] | null = null
+  let done: { promotedSlot: Awaited<ReturnType<typeof prisma.performance.create>>; carry: ReturnType<typeof carryApproval>; credit: Awaited<ReturnType<typeof findCarryCredit>> } | null = null
+  for (const candidate of queue) {
+    // B8 - a promotion is an approval: a buy-in this artist already paid
+    // online for this show counts (same transaction as the new row).
+    const result = await prisma.$transaction(async (tx) => {
+      await assertNoArtistOverlap(tx, candidate.artistId, event.id, now)
+      const lineupCount = await tx.performance.count({ where: { eventId: event.id, cancelledAt: null } })
+      await tx.application.update({ where: { id: candidate.id }, data: { status: 'APPROVED' } })
+      const credit = await findCarryCredit(tx, candidate.artistId, event.id)
+      const carry = carryApproval({ compensationType: terms.compensationType, buyInAmount: terms.buyInAmount, credit })
+      const promotedSlot = await tx.performance.create({
+        data: {
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          ...(await lineupAgreedSchedule(tx, event.id)),
+          eventId: event.id,
+          artistId: candidate.artistId,
+          slot: lineupCount + 1,
+          duration: 10,
+          // Same fallback-to-event-default as a normal approval.
+          ...terms,
+          ...direct,
+          ...(carry.mode !== 'none' ? carry.data : {}),
+        },
+      })
+      return { promotedSlot, carry, credit }
+    }).catch((err: unknown) => {
+      if (isArtistOverlapError(err)) return null
+      throw err
     })
-    return { promotedSlot, carry, credit }
-  })
+    if (result) {
+      nextWaitlisted = candidate
+      done = result
+      break
+    }
+  }
+  if (!nextWaitlisted || !done) return null
+  const { promotedSlot, carry, credit } = done
+  const promoted = nextWaitlisted
 
   notifyAfterResponse(async () => {
     if (carry.mode !== 'none' && credit) {
       const due = carry.mode === 'difference' ? carry.duePaise : 0
-      await sendPushToUser(nextWaitlisted.artist.userId, { ...carryApprovedPush(event.title, credit.creditPaise, credit.paidAt, due), url: due > 0 ? ARTIST_PAYMENTS_URL : '/dashboard/artist/events' })
+      await sendPushToUser(promoted.artist.userId, { ...carryApprovedPush(event.title, credit.creditPaise, credit.paidAt, due), url: due > 0 ? ARTIST_PAYMENTS_URL : '/dashboard/artist/events' })
       return
     }
     // 23 Dec B2-C1 - a buy-in due: "Pay ₹X by <date, time>" to the payment card.
-    await sendPushToUser(nextWaitlisted.artist.userId, lineupPush(event.title, promotedSlot, `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`))
+    await sendPushToUser(promoted.artist.userId, lineupPush(event.title, promotedSlot, `A spot opened up at "${event.title}" - you've been promoted from the waitlist.`))
   }, 'waitlist-promoted')
+  // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+  notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, promoted.artist.userId, promoted.artistId, event.id)
 
-  return nextWaitlisted
+  return promoted
 }
 
 /**

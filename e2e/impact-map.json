@@ -76,6 +76,19 @@
   "tier2KeywordPaths": ["src/**", "prisma/**"],
   "areas": [
     {
+      "name": "auth: sign-in guard (batch 4 A1)",
+      "paths": [
+        "src/app/(auth)/login/**",
+        "src/lib/session-check.ts",
+        "src/lib/sign-in-guard.ts",
+        "src/components/SessionCheckBar.tsx"
+      ],
+      "specs": [
+        "e2e/sign-in-guard.spec.ts",
+        "e2e/admin-review-section.spec.ts"
+      ]
+    },
+    {
       "name": "public: home",
       "paths": [
         "src/app/page.tsx",
@@ -162,7 +175,8 @@
         "src/app/faq/**"
       ],
       "specs": [
-        "e2e/help-faq.spec.ts"
+        "e2e/help-faq.spec.ts",
+        "e2e/profile-refund-policy.spec.ts"
       ]
     },
     {
@@ -219,7 +233,8 @@
         "e2e/dashboard-i18n-artist.spec.ts",
         "e2e/journey-chapters.spec.ts",
         "e2e/needs-action.spec.ts",
-        "e2e/artist-buyin-mode.spec.ts"
+        "e2e/artist-buyin-mode.spec.ts",
+        "e2e/artist-overlap-apply.spec.ts"
       ]
     },
     {
@@ -290,7 +305,8 @@
         "e2e/push-account-switch.mobile.spec.ts",
         "e2e/signout-pwa-session.mobile.spec.ts",
         "e2e/help-faq.spec.ts",
-        "e2e/partner-dashboard-tab.spec.ts"
+        "e2e/partner-dashboard-tab.spec.ts",
+        "e2e/profile-refund-policy.spec.ts"
       ]
     },
     {

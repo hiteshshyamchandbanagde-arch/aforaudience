@@ -9,6 +9,7 @@ import DashboardShell from '@/components/DashboardShell'
 import BrandLoader from '@/components/BrandLoader'
 import { formatDate } from '@/lib/format-date'
 import { PageTitle } from '@/components/dashboard/PageTitle'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin — Command Center (design.md §9.6, session 47)
 //
@@ -185,7 +186,7 @@ export default function AdminCommandCenter() {
   const [forbidden, setForbidden] = useState(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

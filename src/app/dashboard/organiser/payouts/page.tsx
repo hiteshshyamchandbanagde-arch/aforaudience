@@ -13,6 +13,7 @@ import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import RazorpayConnectCard, { type RazorpayConnection } from '@/components/dashboard/RazorpayConnectCard'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface PayoutStatus {
   linked: boolean
@@ -53,7 +54,7 @@ export default function OrganiserPayoutsPage() {
   const [connection, setConnection] = useState<RazorpayConnection | null>(null)
 
   useEffect(() => {
-    if (sessionStatus === 'unauthenticated') router.push('/login')
+    if (sessionStatus === 'unauthenticated') guardSignIn(router)
   }, [sessionStatus, router])
 
   const fetchPayout = async () => {

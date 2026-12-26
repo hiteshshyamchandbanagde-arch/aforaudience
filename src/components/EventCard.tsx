@@ -6,7 +6,7 @@ import Photo from "@/components/Photo"
 import { EventTypeIcon, CalendarIcon, ClockIcon, PinIcon } from "@/components/icons/EventIcons"
 import { EventSaveHeartButton } from "@/components/EventSaveButton"
 import SpinnerOverlay from "@/components/SpinnerOverlay"
-import { formatDate } from "@/lib/format-date"
+import { formatClock, formatDate } from "@/lib/format-date"
 import { Icon } from "@/components/Icon"
 import { formatINR } from "@/lib/money-display"
 
@@ -246,7 +246,7 @@ export function SeatStateDot({ totalSeats, availableSeats, showCount = false }: 
   const color = status === "filling-fast" ? "var(--afa-fill-solid)" : status === "sold-out" ? "var(--afa-text-muted)" : "var(--afa-text-secondary)"
   return (
     // B9-8 - data-afa-avoid: the floating chat button never rests over this label (useActionRowClearance rule 5).
-    <span data-afa-avoid="" style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
+    <span data-afa-avoid="" data-afa-seat-state="" style={{ display: "inline-flex", alignItems: "center", gap: "var(--afa-space-2)", fontSize: "var(--afa-text-ui)", color }}>
       <span style={{ position: "relative", display: "inline-flex", width: "8px", height: "8px", flexShrink: 0 }}>
         {status === "filling-fast" && (
           <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--afa-fill-solid)", opacity: 0.6, animation: "afa-ping 1.6s cubic-bezier(0,0,0.2,1) infinite" }} />
@@ -340,7 +340,7 @@ export function EventCard({
             <CalendarIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0 }} />
             <span>{formatDate(event.date, 'short', locale)}</span>
             <ClockIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0, marginLeft: "var(--afa-space-1)" }} />
-            <span>{event.startTime}</span>
+            <span>{formatClock(event.startTime)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--afa-space-10px)", fontSize: "var(--afa-text-ui)", color: "var(--afa-text-secondary)" }}>
             <PinIcon style={{ width: "15px", height: "15px", color: "var(--afa-text-muted)", flexShrink: 0 }} />
@@ -435,7 +435,7 @@ export function EventRow({
           <div style={{ marginTop: "5px", display: "flex", alignItems: "center", gap: "var(--afa-space-6px)", fontSize: "var(--afa-text-micro)", color: "var(--afa-text-secondary)" }}>{/* token-ok(spacing-literal): 5px odd value, no exact token (GEN-2609-107) */}
             <ClockIcon style={{ width: "12px", height: "12px", flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {formatDate(event.date, 'short', locale)}, {event.startTime}
+              {formatDate(event.date, 'short', locale)}, {formatClock(event.startTime)}
               {event.venue && ` · ${event.venue.city}`}
             </span>
           </div>

@@ -62,11 +62,11 @@ test('B3 FIX-1: a checked-in buyer is 1 + free seats; an accepted guest not yet 
 test('B3 FIX-1: attendee list - an accepted guest not yet in stays reserved', () => {
   assert.deepEqual(
     attendancePeople([{ seats: { General: 2 }, checkedInAt: at, attendance: 'ATTENDED', companions: [{ checkedInAt: null }] }]),
-    { reserved: 1, attended: 1, noShow: 0 },
+    { reserved: 1, attended: 1, noShow: 0, released: 0 },
   )
   assert.deepEqual(
     attendancePeople([{ seats: { General: 2 }, checkedInAt: at, attendance: 'ATTENDED', companions: [{ checkedInAt: at }] }]),
-    { reserved: 0, attended: 2, noShow: 0 },
+    { reserved: 0, attended: 2, noShow: 0, released: 0 },
   )
 })
 
@@ -80,7 +80,7 @@ test('Reserved / Attended / No-show in people', () => {
     { seats: { General: 1 }, checkedInAt: null, attendance: 'NO_SHOW' },
     { seats: { General: 3 }, checkedInAt: null, attendance: 'RESERVED' },
   ]
-  assert.deepEqual(attendancePeople(b), { reserved: 3, attended: 2, noShow: 1 })
+  assert.deepEqual(attendancePeople(b), { reserved: 3, attended: 2, noShow: 1, released: 0 })
 })
 
 console.log(`\n${passed} passed`)

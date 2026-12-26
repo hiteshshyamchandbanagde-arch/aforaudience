@@ -43,6 +43,10 @@ export async function resetWaitlistFixture() {
       FIXTURE_VENUE_BOOKING_ID,
       FIXTURE_PLATFORM_FEE,
     ]);
+    // Batch 4 B: an artist with another show at that time can't simply apply.
+    // Hrithik's own fixture show (Mixed Bag Comedy Lineup, 19:00) is re-dated
+    // onto the same day as this one, so this one is a morning show.
+    await client.query(`UPDATE "Event" SET "startTime" = '10:00', "endTime" = '13:00' WHERE id = $1`, [FIXTURE_EVENT_ID]);
     await client.query(`UPDATE "Organiser" SET "walletBalance" = 0 WHERE id = $1`, [FIXTURE_ORGANISER_ID]);
   });
 }

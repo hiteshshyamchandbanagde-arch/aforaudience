@@ -12,7 +12,7 @@ import DashboardShell from '@/components/DashboardShell'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { STATUS_TONE } from '@/lib/statusStyle'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { eventPriceLabel } from '@/components/EventCard'
 import { isPastEvent } from '@/lib/application-status'
@@ -25,6 +25,11 @@ import { ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { formatINR } from '@/lib/money-display'
 import { isLineupFull } from '@/lib/public-lineup'
 import { pickCity } from '@/lib/city-english'
+import { guardSignIn } from '@/lib/sign-in-guard'
+import OverlapTimesStep, { type OverlapStepData } from '@/components/OverlapTimesStep'
+import { artistOverlapAction, isOpenApplication, type OverlapTimesInput } from '@/lib/artist-overlap'
+import LineupChangeBox from '@/components/dashboard/LineupChangeBox'
+import type { LineupChangeCard } from '@/lib/lineup-change-card'
 
 interface EventItem {
   id: string
@@ -106,6 +111,9 @@ export default function BrowseEventsToApplyPage() {
   const [gigByEvent, setGigByEvent] = useState<Record<string, GigState>>({})
   // B8 - a buy-in already paid online for the show (counts if approved again), paise per event.
   const [creditByEvent, setCreditByEvent] = useState<Record<string, number>>({})
+  // Batch 4 C2 item 1 - the Stay / Leave box on a booked slot the organiser changed (server-built offer).
+  const [changeByEvent, setChangeByEvent] = useState<Record<string, { performanceId: string; offer: Extract<LineupChangeCard, { open: true }>; orgName: string }>>({})
+  const [profileKey, setProfileKey] = useState(0)
   // 23 Dec B2-C3 - the auto-applied home city had no events: show all
   // cities with a note. The filter keeps the home city; the list is the
   // last All Cities load (no extra request).
@@ -121,10 +129,51 @@ export default function BrowseEventsToApplyPage() {
   const { showToast } = useToast()
   const [message, setMessage] = useState<Record<string, string>>({})
   const [applying, setApplying] = useState<string | null>(null)
+  const [overlapStep, setOverlapStep] = useState<Record<string, OverlapStepData | null>>({})
+  // Batch 4 B - the artist's own overlap requests per show applied to.
+  const [overlapStatus, setOverlapStatus] = useState<Record<string, Array<{ status: string; show: string }>>>({})
+  const loadOverlapStatus = async () => {
+    const res = await fetch('/api/artist-overlap').catch(() => null)
+    if (res?.ok) setOverlapStatus(await res.json())
+  }
+  useEffect(() => {
+    if (session?.user) loadOverlapStatus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
+  const OVERLAP_STATUS_KEY: Record<string, 'overlapStatusWaiting' | 'overlapStatusApproved' | 'overlapStatusDeclined' | 'overlapStatusExpired'> = {
+    PENDING: 'overlapStatusWaiting',
+    APPROVED: 'overlapStatusApproved',
+    DECLINED: 'overlapStatusDeclined',
+    EXPIRED: 'overlapStatusExpired',
+  }
+  // Ask again (after a no) with different times: the same step, sent to /api/artist-overlap.
+  const askAgain = async (eventId: string, overlapTimes?: OverlapTimesInput) => {
+    setApplying(eventId)
+    try {
+      const res = await fetch('/api/artist-overlap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId, ...(overlapTimes ? { overlapTimes } : {}) }),
+      })
+      const data = await res.json()
+      if (res.status === 409 && data.code === 'ARTIST_OVERLAP_TIMES') {
+        setOverlapStep((prev) => ({ ...prev, [eventId]: data }))
+        return
+      }
+      if (!res.ok) throw new Error(data.error || a.applyFailed)
+      showToast(a.overlapSent, 'success')
+      setOverlapStep((prev) => ({ ...prev, [eventId]: null }))
+      await loadOverlapStatus()
+    } catch (err: any) {
+      showToast(err.message || a.applyFailed, 'error')
+    } finally {
+      setApplying(null)
+    }
+  }
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 
@@ -232,11 +281,14 @@ export default function BrowseEventsToApplyPage() {
 
           const perfMap: Record<string, string> = {}
           const rowsByEvent: Record<string, GigPerformance[]> = {}
+          const changes: typeof changeByEvent = {}
           for (const p of profile.performances || []) {
             if (!p.cancelledAt) perfMap[p.event.id] = p.id
+            if (!p.cancelledAt && p.changeOffer?.open) changes[p.event.id] = { performanceId: p.id, offer: p.changeOffer, orgName: p.event.organiser?.orgName || '' }
             rowsByEvent[p.event.id] = [...(rowsByEvent[p.event.id] || []), p]
           }
           setPerformanceIdByEvent(perfMap)
+          setChangeByEvent(changes)
           const gigs: Record<string, GigState> = {}
           for (const [eventId, st] of Object.entries(statusMap)) gigs[eventId] = gigState(st, rowsByEvent[eventId] || [])
           setGigByEvent(gigs)
@@ -255,21 +307,31 @@ export default function BrowseEventsToApplyPage() {
     if (session?.user) {
       fetchProfile()
     }
-  }, [session])
+  }, [session, profileKey])
 
-  const apply = async (eventId: string) => {
+  const apply = async (eventId: string, overlapTimes?: OverlapTimesInput) => {
     setApplying(eventId)
     try {
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId, message: message[eventId] || '' }),
+        body: JSON.stringify({ eventId, message: message[eventId] || '', ...(overlapTimes ? { overlapTimes } : {}) }),
       })
       const data = await res.json()
+      // Batch 4 B - another show at this time: open the two-times step.
+      if (res.status === 409 && data.code === 'ARTIST_OVERLAP_TIMES') {
+        setOverlapStep((prev) => ({ ...prev, [eventId]: data }))
+        return
+      }
       if (!res.ok) {
         // BUG-2612-018 - a phone-gate 403 gets a "Verify now" action.
         throw errorWithVerifyAction(data.error || a.applyFailed, data, tr.addPhone.verifyNowAction, currentPathForVerify())
       }
+      if (overlapTimes) {
+        showToast(a.overlapSent, 'success')
+        loadOverlapStatus()
+      }
+      setOverlapStep((prev) => ({ ...prev, [eventId]: null }))
       setApplicationStatus((prev) => ({ ...prev, [eventId]: data.status }))
       setGigByEvent((prev) => ({ ...prev, [eventId]: { kind: 'other' } }))
     } catch (err: any) {
@@ -358,7 +420,7 @@ export default function BrowseEventsToApplyPage() {
                       <div>
                         <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--afa-text-lead)', fontWeight: 700, color: 'var(--afa-text-primary)' }}>{event.title}</h3>
                         <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, marginTop: 'var(--afa-space-2px)' }}>
-                          {formatDate(event.date, 'medium', locale)} · {event.startTime} · {event.venue ? `${event.venue.name}, ${event.venue.city}` : chrome.venueTbd}
+                          {formatDate(event.date, 'medium', locale)} · {formatClock(event.startTime)} · {event.venue ? `${event.venue.name}, ${event.venue.city}` : chrome.venueTbd}
                         </p>
                       </div>
                       <span style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>
@@ -404,7 +466,16 @@ export default function BrowseEventsToApplyPage() {
 
                     <p style={{ fontSize: 'var(--afa-text-body)', color: 'var(--afa-text-primary)', opacity: 0.7, marginBottom: 'var(--afa-space-14px)' }}>{event.description}</p>
 
-                    {existingStatus && gig?.kind === 'approvedUnpaid' ? (
+                    {overlapStep[event.id] ? (
+                      <OverlapTimesStep
+                        data={overlapStep[event.id]!}
+                        a={a}
+                        locale={locale}
+                        busy={applying === event.id}
+                        onSend={(times) => (existingStatus ? askAgain(event.id, times) : apply(event.id, times))}
+                        onCancel={() => setOverlapStep((prev) => ({ ...prev, [event.id]: null }))}
+                      />
+                    ) : existingStatus && gig?.kind === 'approvedUnpaid' ? (
                       // 23 Dec B2-C2 - approved but the buy-in is unpaid: pay first, no poster yet.
                       <div data-afa-gig-approved-unpaid style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--afa-space-10px)' }}>
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: 'var(--afa-amber)' }}>
@@ -419,6 +490,49 @@ export default function BrowseEventsToApplyPage() {
                         <span style={{ fontSize: 'var(--afa-text-ui)', fontWeight: 600, color: STATUS_LABEL[existingStatus]?.color || 'var(--afa-text-primary)' }}>
                           {STATUS_LABEL[existingStatus] ? a[STATUS_LABEL[existingStatus].labelKey] : existingStatus}
                         </span>
+                        {/* Batch 4 B2 - also WAITLISTED; booked elsewhere since applying (NEEDS_TIMES) or a show moved (MOVED). */}
+                        {isOpenApplication(existingStatus) && (overlapStatus[event.id] ?? []).length > 0 && (() => {
+                          const list = overlapStatus[event.id] ?? []
+                          const action = artistOverlapAction(list.map((o) => o.status))
+                          return (
+                            <div data-afa-overlap-card style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--afa-space-1)', marginTop: 'var(--afa-space-2)' }}>
+                              {list.map((o, i) => (
+                                <span key={i} data-afa-overlap-status={o.status} style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', fontWeight: o.status === 'NEEDS_TIMES' || o.status === 'MOVED' ? 600 : undefined }}>
+                                  {o.status === 'NEEDS_TIMES'
+                                    ? a.overlapNeedsTimes.replace('{show}', o.show)
+                                    : o.status === 'MOVED'
+                                      ? a.overlapMovedArtist
+                                      : a.overlapStatusLine.replace('{show}', o.show).replace('{status}', OVERLAP_STATUS_KEY[o.status] ? a[OVERLAP_STATUS_KEY[o.status]] : o.status)}
+                                </span>
+                              ))}
+                              {action && (
+                                <Button
+                                  variant="outline-accent"
+                                  size="sm"
+                                  fullWidth={false}
+                                  data-afa-overlap-ask-again={action === 'askAgain' ? '' : undefined}
+                                  data-afa-overlap-give-times={action === 'give' ? '' : undefined}
+                                  data-afa-overlap-change-times={action === 'change' ? '' : undefined}
+                                  disabled={applying === event.id}
+                                  onClick={() => askAgain(event.id)}
+                                  style={{ minHeight: '44px' }}
+                                >
+                                  {action === 'give' ? a.overlapGiveTimes : action === 'askAgain' ? a.overlapAskAgain : a.overlapChangeTimes}
+                                </Button>
+                              )}
+                            </div>
+                          )
+                        })()}
+                        {changeByEvent[event.id] && (
+                          <div style={{ marginTop: 'var(--afa-space-14px)' }}>
+                            <LineupChangeBox
+                              performanceId={changeByEvent[event.id].performanceId}
+                              offer={changeByEvent[event.id].offer}
+                              orgName={changeByEvent[event.id].orgName}
+                              onDone={() => setProfileKey((n) => n + 1)}
+                            />
+                          </div>
+                        )}
                         {performanceIdByEvent[event.id] && (
                           <div style={{ marginTop: 'var(--afa-space-14px)' }}>
                             <PosterShareCard

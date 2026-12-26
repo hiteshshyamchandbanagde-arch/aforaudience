@@ -26,7 +26,8 @@ test('HOURLY 20:00–23:00 at ₹2,500: "3 hr × ₹2,500 = ₹7,500"', () => {
 })
 
 test('full line: date · time range · rate maths', () => {
-  assert.equal(pendingCardLine(hourly), '27 Dec 2026 · 20:00–23:00 · 3 hr × ₹2,500 = ₹7,500')
+  // Batch 4 D item 3 (one clock style, 25 Dec 2026) - changed expectation: was '20:00–23:00'.
+  assert.equal(pendingCardLine(hourly), '27 Dec 2026 · 8:00 pm – 11:00 pm · 3 hr × ₹2,500 = ₹7,500')
 })
 
 test('19:00–21:30 is 2.5 hr (half-hour billing helper)', () => {

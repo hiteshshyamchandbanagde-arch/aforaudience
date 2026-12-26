@@ -27,6 +27,7 @@ import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { refreshBadgeCounts } from '@/lib/badge-refresh'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface BookingRequest {
   id: string
@@ -98,7 +99,7 @@ export default function VenueBookingsPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

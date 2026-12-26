@@ -14,6 +14,7 @@ import { useLocale } from '@/lib/i18n/translate'
 import { timeAgo } from '@/lib/sales-time-ago'
 import { axisDateLabel, showAxisLabel } from '@/lib/sales-axis'
 import { revenueChartState } from '@/lib/sales-chart-state'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface EventRow {
   id: string
@@ -69,7 +70,7 @@ export default function OrganiserSalesOverviewPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

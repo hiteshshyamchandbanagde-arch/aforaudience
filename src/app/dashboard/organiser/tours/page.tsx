@@ -13,6 +13,7 @@ import { STATUS_TONE } from '@/lib/statusStyle'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface TourItem {
   id: string
@@ -54,7 +55,7 @@ export default function OrganiserToursPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

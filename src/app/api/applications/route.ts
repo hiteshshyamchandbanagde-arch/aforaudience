@@ -8,6 +8,9 @@ import { requirePhoneVerification } from '@/lib/verification'
 import { isEventVenueLost } from '@/lib/venue-lost.server'
 import { venueLostBody } from '@/lib/venue-lost'
 import { canReapply } from '@/lib/artist-gig-state'
+import { overlapAskPush } from '@/lib/artist-overlap'
+import { assertNoArtistOverlap, createOverlapRequests, notifyBookedOverlap, isArtistOverlapError, planOverlapAsk } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function POST(req: Request) {
   try {
@@ -95,22 +98,43 @@ export async function POST(req: Request) {
     // there's no per-applicant compensation input at apply time, so Auto
     // can only default to Free, never Paid/Buy-in. Waitlisted applicants
     // never auto-approve, even in Auto mode - there's genuinely no slot.
-    const shouldAutoApprove = event.applicationApprovalMode === 'AUTO' && !isWaitlisted
+    // Batch 4 B - another show of this artist at that time: the artist gives
+    // the two times (409 ARTIST_OVERLAP_TIMES opens that step), the
+    // application stays PENDING even in Auto mode, and the other show's
+    // organiser is asked. Read only - nothing is written before this.
+    const now = new Date()
+    const plan = isWaitlisted ? null : await planOverlapAsk(prisma, artist.id, eventId, body.overlapTimes, now)
+    if (plan && 'status' in plan) return NextResponse.json(plan.body, { status: plan.status })
+    const overlapAsks = plan?.asks ?? []
+
+    const shouldAutoApprove = event.applicationApprovalMode === 'AUTO' && !isWaitlisted && overlapAsks.length === 0
 
     const nextStatus = isWaitlisted ? 'WAITLISTED' : shouldAutoApprove ? 'APPROVED' : 'PENDING'
-    const application = reapply && existing
-      ? await prisma.application.update({
-          where: { id: existing.id },
-          data: { message: message || '', status: nextStatus, createdAt: new Date() },
-        })
-      : await prisma.application.create({
-          data: {
-            eventId,
-            artistId: artist.id,
-            message: message || '',
-            status: nextStatus,
-          },
-        })
+    const application = await prisma.$transaction(async (tx) => {
+      const row = reapply && existing
+        ? await tx.application.update({
+            where: { id: existing.id },
+            data: { message: message || '', status: nextStatus, createdAt: now },
+          })
+        : await tx.application.create({
+            data: {
+              eventId,
+              artistId: artist.id,
+              message: message || '',
+              status: nextStatus,
+            },
+          })
+      if (overlapAsks.length) await createOverlapRequests(tx, artist.id, eventId, overlapAsks)
+      return row
+    })
+    const artistName = user.displayName || user.name || 'An artist'
+    for (const a of overlapAsks) {
+      const push = overlapAskPush(artistName, a.perf.event, event, a.leaveAt, a.arriveAt, a.expiresAt, now)
+      notifyAfterResponse(
+        () => sendPushToUser(a.perf.event.organiser.userId, { ...push, url: '/dashboard/organiser#needs-action' }),
+        'overlap-ask'
+      )
+    }
 
     if (isWaitlisted) {
       const waitlistPosition = await prisma.application.count({
@@ -126,10 +150,22 @@ export async function POST(req: Request) {
         'application-waitlisted'
       )
     } else if (shouldAutoApprove) {
-      const lineupCount = await prisma.performance.count({ where: { eventId, cancelledAt: null } })
-      await prisma.performance.create({
-        data: { eventId, artistId: artist.id, slot: lineupCount + 1, duration: 10, compensationType: 'FREE' },
+      // Batch 4 B - lock per artist and gate again: a show booked meanwhile
+      // leaves the application PENDING instead of creating the slot.
+      const placed = await prisma.$transaction(async (tx) => {
+        await assertNoArtistOverlap(tx, artist.id, eventId, now)
+        const lineupCount = await tx.performance.count({ where: { eventId, cancelledAt: null } })
+        await tx.performance.create({
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          data: { ...(await lineupAgreedSchedule(tx, eventId)), eventId, artistId: artist.id, slot: lineupCount + 1, duration: 10, compensationType: 'FREE' },
+        })
+        return true
+      }).catch(async (err: unknown) => {
+        if (!isArtistOverlapError(err)) throw err
+        await prisma.application.update({ where: { id: application.id }, data: { status: 'PENDING' } })
+        return false
       })
+      if (!placed) return NextResponse.json({ ...application, status: 'PENDING' }, { status: 201 })
 
       // Auto-approved - the Organiser doesn't need to review anything, so
       // the artist is the one who needs to know they're locked into the
@@ -143,6 +179,8 @@ export async function POST(req: Request) {
           }),
         'application-auto-approve'
       )
+      // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+      notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, user.id, artist.id, eventId)
     } else if (!isWaitlisted) {
       // Manual review needed - this is the Organiser's actual queue, not
       // just Admin's. Skip entirely on auto-approve or waitlist (above) -
@@ -152,7 +190,9 @@ export async function POST(req: Request) {
           sendPushToUser(event.organiser.userId, {
             title: 'New application to review',
             // GEN-2612-020 - name the artist.
-            body: `${user.displayName || user.name || 'An artist'} applied to perform at "${event.title}".`,
+            body: overlapAsks.length
+              ? `${user.displayName || user.name || 'An artist'} applied to perform at "${event.title}". They have another show at that time; its organiser is asked.`
+              : `${user.displayName || user.name || 'An artist'} applied to perform at "${event.title}".`,
             // B5 - opens the same page as its "Needs your action" item.
             url: needsActionHref({ kind: 'ORG_REVIEW_APPLICATIONS', id: eventId, eventId }),
           }),

@@ -6,6 +6,9 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { getPaidBookingsEnabled, launchWaveBlock } from '@/lib/platform-settings'
 import { DIRECT_BOOKINGS_WAVE, isPaidPerformance } from '@/lib/launch-waves'
 import { performanceDirectPayCreateData } from '@/lib/performance-direct-pay'
+import { INVITE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
+import { assertNoArtistOverlap, checkArtistOverlap, notifyBookedOverlap, isArtistOverlapError, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 // "Book for your event" card (11 Aug, Hitesh: "keep it invite for
 // published event") - the card previously promised an invite action
@@ -83,20 +86,30 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
+    // Batch 4 B - an artist with another show at that time can't be placed
+    // directly: they apply and say when they are free. Before any write.
+    const now = new Date()
+    const gate = await checkArtistOverlap(prisma, artistId, eventId, now)
+    if (!gate.ok) return NextResponse.json(overlapConflictBody(INVITE_OVERLAP_MESSAGE), { status: 409 })
+
     const lineupCount = await prisma.performance.count({ where: { eventId, cancelledAt: null } })
 
     const paidEnabled = await getPaidBookingsEnabled()
-    const [application] = await prisma.$transaction([
-      prisma.application.create({
+    const txResult = await prisma.$transaction(async (tx) => {
+      // Batch 4 B - one lock per artist, then the gate again.
+      await assertNoArtistOverlap(tx, artistId, eventId, now)
+      const application = await tx.application.create({
         data: {
           eventId,
           artistId,
           status: 'APPROVED',
           message: `Invited directly by ${organiser.orgName} from the artist's profile.`,
         },
-      }),
-      prisma.performance.create({
+      })
+      const performance = await tx.performance.create({
         data: {
+          // Batch 4 C item 3 - what the artist agreed to (start and city).
+          ...(await lineupAgreedSchedule(tx, eventId)),
           eventId,
           artistId,
           slot: lineupCount + 1,
@@ -118,8 +131,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             paidEnabled
           ),
         },
-      }),
-    ])
+      })
+      return { application, performance }
+    }).catch((err: unknown) => {
+      if (isArtistOverlapError(err)) return null
+      throw err
+    })
+    if (!txResult) return NextResponse.json(overlapConflictBody(INVITE_OVERLAP_MESSAGE), { status: 409 })
+    const { application } = txResult
 
     notifyAfterResponse(
       () =>
@@ -130,6 +149,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         }),
       'artist-invite'
     )
+
+    // Batch 4 B2 item 1 - other open applications at the same time: one push, after the response.
+    notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, artist.userId, artistId, eventId)
 
     return NextResponse.json({ id: application.id }, { status: 201 })
   } catch (err) {

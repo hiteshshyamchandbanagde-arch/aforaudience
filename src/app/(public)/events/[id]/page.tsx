@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { eventAutoCancelled } from '@/lib/event-cancellation'
 import { isFlagOn } from '@/lib/feature-flags'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -82,7 +83,8 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   // DRAFT / PENDING_APPROVAL / CANCELLED remain excluded.
   // BUG-2612-054 - an organiser-cancelled event says so instead of "not found".
   if (event && event.status === 'CANCELLED') {
-    return <EventDetailClientPage event={null} canReview={false} cancelled={{ title: event.title, date: event.date.toISOString() }} />
+    // Batch 4 A2 item 4 - an automatic cancel (no venue confirmed in time) says so.
+    return <EventDetailClientPage event={null} canReview={false} cancelled={{ title: event.title, date: event.date.toISOString(), auto: eventAutoCancelled(event) }} />
   }
   if (!event || !['APPROVED', 'COMPLETED'].includes(event.status)) {
     return <EventDetailClientPage event={null} canReview={false} />

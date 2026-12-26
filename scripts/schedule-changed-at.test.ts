@@ -66,15 +66,15 @@ test('[FIX-1 B] a real late change (scheduleChangedAt inside 24 h) opens the off
 type Stamp = (kind: 'offer' | 'push_only' | 'none', at: Date) => Record<string, Date>
 const stamp = (vcr as unknown as { scheduleChangedAtData?: Stamp }).scheduleChangedAtData
 
-test('[FIX-1 B] scheduleChangedAtData: offer sets the column; a push-only move (< 30 min) and no change do not', () => {
+test('[FIX-1 B] scheduleChangedAtData: offer sets the column; a push-only move (45 min or less, Batch 4 C) and no change do not', () => {
   assert.equal(typeof stamp, 'function', 'scheduleChangedAtData is exported')
   const at = new Date('2027-01-31T10:00:00.000Z')
   assert.deepEqual(stamp!('offer', at), { scheduleChangedAt: at })
   assert.deepEqual(stamp!('push_only', at), {})
   assert.deepEqual(stamp!('none', at), {})
   const old = { startAt: START, city: 'Pune' }
-  assert.deepEqual(stamp!(vcr.scheduleChangeKind(old, { startAt: new Date(START.getTime() + 29 * 60_000), city: 'Pune' }), at), {})
-  assert.deepEqual(stamp!(vcr.scheduleChangeKind(old, { startAt: new Date(START.getTime() + 30 * 60_000), city: 'Pune' }), at), { scheduleChangedAt: at })
+  assert.deepEqual(stamp!(vcr.scheduleChangeKind(old, { startAt: new Date(START.getTime() + 45 * 60_000), city: 'Pune' }), at), {})
+  assert.deepEqual(stamp!(vcr.scheduleChangeKind(old, { startAt: new Date(START.getTime() + 46 * 60_000), city: 'Pune' }), at), { scheduleChangedAt: at })
   assert.deepEqual(stamp!(vcr.scheduleChangeKind(old, { startAt: START, city: 'Mumbai' }), at), { scheduleChangedAt: at })
 })
 

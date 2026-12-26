@@ -140,6 +140,8 @@ export function carryRefundQualifies(p: { trigger: ArtistRefundTrigger; cancelle
   if (p.trigger === 'captured_after_cancel' || p.trigger === 'slot_conflict') return false
   if (p.trigger === 'event_cancelled') return p.cancelledBy !== 'ARTIST'
   if (p.trigger === 'organiser_cancelled') return true
+  // Batch 4 C - left inside the schedule-change offer: the chain comes back in full (each payment once).
+  if (p.trigger === 'schedule_changed') return true
   return artistWithdrawRefundTerms(p.eventDate, p.now ?? Date.now()).full
 }
 

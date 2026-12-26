@@ -537,6 +537,34 @@ html {
   }
 }
 
+/* Batch 4 A2 item 2 - admin review cards (/dashboard/admin/feedback):
+   below 600px Approve / Reject always sit under the text, in the same
+   place on every card (they used to sit beside a short name and below a
+   long one). */
+@media (max-width: 599px) {
+  .afa-review-row {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .afa-review-row > .afa-review-text {
+    min-width: 0 !important;
+  }
+}
+
+/* Batch 4 A2 item 6 - seat page heading on a phone: "Choose your seats"
+   on its own line, "Spots Available · 98 left" under it on one line (side
+   by side, each broke over two lines at 390). */
+@media (max-width: 599px) {
+  .afa-seat-heading {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: var(--afa-space-1) !important;
+  }
+  .afa-seat-heading > [data-afa-seat-state] {
+    white-space: nowrap;
+  }
+}
+
 /* Real CSS :hover, not JS onMouseEnter/onMouseLeave (28 Jul). Elements
    with JS mouse-hover handlers attached directly to a clickable link
    need a "phantom" first tap on touchscreens just to trigger the hover

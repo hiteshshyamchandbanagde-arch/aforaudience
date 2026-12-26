@@ -12,6 +12,7 @@ import BrandLoader from '@/components/BrandLoader'
 import { timelineLabels } from '@/lib/timeline-label'
 import { PageTitle, StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface OrganiserRow {
   organiserId: string
@@ -85,7 +86,7 @@ export default function AdminRevenueOverviewPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

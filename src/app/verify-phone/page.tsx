@@ -12,6 +12,7 @@ import { FILL_SOLID_TINT } from '@/lib/statusStyle'
 import Button from '@/components/ui/Button'
 import AddPhoneCard from '@/components/AddPhoneCard'
 import { maskPhone } from '@/lib/mask-phone'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 const inputStyle = {
   width: '100%',
@@ -70,7 +71,7 @@ function VerifyPhoneInner() {
 
   useEffect(() => {
     if (smsOtpOff) return
-    if (status === 'unauthenticated') router.push(`/login?next=${encodeURIComponent(`/verify-phone?next=${next}`)}`)
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router, next, smsOtpOff])
 
   useEffect(() => {

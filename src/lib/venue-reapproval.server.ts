@@ -9,7 +9,7 @@ import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { pendingHireUpdate } from '@/lib/venue-hire-snapshot'
 import { findVenueSlotConflict } from '@/lib/venue-slot.server'
 import { bookingLockState, venueEditLockState, REAPPROVAL_RESET, reapprovalPush, VENUE_PAID_LOCKED, VENUE_PAID_LOCKED_MESSAGE } from '@/lib/venue-edit-lock'
-import { formatDate } from '@/lib/format-date'
+import { formatDate, formatTimeRange } from '@/lib/format-date'
 
 export type ReapprovalRow = Awaited<ReturnType<typeof loadReapprovalRows>>[number]
 
@@ -77,7 +77,7 @@ export async function applyReapproval(tx: any, rows: ReapprovalRow[], slot: { da
   return done
 }
 
-const when = (date: Date | string, start: string, end: string) => `${formatDate(date, 'medium')}, ${start}-${end}`
+const when = (date: Date | string, start: string, end: string) => `${formatDate(date, 'medium')}, ${formatTimeRange(start, end)}`
 
 /** After the response: one push per venue owner whose booking went back for approval. */
 export function notifyReapproval(rows: ReapprovalRow[], ids: string[], p: { eventTitle: string; old: { date: Date; startTime: string; endTime: string }; next: { date: Date; startTime: string; endTime: string } }): void {

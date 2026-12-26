@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import type { ReactNode } from 'react'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin/artists — session 56, Hitesh's request: a roster view
 // with the real signals needed to make Featured/Headliner calls (gigs
@@ -80,7 +81,7 @@ export default function AdminArtistsPage() {
   const [expandedNote, setExpandedNote] = useState<string | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const fetchRoster = useCallback(async (q: string) => {

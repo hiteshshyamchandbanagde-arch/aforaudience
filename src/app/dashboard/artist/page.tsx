@@ -11,7 +11,7 @@ import { fillSolidTint, FILL_SOLID_TINT, STATUS_TONE } from '@/lib/statusStyle'
 import Button from '@/components/ui/Button'
 import RatingStars from '@/components/ui/RatingStars'
 import { displayApplicationStatus, splitApplicationsByEventDate } from '@/lib/application-status'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { countText } from '@/lib/i18n/plural'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { useConfirm } from '@/components/ConfirmDialog'
@@ -25,6 +25,9 @@ import { formatINR } from '@/lib/money-display'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { eventStartInstant } from '@/lib/refund-policy'
 import { buyInSpendRupees } from '@/lib/buyin-carry'
+import { guardSignIn } from '@/lib/sign-in-guard'
+import LineupChangeBox from '@/components/dashboard/LineupChangeBox'
+import type { LineupChangeCard } from '@/lib/lineup-change-card'
 
 interface Application {
   id: string
@@ -74,6 +77,8 @@ interface Performance {
   directPayStatus?: string | null
   confirmedAt?: string | null
   onlinePaymentId?: string | null
+  // Batch 4 C2 item 1 - the Stay / Leave offer after the organiser changed the show (server-built).
+  changeOffer?: LineupChangeCard
   event: {
     id: string
     title: string
@@ -197,7 +202,7 @@ export default function ArtistDashboard() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 
@@ -310,6 +315,13 @@ export default function ArtistDashboard() {
     } finally {
       setCancelling(null)
     }
+  }
+
+  // Batch 4 C2 item 1 - after Stay or Leave: the box goes, the card shows the new state.
+  const refreshAfterChange = async () => {
+    const refreshed = await fetch('/api/artists/me').catch(() => null)
+    if (refreshed?.ok) setProfile(await refreshed.json())
+    setPaymentsKey((n) => n + 1)
   }
 
   // Client-side mirror of the server's 24h gate - purely so the button
@@ -656,12 +668,12 @@ export default function ArtistDashboard() {
                     <div>
                       <p style={{ fontWeight: 600, fontSize: 'var(--afa-text-body-lg)', color: 'var(--afa-text-primary)' }}>{p.event.title}</p>
                       <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>
-                        {formatDate(p.event.date, 'medium', locale)} · {p.event.startTime} · {p.event.venue ? `${p.event.venue.name}, ${p.event.venue.city}` : chrome.venueTbd}
+                        {formatDate(p.event.date, 'medium', locale)} · {formatClock(p.event.startTime)} · {p.event.venue ? `${p.event.venue.name}, ${p.event.venue.city}` : chrome.venueTbd}
                       </p>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-10px)' }}>
                       <span style={{ fontSize: 'var(--afa-text-small)', fontWeight: 600, color: 'var(--afa-fill-solid)' }}>{a.slotLine.replace('{slot}', String(p.slot)).replace('{min}', String(p.duration))}</span>
-                      {canCancel(p) ? (
+                      {p.changeOffer?.open ? null : canCancel(p) ? (
                         <Button
                           variant="outline-error"
                           size="sm"
@@ -677,6 +689,9 @@ export default function ArtistDashboard() {
                         </span>
                       )}
                     </div>
+                    {p.changeOffer?.open && (
+                      <LineupChangeBox performanceId={p.id} offer={p.changeOffer} orgName={p.event.organiser?.orgName || ''} onDone={refreshAfterChange} />
+                    )}
                   </div>
                 ))}
               </div>

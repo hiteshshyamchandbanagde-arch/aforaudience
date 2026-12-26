@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { ADMIN_QUEUE_WHERE } from '@/lib/admin-queue'
+import { ADMIN_QUEUE_WHERE, CANCELLED_NOTE_ERROR } from '@/lib/admin-queue'
 import prisma from '@/lib/prisma'
 import { sendPushToUser, notifyAfterResponse } from '@/lib/push'
 import { sendNoteRejectedEmail } from '@/lib/email'
@@ -53,7 +53,12 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: 'A rejection reason is required' }, { status: 400 })
   }
 
-  const event = await prisma.event.findUnique({ where: { id }, select: { specialNotesStatus: true } })
+  const event = await prisma.event.findUnique({ where: { id }, select: { specialNotesStatus: true, status: true } })
+  // Batch 4 A2 item 2: a page opened before the show was cancelled gets a
+  // clear answer, not a review of a note nobody will see.
+  if (event?.status === 'CANCELLED') {
+    return NextResponse.json({ error: CANCELLED_NOTE_ERROR }, { status: 409 })
+  }
   if (!event || event.specialNotesStatus !== 'PENDING') {
     return NextResponse.json({ error: 'Nothing pending for this event' }, { status: 404 })
   }

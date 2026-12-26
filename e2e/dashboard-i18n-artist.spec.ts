@@ -62,12 +62,14 @@ function englishStrings(locale: Locale): { exact: string[]; parts: string[] } {
   for (const ns of NAMESPACES) {
     const enGroup = en[ns] as Record<string, unknown>;
     const other = DICTS[locale][ns] as Record<string, unknown>;
+    const ownText = Object.values(other).filter((v) => typeof v === "string").join("\n");
     for (const [key, value] of Object.entries(enGroup)) {
       if (typeof value !== "string" || value === other[key]) continue;
       if (value.includes("{")) {
         for (const part of value.split(/\{[^}]*\}/)) {
           const p = part.trim();
-          if (p.length >= 4 && /[A-Za-z]{3}/.test(p)) parts.add(p);
+          // A word this language uses itself (German "Show") proves nothing.
+          if (p.length >= 4 && /[A-Za-z]{3}/.test(p) && !ownText.includes(p)) parts.add(p);
         }
       } else if (/[A-Za-z]/.test(value)) {
         exact.add(value.trim());
@@ -134,13 +136,19 @@ async function englishLeftIn(region: Locator, locale: Locale, data: Set<string>)
       const exactSet = new Set(exact.map((s) => s.toLowerCase()));
       const bad: string[] = [];
       for (const t of texts) {
-        if (exactSet.has(t.toLowerCase()) || parts.some((p) => t.includes(p))) {
+        // The page's own data (a show title) is not UI text: take it out before
+        // looking for English, as in dashboard-i18n-organiser.spec.ts ("Show"
+        // of the overlap timeline is inside "Solo Stand-up Showcase").
+        let rest = t;
+        for (const a of allowed) if (rest.includes(a)) rest = rest.split(a).join(" ");
+        if (exactSet.has(t.toLowerCase()) || parts.some((p) => rest.includes(p))) {
           bad.push(`English UI string: "${t}"`);
           continue;
         }
         if (!latinCheck) continue;
-        let rest = t;
-        for (const a of allowed) if (rest.includes(a)) rest = rest.split(a).join(" ");
+        // One clock style (batch 4 D, 25 Dec 2026): a show time reads "7:00 pm"
+        // in every language, so am / pm right after a time is not left-over English.
+        rest = rest.replace(/\b(\d{1,2}:\d{2}) [ap]m\b/g, "$1");
         const words = rest.match(/[A-Za-z]{2,}/g);
         if (words) bad.push(`Latin text "${words.join(" ")}" in "${t}"`);
       }

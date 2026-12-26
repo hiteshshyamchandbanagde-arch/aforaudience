@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useLocale } from '@/lib/i18n/translate'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { eventCity } from '@/lib/event-city'
 
 // The dark "tonight, near you" rail for the Editorial Split homepage
@@ -43,7 +43,7 @@ function formatEventDate(iso: string, startTime: string, locale: string): string
   tomorrow.setDate(tomorrow.getDate() + 1)
   const isTomorrow = d.toDateString() === tomorrow.toDateString()
   const dayLabel = isToday ? 'Today' : isTomorrow ? 'Tomorrow' : formatDate(d, 'withWeekday', locale)
-  return `${dayLabel} · ${startTime}`
+  return `${dayLabel} · ${formatClock(startTime)}`
 }
 
 export default function TonightNearYou() {

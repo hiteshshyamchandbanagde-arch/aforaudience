@@ -7,7 +7,7 @@ import { NEW_LOGO_ASSETS } from "@/lib/new-logo-preview"
 import QRCode from "qrcode"
 import { resolveDesignColors, toPdfRgb } from "@/lib/design-tokens.server"
 import { textSafeColor } from "@/lib/design-tokens"
-import { formatDate } from "@/lib/format-date"
+import { formatDate, formatTimeRange } from "@/lib/format-date"
 
 // ---------------------------------------------------------------------------
 // Ticket PDF generator.
@@ -245,7 +245,7 @@ export async function generateTicketPdf(t: TicketData, colors?: TicketPdfColors)
     ...COLOR.bodyMuted,
   })
   cursorY -= 18
-  const timeStr = `${t.eventStartTime} — ${t.eventEndTime}`
+  const timeStr = formatTimeRange(t.eventStartTime, t.eventEndTime)
   serif.draw(page, timeStr, {
     x: marginX,
     y: cursorY,

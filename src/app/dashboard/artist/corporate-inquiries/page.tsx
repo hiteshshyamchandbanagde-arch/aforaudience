@@ -12,6 +12,7 @@ import { fillSolidTint, STATUS_TONE } from '@/lib/statusStyle'
 import { formatDate } from '@/lib/format-date'
 import { useLocale } from '@/lib/i18n/translate'
 import { PageTitle } from '@/components/dashboard/PageTitle'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface Inquiry {
   id: string
@@ -53,7 +54,7 @@ export default function CorporateInquiriesPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

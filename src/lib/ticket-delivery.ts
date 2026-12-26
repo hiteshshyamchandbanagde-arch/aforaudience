@@ -8,7 +8,7 @@ import { sendPushToUser } from "@/lib/push"
 import { buildTicketSalePush, personName, type BookingFacts, type SalesMilestone } from "@/lib/push-messages"
 import { ensureTicketCode } from "@/lib/assign-ticket-code"
 import { onBookingConfirmedGuests } from "@/lib/guest-seat.server"
-import { formatDate } from "@/lib/format-date"
+import { formatClock, formatDate } from "@/lib/format-date"
 import QRCode from "qrcode"
 import { DELIVERY_SENDING, deliveryClaimWhere, deliveryResult } from "@/lib/ticket-delivery-state"
 
@@ -247,7 +247,7 @@ async function recordResult(bookingId: string, data: { deliveredAt: Date | null;
 }
 
 function formatDateHuman(d: Date, startTime: string): string {
-  return `${formatDate(d, 'longWithYear')} at ${startTime}`
+  return `${formatDate(d, 'longWithYear')} at ${formatClock(startTime)}`
 }
 
 /**

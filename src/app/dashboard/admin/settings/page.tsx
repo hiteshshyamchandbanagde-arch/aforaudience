@@ -15,6 +15,7 @@ import { useLocale } from '@/lib/i18n/translate'
 import { formatDate } from '@/lib/format-date'
 import { directPayoutsExpiredAt, isDirectPayoutsEnabled, type DirectPayoutsFlag } from '@/lib/direct-payouts'
 import { WAVES, WAVE_FLAG, launchWaveHint, type Wave } from '@/lib/launch-waves'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // S1b-b1 - the four launch wave switches, shown above Paid bookings.
 const WAVE_TOGGLE_COPY: Record<Wave, { label: string; help: string }> = {
@@ -155,7 +156,7 @@ export default function AdminSettingsPage() {
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

@@ -9,7 +9,7 @@ import { expectIsolatedShot } from "./helpers/isolated-shot";
  * (T8): no QA rows are read or written, persona state is never touched.
  *   - door screen (Omkar): "Unpaid seats are released at 6:30 pm." and
  *     "Wait 15 more minutes" once (then 6:45 pm, button gone);
- *   - scanning a released ticket with seats left: "Released at 18:30. Seats
+ *   - scanning a released ticket with seats left: "Released at 6:30 pm. Seats
  *     left: 3" above "Collect ₹500 for all 1 seats"; "Paid, let in" resends
  *     with entryPaid: true and the person is let in;
  *   - a released ticket with not enough seats: a clear refusal banner;
@@ -53,10 +53,10 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
       const body = route.request().postDataJSON() as { code: string; entryPaid?: boolean };
       posts.push(body);
       if (body.code === FULL) {
-        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "DOOR_RELEASED_FULL", released: { at: RELEASED_AT, seatsLeft: 0 }, attendeeName: "Atul", message: "Released at 18:30. Seats left: 0. Not enough seats left for this booking: do not admit." }) });
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "DOOR_RELEASED_FULL", released: { at: RELEASED_AT, seatsLeft: 0 }, attendeeName: "Atul", message: "Released at 6:30 pm. Seats left: 0. Not enough seats left for this booking: do not admit." }) });
       }
       if (!body.entryPaid) {
-        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "PAYMENT_DUE", amount: 500, seatCount: 1, attendeeName: "Atul", released: { at: RELEASED_AT, seatsLeft: 3 }, message: "Released at 18:30. Seats left: 3. Collect ₹500 for all 1 seats." }) });
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, reason: "PAYMENT_DUE", amount: 500, seatCount: 1, attendeeName: "Atul", released: { at: RELEASED_AT, seatsLeft: 3 }, message: "Released at 6:30 pm. Seats left: 3. Collect ₹500 for all 1 seats." }) });
       }
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, attendeeName: "Atul", seats: { General: 1 }, admit: 1, payment: { kind: "alreadyPaid", amount: 500, at: AT }, guests: [], checkedInAt: AT }) });
     });
@@ -85,7 +85,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
     await input.fill(LATE);
     await checkIn.click();
     await expect(due).toBeVisible();
-    await expect(due.locator("[data-afa-door-released]")).toHaveText("Released at 18:30. Seats left: 3");
+    await expect(due.locator("[data-afa-door-released]")).toHaveText("Released at 6:30 pm. Seats left: 3"); // batch 4 D item 3: was 18:30 (one clock style)
     await expect(due.locator("[data-afa-door-collect]")).toHaveText("Collect ₹500 for all 1 seats");
     await expectIsolatedShot(due, `door-release-late-${vp}.png`, { grayscaleText: !isMobile });
     await due.locator("[data-afa-door-paid]").click();
@@ -101,7 +101,7 @@ test.describe("Batch 3 item 2 - door screen: release time, wait 15, released tic
       await checkIn.click();
       await expect(banner).toHaveAttribute("data-afa-checkin-result", "DOOR_RELEASED_FULL", { timeout: 1_000 });
     }).toPass({ timeout: 15_000 });
-    await expect(banner).toContainText("Released at 18:30. Seats left: 0. Not enough seats left for this booking: do not admit.");
+    await expect(banner).toContainText("Released at 6:30 pm. Seats left: 0. Not enough seats left for this booking: do not admit.");
     await expect(due).toHaveCount(0);
     await page.screenshot({ path: `test-results/b3-door-release-full-${vp}.png`, fullPage: false });
   });
@@ -153,5 +153,42 @@ test.describe("Batch 3 item 2 - My Tickets: pay-at-door release time", () => {
     await expect(notes.nth(0)).toHaveText("Reach the door and pay by 6:30 pm. After that your seats are released.");
     await expect(notes.nth(1)).toHaveText("You booked less than 30 minutes before the start: reach the door and pay by 7:00 pm, when the show starts. After that your seats are released.");
     await page.screenshot({ path: `test-results/b3-ticket-door-release-${vp}.png`, fullPage: true });
+  });
+});
+
+/**
+ * Batch 4 A2 item 3 (25 Dec 2026) - the door list printed "No-show" for an
+ * unpaid door seat released 30 min before the start. The attendees API now
+ * sends `released` (isDoorReleased, guests counted) and the row says
+ * "Released"; the counts add "Released N" in people, nobody twice. Stored
+ * data stays NO_SHOW. Mocked (T8): no rows read or written.
+ */
+test.describe("Batch 4 A2 item 3 - door list: Released", () => {
+  test.use({ storageState: authFile("omkar") });
+
+  test("[B4-A2 door list] a released unpaid seat says Released, a real no-show stays No-show, counts in people", async ({ page, isMobile }) => {
+    await useRuleViewport(page, isMobile);
+    const row = (over: Record<string, unknown>) => ({ ticketCode: null, seatLabel: null, checkedInAt: null, paymentMethod: "AT_ENTRY", amountDueAtEntry: 0, companions: [], ...over });
+    const attendees = [
+      row({ bookingId: "b4a2-rel", name: "Released Guest", seats: { General: 3 }, attendance: "NO_SHOW", released: true, amountDueAtEntry: 1500 }),
+      row({ bookingId: "b4a2-ns", name: "Absent Guest", seats: { General: 1 }, attendance: "NO_SHOW", released: false }),
+      row({ bookingId: "b4a2-res", name: "Waiting Guest", seats: { General: 2 }, attendance: "RESERVED", released: false }),
+    ];
+    await page.route(`**/api/events/${EVENT}/owner**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: EVENT, title: "B3 Door Show", paymentMode: "PAY_AT_ENTRY", date: DATE, startTime: "19:00", endTime: "21:00", doorReleaseExtraMin: 0 }) })
+    );
+    await page.route(`**/api/events/${EVENT}/attendees**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ total: 3, checkedIn: 0, reserved: 2, attended: 0, noShow: 1, released: 3, canMarkNoShow: false, attendees }) })
+    );
+    await page.route(`**/api/events/${EVENT}/checkin`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ total: 3, checkedIn: 0, people: 6, checkedInPeople: 0, checkInOpen: true }) })
+    );
+    await gotoDashboard(page, `/dashboard/organiser/events/${EVENT}/checkin`);
+    await page.getByRole("button", { name: /Attendee List/ }).click({ timeout: 20_000 });
+    await expect(page.locator("[data-afa-attendance-counts]")).toHaveText("People: Reserved 2 · Attended 0 · No-show 1 · Released 3");
+    await expect(page.locator('[data-afa-attendance="RELEASED"]')).toHaveText("Released");
+    await expect(page.locator('[data-afa-attendance="RELEASED"]')).toHaveCount(1);
+    await expect(page.locator('[data-afa-attendance="NO_SHOW"]')).toHaveText("No-show");
+    await expect(page.locator('[data-afa-attendance="RESERVED"]')).toHaveCount(1);
   });
 });

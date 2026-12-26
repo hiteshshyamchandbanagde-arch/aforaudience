@@ -64,7 +64,7 @@ test('artist: a second clock read at 00:00:01 would refund nothing (why one cloc
 const CALLERS: { file: string; fn: string; nowArg: RegExp }[] = [
   { file: 'src/app/api/venue-bookings/[id]/direct-pay/route.ts', fn: 'refundVenueBooking', nowArg: /,\s*undefined,\s*now\s*\)$/ },
   { file: 'src/app/api/performances/[id]/direct-pay/route.ts', fn: 'refundArtistPayment', nowArg: /\bnow\b/ },
-  { file: 'src/app/api/performances/[id]/cancel/route.ts', fn: 'refundArtistPayment', nowArg: /\bnow: (cancelNow|withdrawNow)\b/ },
+  { file: 'src/app/api/performances/[id]/cancel/route.ts', fn: 'refundArtistPayment', nowArg: /\bnow: (cancelNow|withdrawNow|leaveNow)\b/ },
   { file: 'src/lib/event-cancel.server.ts', fn: 'refundVenueBooking', nowArg: /,\s*undefined,\s*now\s*\)$/ },
   { file: 'src/lib/event-cancel.server.ts', fn: 'refundArtistPayment', nowArg: /\{\s*now\s*\}\s*\)$/ },
 ]

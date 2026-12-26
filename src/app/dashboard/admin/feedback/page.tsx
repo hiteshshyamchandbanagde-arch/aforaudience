@@ -16,6 +16,7 @@ import { useConfirm, usePrompt } from '@/components/ConfirmDialog'
 import { adminApprovalConfirm, adminGenreConfirm, adminNoteConfirm } from '@/lib/confirm-action-copy'
 import { noteReviewToast } from '@/lib/event-note-review'
 import { sectionFromHash } from '@/lib/admin-queue'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // /dashboard/admin/feedback — Admin Dashboard v1 (design.md §9.1)
 //
@@ -204,11 +205,19 @@ function AdminFeedbackBoard() {
   const [hashTick, setHashTick] = useState(0)
   useEffect(() => {
     const bump = () => setHashTick((n) => n + 1)
+    // Batch 4 A1 - a notification tapped while this page is already open
+    // (public/sw.js notificationclick): scroll even when the hash is the same.
+    const onSwMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'AFA_SCROLL_TO_HASH') bump()
+    }
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
     window.addEventListener('hashchange', bump)
     window.addEventListener('popstate', bump)
+    sw?.addEventListener('message', onSwMessage)
     return () => {
       window.removeEventListener('hashchange', bump)
       window.removeEventListener('popstate', bump)
+      sw?.removeEventListener('message', onSwMessage)
     }
   }, [])
   useEffect(() => {
@@ -233,7 +242,7 @@ function AdminFeedbackBoard() {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'severity'>('newest')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {
@@ -355,6 +364,8 @@ function AdminFeedbackBoard() {
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
         showToast(data.error || 'Failed to update — please try again.', 'error')
+        // Batch 4 A2 item 2: the show was cancelled meanwhile - the card goes.
+        if (res.status === 409) setEventNotes((prev) => prev.filter((n) => n.id !== id))
         return
       }
       // BUG-2612-023 - approve only says "now visible" when the event is live.
@@ -672,14 +683,14 @@ function AdminFeedbackBoard() {
               {organisers.length === 0 && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.5, marginBottom: 'var(--afa-space-18px)' }}>Nothing pending.</p>}
               {organisers.map((o) => (
                 <div key={o.id} style={{ background: 'var(--afa-surface-page)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-10px)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
-                    <div style={{ minWidth: '200px' }}>
+                  <div className="afa-review-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
+                    <div className="afa-review-text" style={{ minWidth: '200px' }}>
                       <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{o.orgName}</div>
                       <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>{o.user.name} · {o.user.email}</div>
                       <ApprovalPhone phone={o.user.verifiedPhone} />
                       {o.bio && <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6, marginTop: 'var(--afa-space-1)' }}>{o.bio}</div>}
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
+                    <div className="afa-review-actions" data-testid="review-actions" style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
                       <ApproveButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'approve', o.user.name || o.orgName)} />
                       <RejectButton disabled={actioningApprovalId === o.id} onClick={() => actOnApproval('organiser', o.id, 'reject', o.user.name || o.orgName)} />
                     </div>
@@ -693,13 +704,13 @@ function AdminFeedbackBoard() {
               {venueOwners.length === 0 && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>Nothing pending.</p>}
               {venueOwners.map((v) => (
                 <div key={v.id} style={{ background: 'var(--afa-surface-page)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-10px)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
-                    <div style={{ minWidth: '200px' }}>
+                  <div className="afa-review-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
+                    <div className="afa-review-text" style={{ minWidth: '200px' }}>
                       <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{v.user.name}</div>
                       <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.6 }}>{v.user.email}</div>
                       <ApprovalPhone phone={v.user.verifiedPhone} />
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
+                    <div className="afa-review-actions" data-testid="review-actions" style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
                       <ApproveButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'approve', v.user.name || v.user.email)} />
                       <RejectButton disabled={actioningApprovalId === v.id} onClick={() => actOnApproval('venueOwner', v.id, 'reject', v.user.name || v.user.email)} />
                     </div>
@@ -733,9 +744,9 @@ function AdminFeedbackBoard() {
               {genreRequests.length === 0 && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>Nothing pending.</p>}
               {genreRequests.map((g) => (
                 <div key={g.id} style={{ background: 'var(--afa-surface-page)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-10px)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
-                    <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{g.value}</div>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
+                  <div className="afa-review-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
+                    <div className="afa-review-text" style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600 }}>{g.value}</div>
+                    <div className="afa-review-actions" data-testid="review-actions" style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
                       <ApproveButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'approve', g.value)} />
                       <RejectButton disabled={actioningGenreId === g.id} onClick={() => actOnGenreRequest(g.id, 'reject', g.value)} />
                     </div>
@@ -767,13 +778,13 @@ function AdminFeedbackBoard() {
               {eventNotes.length === 0 && <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.5 }}>Nothing pending.</p>}
               {eventNotes.map((n) => (
                 <div key={n.id} style={{ background: 'var(--afa-surface-page)', borderRadius: 'var(--afa-radius-lg)', padding: 'var(--afa-space-4)', border: '1px solid var(--afa-tint-08)', marginBottom: 'var(--afa-space-10px)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
-                    <div>
+                  <div className="afa-review-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--afa-space-4)', flexWrap: 'wrap' }}>
+                    <div className="afa-review-text">
                       <div style={{ fontSize: 'var(--afa-text-body)', fontWeight: 600, marginBottom: 'var(--afa-space-2px)' }}>{n.title}</div>
                       {n.organiser && <div style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', opacity: 0.5, marginBottom: 'var(--afa-space-2)' }}>{n.organiser.orgName}</div>}
                       <div style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.8, lineHeight: 1.5 }}>{n.specialNotes}</div>
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
+                    <div className="afa-review-actions" data-testid="review-actions" style={{ display: 'flex', gap: 'var(--afa-space-2)', flexShrink: 0 }}>
                       <ApproveButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'approve', n.title)} />
                       <RejectButton disabled={actioningEventNoteId === n.id} onClick={() => actOnEventNote(n.id, 'reject', n.title)} />
                     </div>

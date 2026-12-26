@@ -29,6 +29,15 @@ Generated into public/brand/newmark/ (checked by scripts/newlogo-icons.test.ts):
   splash-mark-512.png                                     mark only, transparent, 78% (future Android splash)
 
 Run: python3 scripts/gen-newlogo-icons.py [--default]   (needs Pillow)
+
+Batch 4 A2 item 8 (25 Dec 2026) - --badge writes ONLY the Android
+notification badge, public/push-badge-mark-96.png: the same small mark as
+icon-192x192.png as a white silhouette on transparent (Android draws a
+badge from its alpha only), no tile, mark at 92% of the 96 box. The mark's
+own alpha is kept (its transparent gaps stay gaps); only the colour is
+white, which is what a badge is. The old push-badge-96.png (the detailed
+mark with the birds) is no longer used by public/sw.js.
+  python3 scripts/gen-newlogo-icons.py --badge
 """
 import os
 import sys
@@ -119,7 +128,24 @@ def write_defaults(mark, f16, f32):
     print("default icon files written")
 
 
+BADGE_SIZE = 96
+BADGE_MARK = 0.92  # mark bbox, fraction of the badge box
+BADGE_FILE = os.path.join(ROOT, "public", "push-badge-mark-96.png")
+
+
+def badge(mark, size=BADGE_SIZE):
+    """White silhouette of the mark on transparent (alpha = the mark's alpha)."""
+    m = scaled_mark(mark, round(size * BADGE_MARK))
+    white = Image.new("RGBA", m.size, (255, 255, 255, 0))
+    white.putalpha(m.getchannel("A"))
+    return place(Image.new("RGBA", (size, size), (255, 255, 255, 0)), white)
+
+
 def main():
+    if "--badge" in sys.argv[1:]:
+        badge(load_mark()).save(BADGE_FILE, optimize=True)
+        print(os.path.basename(BADGE_FILE), os.path.getsize(BADGE_FILE), "bytes")
+        return
     os.makedirs(OUT, exist_ok=True)
     mark = load_mark()
     out = lambda name: os.path.join(OUT, name)

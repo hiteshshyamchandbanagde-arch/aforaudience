@@ -10,15 +10,15 @@ import { useRuleViewport } from "./helpers/viewports";
  *     the guest is listed "not in yet" with a Check in button, and the banner
  *     stays (no 4 s auto-dismiss) so a group arriving together can go in;
  *   - Check in from the banner calls the companion route and the row turns
- *     "in at 18:05";
- *   - scanning the buyer QR again shows "Already checked in at 18:05." with
+ *     "in at 6:05 pm";
+ *   - scanning the buyer QR again shows "Already checked in at 6:05 pm." with
  *     the same guest list.
  * The seat rule itself (buyer first / guest first / together / 3 seats /
  * re-scan / cancelled / tag after check-in) is scripts/guest-seat.test.ts.
  */
 
 const EVENT = "evt-b3-door";
-const AT = "2026-12-24T12:35:00.000Z"; // 18:05 IST
+const AT = "2026-12-24T12:35:00.000Z"; // 6:05 pm IST
 const guest = { id: "tag-atul", name: "Atul", checkedInAt: null as string | null };
 
 test.describe("B3 FIX-1 door: buyer scan lists accepted guests", () => {
@@ -46,7 +46,7 @@ test.describe("B3 FIX-1 door: buyer scan lists accepted guests", () => {
       scans++;
       const body = scans === 1
         ? { ok: true, attendeeName: "Omkar", seats: { General: 2 }, admit: 1, guests: [guest], message: "Admit 1 of 2. 1 seat is for named guests.", checkedInAt: AT }
-        : { ok: false, reason: "ALREADY_CHECKED_IN", message: "Already checked in at 18:05.", attendeeName: "Omkar", seats: { General: 2 }, checkedInAt: AT, guests: [{ ...guest, checkedInAt: AT }] };
+        : { ok: false, reason: "ALREADY_CHECKED_IN", message: "Already checked in at 6:05 pm.", attendeeName: "Omkar", seats: { General: 2 }, checkedInAt: AT, guests: [{ ...guest, checkedInAt: AT }] };
       return route.fulfill({ status: scans === 1 ? 200 : 409, contentType: "application/json", body: JSON.stringify(body) });
     });
 
@@ -72,7 +72,7 @@ test.describe("B3 FIX-1 door: buyer scan lists accepted guests", () => {
     // Check Atul in from the banner (companion route, same lock).
     await row.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(row).toHaveAttribute("data-afa-checkin-guest", "in");
-    await expect(row).toContainText("Atul: in at 18:05");
+    await expect(row).toContainText("Atul: in at 6:05 pm");
     expect(companionCalls).toBe(1);
     await expect(banner).toBeVisible();
 
@@ -82,8 +82,8 @@ test.describe("B3 FIX-1 door: buyer scan lists accepted guests", () => {
     await input.fill("AFA-2345-6789");
     await page.getByRole("button", { name: "Check In", exact: true }).click();
     await expect(banner).toHaveAttribute("data-afa-checkin-result", "ALREADY_CHECKED_IN");
-    await expect(banner).toContainText("Already checked in at 18:05.");
-    await expect(banner.locator('[data-afa-checkin-guest="in"]')).toContainText("Atul: in at 18:05");
+    await expect(banner).toContainText("Already checked in at 6:05 pm.");
+    await expect(banner.locator('[data-afa-checkin-guest="in"]')).toContainText("Atul: in at 6:05 pm");
     await page.screenshot({ path: `test-results/b3-door-rescan-${vp}.png`, fullPage: false });
   });
 });

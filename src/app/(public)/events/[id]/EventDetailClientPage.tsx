@@ -157,7 +157,7 @@ type PlusOneRowStatus = {
   audienceOnlyBlocked?: boolean
 }
 
-export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | "VENUE" | null; cancelled?: { title: string; date: string } | null }) {
+export default function EventDetailPage({ event, canReview, bookingSoon = null, cancelled = null }: { event: EventData | null; canReview: boolean; bookingSoon?: "W3" | "PAID" | "VENUE" | null; cancelled?: { title: string; date: string; auto?: boolean } | null }) {
   const bookingPaused = bookingSoon !== null
   // B9-5 (23 Dec) - venue lost: sales paused, so no section/seat/spots counts,
   // just the message, what ticket holders can expect, and a message-only sticky bar.
@@ -298,8 +298,8 @@ export default function EventDetailPage({ event, canReview, bookingSoon = null, 
           <div data-afa-event-cancelled style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--afa-space-48px) var(--afa-space-6)", color: "var(--afa-text-primary)" }}>
             <h1 style={{ fontSize: "var(--afa-text-title)", margin: "0 0 var(--afa-space-2)" }}>{cancelled.title}</h1>
             <p style={{ margin: "0 0 var(--afa-space-4)", color: "var(--afa-text-muted)" }}>{formatDate(cancelled.date, "medium", locale)}</p>
-            <div role="status" style={{ padding: "var(--afa-space-4)", borderRadius: "var(--afa-radius-md)", background: "var(--afa-error-tint)", color: "var(--afa-error-bright)", fontWeight: 600 }}>
-              {tr.eventDetailPage.cancelledByOrganiser}
+            <div role="status" data-afa-cancelled-by={cancelled.auto ? "auto" : "organiser"} style={{ padding: "var(--afa-space-4)", borderRadius: "var(--afa-radius-md)", background: "var(--afa-error-tint)", color: "var(--afa-error-bright)", fontWeight: 600 }}>
+              {cancelled.auto ? tr.eventDetailPage.cancelledAutomatically : tr.eventDetailPage.cancelledByOrganiser}
             </div>
           </div>
         ) : (

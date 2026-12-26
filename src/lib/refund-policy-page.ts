@@ -8,7 +8,7 @@
 // (FLAG_RAZORPAY_CONNECT or the paid-bookings switch), `audienceUpi` =
 // FLAG_AUDIENCE_UPI (pay the organiser by UPI before the show).
 import { REFUND_DUE_AFTER_DAYS, REFUND_FULL_MIN_DAYS } from './refund-rule'
-import { SCHEDULE_MOVE_MIN_MS, VENUE_MOVED_OFFER_CUTOFF_MS } from './venue-change-refund'
+import { LATE_CHANGE_WINDOW_MS, SCHEDULE_MOVE_MIN_MS, VENUE_MOVED_OFFER_CUTOFF_MS } from './venue-change-refund'
 
 export const REFUND_POLICY_LAST_UPDATED = '25 December 2026'
 
@@ -17,15 +17,27 @@ export type RefundPolicyFlags = { online: boolean; audienceUpi: boolean }
 const D = REFUND_FULL_MIN_DAYS
 const MOVE_MIN = Math.round(SCHEDULE_MOVE_MIN_MS / 60_000)
 const CUTOFF_H = Math.round(VENUE_MOVED_OFFER_CUTOFF_MS / 3_600_000)
+const LATE_H = Math.round(LATE_CHANGE_WINDOW_MS / 3_600_000)
 
+// The "In short" box (owner: ok, 25 Dec 2026): one short line per case, the
+// case in bold, then the fee note under it in smaller text.
+export type InShortLine = { lead: string; text: string }
+
+export const IN_SHORT_LINES: InShortLine[] = [
+  { lead: `You cancel ${D} days or more before the show:`, text: 'you get your money back.' },
+  { lead: 'You cancel later:', text: 'no refund.' },
+  { lead: 'The other side cancels:', text: 'you get everything back.' },
+]
+
+/** The fee note under the lines; only when tickets can be paid online (the fee exists only then). */
+export function inShortFeeNote(f: RefundPolicyFlags): string | null {
+  return f.online ? 'Tickets: if you cancel, the AforAudience fee is not refunded.' : null
+}
+
+/** The box as plain sentences (self-test, handoff). */
 export function inShort(f: RefundPolicyFlags): string[] {
-  return [
-    `If you cancel ${D} days or more before the show, you get a full refund.`,
-    'If you cancel later, there is no refund.',
-    'If the other side cancels, you always get a full refund.',
-    // The fee exists only when tickets can be paid online.
-    ...(f.online ? ['For tickets, the AforAudience fee is not refunded when you cancel.'] : []),
-  ]
+  const fee = inShortFeeNote(f)
+  return [...IN_SHORT_LINES.map((l) => `${l.lead} ${l.text}`), ...(fee ? [fee] : [])]
 }
 
 export const IN_SHORT_NOTE = 'This is a summary. The sections below are the full policy.'
@@ -62,13 +74,27 @@ export function ticketLines(f: RefundPolicyFlags): string[] {
   ]
 }
 
-export function showChangeLines(f: RefundPolicyFlags): string[] {
-  const fee = f.online ? ', fee included' : ''
+// Section 2 (batch 4 D item 2, 25 Dec 2026): plain words, "not for lawyers".
+// The same text is in the FAQ, the terms and the chat assistant. The fee is
+// named only when tickets can be paid online (the fee exists only then).
+export type ShowChangePart = { lead: string; text: string }
+
+export function showChangeParts(f: RefundPolicyFlags): ShowChangePart[] {
   return [
-    `Cancelled: everything paid comes back${fee}.`,
-    `New date, city or venue, or a time change of ${MOVE_MIN} minutes or more: keep the ticket or take a full refund${fee}, until ${CUTOFF_H} hours before the new start (until the new start if the change came later than that). Doing nothing keeps the ticket.`,
-    'Venue lost and no new one confirmed in time: the show is cancelled automatically and everyone is refunded.',
+    {
+      lead: 'If the show is cancelled,',
+      text: f.online ? 'you get everything back, including the AforAudience fee.' : 'you get everything back.',
+    },
+    {
+      lead: `If the date, venue or city changes, or the show starts more than ${MOVE_MIN} minutes later,`,
+      text: `you choose: keep your booking, or cancel and get everything back. You can cancel until ${CUTOFF_H} hours before the new start. If the change comes in the last ${LATE_H} hours, you can cancel until the show starts. If you do nothing, your booking stays. This is the same for artists in the lineup.`,
+    },
   ]
+}
+
+/** Section 2 as plain sentences (self-test, FAQ, chat assistant). */
+export function showChangeLines(f: RefundPolicyFlags): string[] {
+  return showChangeParts(f).map((p) => `${p.lead} ${p.text}`)
 }
 
 export type RefundTableRow = { who: string; when: string; refund: string }

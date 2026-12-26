@@ -15,6 +15,7 @@ import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
 import { formatVenueAddress } from '@/lib/venue-address'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface SeatSection {
   id: string
@@ -60,7 +61,7 @@ export default function VenueDetailPage({ params }: { params: Promise<{ id: stri
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

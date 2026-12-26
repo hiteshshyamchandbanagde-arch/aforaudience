@@ -10,6 +10,9 @@ import { lineupPush, ARTIST_PAYMENTS_URL } from '@/lib/approval-push'
 import { carryApproval, carryApprovedPush } from '@/lib/buyin-carry'
 import { findCarryCredit, isCarryClash } from '@/lib/buyin-carry.server'
 import { atVenueApprovalData } from '@/lib/artist-payment-mode'
+import { APPROVE_OVERLAP_MESSAGE } from '@/lib/artist-overlap'
+import { approveOwnOverlapRequests, assertNoArtistOverlap, checkArtistOverlap, closeRequestsForApplication, isArtistOverlapError, notifyBookedOverlap, overlapConflictBody } from '@/lib/artist-overlap.server'
+import { lineupAgreedSchedule } from '@/lib/schedule-change.server'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -40,7 +43,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    const { status, compensationType, feeAmount, buyInAmount, paymentMethod } = await req.json()
+    const { status, compensationType, feeAmount, buyInAmount, paymentMethod, confirmOverlap } = await req.json()
     // S1b-a - direct-bookings gate (W2 since 30 Nov; was W4): approving books a lineup slot on these terms (the
     // explicit override, else the event default - same resolution as
     // below). A PAID / BUY_IN slot is refused while W2 is closed, before
@@ -65,7 +68,34 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    const updated = await prisma.application.update({ where: { id }, data: { status } })
+    // Batch 4 B - overlap gate BEFORE anything is written: an artist with
+    // another show at that time needs that show's organiser's yes.
+    const now = new Date()
+    const activePerformance = status === 'APPROVED'
+      ? await prisma.performance.findFirst({ where: { eventId: application.eventId, artistId: application.artistId, cancelledAt: null }, select: { id: true } })
+      : null
+    if (status === 'APPROVED' && !activePerformance) {
+      // Same organiser for both shows: their one confirm (confirmOverlap)
+      // stores their yes on the requests whose blocking show is theirs.
+      if (confirmOverlap === true) {
+        await approveOwnOverlapRequests(prisma, application.event.organiserId, application.artistId, application.eventId, user.id, now)
+      }
+      const gate = await checkArtistOverlap(prisma, application.artistId, application.eventId, now)
+      if (!gate.ok) return NextResponse.json(overlapConflictBody(APPROVE_OVERLAP_MESSAGE), { status: 409 })
+    }
+
+    // Approving with a new slot writes the status inside the slot's
+    // transaction (after the re-check); every other change writes it here.
+    // B2 item 4 - a rejection closes the application's open overlap requests
+    // in the same write: the other organiser is not asked for nothing.
+    let updated: Awaited<ReturnType<typeof prisma.application.update>> | null = status === 'APPROVED' && !activePerformance
+      ? null
+      : status === 'REJECTED'
+        ? (await prisma.$transaction([
+            prisma.application.update({ where: { id }, data: { status } }),
+            closeRequestsForApplication(prisma, application.artistId, application.eventId, now),
+          ]))[0]
+        : await prisma.application.update({ where: { id }, data: { status } })
 
     // Approving an application books the artist a lineup slot for the event.
     let lineupSlot: { compensationType: string; buyInAmount: number | null; directPayStatus: string | null; expiresAt: Date | null } | null = null
@@ -73,10 +103,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (status === 'APPROVED') {
       // 23 Dec B2-C2 - only an ACTIVE row counts: an artist who withdrew and
       // applied again gets a new slot when approved again.
-      const existingPerformance = await prisma.performance.findFirst({
-        where: { eventId: application.eventId, artistId: application.artistId, cancelledAt: null },
-      })
-      if (!existingPerformance) {
+      if (!activePerformance) {
         const lineupCount = await prisma.performance.count({ where: { eventId: application.eventId, cancelledAt: null } })
         // Fall back to the event's own declared default terms (set at
         // creation, shown to the Artist before they applied) rather than
@@ -107,14 +134,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         // lookup and the new row in ONE transaction. The unique index on
         // buyInCarriedFromId makes two approvals at once use the credit once.
         const created = await prisma.$transaction(async (tx) => {
+          // Batch 4 B - one lock per artist, then the gate again.
+          await assertNoArtistOverlap(tx, application.artistId, application.eventId, now)
           if (application.event.maxPerformers !== null) {
             const filled = await tx.performance.count({ where: { eventId: application.eventId, cancelledAt: null } })
             if (filled >= application.event.maxPerformers) return { full: true as const }
           }
+          const appRow = await tx.application.update({ where: { id }, data: { status } })
           const credit = await findCarryCredit(tx, application.artistId, application.eventId)
           const carry = carryApproval({ compensationType: validCompType, buyInAmount: resolvedBuyInAmount, credit })
           const row = await tx.performance.create({
           data: {
+            // Batch 4 C item 3 - what the artist agreed to (start and city).
+            ...(await lineupAgreedSchedule(tx, application.eventId)),
             ...direct,
             ...(carry.mode !== 'none' ? carry.data : {}),
             eventId: application.eventId,
@@ -131,18 +163,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
             buyInAmount: resolvedBuyInAmount,
           },
         })
-          return { full: false as const, row, carry, credit }
+          return { full: false as const, row, carry, credit, appRow }
         }).catch((err: unknown) => {
           if (isCarryClash(err)) return { clash: true as const }
+          if (isArtistOverlapError(err)) return { overlap: true as const }
           throw err
         })
+        if ('overlap' in created) {
+          return NextResponse.json(overlapConflictBody(APPROVE_OVERLAP_MESSAGE), { status: 409 })
+        }
         if ('clash' in created) {
           return NextResponse.json({ error: 'This application just changed - refresh and try again.' }, { status: 409 })
         }
         if (created.full) {
-          await prisma.application.update({ where: { id }, data: { status: application.status } })
           return NextResponse.json({ error: 'This event\'s lineup is already full' }, { status: 409 })
         }
+        updated = created.appRow
         lineupSlot = created.row
         if (created.carry.mode !== 'none' && created.credit) {
           const due = created.carry.mode === 'difference' ? created.carry.duePaise : 0
@@ -161,6 +197,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         : { title: 'Application update', body: `Your application to "${application.event.title}" wasn't approved this time.`, url: '/dashboard/artist/events' }
       notifyAfterResponse(() => sendPushToUser(application.artist.userId, push), 'application-decision')
     }
+    // Batch 4 B2 item 1 - a new booking: other open applications at the same time get one push.
+    if (lineupSlot) notifyBookedOverlap(prisma, sendPushToUser, notifyAfterResponse, application.artist.userId, application.artistId, application.eventId)
 
     return NextResponse.json(updated)
   } catch (err) {

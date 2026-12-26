@@ -7,6 +7,7 @@ import { logNewGenreRequests } from '@/lib/genre-requests'
 import { parseUpiId, parseUpiQrUrl } from '@/lib/venue-direct-pay'
 import { getJourneyChaptersEnabled } from '@/lib/platform-settings'
 import { planJourneyPatch } from '@/lib/journey-chapters'
+import { lineupChangeCard } from '@/lib/lineup-change-card'
 
 // Simple length caps, consistent with other free-text fields in this
 // codebase (displayName 120, review comment 500) - generous enough
@@ -81,7 +82,22 @@ export async function GET() {
     // GEN-2612-002 - the edit page shows the My Journey chapters only when ON.
     const journeyChaptersEnabled = await getJourneyChaptersEnabled()
 
-    return NextResponse.json({ ...artist, followers, journeyChaptersEnabled, name: user.name, displayName: user.displayName, email: user.email })
+    // Batch 4 C2 item 1 - the Stay / Leave box after the organiser changed a
+    // booked show: the offer comes from the server rule, one `now` per request.
+    const now = new Date()
+    const changeEventIds = [...new Set(artist.performances.filter((p) => !p.cancelledAt).map((p) => p.eventId))]
+    const venueRows = changeEventIds.length
+      ? await prisma.venueBooking.findMany({
+          where: { eventId: { in: changeEventIds } },
+          select: { eventId: true, status: true, confirmedAt: true, venueId: true, venue: { select: { name: true, city: true } } },
+        })
+      : []
+    const performances = artist.performances.map((p) => ({
+      ...p,
+      changeOffer: p.cancelledAt ? { open: false } : lineupChangeCard({ performance: p, event: p.event, venueBookings: venueRows.filter((r) => r.eventId === p.eventId), now }),
+    }))
+
+    return NextResponse.json({ ...artist, performances, followers, journeyChaptersEnabled, name: user.name, displayName: user.displayName, email: user.email })
   } catch (err) {
     console.error('Error fetching artist profile:', err)
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 })

@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
     const include = {
       artist: { select: { upiId: true, upiQrUrl: true, user: { select: { name: true, displayName: true } } } },
-      event: { select: { id: true, title: true, date: true, startTime: true, status: true, organiserId: true, artistPaymentMode: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
+      event: { select: { id: true, title: true, date: true, startTime: true, status: true, autoCancelledAt: true, organiserId: true, artistPaymentMode: true, organiser: { select: { orgName: true, upiId: true, upiQrUrl: true } } } },
     } as const
     const base = { paymentMethod: 'DIRECT' as const, directPayStatus: { not: null } }
     const [mine, theirs, atVenueRows] = await Promise.all([
@@ -111,7 +111,7 @@ export async function GET(req: Request) {
         paidOnline: isArtistPaidOnline(p),
         onlineRefundStatus: p.onlineRefundStatus,
         artistPaymentMode: p.compensationType === 'BUY_IN' ? parseArtistPaymentMode(p.event.artistPaymentMode) : null,
-        event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime, status: p.event.status },
+        event: { id: p.event.id, title: p.event.title, date: p.event.date, startTime: p.event.startTime, status: p.event.status, autoCancelledAt: p.event.autoCancelledAt },
         artistName,
         orgName: p.event.organiser.orgName,
         payeeBlock: {

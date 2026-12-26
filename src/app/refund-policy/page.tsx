@@ -10,9 +10,10 @@ import {
   REFUND_TABLE,
   REFUND_TABLE_HEAD,
   TABLE_NOTE,
-  inShort,
+  IN_SHORT_LINES,
+  inShortFeeNote,
   paymentsLine,
-  showChangeLines,
+  showChangeParts,
   ticketLines,
   whoPaysLines,
   type RefundPolicyFlags,
@@ -40,6 +41,7 @@ async function readFlags(): Promise<RefundPolicyFlags> {
 // how-to-cancel, contact.
 export default async function RefundPolicyPage() {
   const f = await readFlags()
+  const fee = inShortFeeNote(f)
   const cell = { padding: "var(--afa-space-2)", textAlign: "left" as const, verticalAlign: "top" as const, borderBottom: "1px solid var(--afa-tint-12)", overflowWrap: "anywhere" as const }
   return (
     <LegalDocLayout title="Refund & Cancellation Policy" lastUpdated={REFUND_POLICY_LAST_UPDATED}>
@@ -58,7 +60,19 @@ export default async function RefundPolicyPage() {
         <h2 id="in-short-title" style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-subheading)", fontWeight: 700, marginBottom: "var(--afa-space-2)" }}>
           In short
         </h2>
-        <p data-afa-refund-in-short-text style={{ marginBottom: "var(--afa-space-2)" }}>{inShort(f).join(" ")}</p>
+        {/* One short line per case, the case in bold (owner: ok, 25 Dec 2026). */}
+        <ul data-afa-refund-in-short-text style={{ listStyle: "none", padding: 0, margin: 0, marginBottom: "var(--afa-space-2)" }}>
+          {IN_SHORT_LINES.map((l) => (
+            <li key={l.lead} data-afa-refund-in-short-line style={{ marginBottom: "var(--afa-space-1)" }}>
+              <strong>{l.lead}</strong> {l.text}
+            </li>
+          ))}
+        </ul>
+        {fee ? (
+          <p data-afa-refund-in-short-fee style={{ fontSize: "var(--afa-text-ui)", marginBottom: "var(--afa-space-2)" }}>
+            {fee}
+          </p>
+        ) : null}
         <p style={{ fontSize: "var(--afa-text-ui)", opacity: 0.75 }}>{IN_SHORT_NOTE}</p>
       </section>
 
@@ -78,11 +92,13 @@ export default async function RefundPolicyPage() {
       </UL>
 
       <H2 id="organiser-cancels">2. If the show is cancelled or changes</H2>
-      <UL>
-        {showChangeLines(f).map((l, i) => (
-          <LI key={l}>{i === 1 ? <span id="event-changed">{l}</span> : l}</LI>
-        ))}
-      </UL>
+      {showChangeParts(f).map((p, i) => (
+        <P key={p.lead}>
+          <span data-afa-refund-show-change id={i === 1 ? "event-changed" : undefined}>
+            <strong>{p.lead}</strong> {p.text}
+          </span>
+        </P>
+      ))}
 
       <H2 id="standard-term">3. Venue hire, artist fees and buy-ins</H2>
       <div style={{ maxWidth: "100%", marginBottom: "var(--afa-space-4)" }}>

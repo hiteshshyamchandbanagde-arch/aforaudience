@@ -33,8 +33,12 @@ export function organiserEventUrl(eventId: string): string {
   return `/dashboard/organiser/events/${eventId}`
 }
 
-/** Admin queue where pending special notes are reviewed. */
-export const ADMIN_NOTES_QUEUE_URL = '/dashboard/admin/feedback'
+/**
+ * Admin queue where pending special notes are reviewed. Batch 4 A1 - with
+ * the section hash, so the notification opens the Event notes list
+ * (unfolded and scrolled in by the page), not the top of the page.
+ */
+export const ADMIN_NOTES_QUEUE_URL = '/dashboard/admin/feedback#event-notes'
 
 /**
  * GEN-2612-015 - organiser push when admin approves the note (mirrors the
@@ -55,10 +59,13 @@ export function buildNoteApprovedMessage(input: { eventId: string; eventTitle: s
  */
 export function buildNotePendingAdminMessage(input: { eventTitle: string; organiserName: string | null | undefined }): NoteRejectedMessage {
   const title = input.eventTitle.trim() || 'an event'
-  const by = (input.organiserName || '').trim() || 'an organiser'
+  // Batch 4 A2 item 5 - the title already says "New note to review"; the
+  // text is just "'{event}' by {organiser}", repeated spaces collapsed
+  // ("Radhe Mausami  Organisation" -> one space).
+  const by = (input.organiserName || '').replace(/\s+/g, ' ').trim() || 'an organiser'
   return {
     title: 'New note to review',
-    body: `New note to review on '${title}' by ${by}`,
+    body: `'${title}' by ${by}`,
     url: ADMIN_NOTES_QUEUE_URL,
   }
 }

@@ -15,6 +15,8 @@ import { countText } from '@/lib/i18n/plural'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { waveErrorMessage } from '@/lib/launch-waves-ui'
+import { guardSignIn } from '@/lib/sign-in-guard'
+import TimeAmPmHint from '@/components/TimeAmPmHint'
 
 const inputStyle = {
   width: '100%',
@@ -105,7 +107,7 @@ export default function TourDetailPage() {
   const [addingArtist, setAddingArtist] = useState<string | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   const loadTour = async () => {
@@ -315,10 +317,12 @@ export default function TourDetailPage() {
               <div>
                 <label style={labelStyle}>{o.startTime}</label>
                 <input type="time" value={stopStartTime} onChange={(e) => setStopStartTime(e.target.value)} style={inputStyle} />
+                <TimeAmPmHint value={stopStartTime} />
               </div>
               <div>
                 <label style={labelStyle}>{o.endTime}</label>
                 <input type="time" value={stopEndTime} onChange={(e) => setStopEndTime(e.target.value)} style={inputStyle} />
+                <TimeAmPmHint value={stopEndTime} />
               </div>
             </div>
             <div style={{ marginBottom: 'var(--afa-space-14px)' }}>

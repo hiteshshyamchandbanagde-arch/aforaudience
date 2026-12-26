@@ -11,6 +11,8 @@ import DashboardShell, { getShellDashboardLink, useBadgeCounts } from '@/compone
 import { useHeldRoles } from '@/components/HeldRolesContext'
 import { profileQuickLinksFor } from '@/components/mobile/tabBarRoutes'
 import { SavedTabIcon } from '@/components/icons/MobileTabIcons'
+import { RefundIcon } from '@/components/icons/EventIcons'
+import { REFUND_POLICY_HREF } from '@/components/RefundPolicyLink'
 import GenrePicker from '@/components/GenrePicker'
 import { ErrorBanner, SuccessBanner } from '@/components/ErrorBanner'
 import { FeeSheet } from '@/components/FeeSheet'
@@ -26,6 +28,7 @@ import { STATUS_TONE } from '@/lib/statusStyle'
 import AddPhoneCard from '@/components/AddPhoneCard'
 import { createLoadGate, partnerApplyDecision, type PhoneFacts } from '@/lib/partner-apply-gate'
 import { maskIndianMobile } from '@/lib/add-phone'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 type PartnerKind = 'organiser' | 'venue' | 'artist'
 
@@ -346,7 +349,7 @@ function ProfileContent() {
   const currencyDirty = displayCurrency !== initialDisplayCurrency
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {
@@ -828,6 +831,8 @@ function ProfileContent() {
                 messages: { icon: <MessageIcon style={{ width: 18, height: 18 }} />, title: tr.nav.messages, badge: unreadCount, href: '/dashboard/messages' },
                 saved: { icon: <SavedTabIcon style={{ width: 18, height: 18 }} />, title: tr.nav.tabSaved, badge: 0, href: '/saved' },
                 help: { icon: <HelpCircleIcon style={{ width: 18, height: 18 }} />, title: tr.helpAndAlerts.helpFaq, badge: 0, href: '/help/' },
+                // Batch 4 A2 item 7 - same text as the home page footer link.
+                'refund-policy': { icon: <RefundIcon style={{ width: 18, height: 18 }} />, title: tr.homePage.footerRefundPolicy, badge: 0, href: REFUND_POLICY_HREF },
               })[q.id]).map((row, i) => (
                 <Link
                   key={row.href}

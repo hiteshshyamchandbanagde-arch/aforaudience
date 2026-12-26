@@ -22,6 +22,8 @@ export type NeedsActionKind =
   | 'ORG_VENUE_LOST'
   | 'ORG_REFUND_BALANCE'
   | 'ORG_WAITING_VENUE'
+  // Batch 4 B - an artist booked on this show asks to play another one at the same time
+  | 'ORG_ANSWER_OVERLAP'
   // Artist
   | 'ARTIST_PAY_BUYIN'
   | 'ARTIST_PAY_AT_VENUE'
@@ -98,6 +100,8 @@ export function needsActionHref(s: Pick<NeedsActionSource, 'kind' | 'id' | 'even
       return ev ? `/dashboard/organiser/events/${ev}#applications` : '/dashboard/organiser'
     case 'ORG_PAY_VENUE':
       return payNowHref(s.id)
+    case 'ORG_ANSWER_OVERLAP':
+      return ev ? `/dashboard/organiser/events/${ev}#overlap-requests` : '/dashboard/organiser'
     case 'ORG_VENUE_LOST':
       return ev ? `/dashboard/organiser/events/${ev}/edit` : '/dashboard/organiser'
     case 'ORG_REFUND_BALANCE':

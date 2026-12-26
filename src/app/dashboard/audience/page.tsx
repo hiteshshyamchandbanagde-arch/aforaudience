@@ -10,6 +10,7 @@ import DashboardShell from '@/components/DashboardShell'
 import { useLocale } from '@/lib/i18n/translate'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 function StatTile({ label, value, icon, sub }: { label: string; value: string; icon: 'creditCard' | 'calendar' | 'gift'; sub?: string }) {
   const icons: Record<string, ReactElement> = {
@@ -73,7 +74,7 @@ export default function AudienceActivityPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {

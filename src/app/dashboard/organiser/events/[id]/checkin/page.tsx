@@ -2,7 +2,7 @@
 
 import { CHECKIN_NOT_OPEN, checkinPeopleLine } from '@/lib/checkin-window'
 import { admitLine, collectForAllLine, doorBannerStyle, doorPaymentLine, type DoorPayment } from '@/lib/door-banner'
-import { formatDate } from '@/lib/format-date'
+import { formatDate, formatTime } from '@/lib/format-date'
 import { canExtendDoorRelease, doorReleaseAt, istClock, DOOR_RELEASED_FULL } from '@/lib/door-release'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { Icon, INLINE_ICON_STYLE } from '@/components/Icon'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 type ScanResult = {
   ok: boolean
@@ -38,9 +39,9 @@ type ScanResult = {
 // all seats. Which check-in to repeat with entryPaid: true on "Paid, let in".
 type PaymentDue = { amount: number; seats: number; name?: string; released?: { at: string; seatsLeft: number }; target: { kind: 'code'; code: string } | { kind: 'row'; code: string } | { kind: 'guest'; id: string } }
 
-/** "18:05" in IST, like the server's door messages. */
+/** "6:05 pm" in India time, like the server's door messages (one clock style). */
 function doorClock(at: string) {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date(at))
+  return formatTime(at)
 }
 
 type Attendee = {
@@ -55,6 +56,8 @@ type Attendee = {
   checkedInAt: string | null
   // D1 - attendance and the amount the guest pays at the door.
   attendance?: 'RESERVED' | 'ATTENDED' | 'NO_SHOW'
+  // Batch 4 A2 item 3 - unpaid door seats released 30 min before the start.
+  released?: boolean
   amountDueAtEntry?: number
   // Companion Tagging Phase 2 (step 6) - ACCEPTED companions only,
   // each individually checkable at the door.
@@ -126,7 +129,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   const [listOpen, setListOpen] = useState(false)
   const [attendees, setAttendees] = useState<Attendee[] | null>(null)
   // D1 - Reserved / Attended / No-show counts and the no-show window.
-  const [attendanceMeta, setAttendanceMeta] = useState<{ reserved: number; attended: number; noShow: number; canMarkNoShow: boolean } | null>(null)
+  const [attendanceMeta, setAttendanceMeta] = useState<{ reserved: number; attended: number; noShow: number; released: number; canMarkNoShow: boolean } | null>(null)
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const [listFilter, setListFilter] = useState<'all' | 'checked_in' | 'pending'>('all')
   const [checkingInCompanion, setCheckingInCompanion] = useState<string | null>(null)
@@ -137,7 +140,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
   useEffect(() => { paymentDueRef.current = !!paymentDue }, [paymentDue])
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') guardSignIn(router)
   }, [status, router])
 
   useEffect(() => {
@@ -163,6 +166,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
           reserved: data.reserved ?? 0,
           attended: data.attended ?? 0,
           noShow: data.noShow ?? 0,
+          released: data.released ?? 0,
           canMarkNoShow: data.canMarkNoShow === true,
         })
       }
@@ -607,7 +611,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
 
                 {attendanceMeta && (
                   <p data-afa-attendance-counts style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-3)' }}>
-                    {c.attendancePeopleLabel}: {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow}
+                    {c.attendancePeopleLabel}: {tr.payAtEntry.reserved} {attendanceMeta.reserved} · {tr.payAtEntry.attended} {attendanceMeta.attended} · {tr.payAtEntry.noShow} {attendanceMeta.noShow} · {tr.payAtEntry.released} {attendanceMeta.released}
                   </p>
                 )}
                 {attendees === null ? (
@@ -653,8 +657,8 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
                                 )}
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--afa-space-1)' }}>
-                                <span data-afa-attendance={a.checkedInAt ? 'ATTENDED' : a.attendance || 'RESERVED'} style={{ fontSize: 'var(--afa-text-small)', fontWeight: 600, color: a.checkedInAt ? 'var(--afa-sage-bright)' : 'var(--afa-text-primary)', opacity: a.checkedInAt || a.attendance === 'NO_SHOW' ? 1 : 0.4 }}>
-                                  {a.checkedInAt ? c.in : a.attendance === 'NO_SHOW' ? tr.payAtEntry.noShow : c.pending}
+                                <span data-afa-attendance={a.checkedInAt ? 'ATTENDED' : a.released ? 'RELEASED' : a.attendance || 'RESERVED'} style={{ fontSize: 'var(--afa-text-small)', fontWeight: 600, color: a.checkedInAt ? 'var(--afa-sage-bright)' : 'var(--afa-text-primary)', opacity: a.checkedInAt || a.attendance === 'NO_SHOW' ? 1 : 0.4 }}>
+                                  {a.checkedInAt ? c.in : a.released ? tr.payAtEntry.released : a.attendance === 'NO_SHOW' ? tr.payAtEntry.noShow : c.pending}
                                 </span>
                                 {!a.checkedInAt && (
                                   <Button variant="secondary" size="sm" fullWidth={false} disabled={rowBusy === a.bookingId} onClick={() => rowAction(a.bookingId, 'checkin')} data-afa-row-checkin>

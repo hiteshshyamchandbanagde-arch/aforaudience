@@ -20,6 +20,7 @@ import { chartTooltipProps } from '@/lib/chart-tooltip'
 import { StatLabel } from '@/components/dashboard/PageTitle'
 import { formatINR } from '@/lib/money-display'
 import { moneyAxis } from '@/lib/money-axis'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface VenueRow {
   id: string
@@ -118,7 +119,7 @@ export default function VenueOwnerSalesOverviewPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

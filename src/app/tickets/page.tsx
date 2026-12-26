@@ -18,7 +18,7 @@ import { STATUS_TONE, FILL_SOLID_BORDER_TINT } from '@/lib/statusStyle'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import StubRow from '@/components/ui/StubRow'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { localisedConfirm } from '@/lib/confirm-action-copy'
 import { REFUND_CHANGED_REASON } from '@/lib/refund-rule'
@@ -34,6 +34,7 @@ import { bookingPeople } from '@/lib/checkin-counts'
 import { TicketQrButton, type TicketQrCopy } from '@/components/TicketQrFullscreen'
 import { istClock } from '@/lib/door-release'
 import RefundPolicyLink from '@/components/RefundPolicyLink'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 // BUG-2610-012 - a confirmed ticket's actions (Download PDF / Message
 // Organiser / Cancel ticket): full-width buttons stacked under the QR,
@@ -370,20 +371,6 @@ function offlineToBooking(t: OfflineTicket): BookingItem {
   }
 }
 
-// BUG-2610-001 - "no network" as opposed to "signed out". Offline, the
-// next-auth session fetch fails and useSession reports unauthenticated,
-// exactly like a real sign-out; a failed request (TypeError, no response
-// at all) is what tells them apart. /api is never served from the SW cache.
-async function isNetworkDown(): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
-  try {
-    await fetch('/api/auth/session', { cache: 'no-store' })
-    return false
-  } catch {
-    return true
-  }
-}
-
 export default function MyTicketsPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -426,14 +413,16 @@ export default function MyTicketsPage() {
   }
 
   // BUG-2610-001 - signed out while online still goes to /login; with no
-  // network it shows the saved tickets instead.
+  // network it shows the saved tickets instead. Batch 4 A1 - the shared
+  // guard (src/lib/sign-in-guard.ts) asks /api/auth/session again and
+  // tells "no network" from "signed out"; offline it calls back here.
   useEffect(() => {
     if (status !== 'unauthenticated') return
     let cancelled = false
-    isNetworkDown().then((down) => {
-      if (cancelled) return
-      if (down) showOffline(lastSignedInUserId())
-      else router.push('/login')
+    guardSignIn(router, {
+      onOffline: () => {
+        if (!cancelled) showOffline(lastSignedInUserId())
+      },
     })
     return () => {
       cancelled = true
@@ -781,7 +770,7 @@ export default function MyTicketsPage() {
                     </Badge>
                   </div>
                   <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-primary)', opacity: 0.6, margin: '0 0 var(--afa-space-10px)' }}>
-                    {formatDate(t.booking.event.date, 'medium', locale)} · {t.booking.event.startTime}
+                    {formatDate(t.booking.event.date, 'medium', locale)} · {formatClock(t.booking.event.startTime)}
                     {t.booking.event.venueLost
                       ? <span data-afa-guest-venue-change style={{ fontWeight: 600 }}> · {tr.eventsPage.venueChangeInProgress}</span>
                       : t.booking.event.venue && <> · {t.booking.event.venue.name}, {t.booking.event.venue.city}</>}
@@ -1056,7 +1045,7 @@ export default function MyTicketsPage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--afa-space-4)', rowGap: 'var(--afa-space-1)', padding: 'var(--afa-space-10px) var(--afa-space-14px) 0' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-secondary)' }}>
                       <CalendarIcon style={{ width: 12, height: 12, color: 'var(--afa-text-muted)', flexShrink: 0 }} />
-                      {formatDate(b.event.date, 'short', locale)} · {b.event.startTime}
+                      {formatDate(b.event.date, 'short', locale)} · {formatClock(b.event.startTime)}
                     </span>
                     {b.event.venueLost && (
                       <span data-afa-ticket-venue-change style={{ display: 'flex', alignItems: 'center', gap: 'var(--afa-space-6px)', fontFamily: 'var(--font-sans)', fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-primary)', fontWeight: 600 }}>

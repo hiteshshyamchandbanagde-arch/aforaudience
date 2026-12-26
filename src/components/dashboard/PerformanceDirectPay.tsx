@@ -17,6 +17,7 @@ import { useToast } from '@/components/Toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { performanceCancelOutcomeBody, performancePopupOutcome } from '@/components/dashboard/performance-cancel-outcome'
 import { formatDate } from '@/lib/format-date'
+import { rowCancelledAutomatically } from '@/lib/event-cancellation'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { directPayNoRefund, hasBookingStarted, payeeQrToShow, type CancelConfirmedOutcome, type DirectPayAction, type VenueBookingChip } from '@/lib/venue-direct-pay'
@@ -46,7 +47,7 @@ type Item = {
   directRefundStatus?: 'DUE' | 'AS_AGREED' | 'RECEIVED' | null
   cancelledBy?: 'ORGANISER' | 'VENUE_OWNER' | 'ARTIST' | null
   refundReceivedAt?: string | null
-  event: { id: string; title: string; date: string; startTime?: string; status?: string | null }
+  event: { id: string; title: string; date: string; startTime?: string; status?: string | null; autoCancelledAt?: string | null }
   artistName: string
   orgName: string
   payeeBlock: { name: string; upiId: string | null; upiQrUrl: string | null }
@@ -398,10 +399,13 @@ export default function PerformanceDirectPay({ side, eventId, refreshKey = 0, on
               )}
 
               {chip === 'cancelled' && p.cancelledBy && p.cancelledAt && (
-                <div data-afa-cancelled-by={p.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
-                  {v.cancelledByLine
-                    .replace('{who}', p.cancelledBy === 'ARTIST' ? s.partyArtist : v.partyOrganiser)
-                    .replace('{date}', formatDate(p.cancelledAt, 'medium', locale))}
+                // Batch 4 A2 item 4 - the automatic cancel, not "by the organiser".
+                <div data-afa-cancelled-by={rowCancelledAutomatically(p, p.event.autoCancelledAt) ? 'AUTO' : p.cancelledBy} style={{ ...muted, marginTop: 'var(--afa-space-2)' }}>
+                  {rowCancelledAutomatically(p, p.event.autoCancelledAt)
+                    ? t.eventDetailPage.cancelledAutomatically
+                    : v.cancelledByLine
+                        .replace('{who}', p.cancelledBy === 'ARTIST' ? s.partyArtist : v.partyOrganiser)
+                        .replace('{date}', formatDate(p.cancelledAt, 'medium', locale))}
                 </div>
               )}
 

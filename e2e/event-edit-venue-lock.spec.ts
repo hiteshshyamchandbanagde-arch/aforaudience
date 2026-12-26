@@ -126,7 +126,8 @@ test.describe("Batch 3 item 1: event edit after the venue accepted (Omkar, stubb
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Send the booking back to the venue owner?");
     await expect(dialog).toContainText("This sends the booking back to the venue owner for approval.");
-    await expect(dialog).toContainText("2 booking(s) will be offered a full refund (up to ₹1,040, from your Razorpay account).");
+    // Batch 4 C2 item 2 - the count reads "2 bookings" (was "2 booking(s)").
+    await expect(dialog).toContainText("2 bookings will be offered a full refund (up to ₹1,040, from your Razorpay account).");
     await page.screenshot({ path: `test-results/b3-1-reapproval-confirm-${vp}.png`, fullPage: false });
 
     // Cancel: nothing more is sent.

@@ -1,5 +1,7 @@
 'use client'
 
+import OverlapTimeline from '@/components/OverlapTimeline'
+import type { TimelineView } from '@/lib/artist-overlap'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, use, useCallback } from 'react'
@@ -32,6 +34,8 @@ import PerformanceDirectPay from '@/components/dashboard/PerformanceDirectPay'
 import { formatINR } from '@/lib/money-display'
 import { useLocale, type Dictionary } from '@/lib/i18n/translate'
 import { countText } from '@/lib/i18n/plural'
+import { guardSignIn } from '@/lib/sign-in-guard'
+import { formatClock } from '@/lib/format-date'
 
 interface LineupSlot {
   id: string
@@ -66,10 +70,13 @@ function SortableRow({
   item,
   onDurationChange,
   onFeaturedToggle,
+  overlap,
 }: {
   item: LineupSlot
   onDurationChange: (id: string, duration: number) => void
   onFeaturedToggle: (id: string) => void
+  /** Batch 4 B - approved overlap: both times stay on the row for the running order. */
+  overlap?: TimelineView[]
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
   const { t: tr } = useLocale()
@@ -131,6 +138,11 @@ function SortableRow({
         {item.startLabel && item.endLabel && (
           <p data-afa-lineup-time style={{ fontSize: 'var(--afa-text-small)', color: 'var(--afa-text-muted)', whiteSpace: 'nowrap' }}>{item.startLabel} – {item.endLabel}</p>
         )}
+        {overlap?.map((t, i) => (
+          <div key={i} data-afa-lineup-overlap style={{ marginTop: 'var(--afa-space-1)', padding: 'var(--afa-space-2)', background: 'var(--afa-amber-wash)', border: '1px solid var(--afa-amber-border)', borderRadius: 'var(--afa-radius-sm)' }}>
+            <OverlapTimeline timeline={t} a={tr.artistDashboard} />
+          </div>
+        ))}
       </div>
       </div>
 
@@ -188,6 +200,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
   const router = useRouter()
   const [event, setEvent] = useState<EventInfo | null>(null)
   const [lineup, setLineup] = useState<LineupSlot[]>([])
+  const [overlapByArtist, setOverlapByArtist] = useState<Record<string, TimelineView[]>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -203,7 +216,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 
@@ -218,6 +231,14 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
       setEvent(json.event)
       setLineup(json.lineup)
       setError('')
+      // Batch 4 B - approved overlaps on this show, both sides, by artist.
+      const ov = await fetch(`/api/events/${id}/overlaps`).catch(() => null)
+      if (ov?.ok) {
+        const data = (await ov.json()) as { asNew: Array<{ artistId: string; status: string; timeline: TimelineView }>; asBooked: Array<{ artistId: string; status: string; timeline: TimelineView }> }
+        const byArtist: Record<string, TimelineView[]> = {}
+        for (const o of [...data.asNew, ...data.asBooked]) if (o.status === 'APPROVED') (byArtist[o.artistId] ||= []).push(o.timeline)
+        setOverlapByArtist(byArtist)
+      }
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -331,7 +352,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
             {l.title.replace('{title}', event.title)}
           </PageTitle>
           <p style={{ fontSize: 'var(--afa-text-ui)', color: 'var(--afa-text-secondary)', marginBottom: 'var(--afa-space-6)' }}>
-            {l.intro.replace('{time}', event.startTime)}
+            {l.intro.replace('{time}', formatClock(event.startTime))}
             {event.maxPerformers !== null && countText(locale, event.maxPerformers, l.maxPerformersOne, l.maxPerformersOther)}
           </p>
 
@@ -379,7 +400,7 @@ export default function LineupBuilderPage({ params }: { params: Promise<{ id: st
               <SortableContext items={lineup.map((i) => i.id)} strategy={verticalListSortingStrategy}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--afa-space-2)' }}>
                   {lineup.map((item) => (
-                    <SortableRow key={item.id} item={item} onDurationChange={handleDurationChange} onFeaturedToggle={handleFeaturedToggle} />
+                    <SortableRow key={item.id} item={item} onDurationChange={handleDurationChange} onFeaturedToggle={handleFeaturedToggle} overlap={overlapByArtist[item.artistId]} />
                   ))}
                 </div>
               </SortableContext>

@@ -15,9 +15,9 @@ export default function SessionGuard() {
   useEffect(() => {
     const error = (session as any)?.error
     if (error === "SessionInvalidated") {
-      signOutAndClearCache({ callbackUrl: "/login" })
+      signOutAndClearCache({ callbackUrl: "/login" }, "invalidated")
     } else if (error === "AccountSuspended") {
-      signOutAndClearCache({ callbackUrl: "/login?suspended=1" })
+      signOutAndClearCache({ callbackUrl: "/login?suspended=1" }, "suspended")
     }
   }, [session])
 

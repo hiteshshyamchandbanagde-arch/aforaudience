@@ -10,7 +10,6 @@ import {
   isDoorReleased,
   bookedLate,
   istClock,
-  istClock24,
   doorReleaseNote,
   releasedDoorMessage,
   canReadmitReleased,
@@ -20,6 +19,9 @@ import {
   ticketDoorRelease,
   ticketDoorReleaseNote,
 } from '../src/lib/door-release'
+import { readFileSync } from 'node:fs'
+import { attendancePeople } from '../src/lib/checkin-counts'
+import { effectiveAttendance } from '../src/lib/pay-at-entry'
 
 let passed = 0
 function test(name: string, fn: () => void) {
@@ -78,7 +80,6 @@ test('show just after midnight: release lands on the previous India day', () => 
   const at = doorReleaseAt(night, early)
   assert.equal(at.toISOString(), new Date('2026-12-24T23:45:00+05:30').toISOString())
   assert.equal(istClock(at), '11:45 pm')
-  assert.equal(istClock24(at), '23:45')
 })
 
 test('extra 15 min moves the release to 18:45 (and only 0/15 counts)', () => {
@@ -132,8 +133,8 @@ test('texts: ticket line in India time, door staff message', () => {
   assert.equal(doorReleaseNote(ev, early), 'Reach the door and pay by 6:30 pm. After that your seats are released.')
   assert.equal(doorReleaseNote({ ...ev, startTime: '12:15' }, early), 'Reach the door and pay by 11:45 am. After that your seats are released.')
   assert.equal(doorReleaseNote({ ...ev, startTime: '12:45' }, early), 'Reach the door and pay by 12:15 pm. After that your seats are released.')
-  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), 4), 'Released at 18:30. Seats left: 4')
-  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), -2), 'Released at 18:30. Seats left: 0')
+  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), 4), 'Released at 6:30 pm. Seats left: 4') // batch 4 D item 3: was 18:30 (one clock style)
+  assert.equal(releasedDoorMessage(doorReleaseAt(ev, early), -2), 'Released at 6:30 pm. Seats left: 0')
 })
 
 test('late arrival: let in only when enough seats are left', () => {
@@ -168,6 +169,45 @@ test('ticket line and My Tickets data only for unpaid pay-at-door bookings', () 
   assert.deepEqual(ticketDoorRelease(due(), ev), { at: '2026-12-24T13:00:00.000Z', late: false })
   assert.deepEqual(ticketDoorRelease(due({ createdAt: before(10 * MIN) }), ev), { at: start.toISOString(), late: true })
   assert.equal(ticketDoorRelease(due(), ev, true), null, 'used at the door')
+})
+
+// Batch 4 A2 item 3 - the door list says "Released", not "No-show", for a
+// released unpaid door seat; counts in people, nobody twice.
+test('door list: a released booking counts as Released, not No-show, before and after the start', () => {
+  for (const now of [before(30 * MIN), start, new Date(start.getTime() + 60 * MIN)]) {
+    const b = due()
+    assert.equal(effectiveAttendance({ ...b, attendance: 'RESERVED' }, ev, now), 'NO_SHOW', 'stored/effective data stays NO_SHOW')
+    const released = isDoorReleased(b, ev, now)
+    assert.equal(released, true)
+    assert.deepEqual(
+      attendancePeople([
+        { seats: { General: 3 }, checkedInAt: null, attendance: 'NO_SHOW', released },
+        { seats: { General: 1 }, checkedInAt: null, attendance: 'NO_SHOW', released: false },
+        { seats: { General: 2 }, checkedInAt: null, attendance: 'RESERVED', released: false },
+      ]),
+      { reserved: 2, attended: 0, noShow: 1, released: 3 },
+    )
+  }
+  // A written-down release (cron ran) reads the same.
+  assert.equal(isDoorReleased(due({ doorReleasedAt: before(30 * MIN) }), ev, start), true)
+  // One minute before the release time: still reserved, not released.
+  assert.equal(isDoorReleased(due(), ev, before(31 * MIN)), false)
+})
+
+test('door list: a guest checked in means not released; attended wins over a stale flag', () => {
+  assert.equal(isDoorReleased(due(), ev, start, 1), false)
+  assert.deepEqual(
+    attendancePeople([{ seats: { General: 2 }, checkedInAt: start, attendance: 'ATTENDED', released: true }]),
+    { reserved: 0, attended: 2, noShow: 0, released: 0 },
+  )
+})
+
+test('attendees API sends released (isDoorReleased with checked-in guests) and the page shows it', () => {
+  const route = readFileSync(new URL('../src/app/api/events/[id]/attendees/route.ts', import.meta.url), 'utf8')
+  assert.match(route, /released: isDoorReleased\(b, event, now, b\.companionTags\.filter\(\(t\) => !!t\.checkedInAt\)\.length\)/)
+  const page = readFileSync(new URL('../src/app/dashboard/organiser/events/[id]/checkin/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /a\.released \? tr\.payAtEntry\.released/)
+  assert.match(page, /tr\.payAtEntry\.released\} \{attendanceMeta\.released\}/)
 })
 
 console.log(`\n${passed} passed`)

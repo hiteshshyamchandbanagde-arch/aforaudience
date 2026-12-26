@@ -8,6 +8,8 @@
 // how much to collect - see the B7 FIX-1 block below. Nothing for a
 // booking paid online or free.
 
+import { formatTime } from './format-date'
+
 /** Background and text token of each coloured banner. */
 export const DOOR_BANNER_COLORS = {
   ok: { bg: '--afa-forest', fg: '--afa-white' },
@@ -41,9 +43,9 @@ function rupees(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`
 }
 
-/** "20:49" in IST. */
+/** "8:49 pm" in India time (one clock style). */
 function istTime(at: Date | string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date(at))
+  return formatTime(at)
 }
 
 /** The banner line for a DoorPayment, from the locale's templates. */

@@ -4,6 +4,7 @@ import SiteNav from "@/components/SiteNav"
 import { isFlagOn } from "@/lib/feature-flags"
 import { FAQ_SECTIONS } from "@/lib/faq-content"
 import HelpAccordion from "./HelpAccordion"
+import HelpRefundLink from "./HelpRefundLink"
 
 export const metadata: Metadata = {
   title: "Help & FAQ",
@@ -20,9 +21,10 @@ export default function HelpPage() {
     <main style={{ minHeight: "100vh", background: "var(--afa-surface-page)", fontFamily: "var(--font-sans)" }}>
       <SiteNav />
       <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--afa-space-40px) var(--afa-space-5) var(--afa-space-64px)" }}>
-        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-display)", fontWeight: 700, color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-32px)" }}>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--afa-text-display)", fontWeight: 700, color: "var(--afa-text-primary)", marginBottom: "var(--afa-space-4)" }}>
           Help &amp; FAQ
         </h1>
+        <HelpRefundLink />
         <HelpAccordion sections={FAQ_SECTIONS} />
       </div>
     </main>

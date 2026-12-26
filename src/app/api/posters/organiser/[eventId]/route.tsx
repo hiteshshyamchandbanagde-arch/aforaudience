@@ -8,7 +8,7 @@ import { loadPosterColors, POSTER_LOGO, POSTER_QR } from '@/lib/poster-colors'
 import { loadPosterLogoSrc, PosterLogoTile, PosterLogoWatermark } from '../../poster-logo'
 import { getSceneStatusBatch } from '@/lib/scene-status'
 import QRCode from 'qrcode'
-import { formatDate } from '@/lib/format-date'
+import { formatClock, formatDate } from '@/lib/format-date'
 
 export const runtime = 'nodejs'
 
@@ -142,7 +142,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: '30px', fontWeight: 400, color: c.textSoft, marginBottom: '56px' }}>
-          <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {event.startTime}</div>
+          <div style={{ display: 'flex', marginBottom: '10px' }}>{dateStr} · {formatClock(event.startTime)}</div>
           {event.venue && <div style={{ display: 'flex' }}>{posterText(`${event.venue.name}, ${event.venue.city}`, { size: 30, weight: 400, color: c.textSoft })}</div>}
         </div>
 

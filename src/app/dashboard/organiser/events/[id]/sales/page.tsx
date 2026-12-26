@@ -14,6 +14,7 @@ import { formatINR } from '@/lib/money-display'
 import { useLocale } from '@/lib/i18n/translate'
 import { timeAgo } from '@/lib/sales-time-ago'
 import { axisDateLabel, showAxisLabel } from '@/lib/sales-axis'
+import { guardSignIn } from '@/lib/sign-in-guard'
 
 interface Tier {
   sectionName: string
@@ -80,7 +81,7 @@ function EventSalesPageInner({ params }: { params: Promise<{ id: string }> }) {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      guardSignIn(router)
     }
   }, [status, router])
 

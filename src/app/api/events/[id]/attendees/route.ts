@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma'
 import { formatSeatLabels } from '@/lib/seat-labels'
 import { canMarkNoShow, effectiveAttendance } from '@/lib/pay-at-entry'
 import { attendancePeople } from '@/lib/checkin-counts'
+import { isDoorReleased } from '@/lib/door-release'
 
 // Attendee list for the check-in screen - "who's checked in / who's still
 // pending" for an Organiser or Admin. Only CONFIRMED bookings count as real
@@ -79,6 +80,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         // D1 - attendance (lazy auto no-show 24 h after the end) and the
         // amount the guest pays the organiser at the door.
         attendance: effectiveAttendance(b, event, now),
+        // Batch 4 A2 item 3 - "Released", not "No-show", for an unpaid door
+        // seat let go 30 min before the start. Stored data stays NO_SHOW.
+        released: isDoorReleased(b, event, now, b.companionTags.filter((t) => !!t.checkedInAt).length),
         paymentMethod: b.paymentMethod,
         amountDueAtEntry: b.paymentMethod === 'AT_ENTRY' ? b.totalAmount : 0,
         companions: b.companionTags.map((t, i) => ({
