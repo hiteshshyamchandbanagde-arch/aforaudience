@@ -102,8 +102,10 @@ test("[D3] performance direct pay: PAID (Omkar pays Hrithik) and BUY_IN (Hrithik
           description: "D3 e2e - performance fee paid directly.",
           type: "OPEN_MIC",
           date: ymd(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)),
-          startTime: "19:00",
-          endTime: "21:00",
+          // Batch 4 B: two shows at the same time need the other organiser's yes,
+          // so the two slots of this test are at different times of the day.
+          startTime: label === "Paid" ? "19:00" : "11:00",
+          endTime: label === "Paid" ? "21:00" : "13:00",
           isFree: true,
           totalSeats: 20,
         },
