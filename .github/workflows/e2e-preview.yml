@@ -437,7 +437,7 @@ jobs:
           case "$TIER" in
             1) files="e2e-results/tier1-smoke.json"
                { [ -n "$PHONE_SPECS" ] || { [ -z "$BOTH_SPECS" ] && [ -n "$AREA_SPECS" ]; }; } && files="$(echo e2e-results/tier1-phone-{1,2,3,4,5,6}.json) $files"
-               [ -n "$BOTH_SPECS" ] && files="$(echo e2e-results/tier1-both-{1,2}.json) $files"
+               [ -n "$BOTH_SPECS" ] && files="$(echo e2e-results/tier1-both-{1,2,3,4}.json) $files"
                node e2e/ci-summary.mjs $files ;;
             2) [ "$APPROVED" = "true" ] || exit 0
                node e2e/ci-summary.mjs e2e-results/shard-{1,2,3,4,5,6,7,8,9,10,11,12}.json ;;
