@@ -47,7 +47,7 @@ export const OVERLAP_EVENT_SELECT = {
   organiserId: true,
   organiser: { select: { userId: true } },
   venue: { select: { address: true, city: true, state: true } },
-} as const
+} as const satisfies Prisma.EventSelect
 
 /** The artist's blocking performances for an event (DB pre-filter by date, exact test in the pure rule). */
 export async function findBlockingPerformances(db: Pick<OverlapDb, 'event' | 'performance'>, artistId: string, eventId: string) {
@@ -370,8 +370,8 @@ export const OVERLAP_VIEW_SELECT = {
   createdAt: true,
   newEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, organiserId: true, venue: { select: { address: true, city: true, state: true } } } },
   blockingEvent: { select: { id: true, title: true, date: true, startTime: true, endTime: true, organiserId: true, venue: { select: { address: true, city: true, state: true } } } },
-  artist: { select: { stageName: true, user: { select: { displayName: true, name: true } } } },
-} as const
+  artist: { select: { user: { select: { displayName: true, name: true } } } },
+} as const satisfies Prisma.ArtistOverlapRequestSelect
 
 export type OverlapViewRow = {
   id: string
@@ -384,7 +384,7 @@ export type OverlapViewRow = {
   createdAt: Date
   newEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; organiserId?: string; venue: { address: string; city: string; state?: string | null } | null }
   blockingEvent: { id: string; title: string; date: Date; startTime: string; endTime: string; organiserId?: string; venue: { address: string; city: string; state?: string | null } | null }
-  artist: { stageName?: string | null; user: { displayName?: string | null; name?: string | null } | null }
+  artist: { user: { displayName?: string | null; name?: string | null } | null }
 }
 
 export type OverlapViewItem = {
@@ -422,7 +422,7 @@ export function overlapViewFor(rows: OverlapViewRow[], side: 'new' | 'booked', n
     out.push({
       requestId: side === 'booked' ? r.id : null,
       artistId: r.artistId,
-      artistName: r.artist.stageName || r.artist.user?.displayName || r.artist.user?.name || '',
+      artistName: r.artist.user?.displayName || r.artist.user?.name || '',
       status,
       expiresAt: new Date(r.expiresAt).toISOString(),
       sameOrganiser: !!r.newEvent.organiserId && r.newEvent.organiserId === r.blockingEvent.organiserId,
@@ -440,7 +440,7 @@ export function overlapViewFor(rows: OverlapViewRow[], side: 'new' | 'booked', n
 
 // ---- Batch 4 B2 (25 Dec 2026) ----
 
-const GAP_REQUEST_SELECT = { id: true, blockingPerformanceId: true, status: true, expiresAt: true, leaveAt: true, arriveAt: true, createdAt: true } as const
+const GAP_REQUEST_SELECT = { id: true, blockingPerformanceId: true, status: true, expiresAt: true, leaveAt: true, arriveAt: true, createdAt: true } as const satisfies Prisma.ArtistOverlapRequestSelect
 
 type GapDb = OverlapDb & { application: { findMany: (args: any) => Promise<any[]> } }
 
@@ -490,7 +490,7 @@ export type OverlapNeedsTimesItem = {
 export async function eventOverlapNeedsTimes(db: GapDb, eventId: string, now: Date): Promise<OverlapNeedsTimesItem[]> {
   const apps = await db.application.findMany({
     where: { eventId, status: { in: [...OPEN_APPLICATION_STATUSES] } },
-    select: { artistId: true, status: true, artist: { select: { stageName: true, user: { select: { displayName: true, name: true } } } } },
+    select: { artistId: true, status: true, artist: { select: { user: { select: { displayName: true, name: true } } } } } satisfies Prisma.ApplicationSelect,
     take: 200,
   })
   const out: OverlapNeedsTimesItem[] = []
@@ -501,7 +501,7 @@ export async function eventOverlapNeedsTimes(db: GapDb, eventId: string, now: Da
       out.push({
         requestId: null,
         artistId: a.artistId,
-        artistName: a.artist?.stageName || a.artist?.user?.displayName || a.artist?.user?.name || '',
+        artistName: a.artist?.user?.displayName || a.artist?.user?.name || '',
         status: 'NEEDS_TIMES',
         expiresAt: '',
         sameOrganiser: !!g.fresh.organiserId && g.fresh.organiserId === g.booked.organiserId,

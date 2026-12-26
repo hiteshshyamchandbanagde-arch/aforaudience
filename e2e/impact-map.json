@@ -234,7 +234,8 @@
         "e2e/journey-chapters.spec.ts",
         "e2e/needs-action.spec.ts",
         "e2e/artist-buyin-mode.spec.ts",
-        "e2e/artist-overlap-apply.spec.ts"
+        "e2e/artist-overlap-apply.spec.ts",
+        "e2e/overlap-real-flow.spec.ts"
       ]
     },
     {
